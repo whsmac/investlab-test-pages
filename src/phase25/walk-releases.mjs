@@ -1,3 +1,4 @@
+import {preliminary} from './observation-status.mjs';
 import {monthlyWitness} from './walk-snapshots.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {releases} from './release-calendar.mjs';
@@ -16,7 +17,7 @@ function pair(items,id,source,quarter){
     !Array.isArray(item.rows)||item.rows.length<2)return null;
  const [a,b]=item.rows.slice(-2);
  if(b.breakBefore!==false||[a,b].some(r=>!validDay(r.date)||r.source!==source||
-   !Number.isFinite(r.value)||r.provisional||r.state==='revision'||r.historicalPointInTimeEligible===false||
+   !Number.isFinite(r.value)||r.provisional||r.forecast||r.state==='single'||r.state==='revision'||r.historicalPointInTimeEligible===false||
    (quarter?r.estimated!==true:r.estimated===true)||
    (quarter?!quarterEnd(r.date):!r.date.endsWith('-01'))||
    (r.sourcePublishedOn!=null&&!validDay(r.sourcePublishedOn))))return null;
@@ -24,7 +25,7 @@ function pair(items,id,source,quarter){
  const printed=b.sourcePublishedOn;
  if(quarter&&(!printed||a.sourcePublishedOn!==printed))return null;
  if(a.sourcePublishedOn&&(!printed||a.sourcePublishedOn>printed))return null;
- return {id,witness:quarter?null:monthlyWitness(a,b),start:a.date,end:b.date,printed,sign:Math.sign(b.value-a.value)*(quarter?1:-1)};
+ return {id,preliminary:[a,b].some(preliminary),witness:quarter?null:monthlyWitness(a,b),start:a.date,end:b.date,printed,sign:Math.sign(b.value-a.value)*(quarter?1:-1)};
 }
 
 function edition(items,ids,source,quarter){
@@ -38,6 +39,7 @@ function edition(items,ids,source,quarter){
     (quarter?published<=end:month(published)<=month(end)))return null;
  const label=d=>quarter?d.slice(0,4)+'-Q'+Math.ceil(Number(d.slice(5,7))/3):d.slice(0,7);
  return {source:quarter?'Federal Reserve Board Z.1':source,basis:label(start)+' → '+label(end),
+  preliminaryIds:new Set(pairs.filter(p=>p.preliminary).map(p=>p.id)),
   witnesses:new Map(pairs.map(p=>[p.id,p.witness&&{at:p.witness.at,
    note:p.witness.preliminary?'보관판 잠정치 · 수정 가능':'보관판 · 최초 발표값 일치 미확인'}])),
   published,quarter,votes:pairs.map(p=>[p.id,p.sign])};

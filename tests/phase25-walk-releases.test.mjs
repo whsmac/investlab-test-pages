@@ -37,6 +37,10 @@ test('new monthly pair needs matching dates, adjacent months and a prior publica
  assert.equal(read('2027-01-14')[0].votes.length,2);
  assert.equal(read('2027-03-01').length,0);
  const r=items.get('cpi_core').rows[1];
+ r.footnotes=[{code:'P'}];
+ const edition=macroEditions(items)('2027-01-14')[0];
+ assert.deepEqual([...edition.preliminaryIds],['cpi_core']);
+ assert.equal(edition.witnesses.get('cpi_core'),null);
  r.sourcePublishedOn='2027-01-14';
  assert.equal(macroEditions(items)('2027-01-15').length,0);
  r.sourcePublishedOn='2027-01-13';r.date='2027-01-01';

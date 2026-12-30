@@ -103,10 +103,10 @@ export function editionReader(items,reports,facts,now=new Date()){
     put(sox.id,sox.sign,'12/09 WisdomTree · Bloomberg SOX 선행 배수 추정 2025-12-31 → 2026-11-19',sox.series[0].source,'2025-12-31 → 2026-11-19','2026-12-09');
   }
   const optional=[];
-  for(const {votes:signals,source,basis,published,quarter,witnesses} of macroAt(origin)){
+  for(const {votes:signals,source,basis,published,quarter,witnesses,preliminaryIds} of macroAt(origin)){
    for(const [id,sign] of signals){
     (quarter?votes:optional).push([id,sign]);
-    evidence.set(id,{source,basis,published,kind:quarter?'추정':'보고',witness:witnesses.get(id),uncertain:!quarter});
+    evidence.set(id,{source,basis,published,kind:quarter?'추정':preliminaryIds.has(id)?'보고 · 잠정':'보고',witness:witnesses.get(id),uncertain:!quarter});
    }
    if(quarter)notes.push(published+' 연준 Z.1 · '+basis+' 마진 부채와 가계·연기금·기관 주식 순취득 추정 4개');
   }

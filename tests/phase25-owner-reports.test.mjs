@@ -97,3 +97,23 @@ test('CTA magnitude only scales the one vote against its own omission',()=>{
  assert.equal(result.results[1].rows[1].scaled,0);
  assert.equal(ctaStrength(conditions,arms.slice(1)),null);
 });
+
+test('archived BLS levels are not percentages and P footnotes do not cast confirmed votes',()=>{
+ const id='ppi_headline';
+ const item={private:true,modelEligible:false,estimated:false,unit:'%',valueBasis:'monthly-index-level',
+  rows:[10,11].map(month=>({date:'2026-'+month+'-01',value:200+month,source:'U.S. Bureau of Labor Statistics',
+   footnotes:[],breakBefore:false}))};
+ const items=new Map([[id,item]]);
+ const run=()=>reportScenario(paths,[],items);
+ const signal=run().signals[0];
+ assert.equal(signal.history.unit,'물가지수 수준 · 비계절조정');
+ assert.equal(signal.sign,-1);
+ item.rows[1].footnotes=[{code:'P',text:'Preliminary'}];
+ assert.equal(run(),null);
+ item.rows[1].footnotes=[];
+ item.rows[0].estimated=true;
+ assert.equal(run(),null);
+ item.rows[0].estimated=false;
+ item.valueBasis='yoy-percent';
+ assert.equal(run(),null);
+});

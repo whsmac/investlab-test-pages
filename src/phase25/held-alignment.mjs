@@ -1,3 +1,4 @@
+import {pendingReason} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // Same-period descriptive counts, never a prediction. A completed month
@@ -49,6 +50,7 @@ export function heldAlignment(id,item,market){
   const a=market.prices.get(start),b=market.prices.get(end);
   const gap=(Date.parse(y.date)-Date.parse(x.date))/86400000;
   if(!a||!b||a.block!==b.block||y.breakBefore||x.source!==source||y.source!==source||
+     x.estimated||y.estimated||pendingReason(x)||pendingReason(y)||
      ![x.value,y.value].every(Number.isFinite)||id==='m2'&&x.date<'2026-07-01'||
      (monthly?month(y.date)-month(x.date)!==1:weekly?gap!==7:b.previous!==start||id==='btc'&&gap!==1)){
    summary.skipped++;continue;
@@ -56,7 +58,7 @@ export function heldAlignment(id,item,market){
   const key=y.value>x.value?'up':y.value<x.value?'down':'flat';
   const group=summary[key];
   const drawdown=jointDrawdown(market,start,end);
-  if(drawdown!==null&&!x.estimated&&!y.estimated)declines[key].push(drawdown);
+  if(drawdown!==null)declines[key].push(drawdown);
   spreads[key].push(100*(b.ndx/a.ndx-b.spx/a.spx));
   group[b.ndx>a.ndx&&b.spx>a.spx?'bothUp':b.ndx<a.ndx&&b.spx<a.spx?'bothDown':'other']++;
   summary.first??=start;summary.last=end;summary.count++;

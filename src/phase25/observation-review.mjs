@@ -1,3 +1,4 @@
+import {pendingReason} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -15,13 +16,6 @@ function coordinates(row,monthly){
   published:validDay(published)?published:null,
   collectedUtc:validDay(collected)?collected:null,
   retrieved:validDay(row.retrievedOn)?row.retrievedOn:null};
-}
-function pendingReason(row){
- if(row.state==='revision')return '정정 대조 필요';
- if(row.state==='single')return '단일 원천 확인 대기';
- if(row.provisional)return '잠정값';
- if(row.forecast)return '전망값';
- return null;
 }
 // Only show the direction between consecutive stored readings. Never pass
 // this summary to a forecast, assumption picker or issue record.

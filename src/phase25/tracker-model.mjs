@@ -1,3 +1,4 @@
+import {pendingReason} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -27,7 +28,9 @@ function signal(def,item,balanced){
  const values=[];
  for(const r of rows){
   if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
-  if(r.historicalPointInTimeEligible===false||r.forecast||r.provisional||r.state==='revision')return '전망·잠정·정정 확인 대기';
+  if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
+  const pending=pendingReason(r);
+  if(pending)return pending;
   const verified=r.verifiedAvailableAt;
   // The matching engine compares UTC days. A timestamp carrying an
   // offset may already belong to the next UTC day.

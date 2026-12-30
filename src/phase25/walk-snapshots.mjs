@@ -1,3 +1,4 @@
+import {preliminary} from './observation-status.mjs';
 import {marketDay,pairReceipt} from './walk-receipts.mjs';
 import {NQ_YAHOO_SOURCE} from '../market/phase15-nq-yahoo-local-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -19,8 +20,7 @@ export function monthlyWitness(a,b){
  if(!at||a.collectedAt!==b.collectedAt||!a.version||a.version!==b.version||
     a.retrievedOn!==b.retrievedOn||!validDay(a.retrievedOn))return null;
  if(Math.abs(Date.parse(at.slice(0,10))-Date.parse(a.retrievedOn))>86400000)return null;
- const preliminary=[a,b].some(r=>r.footnotes?.some(f=>f.code==='P'));
- return {at,preliminary};
+ return {at,preliminary:[a,b].some(preliminary)};
 }
 
 export function snapshotRows(rows,origin){

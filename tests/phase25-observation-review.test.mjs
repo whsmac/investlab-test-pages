@@ -89,7 +89,7 @@ test('inflation direction separates seasonally adjusted levels and blocks broken
  rows[1].breakBefore=true;
  assert.equal(run().yoy,null);
  assert.equal(run().annual,'상승');
- for(const flag of [{estimated:true},{provisional:true},{forecast:true},{state:'revision'},{state:'single'}]){
+ for(const flag of [{footnotes:[{code:'P'}]},{estimated:true},{provisional:true},{forecast:true},{state:'revision'},{state:'single'}]){
   const last=item.seasonallyAdjustedRows.at(-1);
   item.seasonallyAdjustedRows[13]={...last,...flag};
   assert.equal(run().mom,null);

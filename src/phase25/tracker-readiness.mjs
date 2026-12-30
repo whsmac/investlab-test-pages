@@ -1,3 +1,4 @@
+import {pendingReason} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -281,10 +282,15 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
     if(extra.some(r=>r.held))note.push('후속 판본 보류 포함');
    }
    const ref=model??personal;
-   const estimated=ref?ref.estimated:account?.estimated;
+   const latest=account?.rows.at(-1);
+   const estimated=ref?ref.estimated:latest?.estimated??account?.estimated;
+   if(!ref&&latest){
+    const status=pendingReason(latest);
+    if(status)note.push(status);
+   }
    if(model?.currentOnly)note.push((model.mix?'혼합 ASP 가정 · ':model.reportEstimate?'보도일 기준 누적 추정 · ':model.partial?'발표월 기준 전망 시나리오 · ':model.scenario?'발표일 기준 전망 시나리오 · ':'현재 신호 · ')+model.description);
    return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
-    source:ref?.source??account?.binding?.source??null,date:ref?.date??account?.lastAsOf??null,
+    source:ref?.source??latest?.source??account?.binding?.source??null,date:ref?.date??account?.lastAsOf??null,
     classification:!model&&personal&&personal.estimated==null?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
     comparable:ref?.comparable??null,accountRows:account?.rows.length??null,
     references:extra.length,reason:note.join(' · ')};

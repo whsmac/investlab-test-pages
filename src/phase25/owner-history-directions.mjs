@@ -1,3 +1,4 @@
+import {pendingReason} from './observation-status.mjs';
 import {IRATES_CDX_PROVIDER,IRATES_CDX_SOURCE,IRATES_CDX_ARCHIVE_NOTICE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -38,6 +39,9 @@ function direction(items,[id,source,unit,dates,polarity]){
  const [start,end]=dates.map(d=>'2026-'+d);
  const rows=item.rows.filter(r=>r.date>=start&&r.date<=end);
  if(rows.length!==2||rows[0].date!==start||rows[1].date!==end||rows[1].breakBefore!==false)return null;
+ const inflation=source===bls||source===bea;
+ if(inflation&&item.valueBasis!=='monthly-index-level')return null;
+ if(rows.some(pendingReason)||(rows[0].estimated??item.estimated)!==(rows[1].estimated??item.estimated))return null;
  const publications=rows.map(r=>r.sourcePublishedOn??r.releaseDate??null);
  if(rows.some(r=>r.source!==source||!Number.isFinite(r.value))||
     publications.some(d=>d!==null&&(!validDay(d)||d>'2026-12-28')))return null;
@@ -49,9 +53,10 @@ function direction(items,[id,source,unit,dates,polarity]){
  const note=dates===credit?IRATES_CDX_ARCHIVE_NOTICE:id==='btc'?BTC_NOTICE:item.alternativeDefinition;
  const alternative=!!note||dates===quarter||source===ecos;
  const classification=dates===credit?(id==='cdx_ig'?'보고 거래 중앙값':'등가 스프레드 추정'):
-  rows.some(r=>r.estimated)?'추정':'보고';
+  rows.some(r=>r.estimated??item.estimated)?'추정':'보고';
  return {id,sign:Math.sign(rows[1].value-rows[0].value)*polarity,history:{
-  start,end,source,unit,publications,classification,alternative,polarity,
+  start,end,source,unit:inflation?(source===bea?'물가지수 수준 · 계절조정':'물가지수 수준 · 비계절조정'):unit,
+  publications,classification,alternative,polarity,
   note:typeof note==='string'?note:null,partial:item.archiveCoverage?.complete===false,
   monthly:dates===monthly
  }};

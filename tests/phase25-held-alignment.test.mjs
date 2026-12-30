@@ -26,6 +26,8 @@ test('v62 requires a completed month and uses only adjusted inflation levels',()
  assert.equal(result.down.bothUp,1);
  assert.equal(result.skipped,1);
  assert.equal(heldAlignment('ppi_core',monthly,market),null);
+ monthly.seasonallyAdjustedRows[1].footnotes=[{code:'P'}];
+ assert.equal(heldAlignment('ppi_core',monthly,{...market,months}),null);
 });
 
 test('v63 never borrows another release or a non-adjacent close',()=>{
