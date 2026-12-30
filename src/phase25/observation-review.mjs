@@ -1,4 +1,4 @@
-import {consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -166,6 +166,8 @@ export function reviewHeld(session,archive,coverage=[]){
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }
+  const credit=creditEditionSummary(item);
+  if(credit)issues.push(credit);
   if(item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');

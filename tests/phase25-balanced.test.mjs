@@ -169,7 +169,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('ba4ab942 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('35e7f113 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -189,10 +189,17 @@ test('ba4ab942 joins exact ETF listings including the SKHY ADR without filling m
   baseline:'2026-11-27',priceDate:'2026-12-29'};
  assert.equal(supplementFilingPrices(base,partial).tiles.find(t=>t.ticker==='SKHY').change,null);
  const spy=tiles('SPY');
+ for(const [ticker,base,close] of [['RJF',165.15,152.78],['PHM',134.49,113.43]]){
+  const row=spy.find(t=>t.ticker===ticker);
+  assert.deepEqual([row.baselineClose,row.priceClose],[base,close]);
+ }
+ const kvue=spy.find(t=>t.ticker==='KVUE');
+ assert.match(kvue.priceUnavailableReason,/KMB/);
+ assert.equal(kvue.change,null);
  const bny=spy.find(t=>t.ticker==='BNY');
  assert.deepEqual([bny.baselineClose,bny.priceClose],[149.66,141.84]);
  for(const fund of [spy,qqq]){
-  const ended=fund.find(t=>t.priceUnavailableReason);
+  const ended=fund.find(t=>t.priceUnavailableSourceUrl?.includes('ECA2026-710'));
   assert.match(ended.priceUnavailableSourceUrl,/ECA2026-710/);
   assert.equal(ended.change,null);
  }
@@ -305,4 +312,10 @@ test('v3 compares consistent units and methods without leaking contract metadata
  assert.ok(!JSON.stringify(run()).includes('2030-12-31'));
  for(const row of item.rows.slice(0,15))row.basis='older method';
  assert.equal(run().used.length,0);
+});
+
+test('1.5 secondary close reports and unfinished GPU quotes stay separate',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ assert.match(trackerReference('cnn_fear_greed').comparisons.at(-1).detail,/12-29 49점 .*공식 종가 미확인/);
+ assert.match(trackerReference('gpu_price').comparisons.at(-1).detail,/월중 호가 추정 .*42,324 USD .*체결가 및 완결 월과 분리/);
 });

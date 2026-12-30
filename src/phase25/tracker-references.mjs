@@ -1,10 +1,10 @@
-// Phase 1.5 through 773d66cd, public display evidence only. Never join these snapshots
+// Phase 1.5 through 35e7f113, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -15,7 +15,7 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 // 6f5e3bb2 docs/phase15-spy-coverage-followup-20261231.md. Conflicting
 // secondary readings describe the discrepancy, never a new daily close.
 export const reviewEdition='2026-12-31 KST 대조판';
-// 773d66cd docs/phase15-spy-adr-coverage-20261231.md. Keep the same
+// 35e7f113 docs/phase15-spy-adr-coverage-20261231.md. Keep the same
 // citation-only policy as source-notes for product-restricted estimates.
 function valuationComparison(id){
  const slug=id==='sox_forward_pe'?'semiconductor':'nasdaq-100';
@@ -54,14 +54,21 @@ function referenceComparisons(id){
  },{
   source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
   detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
+ },{
+  source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
+  detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
+   CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
  }];
  if(id==='gpu_price'){
-  const {source,url,note}=GPU_EXECUTION_LINK;
+  const {source,url,note}=GPU_EXECUTION_LINK,m=GPU_PUBLIC_MTD;
+  const usd=n=>n.toLocaleString('en-US');
   return [{source,url,detail:'2026-12-27 기준 · 중고 체결가 중앙값 28,500 USD 보고 · '+note+' · 표시 호가와 별도'},
    {source:'GPUDojo · H100 PCIe',url:'https://gpudojo.com/h100-pcie',
     detail:'2026-12-30 조회 04:11 UTC · 판매 호가 보고 · 제품 상태 혼재 · 일별 체결가로 사용하지 않음'},
    {source:'GPU Ledger · H100 PCIe',url:'https://gpuledger.dev/gpus/h100-pcie/',
-    detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'}];
+    detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'},
+   {source:'GPU Poet · H100 PCIe',url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
+    usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'}];
  }
  if(id==='hbm_price')return [{
   source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',

@@ -52,14 +52,31 @@ export function boardEdition(id,source,period){
  return {date:rows[0].publishedOn,url:rows[0].url};
 }
 
+function creditMetadata(id,r){
+ return r.source===IRATES_CDX_PROVIDER&&r.sourceUrl===IRATES_CDX_SOURCE&&
+  validDay(r.date)&&validDay(r.expiration)&&r.expiration>r.date&&
+  r.quoteModel===IRATES_CDX_KEYS[id].model&&Number.isSafeInteger(r.printCount)&&r.printCount>=5;
+}
+
+// The rounded screen report can follow the archive. Never inherit its
+// publication day or compare it with a trade-derived spread.
+export function creditEditionSummary(item){
+ if(!item?.private||item.modelEligible!==false||item.curatedReport!==true||item.unit!=='bp'||
+    !Object.hasOwn(IRATES_CDX_KEYS,item.id))return null;
+ const rows=item.rows.filter(r=>r.sourceUrl===IRATES_CDX_SOURCE);
+ if(!rows.length||rows.some((r,i)=>!creditMetadata(item.id,r)||r.estimated!==true||
+    i>0&&rows[i-1].date>=r.date))return null;
+ const changes=rows.filter((r,i)=>i>0&&rows[i-1].expiration!==r.expiration).length;
+ const missing=rows.filter(r=>!publicationDay(r)).length;
+ return IRATES_CDX_PROVIDER+' · '+rows[0].date+' ~ '+rows.at(-1).date+' · 5년 '+
+  (item.id==='cdx_ig'?'거래 스프레드 중앙값':'가격 환산 등가 스프레드')+' 추정 '+rows.length+
+  '일 · 만기 전환 '+changes+'회 · 발표일 미확인 '+missing+'일 · 화면 반올림 값 제외';
+}
+
 export function consecutiveEdition(id,cadence,a,b){
  if(a.basis!==b.basis||a.unit!==b.unit)return false;
  if(Object.hasOwn(IRATES_CDX_KEYS,id)){
-  const model=IRATES_CDX_KEYS[id].model;
-  if(![a,b].every(r=>r.source===IRATES_CDX_PROVIDER&&r.sourceUrl===IRATES_CDX_SOURCE&&
-     Number.isSafeInteger(r.printCount)&&r.printCount>=5))return false;
-  return validDay(a.expiration)&&a.expiration===b.expiration&&b.expiration>b.date&&
-   a.quoteModel===model&&b.quoteModel===model;
+  return creditMetadata(id,a)&&creditMetadata(id,b)&&a.expiration===b.expiration;
  }
  if(cadence==='분기')return quarterOrdinal(b.date)-quarterOrdinal(a.date)===1;
  if(cadence==='월간')return bokMonthOrdinal(b.date.slice(0,7))-bokMonthOrdinal(a.date.slice(0,7))===1;

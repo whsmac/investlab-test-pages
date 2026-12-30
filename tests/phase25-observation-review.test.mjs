@@ -197,3 +197,17 @@ test('owner movement does not compare nonconsecutive months or different underly
  rows[0].basis='other';
  assert.equal(read().movement,null);
 });
+
+test('private CDX summary excludes screen reports and rejects ambiguous archive days',async()=>{
+ const {creditEditionSummary}=await import('../src/phase25/observation-status.mjs');
+ const rows=['2026-09-18','2026-09-21'].map((date,i)=>({date,estimated:true,printCount:6,
+  source:'Open-Sourced Rates Observatory, irates.today',sourceUrl:'https://irates.today/cds_series.json',
+  expiration:i?'2031-12-20':'2031-06-20',quoteModel:'price',get value(){throw Error('price read');}}));
+ rows.push({date:'2026-09-22',sourceUrl:'https://irates.today/credit.html',sourcePublishedOn:'2026-09-22'});
+ const item={id:'cdx_hy',private:true,curatedReport:true,modelEligible:false,unit:'bp',rows};
+ assert.match(creditEditionSummary(item),/09-21 .*가격 환산 등가 스프레드 추정 2일 · 만기 전환 1회 · 발표일 미확인 2일/);
+ assert.equal(creditEditionSummary({...item,private:false}),null);
+ assert.equal(creditEditionSummary({...item,id:'cdx_ig'}),null);
+ rows[1].date=rows[0].date;
+ assert.equal(creditEditionSummary(item),null);
+});
