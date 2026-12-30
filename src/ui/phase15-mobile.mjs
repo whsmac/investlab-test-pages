@@ -29,8 +29,12 @@ function brief(pair,rate,period,view,news){
  const rally=a.low===b.low&&a.low>start&&a.low<end&&a.rebound>0&&b.rebound>0;
  const diff=Math.abs(spread)<.005?'두 지수의 등락률 차이는 0.01%p 미만입니다.':
   (spread>0?'나스닥100이 S&P 500을':'S&P 500이 나스닥100을')+' '+fmt(Math.abs(spread))+'%p 웃돌았습니다.';
- const headline=rally?stamp(a.low)+' 저점에서 반등':change(a.change,b.change);
- let out=home?'<div class="mb-lead"><div class="mb-line"><em>핵심 브리핑</em><small>'+when+'</small></div><strong>'+headline+'</strong><p>'+diff+'</p></div>':
+ const pullback=a.high<end&&b.high<end&&a.change>0&&b.change>0;
+ const tech=news.some(r=>r.date>start&&r.date<=end&&r.to==='close');
+ const rising=rate?.view.change?.value>0;
+ const headline=pullback?'기간 상승 유지, 후반 상승폭 반납'+(tech?' · 기술주 약세'+(rising?'·국채금리 상승':''):rising?' · 국채금리 상승 동반':''):rally?stamp(a.low)+' 저점에서 반등':change(a.change,b.change)+(tech?' · 기술주 약세 보도':'');
+ const why=tech?'기술주 약세가 보도됐으며'+(rising?' 같은 기간 10년물 금리도 상승했습니다.':' 금리 방향은 아래 실제 관측을 확인하세요.'):'';
+ let out=home?'<div class="mb-lead"><div class="mb-line"><em>핵심 브리핑</em><small>'+when+'</small></div><strong>'+headline+'</strong><p>'+diff+' '+why+'</p></div>':
   heading(low?'저점 이후 흐름':'두 지수 비교',when);
  const comparison='<div class="mb-pair">'+lines.map((r,i)=>'<span><small>'+names[i]+'</small>'+
   (home?'':'<strong>'+fmt(r.last)+'</strong>')+'<b>'+sign(r.change)+'%</b></span>').join('')+'</div>'+
@@ -49,6 +53,7 @@ function brief(pair,rate,period,view,news){
  if(policy&&events.indexOf(policy)>1)events.splice(1,0,...events.splice(events.indexOf(policy),1));
  const highLow=[['market',(a.high===b.high?'두 지수 모두':'나스닥100')+' 기간 최고 종가',a.high.slice(0,4)+'년 · 나스닥100 '+fmt(a.max),date(a.high)],
   ['low',(a.low===b.low?'두 지수 모두':'나스닥100')+' 기간 최저 종가',a.low.slice(0,4)+'년 · 나스닥100 '+fmt(a.min),date(a.low)]];
+ if(events.some(r=>r.to==='close'))out+=box('<strong>시장 변동 배경</strong><p>'+safe(closeStory.text)+'</p>'+link(closeStory.url,closeStory.source+' · '+closeStory.marketDay));
  const rows=events.map(e=>[e.to,safe(e.title),safe(e.desc),date(e.date,start.slice(0,4)!==end.slice(0,4))]);
  if(period==='1d')rows.push(['market',change(a.change,b.change),'Yahoo Finance · 직전 종가 비교',date(end)]);
  const latest=rate?.view.latest,delta=rate?.view.change;
@@ -134,17 +139,24 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  const events=news.filter(r=>r.to==='fed'&&start&&end&&r.date>start&&r.date<=end);
  const policyRows=models.get('fed_target_range')?.view.points||[];
  const policyLatest=models.get('fed_target_range')?.view.latest;
- const fedHtml=heading('선택 기간 정책 동향',start&&end?date(start,true)+' – '+date(end,true):'기준 구간 확인 중')+
-  (events.length?events.map(r=>box(safe(r.title)+'<p>'+safe(r.desc)+' · '+safe(r.date)+'</p>'+link(SEP_REUSE.releaseUrl,'연준 공식 발표'))).join(''):
-   '<p>선택 기간의 확인된 추가 정책 발표 요약이 없습니다. 아래 관측 및 보관 발표 기준을 확인하세요.</p>')+
-  (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?box('기준금리 목표범위 '+range(policyLatest.value)+'<p>보관 관측 기준 '+safe(policyLatest.date)+' · 선택 기간 확인 관측 '+policyRows.length+'건</p>'):'');
+ const read=(id)=>models.get(id),metric=(id)=>{const m=read(id),v=m?.view.latest?.value,d=m?.view.change?.value;return {v,d,date:m?.view.latest?.date};};
+ const assets=metric('fed_assets'),reserves=metric('bank_reserves'),tga=metric('tga'),rrp=metric('on_rrp'),sofr=metric('sofr');
+ const headline=Number.isFinite(assets.d)?'연준 총자산 '+(assets.d>0?'확대':assets.d<0?'축소':'보합')+(Number.isFinite(reserves.d)?' · 은행 지급준비금 '+(reserves.d>0?'증가':reserves.d<0?'감소':'보합'):''):'유동성 변화 · 확인된 관측값 기준';
+ const parts=[['총자산',assets],['지급준비금',reserves],['TGA',tga],['ON RRP',rrp],['SOFR',sofr]].filter(([,m])=>Number.isFinite(m.v)).map(([name,m])=>name+' '+(name==='SOFR'?fmt(m.v,3)+'%':fmt(m.v/100,1)+'억달러')+' ('+m.date+')');
+ const fedHtml='<div class="mb-lead"><strong>'+safe(headline)+'</strong><p>'+safe(parts.join(' · '))+'</p><small>각 지표 공표일 및 비교 기준 별도</small></div>'+
+  (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?'<p class="tracker-insight">기준금리 '+range(policyLatest.value)+' · '+safe(policyLatest.date)+'</p>':'')+
+  (events.length?events.map(r=>'<p>'+safe(r.title)+' · '+safe(r.desc)+' · '+safe(r.date)+' '+link(SEP_REUSE.releaseUrl,'연준 발표')+'</p>').join(''):'<p class="muted">선택 기간 신규 정책 발표 요약 없음 · 최근 정책/공표 근거는 상세에서 확인</p>');
+ const qs=['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2'];
+ const cell=(r)=>r?Number.isFinite(r.lo)?safe(r.lo+'~'+r.hi+'% · '+(r.kind||'보고')):r.near?'약 '+r.near+'% · '+r.kind:r.direction||'미확보':'—';
+ const actual=(arr,q)=>arr.find(r=>r.quarter===q);
+ const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고는 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비 · 품목별 정의 분리</p></div><div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map(q=>'<tr><th>'+q.replace('-Q',' Q')+(q.startsWith('2027')?' 전망':'')+'</th><td>'+cell(actual(contracts.server,q)||contracts.dram.find(r=>r.quarter===q&&r.label==='서버 DRAM'))+'</td><td>'+cell(actual(contracts.enterprise,q))+'</td></tr>').join('')+'</tbody></table></div><div class="tracker-contract-graphs">'+box(heading('서버 DRAM', '전분기 대비')+bars(contracts.server))+box(heading('기업용 SSD','전분기 대비')+bars(contracts.enterprise))+'</div><p class="muted">일반 DRAM 및 전체 NAND 전망은 별도 상세 · 보고값과 전망 구분</p>';
  mountTrackerLayout(root,chartRows,period,{
   briefHtml:brief(pair,models.get('us10y'),period,'home',news),
   comparisonHtml:pair?brief(pair,models.get('us10y'),period,'market',news)+brief(pair,models.get('us10y'),period,'low',news):'<p>공통 관측일 비교 대기</p>',
-  contractHtml:chips('chips',contracts,inventories,updates,quantitySeries(qty)),
-  inventoryMain:heading('재고 변화','보고·추정 및 수량 단위 구분')+box(heading('PC 제조사 DRAM 재고','주수 · 보고')+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+quantitySeries(qty).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+'<p>서버 DRAM 및 기업용 SSD의 동일 정의 재고 수량 미확인 · 다른 모집단·단위를 대체하지 않습니다.</p>',
+  contractHtml:contractMain,
+  inventoryMain:heading('공급사 재고','공개 보고·추정')+ '<div class="tracker-inventory-list">'+supplierReports.filter(r=>['2026-08-05','2026-09-07','2026-12-04'].includes(r.date)).map(r=>'<p><strong>'+safe(r.title)+'</strong> · '+safe(r.text)+' '+link(r.url,r.source)+'</p>').join('')+'</div>'+quantitySeries(qty).slice(0,2).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+'<small>공급사별 동일 제품 재고량 이력 미확보 · 구매사·전체 재무재고와 분리</small>',
   inventoryHtml:chips('inventory',contracts,inventories,updates,quantitySeries(qty)),
-  bandsHtml:chips('bands',contracts,inventories,updates,quantitySeries(qty)),
+  bandsHtml:chips('chips',contracts,inventories,updates,quantitySeries(qty))+chips('bands',contracts,inventories,updates,quantitySeries(qty)),
   basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml,releases
  });
 }
