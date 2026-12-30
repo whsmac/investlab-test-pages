@@ -59,3 +59,40 @@ test('withholds multiple unconfirmed futures rows while resolving one response p
  assert.deepEqual(items.get('wti').rows.map(r=>r.date),[date(27)]);
  assert.equal(urls.length,4);assert.equal(new Set(urls).size,4);
 });
+
+test('H.10 keeps its observation while the same-day Yahoo quote remains visible only as a reference',async()=>{
+ const {loadExistingFx}=await import('../src/market/load-published-portfolio-history.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {publicInputIssues}=await import('../src/phase25/public-inputs.mjs');
+ const source='Federal Reserve H.10 DEXKOUS';
+ const input={date:date(1),source,fields:[1300]};
+ const opts={origin:'https://whsmac.github.io/investlab-test-pages/',today:new Date(date(5))};
+ const row=(i,close)=>({ticker:'USDKRW',date:date(i),close});
+ const read=rows=>loadExistingFx({...opts,fetcher:async url=>Response.json(url.endsWith('recent-usdkrw-history.json')?
+  {format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows}:
+  {format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / '+source,database_writes:0,rows:[row(1,1300)]})});
+ const fx=await read([row(3,1320),row(1,1305),row(2,1310)]);
+ assert.equal(fx.rows[0].close,1300);
+ const ref=trackerReference('usdkrw',input,fx,date(2));
+ assert.equal(ref.display,'1310.00 KRW/USD');
+ assert.match(ref.note,/1300.00 .*1305.00/);
+ assert.equal(trackerReference('usdkrw',input,fx,date(1)).date,date(1));
+ const bad=await read([row(1,1305),row(1,1306)]);
+ assert.equal(trackerReference('usdkrw',input,bad,date(2)),null);
+ assert.match(publicInputIssues(null,bad).usdkrw,/보조 환율/);
+});
+
+test('the v3 audit rejects skipped, duplicate or mismatched source observations',async()=>{
+ const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
+ const observations=[1,2].map(i=>({ticker:'NDX',date:date(i),close:String(100+i)}));
+ const files=new Map([['market-index-benchmarks',{observations}]]);
+ const row={id:'nasdaq100',date:date(2),previousDate:date(1),source:'Yahoo Finance',estimated:false,fields:[102],signs:[1]};
+ const check=changes=>verifyPublishedPair({...row,...changes},files,date(3));
+ assert.equal(check().previousValue,101);
+ assert.throws(()=>check({fields:[103]}),/불일치/);
+ assert.throws(()=>check({signs:[-1]}),/불일치/);
+ observations.push({ticker:'NDX',date:date(3),close:'103'});
+ assert.throws(()=>check({date:date(3),fields:[103]}),/불일치/);
+ observations.push(observations[0]);
+ assert.throws(()=>check(),/원행/);
+});

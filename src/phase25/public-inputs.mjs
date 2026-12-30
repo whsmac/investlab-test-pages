@@ -9,6 +9,7 @@ export function publicInputIssues(quotes,fx){
  }
  if(!fx||fx.primaryFailed)issues.usdkrw='연준 H.10 환율 게시 이력 확인 불가';
  else if(!fx.rows.some(r=>r.source==='Federal Reserve H.10 DEXKOUS'))issues.usdkrw='게시 파일에 연준 H.10 환율 이력 없음';
+ else if(fx.fallbackFailed)issues.usdkrw='Yahoo 보조 환율 확인 불가 · 연준 H.10 이력은 있으나 부분 자료로 입력 보류';
  return issues;
 }
 

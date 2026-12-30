@@ -1,9 +1,9 @@
-// Phase 1.5 c8ecc178, public display evidence only. Never join these snapshots
+// Phase 1.5 11c91f9c, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
-import {NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
@@ -12,7 +12,18 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 
 // The same forecast may be quoted by several publishers. Keep the report
 // and observation dates separate and never sum across populations.
-function flowComparisons(id){
+function referenceComparisons(id){
+ if(id==='cdx_ig'||id==='cdx_hy'){
+  const l=CDX_LCH_REFERENCE;
+  return [{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
+   ' V'+l.version+' '+l.tenor+' · '+l.maturity+' 만기 · 정산가격 '+(id==='cdx_ig'?l.ig:l.hy)+
+   ' · '+l.kind+' · 원표 표시값 · 시장 스프레드(bp)로 환산하지 않음'}];
+ }
+ if(id==='nasdaq100_forward_pe'){
+  const s=NDX_SIBLIS_REFERENCE;
+  return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
+   ' · 선행 추정 · 정확한 관측일과 산식 미확인 · Nasdaq 시계열과 별도'}];
+ }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  return PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
   url:f.url,source:f.source,
@@ -90,9 +101,20 @@ function snapshot(id){
 
 export function trackerReference(id,input,fx,asOf){
  if(id==='usdkrw'&&(!input||input.source==='Federal Reserve H.10 DEXKOUS')){
-  const row=fx?.rows?.findLast(r=>r.source==='Yahoo Finance KRW=X'&&r.date<=asOf&&(!input||r.date>input.date)&&Number.isFinite(r.close));
-  if(row)return {date:row.date,display:row.close.toFixed(2)+' KRW/USD',kind:'보고',source:row.source,
-   url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json',note:'보조 환율 · 연준 H.10 비교 이력에 합산하지 않음'};
+  // 1.5 retains same-day Yahoo quotes separately, even when H.10 takes precedence.
+  const source='Yahoo Finance KRW=X';
+  const quotes=fx?.yahooEvidence??fx?.rows?.map(r=>({...r,value:r.close}))??[];
+  const eligible=quotes.filter(r=>r.source===source&&r.date<=asOf&&(!input||r.date>=input.date)&&Number.isFinite(r.value));
+  const row=eligible.reduce((last,r)=>!last||last.date<r.date?r:last,null);
+  if(row){
+   const same=eligible.find(r=>r.date===input?.date);
+   const note=['보조 환율 · 연준 H.10 비교 이력에 합산하지 않음'];
+   if(same&&Number.isFinite(input.fields?.[0])){
+    note.push(same.date+' 같은 날짜 보고값 · 연준 H.10 '+input.fields[0].toFixed(2)+' / Yahoo Finance KRW=X '+same.value.toFixed(2)+' KRW/USD · 관측 시각·기준 별도');
+   }
+   return {date:row.date,display:row.value.toFixed(2)+' KRW/USD',kind:'보고',source,
+    url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json',note:note.join(' · ')};
+  }
  }
  const r=snapshot(id);
  if(!r)return null;
@@ -107,5 +129,5 @@ export function trackerReference(id,input,fx,asOf){
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisons:flowComparisons(id),comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
+ return {comparisons:referenceComparisons(id),comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
 }

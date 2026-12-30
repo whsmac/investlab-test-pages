@@ -420,3 +420,16 @@ test('flow references retain separate periods, publication dates and source link
   assert.equal(line.split('","')[18],'');
  }
 });
+
+test('Siblis retains month precision and LCH settlements never replace CDX market observations',async()=>{
+ const {valuationHistory}=await import('../src/phase25/valuation-history.mjs');
+ const history=valuationHistory(new Date('2026-12-30'));
+ assert.match(history.rows.find(r=>r.source==='Siblis Research').text,/2026-11 월간.*19\.97배/);
+ const rows=inputRoutes({used:[],excluded:[]},true);
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.match(ref('nasdaq100_forward_pe').comparisons[0].detail,/2026-11 월간 · 19\.97배/);
+ assert.equal(ref('cdx_ig').display,'56.1 bp');
+ assert.equal(ref('cdx_hy').display,'105.96 가격 포인트');
+ assert.match(ref('cdx_ig').comparisons[0].detail,/S47 V1 5Y.*1\.019253/);
+ assert.match(ref('cdx_hy').comparisons[0].detail,/정산가격 1\.059532/);
+});

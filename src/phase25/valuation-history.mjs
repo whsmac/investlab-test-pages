@@ -1,3 +1,4 @@
+import {NDX_SIBLIS_REFERENCE as siblis} from '../market/phase15-public-gap-followup.mjs';
 // Existing 1.5 B567 review, commit 7c15b94a. Month-only observations retain their precision.
 const reviewedAt="2026-12-29T21:17:51.847Z";
 const records=[
@@ -13,10 +14,10 @@ const records=[
   {
     "id": "nasdaq100_forward_pe",
     "source": "Siblis Research",
-    "sourceUrl": "https://siblisresearch.com/data/nasdaq-100-pe-ratio/",
-    "asOf": "2026-11-30",
+    "sourceUrl": siblis.url,
+    "asOf": siblis.month,
     "kind": "보고/추정",
-    "value": 19.97,
+    "value": siblis.value,
     "published": null
   },
   {

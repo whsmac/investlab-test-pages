@@ -30,7 +30,34 @@ import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 
-export async function publishedSnapshot(dir,today=new Date()){
+// Reconcile the candidate with the same files read by the production adapters.
+// Do not substitute display references or request a second copy of any file.
+const publicSeries={
+ nasdaq100:['market-index-benchmarks','NDX'],sp500:['market-index-benchmarks','SPX'],
+ us10y:['market-trends-public-review','^TNX'],wti:['market-trends-public-review','CL=F'],
+ usdkrw:['portfolio-public-history','USDKRW']
+};
+export function verifyPublishedPair(row,files,asOf){
+ const [file,ticker]=publicSeries[row.id]??[];
+ const data=files.get(file);
+ const values=(data?.observations??data?.rows??[]).filter(r=>r.ticker===ticker);
+ const close=date=>{
+  const matches=values.filter(r=>(r.trading_date??r.date)===date);
+  const raw=matches[0]?.close_price??matches[0]?.close;
+  if(matches.length!==1||raw==null||String(raw).trim()===''||!Number.isFinite(Number(raw)))
+   throw Error(row.id+' 게시 원행 확인 필요 '+date);
+  return Number(raw);
+ };
+ const prior=close(row.previousDate),current=close(row.date);
+ const skipped=values.some(r=>row.previousDate<(r.trading_date??r.date)&&(r.trading_date??r.date)<row.date);
+ if(skipped||!(row.previousDate<row.date&&row.date<=asOf)||row.estimated!==false||!row.source||
+    row.fields?.length!==1||current!==row.fields[0]||Math.sign(current-prior)!==row.signs?.[0]||
+    (row.id==='usdkrw'&&row.source!=='Federal Reserve H.10 DEXKOUS'))
+  throw Error(row.id+' 게시값·기준일·방향 불일치');
+ return {file:file+'.json',ticker,previousValue:prior,direction:Math.sign(current-prior)};
+}
+
+export async function publishedSnapshot(dir,today=new Date(),filesRead){
  const files=['market-index-benchmarks','market-trends-public-review','portfolio-public-history','recent-usdkrw-history'];
  const reads=new Map();
  const origin='https://whsmac.github.io/investlab-test-pages/';
@@ -40,6 +67,7 @@ export async function publishedSnapshot(dir,today=new Date()){
   reads.set(file,'unavailable');
   const body=await readFile(join(dir,file+'.json'),'utf8');
   const parsed=JSON.parse(body);
+  filesRead?.set(file,parsed);
   reads.set(file,'read');
   return Response.json(parsed);
  };
@@ -48,7 +76,8 @@ export async function publishedSnapshot(dir,today=new Date()){
 }
 
 export async function audit(dir,today=new Date(),{compareArchived=false}={}){
- const {indices,items,fx,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today);
+ const filesRead=new Map();
+ const {indices,items,fx,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
@@ -73,7 +102,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
     used:!!row,reason,
-    observation:row?{role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
+    observation:row?{publishedPair:verifyPublishedPair(row,filesRead,rows.at(-1).date),role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      confirmation:row.confirmation,classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
   });

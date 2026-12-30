@@ -36,7 +36,12 @@ export function museReview({results,date},now){
   const a=roles.get('NDX').get(id),b=roles.get('SPX').get(id);
   const evidence=new Set(),notes=new Set(),refs=new Set();
   for(const {observation:v,reference:r} of [a,b]){
-   if(v)evidence.add([v.date,v.values?.join(', '),v.unit,v.classification,v.source].filter(Boolean).join(' '));
+   if(v){
+    const pair=v.publishedPair;
+    const fmt=n=>n.toFixed(id==='us10y'?3:2);
+    const quote=pair?v.previousDate+' '+fmt(pair.previousValue)+' → '+v.date+' '+fmt(v.values[0]):v.date+' '+v.values?.join(', ');
+    evidence.add([quote,v.unit,v.classification,v.source,pair?.ticker,pair?.file].filter(Boolean).join(' '));
+   }
    if(!r)continue;
    refs.add(r.date+' · '+r.display+' · '+r.kind+' · ['+r.source+']('+r.url+')');
    for(const c of r.comparisons??[])notes.add('['+c.source+']('+c.url+') · '+c.detail);
