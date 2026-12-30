@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -142,6 +142,14 @@ const trackerFlowSnapshot={
 const signed=(n,dp=1)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(dp):'—';
 function addSource(card,source,url){if(url&&/^https:\/\//.test(url)){const a=el('a','muted','출처: '+source);a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}else if(source)card.append(el('small','muted','출처: '+source));}
 function flowComparison(card,id){
+ if(['institutional_buying','retail_buying'].includes(id)){
+  const r=BOFA_CLIENT_FLOW,inst=id==='institutional_buying',value=inst?r.institutional:r.retail;
+  const d=details('BofA 고객 표본 · '+signed(value,1)+'십억 USD · 11월 첫째 주');
+  d.append(el('p','tracker-insight',(inst?'기관 순매수':'개인 순매도')+' · '+signed(value,1)+'십억 USD'),el('small','muted',r.weekEnding+' 종료 주로 해석 · '+r.published+' 보도 · '+r.kind+' · 미국 주식/ETF 포함, 전체 시장 순매매 아님'));
+  addSource(d,r.source,r.url);
+  d.append(el('small','muted',r.direction.weekEnding+' 종료 주로 해석 · '+r.direction.published+' 보도 · 기관·개인 모두 순매도 방향만 확인(금액 미확보, 그래프 미연결)'));
+  addSource(d,r.direction.source,r.direction.url);card.append(d);
+ }
  if(id==='institutional_buying'){card.append(el('h4','','미국 주식 ETF 순발행 · ICI 추정'),pointLine([{label:'미국 주식 ETF 순발행',points:ICI_DOMESTIC.points}],{label:'주별 순발행 추정',unit:'십억 USD',bar:true,compact:true}),el('small','muted','12/23 +50.501 · 전주 +28.192십억 USD · 12/29 발표 · 전체 ETF 참고, 기관 직접 거래 또는 S&P500 4개 ETF와 별도'));addSource(card,ICI_DOMESTIC.source,ICI_DOMESTIC.url);
   const rows=LIPPER_US_EQUITY.points,latest=rows.at(-1),prior=rows.at(-2),d=details('미국 주식형 펀드 순유입 · '+signed(latest.value,2)+'십억 USD · '+latest.date);
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),

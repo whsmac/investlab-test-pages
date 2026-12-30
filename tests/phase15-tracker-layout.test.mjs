@@ -75,10 +75,10 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const {CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,GPU_PUBLIC_MTD,NDX_STERLING_EPS,NDX_SIBLIS_SEPT}=await import('../src/market/phase15-use-followup.mjs');
  assert.equal(CNN_CLOSE_REFERENCE.points.length,9);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).value,49);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).date,'2026-12-29');assert.equal(GPU_PUBLIC_MTD.value,42324);assert.ok(!GPU_PUBLIC_MONTHS.some(r=>r.date.startsWith('2026-12')));
  assert.equal(gpuDisplayMonths([{date:'2026-12-31',value:40000}]).length,12);
- assert.deepEqual(CNN_BENZINGA_HISTORY.points.map(r=>r.value),[31,25,25,19,10,17,17,16,25,29,35,32,47,40,32,31,29,24,24,24,22,23,32,40,40,44,49,54,52,49]);
- assert.ok(CNN_BENZINGA_HISTORY.points.every((r,i,a)=>r.date<r.published&&r.url.startsWith('https://www.benzinga.com/')&&(!i||r.date>a[i-1].date)&&r.date<=CNN_CLOSE_REFERENCE.asOf));
- assert.equal(CNN_BENZINGA_HISTORY.points.length,30);assert.equal(CNN_BENZINGA_HISTORY.points.at(-1).url,CNN_CLOSE_CORROBORATION.url);
- assert.equal(CNN_BENZINGA_HISTORY.comparison.count,28);assert.equal(CNN_BENZINGA_HISTORY.comparison.sameRounded,2);
+ assert.deepEqual(CNN_BENZINGA_HISTORY.points.map(r=>r.value),[23,19,27,20,22,32,33,37,40,39,31,25,25,19,10,17,17,16,25,29,35,32,47,40,32,31,29,24,24,24,22,23,32,40,40,44,49,54,52,49]);
+ assert.ok(CNN_BENZINGA_HISTORY.points.every((r,i,a)=>r.date<=r.published&&r.url.startsWith('https://www.benzinga.com/')&&(!i||r.date>a[i-1].date)&&r.date<=CNN_CLOSE_REFERENCE.asOf));
+ assert.equal(CNN_BENZINGA_HISTORY.points.length,40);assert.equal(CNN_BENZINGA_HISTORY.points.at(-1).url,CNN_CLOSE_CORROBORATION.url);
+ assert.equal(CNN_BENZINGA_HISTORY.comparison.count,38);assert.equal(CNN_BENZINGA_HISTORY.comparison.sameRounded,5);
  assert.deepEqual(NDX_STERLING_EPS.points.map(p=>[p.year,p.value,p.estimate]),[[2025,20,false],[2026,46,true],[2027,27,true]]);assert.equal(NDX_STERLING_EPS.asOf,'2026-12-04');
  assert.match(flowUI,/b\.points\[0\]\.date\.slice\(5\)/);assert.match(flowUI,/NDX_STERLING_EPS/);assert.equal(NDX_SIBLIS_SEPT.date,'2026-09-30');assert.equal(NDX_SIBLIS_SEPT.value,23.26);
  const {supplierReports}=await import('../src/market/phase15-source-brief.mjs');
@@ -308,4 +308,18 @@ test('sector coverage uses existing same-window SEC closes, identifies distinct 
  assert.equal(sectorPriceCoverage(snap,{...data,baseline:'2026-09-29'}).rows.find(r=>r.code==='기술').estimate,null);
  assert.equal(sectorPriceCoverage({...snap,rows:snap.rows.map(r=>r.code==='기술'?{...r,change:0}:r)},data).rows.find(r=>r.code==='기술').displayChange,0);
  assert.equal(sectorMembers(snap,'통신',data)[0].ticker,'NBIS');
+});
+
+test('secondary holdings and October Nasdaq event preserve prior price coverage and use existing closes',async()=>{
+ const {FUND_SECONDARY_ROSTERS,QQQ_OCT_CHANGE,qqqIndexAdditionPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ for(const r of Object.values(FUND_SECONDARY_ROSTERS)){assert.equal(r.oldTickerMatches+r.additionTickerMatches,r.tickerCount);assert.equal(r.tickerCount+r.otherPositions,r.count);assert.ok(r.matchedWeight<=100);}
+ const rows=qqqIndexAdditionPrices(null,'2026-12-22','2026-12-29',QQQ_OCT_CHANGE);
+ assert.equal(rows[0].ticker,'MRNA');assert.equal(rows[0].close,251);assert.ok(Math.abs(rows[0].change-(251/249.31-1)*100)<1e-9);
+ assert.equal(qqqIndexAdditionPrices(null,'2026-12-22','2026-12-30',QQQ_OCT_CHANGE)[0].close,null);
+ assert.equal(qqqIndexAdditionPrices(null,'2026-12-22','2026-12-29').length,5);
+});
+test('BofA reports retain sample and inferred week dates without inventing later amounts',async()=>{
+ const {BOFA_CLIENT_FLOW,CNN_BENZINGA_HISTORY}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(BOFA_CLIENT_FLOW.institutional,6.1);assert.equal(BOFA_CLIENT_FLOW.retail,-2.1);assert.ok(BOFA_CLIENT_FLOW.periodInferred);assert.equal(BOFA_CLIENT_FLOW.direction.retail,'sell');assert.equal(BOFA_CLIENT_FLOW.direction.value,undefined);
+ assert.equal(CNN_BENZINGA_HISTORY.points.filter(r=>r.date===r.published).length,1);assert.equal(CNN_BENZINGA_HISTORY.points.find(r=>r.date===r.published).date,'2026-11-10');
 });

@@ -1,4 +1,4 @@
-import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,SPY_SECONDARY_ROSTER,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,spyIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
+import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,SPY_SECONDARY_ROSTER,FUND_SECONDARY_ROSTERS,QQQ_OCT_CHANGE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,spyIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
 import {closeBriefing,groupChanges,etfHeatmap,weightRectangles,ETF_IDS} from '../market/phase15-analytics.mjs';
 import {sectorComparison} from '../market/phase15-sector-returns.mjs';
 import {etfArchiveView} from '../market/phase15-etf-history.mjs';
@@ -212,10 +212,19 @@ function compactHeatmap(root,data,id,trends,period){
  if(ref&&(!data.date||data.date<ref.date)){
   const latest=el('p','muted',ref.date+' '+ref.scope+' '+ref.count+'개 · 아래 가격 확보율은 '+(data.date||'별도')+' 구성 기준 · ');latest.append(link(ref.source+' · 보고',ref.url));root.prepend(latest);
  }
- if(id==='QQQ'&&data.date&&data.date<QQQ_INDEX_CHANGE.effective){
-  const event=QQQ_INDEX_CHANGE,rows=qqqIndexAdditionPrices(trends,data.baseline,data.priceDate),confirmed=rows.filter(r=>Number.isFinite(r.change)).length;
-  const d=el('details','tracker-details');d.append(el('summary','','12/21 나스닥100 편입 5종목 · 종가 비교 '+confirmed+'/5'),el('p','muted','편입 '+event.added.join(' · ')+' / 편출 '+event.removed.join(' · ')+' · '+event.published+' 발표 · ETF 최신 비중/전체 구성으로 대체하지 않음'),link(event.source+' · 보고',event.url));
+ if(id==='QQQ'&&data.date)for(const event of [QQQ_OCT_CHANGE,QQQ_INDEX_CHANGE].filter(e=>data.date<e.effective)){
+  const rows=qqqIndexAdditionPrices(trends,data.baseline,data.priceDate,event),confirmed=rows.filter(r=>Number.isFinite(r.change)).length;
+  const d=el('details','tracker-details');d.append(el('summary','',event.effective.slice(5)+' 나스닥100 편입 '+rows.length+'종목 · 종가 비교 '+confirmed+'/'+rows.length),el('p','muted','편입 '+event.added.join(' · ')+' / 편출 '+event.removed.join(' · ')+' · '+event.published+' 발표 · ETF 최신 비중/전체 구성으로 대체하지 않음'),link(event.source+' · 보고',event.url));
   for(const r of rows){const row=el('p','muted',r.ticker+' · '+(r.close===null?'종가 미확인':'$'+num(r.close))+' · '+(Number.isFinite(r.change)?(r.change>0?'+':'')+num(r.change)+'%':'기간 비교 미확인')+' · '+(r.baseline||'—')+' → '+(r.current||'—'));if(r.url)row.append(link(' · '+r.source+' (보고)',r.url));if(r.baselineUrl&&r.baselineUrl!==r.url)row.append(link(' · 비교 시작가 출처',r.baselineUrl));d.append(row);}
+  stockDetails.before(d);
+ }
+ const roster=FUND_SECONDARY_ROSTERS[id];
+ if(roster&&data.date===roster.oldDate){
+  const d=el('details','tracker-details'),matched=roster.oldTickerMatches+roster.additionTickerMatches;
+  d.append(el('summary','',roster.date+' 보유 목록 · 주식 티커 대조 '+matched+'/'+roster.tickerCount),
+   el('p','muted',roster.count+'개 공개 보유 항목 · 기존 공시 '+roster.oldTickerMatches+'개 + 공식 신규 편입 '+roster.additionTickerMatches+'개 · 파생상품 등 '+roster.otherPositions+'개 별도'),
+   el('small','muted','표시된 일치 종목 비중 합계 '+num(roster.matchedWeight)+'% (반올림 공개값) · '+roster.checked+' 원자료 제공처 확인일 · 보고/2차 · 기존 가격 확보율과 별도, 실제 최신 가격 및 증권 동일성 미확정'),
+   link(roster.source,roster.url));
   stockDetails.before(d);
  }
  if(id==='SPY'){
