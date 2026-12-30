@@ -139,6 +139,9 @@ export const NDX_GROWTH={
 // Quarterly actuals and per-share LTM figures must not be joined to annual estimates.
 export const NDX_QUARTER_REPORT=Object.freeze({publishedMonth:'2026-04',quarter:'2025-Q4',salesGrowth:13.7,epsGrowth:17.4,ltmAsOf:'2026-03-31',ltmSalesPerShareGrowth:11,ltmEpsGrowth:19,profitMarginReported:19,marginObservationDate:null,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_1Q2026%20Quarterly%20Update_Fundamentals.pdf?kmlId=745c038e-97f0-4f5c-b41e-54f762c465b1&version=2'});
 export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'https://chartinmotion.com/markets/nasdaq-100-pe/',asOf:'2026-12-29',earnings:[[2026,46.5],[2027,24.1]],revenue:[[2026,20.6],[2027,21.3]]};
+// Separate already identified public consensus report, not Chart in Motion or its methodology.
+export const NDX_SIBLIS_SEPT=Object.freeze({date:'2026-09-30',value:23.26,kind:'보고/제공처 자체 추정 배수',source:'Siblis Research · 무료 공개 예시',url:'https://siblisresearch.com/excel-stock-market-data/',published:null});
+export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
  vix:{date:'2026-12-29',value:15.55,prior:15.43,priorDate:'2026-12-28',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고'},
@@ -151,7 +154,15 @@ export const CNN_CLOSE_REFERENCE={source:'The Stock Check · CNN 마감 2차 집
 export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:'2026-12-30',value:49,prior:51,source:'Benzinga · CNN 마감 보도',url:'https://www.benzinga.com/markets/market-summary/26/12/64496843/nasdaq-down-150-points-amid-decline-in-alphabet-shares-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'});
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
- source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[
+ source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-11-16','2026-11-17',31,'26/11/63331763/nasdaq-tumbles-2-5-as-nvidia-falls-further-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
+ ['2026-11-17','2026-11-18',25,'26/11/63384433/dow-tumbles-over-800-points-ahead-of-anthropic-ipo-investor-sentiment-weakens-further-fear-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-11-18','2026-11-19',25,'26/11/63419422/dow-tumbles-over-500-points-as-nvidia-falls-after-earnings-investor-sentiment-weakens-further-greed-index-in-extreme-fear-zone'],
+ ['2026-11-19','2026-11-20',19,'26/11/63464650/dow-crashes-1100-points-as-investor-sentiment-sours-fear-and-greed-index-falls-into-extreme-fear'],
+ ['2026-11-20','2026-11-23',10,'26/11/63518799/nasdaq-tumbles-over-5-as-tech-stocks-plunge-investor-sentiment-weakens-further-fear-greed-index-in-extreme-fear-zone'],
+ ['2026-11-23','2026-11-24',17,'26/11/63568622/nasdaq-records-best-session-since-april-2025-amid-surge-in-nvidia-shares-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-11-24','2026-11-25',17,'26/11/63614490/dow-surges-over-400-points-investor-sentiment-improves-but-fear-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-11-25','2026-11-27',16,'26/11/63665601/dow-gains-over-150-points-but-nasdaq-settles-lower-investor-sentiment-improves-fear-greed-index-remains-in-extreme-fear-zone'],
  ['2026-11-27','2026-11-30',25,'26/11/63692283/nasdaq-jumps-over-2-also-records-weekly-gain-investor-sentiment-improves-greed-index-remains-in-extreme-fear-zone'],
  ['2026-11-30','2026-12-01',29,'26/12/63733697/nasdaq-gains-over-1-but-records-monthly-loss-greed-index-in-fear-zone'],
  ['2026-12-01','2026-12-02',35,'26/12/63779658/nasdaq-surges-over-300-points-amid-ai-strength-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
@@ -164,10 +175,18 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ['2026-12-10','2026-12-11',24,'26/12/64065253/dow-tumbles-over-1500-points-following-inflation-data-investor-sentiment-weakens-further-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-12-11','2026-12-14',24,'26/12/64107674/nasdaq-gains-over-1-but-records-weekly-loss-greed-index-remains-in-extreme-fear-zone'],
  ['2026-12-14','2026-12-15',24,'26/12/64149773/dow-tumbles-almost-500-points-investor-sentiment-weakens-greed-index-in-extreme-fear-zone'],
- ['2026-12-15','2026-12-16',22,'26/12/64193473/dow-dips-almost-800-points-turns-negative-for-2026-investor-sentiment-weakens-greed-index-in-extreme-fear-zone']
- ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),
- // Existing stored FearGreedFlow edition: only 1/13 rows rounded to the same integer.
- comparison:{count:13,sameRounded:1,otherEdition:'FearGreedFlow 12/29 보관판'}
+ ['2026-12-15','2026-12-16',22,'26/12/64193473/dow-dips-almost-800-points-turns-negative-for-2026-investor-sentiment-weakens-greed-index-in-extreme-fear-zone'],
+ ['2026-12-16','2026-12-17',23,'26/12/64236173/nasdaq-surges-over-300-points-as-chip-stocks-gain-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-12-17','2026-12-18',32,'26/12/64282062/dow-jumps-over-1000-points-nasdaq-jumps-4-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-12-18','2026-12-21',40,'26/12/64329150/dow-jumps-600-points-investor-sentiment-improves-further-but-greed-index-remains-in-fear-zone'],
+ ['2026-12-21','2026-12-22',40,'26/12/64365740/dow-rises-over-200-points-records-gains-for-fourth-session-greed-index-remains-in-fear-zone'],
+ ['2026-12-22','2026-12-23',44,'26/12/64396859/nasdaq-snaps-four-session-rally-as-chip-stocks-fall-greed-index-remains-in-fear-zone'],
+ ['2026-12-23','2026-12-24',49,'26/12/64425944/dow-settles-above-50000-following-inflation-data-fear-greed-index-in-neutral-zone'],
+ ['2026-12-24','2026-12-28',54,'26/12/64443793/dow-jumps-over-400-points-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-12-28','2026-12-29',52,'26/12/64470276/nasdaq-falls-amid-china-curbs-cuba-strike-fear-greed-index-remains-in-neutral-zone']
+ ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
+ // Compare only the stored historical portion (12/28 is flagged not final).
+ comparison:{count:28,sameRounded:2,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
