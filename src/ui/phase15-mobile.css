@@ -193,3 +193,69 @@
 #il-markets-b198 .tracker-chip-main a{color:var(--il-mid);overflow-wrap:anywhere}
 #il-markets-b198 #tracker-chip-alternatives[open]>.il-panel{margin:8px 0}
 @media(min-width:701px){#il-markets-b198 #tracker-grid-chip-prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Real-use readability pass: compact dashboard, stable reading hierarchy,
+   high contrast and independent reference lanes; no change to data routes. */
+#il-markets-b198 .tracker-dashboard{max-width:1440px}
+#il-markets-b198 .tracker-section{margin:24px 0 30px}
+#il-markets-b198 .tracker-section .tracker-heading{font-size:20px;font-weight:750;color:#f2f7ff;letter-spacing:-.025em;border-color:#38516b}
+#il-markets-b198 .tracker-grid{align-items:start;gap:10px}
+#il-markets-b198 .tracker-grid>.il-panel{padding:12px 14px;border-radius:12px;border:1px solid #314359;box-shadow:none;background:#121f30}
+#il-markets-b198 .tracker-grid .il-title{min-height:30px;align-items:flex-start;gap:5px}
+#il-markets-b198 .tracker-grid .il-title h2{font-size:16px;line-height:1.4;color:#f4f8ff;font-weight:700}
+#il-markets-b198 .tracker-grid .il-code{font-size:11px;color:#b4c5d9}
+#il-markets-b198 .tracker-grid .il-numbers{margin:5px 0 2px;min-height:38px;gap:8px}
+#il-markets-b198 .tracker-grid .il-last{font-size:clamp(20px,2vw,27px);font-weight:750;letter-spacing:-.035em}
+#il-markets-b198 .tracker-grid .il-last.il-label{font-size:14px;letter-spacing:0;color:#bed0e3}
+#il-markets-b198 .tracker-grid .il-chg{font-size:14px}
+#il-markets-b198 .tracker-grid .il-plot{height:112px;margin:7px 0 3px}
+#il-markets-b198 .tracker-grid .il-zoom .il-plot{height:300px}
+#il-markets-b198 .tracker-grid .il-line text{fill:#b8c9dd;font-size:11px}
+#il-markets-b198 .tracker-grid .tracker-provenance{color:#b6c8de;line-height:1.45;font-size:12px;margin-top:6px}
+#il-markets-b198 .tracker-grid .il-empty{min-height:0;padding:8px 0;color:#b6c8de}
+#il-markets-b198 .tracker-grid .tracker-series svg{height:146px;max-height:146px}
+#il-markets-b198 .tracker-grid .tracker-chip-main .tracker-series svg{height:126px;max-height:126px}
+#il-markets-b198 .tracker-grid .tracker-chip-main h3,#il-markets-b198 .tracker-inflation h3{font-size:16px;margin:0 0 8px}
+#il-markets-b198 .tracker-chip-metrics{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#il-markets-b198 .tracker-chip-main .tracker-chip-value{font-size:27px;line-height:1.2;margin:0}
+#il-markets-b198 .tracker-grid .tracker-chip-main .tracker-chip-metrics p{font-size:14px;font-weight:700;margin:0}
+#il-markets-b198 .tracker-grid p.negative,#il-markets-b198 .tracker-grid .negative{color:#ff899a}
+#il-markets-b198 .tracker-grid p.positive,#il-markets-b198 .tracker-grid .positive{color:#58e4c0}
+#il-markets-b198 .tracker-grid .tracker-details{padding:6px 0;margin:8px 0 0;background:none;border:0;border-top:1px solid var(--il-grid);border-radius:0}
+#il-markets-b198 .tracker-grid .tracker-details>summary{font-size:12px;color:#c0d1e5}
+#il-markets-b198 .tracker-grid .tracker-public-reference{border-top:1px solid #38516b;padding:10px 0 0;margin-top:8px;display:grid;gap:5px;font-size:12px}
+#il-markets-b198 .tracker-public-reference small,#il-markets-b198 .il-flow-reference small{color:#c2d2e6;display:block;font-size:11.5px}
+#il-markets-b198 .tracker-public-reference .tracker-ref-value{font-size:23px;line-height:1.2;color:#f2f7ff}
+#il-markets-b198 .tracker-public-reference p{font-size:12px;color:#b6c8de;line-height:1.45}
+#il-markets-b198 .tracker-public-reference a,#il-markets-b198 .tracker-grid a{color:#a8caff;overflow-wrap:anywhere}
+#il-markets-b198 .tracker-public-reference svg{width:100%;height:96px}
+#il-markets-b198 .tracker-inflation-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#il-markets-b198 .tracker-inflation-values strong{display:block;font-size:22px;color:#f3f7ff}
+#il-markets-b198 .tracker-inflation-values small{display:block;color:#b6c8de;font-size:12px}
+#il-markets-b198 .tracker-grid .il-flow-reference p{font-size:12px;color:#bdcde0}
+#il-markets-b198 .tracker-grid .il-flow-reference p strong{display:block;font-size:20px;line-height:1.25;color:#f3f7ff}
+#il-markets-b198 .tracker-brief-content>.mb-box{border-radius:12px;padding:12px 14px;border-color:#314359}
+#il-markets-b198 .tracker-brief-content .mb-chart{max-height:190px}
+#il-markets-b198 .tracker-brief-content .mb-comparison .mb-chart{max-height:200px}
+#il-markets-b198 .tracker-section .indicator-card{border-radius:12px}
+@media(min-width:701px){
+ #il-markets-b198 .tracker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #il-markets-b198 .tracker-grid .il-zoom{grid-column:1/-1}
+}
+@media(min-width:1100px){
+ #il-markets-b198 .tracker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #il-markets-b198 #tracker-grid-chip-prices,#il-markets-b198 #tracker-grid-fed,#il-markets-b198 #tracker-grid-buying{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #il-markets-b198 #tracker-grid-earnings{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ #il-markets-b198 .tracker-dashboard{padding-inline:10px}
+ #il-markets-b198 .tracker-grid .il-last{font-size:25px}
+ #il-markets-b198 .tracker-grid .il-last.il-label{font-size:14px}
+ #il-markets-b198 .tracker-grid .il-plot{height:132px}
+ #il-markets-b198 .tracker-grid .il-zoom .il-plot{height:260px}
+}
+#il-markets-b198 .tracker-restore-strip{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #314359;padding:4px 0 9px;color:#bfd0e4;font-size:12px}
+#il-markets-b198 .tracker-restore-strip button{font-size:12px;border:1px solid #42607b;border-radius:7px;background:#192c40;color:#d9e6f5;padding:7px 10px}
+#il-markets-b198 .tracker-restore-strip button:disabled{opacity:.55}
+#il-markets-b198 .tracker-recent-plot svg{display:block;width:100%;height:100px}
+#il-markets-b198 .tracker-recent-plot small{font-size:11.5px;color:#b6c8de}
