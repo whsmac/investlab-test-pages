@@ -21,3 +21,14 @@ test('later series isolate source, definitions and conflicts',()=>{
  for(const patch of [{unit:'%'},{series:'other'},{kind:'전망'},{url:'https://example.net'}])assert.deepEqual(observationGroups([a,{...b,...patch}]),[]);
  assert.deepEqual(observationGroups([a,b,{...a,value:2}]),[]);
 });
+test('legacy realized observations after publication are withheld without rejecting a future forecast target',async()=>{
+ const impossible={...d,document_key:'p15release20261229_future',payload:{...d.payload,asOf:'2026-12-30'}};
+ const forecast={...impossible,payload:{...impossible.payload,kind:'전망'}};
+ assert.throws(()=>decodeRelease(impossible,'a'));
+ assert.equal(decodeRelease(forecast,'a'),forecast.payload);
+ assert.equal(decodeRelease({...d,payload:{...d.payload,asOf:d.payload.published}},'a').asOf,d.payload.published);
+ const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from:()=>({select(){return this},eq(){return this},like(){return this},order(){return this},range(){return {data:[d,impossible],count:2}}})};
+ const invalid=[];
+ const rows=await readReleases(client,()=>true,{only:['p15release'],now:Date.parse('2026-12-30T00:00:00Z'),onInvalid:prefix=>invalid.push(prefix)});
+ assert.deepEqual(rows,[d.payload]);assert.deepEqual(invalid,['p15release']);
+});

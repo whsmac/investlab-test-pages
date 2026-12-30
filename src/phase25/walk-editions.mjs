@@ -72,6 +72,7 @@ export function editionReader(items,reports,facts,now=new Date()){
    votes.push([id,sign]);notes.push(note);evidence.set(id,{source,basis,published,kind});
   }
   const vix=vixClose(groups,start,end,origin);
+  if(!vix)issues.set('vix',start+' → '+end+' Zacks · Nasdaq 종가 보고 쌍 또는 시작일 전 보도 근거 미확인');
   if(vix)put('vix',vix.sign,'Zacks · Nasdaq VIX 종가 보고 '+start+' → '+end+' · 보도 '+vix.published.join(' / ')+' · 하락 우호 가정','Zacks · Nasdaq',start+' → '+end,vix.published.slice().sort().at(-1),'보고');
   const contracts=contractsAt(origin);
   for(const r of contracts?.current??[]){

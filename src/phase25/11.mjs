@@ -3,7 +3,7 @@ import {ownerOutcomePanel} from './owner-outcomes.mjs';
 import {reportPanel} from './owner-reports.mjs';
 import {earningsReturns} from './earnings-returns.mjs';
 import {intakePanel} from './intake-status.mjs';
-import {hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxConstituents} from './source-gaps.mjs';
+import {hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxLevelOutlook,ndxConstituents} from './source-gaps.mjs';
 import {weeklyCreditReference,settlementReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
@@ -131,7 +131,7 @@ export async function render(root,market){
    const panel=fold(area,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
    el(panel,'a',ndxScope.source).href=ndxScope.url;
    el(panel,'p',ndxScope.text);
-   for(const excluded of [ndxExclusion(),ndxConstituents()]){
+   for(const excluded of [ndxExclusion(),ndxConstituents(),ndxLevelOutlook()]){
     if(!excluded)continue;
     el(panel,"a",excluded.source).href=excluded.url;
     el(panel,"p",excluded.text);

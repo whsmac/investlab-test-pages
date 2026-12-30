@@ -48,3 +48,18 @@ test('rolling input survives a missing daily archive and missing credit maps',()
  assert.match(w.issues.get('cdx_hy'),/보관판/);
  assert.match(w.issues.get('sofr'),/보관판/);
 });
+
+test('fixed lag shifts the entire block and uses neither a future close nor a union of votes',async()=>{
+ const {lagComparison}=await import('../src/phase25/walk-lag.mjs');
+ const w={origin:'2026-12-29',start:'2026-12-23',end:'2026-12-24',
+  earlier:{origin:'2026-12-29',start:'2026-12-22',end:'2026-12-23'}};
+ const current={hold:{value:100},rows:[{id:'btc'}],consensus:{low:101,high:103}};
+ const earlier={...current,rows:[{id:'cdx_ig'},{id:'btc'}],consensus:{low:99,high:102}};
+ const r=lagComparison(w,current,earlier);
+ assert.deepEqual(r.extra,[{id:'cdx_ig'}]);
+ assert.deepEqual(r.combined,{low:99,high:103,value:100,direction:0,error:null});
+ assert.equal(lagComparison(w,current,{...earlier,settlement:104}),null);
+ assert.equal(lagComparison({...w,earlier:{...w.earlier,end:w.end}},current,earlier),null);
+ earlier.consensus.low=101.5;
+ assert.equal(lagComparison(w,current,earlier).combined.value,101);
+});

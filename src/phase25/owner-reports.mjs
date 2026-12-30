@@ -1,3 +1,4 @@
+import {forecast} from '../analysis/phase25-market-forecast.mjs';
 import {ctaStrength,ctaPanel,publicOmissions,ownerImpact,impactPanel} from './owner-impact.mjs';
 import {historyDirections} from './owner-history-directions.mjs';
 import {reportTimelines} from '../market/phase15-report-timelines.mjs';
@@ -92,6 +93,30 @@ export function ownerInputs(facts,items,used){
  return {extra,conditions,articles,annual,history};
 }
 
+// Keep the dated study available after a newer pair of closing quotes.
+// Truncate both the index histories and the inputs used for every replay.
+export function datedReportScenario(paths,facts,items,market){
+ if(paths.length!==2||market?.model!=='consensus'||paths.some(p=>p.date<=cutoff)||
+    paths[0].date!==paths[1].date)return reportScenario(paths,facts,items,market);
+ const indices=new Map(),inputs=new Map(),frozen=[];
+ for(const id of ['us10y','usdkrw','wti','sp500','nasdaq100']){
+  const item=market.items.get(id);
+  if(!item?.rows?.length)return null;
+  inputs.set(id,{...item,rows:item.rows.filter(r=>r.date<=cutoff)});
+ }
+ for(const symbol of ['NDX','SPX']){
+  const series=market.indices.get(symbol);
+  if(series?.at(-1)?.date!==paths[0].date)return null;
+  const rows=series.filter(r=>r.date<=cutoff);
+  if(rows.at(-1)?.date!==cutoff)return null;
+  indices.set(symbol,rows);
+  const f=forecast(rows,'consensus',inputs);
+  frozen.push({symbol,base:rows.at(-1).close,date:cutoff,ids:f.coverage.used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
+ }
+ const study=reportScenario(frozen,facts,items,{indices,items:inputs});
+ return study&&{...study,replayedFrom:paths[0].date};
+}
+
 export function reportScenario(paths,facts,items,market){
  if(paths.length!==2||!['NDX','SPX'].every(s=>paths.some(p=>p.symbol===s)))return null;
  const used=new Set(paths[0].ids);
@@ -133,6 +158,7 @@ export function reportScenario(paths,facts,items,market){
 
 export function reportPanel(parent,study){
  const box=fold(parent,'제안 v236 · 47개 지표와 본인 보관 보고판 비교');
+ if(study.replayedFrom)el(box,'small',study.replayedFrom+' 종가 기준 자료 중 '+cutoff+'까지의 이력으로 재계산했습니다. 자료별 보관 시작일에 따라 당시 계산과 차이가 있을 수 있습니다.');
  el(box,'p',cutoff+' 종가 기준 사후 민감도 추정 · 실제 발행·성과 평가 제외');
  el(box,'small','공개 5개 외에는 방향만 가정합니다. VIX·HY 스프레드·선행 P/E는 하락을 우호적으로, 나머지는 상승을 우호적으로 봅니다. CNN 두 판본과 S&P 500 이익·매출은 각각 방향이 일치할 때 한 번만 셉니다. EPS 성장률은 순이익률과 다릅니다.');
  el(box,'small','제안 v237 · 서로 다른 기간의 변화는 보간하지 않습니다. 8개 그룹에서 전망과 반대인 비율의 평균만큼 변동폭을 최대 25% 줄입니다. 미지정은 중립입니다.');

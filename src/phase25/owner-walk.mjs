@@ -1,3 +1,4 @@
+import {lagComparison,lagPanel} from './walk-lag.mjs';
 import {observationPanel} from './walk-observations.mjs';
 import {productPanel} from './walk-products.mjs';
 import {dailyCases,dailyPanel} from './walk-direction.mjs';
@@ -36,6 +37,7 @@ function history(item,source,unit){
 function pairIssue(map,start,end,origin,credit){
  if(!map)return '사용 가능한 1.5 보관판 없음';
  const a=map?.get(start),b=map?.get(end);
+ if(credit&&(a===null||b===null))return [a===null&&start,b===null&&end].filter(Boolean).join(' · ')+' irates.today 보관판 · 연속 비교용 CDX 계약·호가 정보 검증 미충족';
  if(!a||!b)return [!a&&start,!b&&end].filter(Boolean).join(' · ')+' 관측값 미확인';
  if(b.breakBefore||!(start<end&&end<origin))return '연속 관측 구간 미확인';
  for(const r of [a,b]){
@@ -106,7 +108,12 @@ export function walkWindows(indices,items,chunks,references=[],context){
   const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates[i+1];
   if(market.prices.get(dates[i-20]).block!==market.prices.get(last??origin).block)continue;
   const issues=new Map(),votes=votesAt(start,end,origin,issues);
-  dailyWindows.push({issues,historical:i<dates.length-21,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin,true)});
+  const historical=i<dates.length-21;
+  // Shift the whole lagged block, never individual missing observations.
+  const earlierIssues=new Map(),previous=dates[i-4];
+  const earlier=historical?null:{issues:earlierIssues,rolling:true,start:previous,end:start,origin,last,
+   votes:votesAt(previous,start,origin,earlierIssues),extension:readExtension(previous,start,origin,true)};
+  dailyWindows.push({issues,historical,earlier,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin,true)});
  }
  return {dailyWindows,dailyTotal:Math.min(20,Math.max(0,dates.length-21)),windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }
@@ -125,8 +132,11 @@ function compare(market,w){
   if(f.estimates.length!==10||!publicIds.every(id=>f.coverage.used.some(s=>s.id===id)))return null;
   const base=rows[index].close,adjusted=f.estimates.map(r=>r.close);
   if(w.rolling){
-   const daily=dailyCases(rows.slice(index-20,index+1).map(r=>r.close),adjusted[0],rows[index+1]?.close,w,f.coverage.used);
+   const closes=rows.slice(index-20,index+1).map(r=>r.close);
+   const calculate=window=>dailyCases(closes,adjusted[0],rows[index+1]?.close,window,f.coverage.used);
+   const daily=calculate(w);
    if(!daily)return null;
+   if(w.earlier)daily.lag=lagComparison(w,daily,calculate(w.earlier));
    results.push({symbol,daily});continue;
   }
   const apply=votes=>heldScenario(pending,new Map(votes.filter(([,v])=>v)),{base,adjusted}).path;
@@ -249,6 +259,7 @@ export function walkPanel(parent,sample,market,current){
     if(!data)return;
     target.replaceChildren();
     dailyPanel(target,data.daily,sample.dailyTotal,data.pending,data.history);
+    lagPanel(target,data.daily,data.pending);
     if(sample.memory)productPanel(target,sample.memory);
     observationPanel(target,sample);
     ready=true;

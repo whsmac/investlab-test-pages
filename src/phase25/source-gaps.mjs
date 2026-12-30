@@ -75,3 +75,11 @@ export function hbmStackReference(now){
  return {source:'MemoryIndex · HBM3E 36GB 12-Hi',url:'https://memoryindex.io/hbm3e-price',
   text:'2026-12-29 00:00 UTC 화면 표시 · 스택당 2,102달러 추정 · 기반 보도 2026-09-01. 실제 계약일과 계약단가 미확인. 혼합 평균판매가격 전망 및 실계약 가격에서 제외합니다.'};
 }
+
+// B747 records a definition mismatch, not an additional margin estimate.
+export function ndxLevelOutlook(now=Date.now()){
+ if(!(+now>=Date.parse('2026-12-30T03:18:53Z')))return null;
+ return {source:'Agentic Investor · 2026-12-02 발표',
+  url:'https://agenticinvestor.co/articles/nasdaq-100-forecast-drivers-and-recent-events',
+  text:'2027년 11월 나스닥100 지수 수준 추정입니다. 분기 실적 성장 보고와 EPS·P/E 인용으로는 2027년 연간 순이익률 전망을 확인할 수 없어 제외했습니다.'};
+}

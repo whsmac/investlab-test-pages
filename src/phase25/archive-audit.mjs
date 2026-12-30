@@ -2,7 +2,7 @@ import {latestObservations,revisionHolds,heldEditions,heldDates} from './walk-ob
 import {readIdentity} from '../market/phase15-account-read.mjs';
 import {walkWindows} from './owner-walk.mjs';
 import {ownerOutcomes} from './owner-outcomes.mjs';
-import {reportScenario} from './owner-reports.mjs';
+import {datedReportScenario} from './owner-reports.mjs';
 import {creditWeeks,creditOutcomes} from './weekly-credit.mjs';
 import {creditReview} from './credit.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
@@ -150,7 +150,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);
  const intake=coverage.length===2&&coverage[0].date===coverage[1].date?
   restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
- const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
+ const reportStudy=datedReportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
  const outcomes=archive&&!archive.supplemental.failed?ownerOutcomes(market?.indices,archive.items,archive.supplemental.facts):null;
  const walk=walkWindows(market?.indices,archive?.items,chunks,references,{reports,facts:archive?.supplemental?.failed?[]:archive?.supplemental?.facts??[]});
  if(walk&&!missing.includes('p15obs'))walk.observations=latestObservations(rows,walk.through);
