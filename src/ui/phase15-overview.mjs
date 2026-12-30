@@ -217,7 +217,7 @@ function build(card,m){
  const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  q('.il-numbers').after(provenance);
- if(publicRef&&(!m.view.latest||id==='margin_debt'))provenance.after(referenceBlock(publicRef));
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date)))provenance.after(referenceBlock(publicRef));
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
