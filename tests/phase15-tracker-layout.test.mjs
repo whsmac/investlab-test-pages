@@ -292,7 +292,7 @@ test('remaining SPY close samples preserve exact filing rows and explicit noncom
 
 test('sector coverage uses existing same-window SEC closes, identifies distinct classification and never fills absent prices with zero',async()=>{
  const {sectorPriceCoverage,sectorSnapshot,sectorMembers,SPY_SECONDARY_ROSTER}=await import('../src/market/phase15-heatmap-followup.mjs');
- assert.equal(SPY_SECONDARY_ROSTER.oldTickerMatches+SPY_SECONDARY_ROSTER.additionTickerMatches+SPY_SECONDARY_ROSTER.unresolved.length,SPY_SECONDARY_ROSTER.count);assert.equal(SPY_SECONDARY_ROSTER.matchedWeight,99.97);
+ assert.equal(SPY_SECONDARY_ROSTER.oldTickerMatches+SPY_SECONDARY_ROSTER.additionTickerMatches+SPY_SECONDARY_ROSTER.renamedTickerMatches+SPY_SECONDARY_ROSTER.unresolved.length,SPY_SECONDARY_ROSTER.count);assert.equal(SPY_SECONDARY_ROSTER.matchedWeight,100);
  const tiles=[{ticker:'MSTR',category:'equity',weight:3,change:10,baselineClose:100,priceClose:110},{ticker:'NBIS',category:'equity',weight:1,change:-5,baselineClose:100,priceClose:95},{ticker:'TRI',category:'equity',weight:2,change:2,baselineClose:100,priceClose:102},{ticker:'PYPL',category:'equity',weight:1,change:4,baselineClose:100,priceClose:104}];
  const data={compositionScope:'sec-filing',priceMode:'latest-common',date:'2026-09-30',baseline:'2026-11-27',priceDate:'2026-12-29',tiles};
  const snap=sectorSnapshot('QQQ',null,'1m',data.priceDate,data.baseline);
@@ -322,4 +322,31 @@ test('BofA reports retain sample and inferred week dates without inventing later
  const {BOFA_CLIENT_FLOW,CNN_BENZINGA_HISTORY}=await import('../src/market/phase15-use-followup.mjs');
  assert.equal(BOFA_CLIENT_FLOW.institutional,6.1);assert.equal(BOFA_CLIENT_FLOW.retail,-2.1);assert.ok(BOFA_CLIENT_FLOW.periodInferred);assert.equal(BOFA_CLIENT_FLOW.direction.retail,'sell');assert.equal(BOFA_CLIENT_FLOW.direction.value,undefined);
  assert.equal(CNN_BENZINGA_HISTORY.points.filter(r=>r.date===r.published).length,1);assert.equal(CNN_BENZINGA_HISTORY.points.find(r=>r.date===r.published).date,'2026-11-10');
+});
+
+test('official SPY symbol changes correct exact historical filing rows without mixing pre-event periods',async()=>{
+ const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {supplementFilingPrices,sectorMembers,SPY_SYMBOL_CHANGES,SPY_SECONDARY_ROSTER}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const f={...secFilingView('SPY',{now:new Date('2026-12-31')}),priceDate:'2026-12-29',baseline:'2026-11-27',priceMode:'latest-common'};
+ const v=supplementFilingPrices(f);
+ assert.equal(v.priceCount,473);assert.equal(v.tiles.length,504);
+ const e=v.tiles.find(t=>t.line===252),sk=v.tiles.find(t=>t.line===495);
+ assert.equal(e.ticker,'ECHO');assert.equal(e.formerTicker,'SATS');assert.equal(e.baselineClose,88.77);assert.equal(e.priceClose,101.77);assert.ok(e.change>0);
+ assert.equal(sk.ticker,'SKYD');assert.equal(sk.baselineClose,6.62);assert.equal(sk.priceClose,8.68);assert.equal(sk.formerTicker,'PSKY');
+ assert.ok(sectorMembers(null,'XLC',v).some(t=>t.ticker==='ECHO'));assert.ok(sectorMembers(null,'XLC',v).some(t=>t.ticker==='SKYD'));
+ const p=supplementFilingPrices({...f,baseline:'2026-10-01'},{series:new Map([['SKYD',[{date:'2026-10-01',close:6},{date:'2026-12-29',close:8}]]]),stale:new Set()});
+ assert.equal(p.tiles.find(t=>t.line===495).change,null);
+ const primary={series:new Map([['ECHO',[{date:'2026-11-27',close:90},{date:'2026-12-29',close:100}]]]),stale:new Set()};
+ assert.equal(supplementFilingPrices(f,primary).tiles.find(t=>t.line===252).priceClose,100);
+ const wrong={...f,priceDate:'2026-12-30',tiles:f.tiles.map(t=>t.line===252?{...t,ticker:'SATS',change:1,baselineClose:90,priceClose:91}:t)};
+ assert.equal(supplementFilingPrices(wrong).tiles.find(t=>t.line===252).change,null);
+ const altered={...f,tiles:f.tiles.map(t=>t.line===252?{...t,shares:t.shares+1}:t)};
+ assert.equal(supplementFilingPrices(altered).tiles.find(t=>t.line===252).ticker,null);
+ assert.equal(SPY_SYMBOL_CHANGES.length,2);assert.equal(SPY_SECONDARY_ROSTER.unresolved.length,1);
+});
+test('OEM inventory and uncertain CNN close remain separately qualified',async()=>{
+ const {PC_OEM_INVENTORY,CNN_PENDING_CLOSE,CNN_CLOSE_REFERENCE}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(PC_OEM_INVENTORY.rows.length,3);assert.equal(PC_OEM_INVENTORY.asOf,'2026-09-30');assert.equal(PC_OEM_INVENTORY.total,645.4);
+ assert.ok(Math.abs(PC_OEM_INVENTORY.rows.reduce((a,r)=>a+r.value,0)-645.4)<.1);assert.equal(PC_OEM_INVENTORY.rows[0].priorDays,null);
+ assert.equal(CNN_PENDING_CLOSE.sources.length,3);assert.equal(CNN_CLOSE_REFERENCE.asOf,'2026-12-29');assert.ok(CNN_PENDING_CLOSE.kind.includes('미대조'));
 });

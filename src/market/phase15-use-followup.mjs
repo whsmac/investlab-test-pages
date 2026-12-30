@@ -227,3 +227,16 @@ export const BOFA_CLIENT_FLOW=Object.freeze({
  published:'2026-11-11',weekEnding:'2026-11-06',periodInferred:true,kind:'보고/2차 · 고객 표본',unit:'십억 USD',institutional:6.1,retail:-2.1,source:'TheStreet · BofA 고객 수급 보도',url:'https://pro.thestreet.com/stock-market-today/2026-11-11',
  direction:{published:'2026-12-08',weekEnding:'2026-12-04',periodInferred:true,institutional:'sell',retail:'sell',source:'Investing.com · BofA 고객 수급 보도',url:'https://au.investing.com/news/stock-market-news/bofa-says-hedge-funds-had-biggest-buying-week-since-2008-last-week-93CH-4592113'}
 });
+
+// Downstream PC OEM consolidated book-value inventory, not memory supplier quantities.
+export const PC_OEM_INVENTORY=Object.freeze({
+ quarter:'2026-Q3',asOf:'2026-09-30',published:'2026-12-28',source:'TrendForce · TechNews 및 연결재무제표 인용',url:'https://www.trendforce.com/news/2026/12/28/news-asus-acer-and-msis-combined-inventories-surge-nearly-140-yoy-amid-weakening-pc-demand/',
+ kind:'보고/2차',unit:'십억 TWD',total:645.4,totalYoYApprox:140,
+ rows:[{name:'ASUS',value:482.98,yoy:189.3,days:196,priorDays:null,basis:'브랜드 사업 평균 재고일수'},{name:'Acer',value:97.27,yoy:81,days:109,priorDays:66,basis:'재고회전일수'},{name:'MSI',value:65.17,yoy:34.3,days:118,approxDays:true,priorDays:82,basis:'재고회전일수'}]
+});
+// Same-date secondary displays; final close not accepted until exact source timestamp corroborates.
+export const CNN_PENDING_CLOSE=Object.freeze({asOf:'2026-12-30',kind:'보고/2차 · 최종 값 미대조',sources:[
+ {source:'The Stock Check',value:49,basis:'마감 표기 · 야간 갱신 시각 미대조',url:'https://www.thestockcheck.com/pulse'},
+ {source:'MacroMicro',value:49.14,basis:'일별 최신 표시 · 정확 시각 미확인',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed'},
+ {source:'Finhacker',value:46,basis:'당일 최신 표시 · 최종 마감 미확인',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/'}
+]});

@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -305,6 +305,9 @@ function longCard(c,key,releases=[]){
   older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
    el('small','muted','보고/2차 정수 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
   for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도',v.url);
+  const pending=CNN_PENDING_CLOSE;
+  older.append(el('p','muted',pending.asOf+' · '+pending.kind+' · 관측 시각 차이 가능, 기존 마감 이력에 추가하지 않음'));
+  for(const x of pending.sources)addSource(older,x.source+' '+num(x.value)+'점 · '+x.basis,x.url);
   card.append(older);
  }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
@@ -416,7 +419,11 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
  const chip=$('tracker-lead-contracts');chip.innerHTML=contractHtml;
  // Keep chart and principal inventory view visible; supplementary detail is expandable.
  const inv=el('div','tracker-inventory tracker-brief-content');inv.id='tracker-inventory';inv.innerHTML=inventoryMain;
- const inventoryDetails=details('재고 자료 상세 · 모집단별 참고 및 출처');inventoryDetails.id='tracker-inventory-detail';const inventoryBody=el('div','tracker-brief-content');inventoryBody.innerHTML=inventoryHtml;inventoryDetails.append(inventoryBody);inv.append(inventoryDetails);chip.append(inv);
+ const inventoryDetails=details('재고 자료 상세 · 모집단별 참고 및 출처');inventoryDetails.id='tracker-inventory-detail';const inventoryBody=el('div','tracker-brief-content');inventoryBody.innerHTML=inventoryHtml;inventoryDetails.append(inventoryBody);
+ const oem=PC_OEM_INVENTORY,oemBlock=el('div','tracker-brief-content');
+ oemBlock.append(el('h4','','하류 PC OEM 재고 · '+oem.quarter),el('p','tracker-insight','3사 '+num(oem.total)+'십억 TWD · 전년 대비 약 +'+oem.totalYoYApprox+'%'),el('small','muted',oem.asOf+' 분기말 · '+oem.published+' 보도 · '+oem.kind+' · 연결 장부가액, 공급사별 DRAM/NAND 물량과 별도'));
+ for(const r of oem.rows)oemBlock.append(el('p','muted',r.name+' '+num(r.value)+'십억 TWD · 전년 대비 +'+num(r.yoy)+'% · '+r.basis+' '+(r.priorDays===null?'':r.priorDays+' → ')+(r.approxDays?'약 ':'')+r.days+'일'));
+ addSource(oemBlock,oem.source,oem.url);inventoryDetails.append(oemBlock);inv.append(inventoryDetails);chip.append(inv);
  const d=details('분기별 추가 가격 범위 · 출처와 기준');d.id='tracker-contract-basis';const content=el('div','tracker-brief-content');content.innerHTML=bandsHtml+basisHtml;d.append(content);chip.append(d);
  root.hidden=true;$('mb-screen').hidden=true;$('mb-nav').hidden=true;$('mb-back').hidden=true;$('mb-tabs').hidden=true;$('indicatorPeriod').hidden=false;
  function go(key){
