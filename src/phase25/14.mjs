@@ -81,7 +81,7 @@ export function render(root,market){
   for(const r of rows){
    const row=el(daily,'article');
    if(r===focus)requestAnimationFrame(()=>row.scrollIntoView());
-   el(row,'b',r.title);el(row,'p',r.source+' · '+r.date+' · '+(r.classification||'개인 자료'));
+   el(row,'b',r.title);el(row,'p',r.source+' · '+(r.observationBasis?'보도 ':'')+r.date+' · '+(r.classification||'개인 자료'));
    if(r.marketDay)el(row,'small','시장 기준일 '+r.marketDay);
    el(row,'p',r.body.slice(0,150));if(r.url){
     const link=el(row,'a','출처 원문 →');

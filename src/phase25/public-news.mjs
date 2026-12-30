@@ -12,5 +12,9 @@ if(dow?.asOf&&dow.asOf===nasdaq?.asOf&&dow.url===nasdaq.url&&dow.source===nasdaq
   text:'다우 '+dow.value.toLocaleString('ko-KR')+'pt · 나스닥 종합 '+nasdaq.value.toLocaleString('ko-KR')+'pt · '+dow.note
  });
 }
-export const publicReports=[...closeReports,...supplierReports];
+// Keep the report date for publication filters. A target quarter cannot
+// supply a missing observation date or trigger a market-day link.
+export const publicReports=[...closeReports,...supplierReports.map(r=>({
+ ...r,observationBasis:'대상 '+r.period+' · '+(r.asOf?'관측일 '+r.asOf:'정확한 관측일 미확인')
+}))];
 export const briefingLink=day=>'./phase25.html?marketDay='+encodeURIComponent(day)+'#14';

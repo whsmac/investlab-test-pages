@@ -120,7 +120,8 @@ export function report(market,items,monthly){
   lines.push('나스닥100과 S&P 500의 수익률 차이 (NDX − SPX) '+(ndx.change-spx.change).toFixed(2)+'%p');
  for(const r of publicReports
     .filter(r=>r.date>=from&&r.date<=end).sort((a,b)=>a.date.localeCompare(b.date))){
-  lines.push(r.date+' · '+r.source+' · '+r.kind+' · '+r.title+'\n'+r.text+'\n'+r.url);
+  const date=r.observationBasis?'보도 '+r.date:r.date;
+  lines.push([date,r.source,r.kind,r.observationBasis,r.title].filter(Boolean).join(' · ')+'\n'+r.text+'\n'+r.url);
  }
  for(const r of items.filter(r=>r.date>=from&&r.date<=end)){
   lines.push(r.date+' · '+r.source+' · '+r.title+'\n'+r.body.slice(0,240));

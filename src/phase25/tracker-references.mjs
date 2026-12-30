@@ -6,7 +6,7 @@ import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -30,7 +30,7 @@ function ntmEditions(rows,index){
  return rows.slice().reverse().map(r=>({
   source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
   detail:r.date+' 기준 · '+(r.published?r.published+' 발표':r.publishedMonth?r.publishedMonth+' 발간 · 발표일 미확인':'발표일 미확인')+
-   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
+   (r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
 }
@@ -68,7 +68,11 @@ function referenceComparisons(id){
   source:CNN_CLOSE_CORROBORATION.source,url:CNN_CLOSE_CORROBORATION.url,
   detail:CNN_CLOSE_CORROBORATION.asOf+' 마감 '+CNN_CLOSE_CORROBORATION.value+'점 · 전일 '+CNN_CLOSE_CORROBORATION.prior+
    '점 · '+CNN_CLOSE_CORROBORATION.published+' 보도 · 공식 원표 미확인 · 장중값과 분리'
- },{
+ },
+ ...CNN_BENZINGA_HISTORY.points.slice().reverse().map(p=>({
+  source:CNN_BENZINGA_HISTORY.source,url:p.url,
+  detail:p.date+' 마감 '+p.value+'점 · '+p.published+' 보도 · '+CNN_BENZINGA_HISTORY.kind+' · 공식 종가 미확인'
+ })),{
   source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
   detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
    CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
@@ -85,11 +89,14 @@ function referenceComparisons(id){
     usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'}];
  }
  if(id==='hbm_price')return [{
-  source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',
-  detail:'2026-12-26 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
+  source:HBM_PUBLIC_METHOD.source,url:HBM_PUBLIC_METHOD.url,
+  detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
  },{
   source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
   detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
+ },{
+  source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
+  detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
  }];
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf,earnings,revenue}=NDX_CY_ESTIMATE;
@@ -195,7 +202,12 @@ function comparison(id,r){
   return first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
    ' / 별도 집계 · '+x.source+' · '+x.date+' 관측 · '+x.maturity+' 만기 · '+x.kind+' · '+quote;
  }
- if(id==='cnn_fear_greed')return '2차 표시 기준 전일 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인';
+ if(id==='cnn_fear_greed'){
+  const {comparison:c,points}=CNN_BENZINGA_HISTORY;
+  return '2차 표시 기준 전일 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인'+
+   ' · 1.5 대조 기록 · Benzinga '+points[0].date+' ~ '+points.at(-1).date+' 마감 보도와 '+c.otherEdition+
+   ' 정수 반올림 일치 '+c.sameRounded+'/'+c.count+' · 시계열 결합 제외';
+ }
  if(id==='nasdaq100_forward_pe'){
   const {publisher,publishedOn,kind,comparison:c}=NDX_XTB_REPORT;
   return publisher+' '+publishedOn+' '+kind+' '+c.current+'배 · 관측 시각 미확인 · '+c.startYear+'~'+c.endYear+' 평균 '+c.average+'배 · '+c.percentile+'백분위 · Nasdaq 평가일 자료와 별도';

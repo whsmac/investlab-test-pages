@@ -124,3 +124,14 @@ test('11 rejects a shifted index horizon and incomplete comparison windows',()=>
   assert.ok(!evidence(rows,history,day).some(m=>m.date===sample.date));
  assert.deepEqual(evidence(rows,rows.slice(0,2),day),[]);
 });
+
+test('supplier estimates stay on the report day with a separate observation period',async()=>{
+ const {publishedNews}=await import('../src/phase25/news.mjs');
+ const entry=publishedNews.find(r=>r.url.endsWith('idxno=153590'));
+ assert.equal(entry.date,'2026-12-17');
+ assert.equal(entry.marketDay,undefined);
+ assert.match(entry.classification,/추정.*대상 2026-Q4.*관측일 미확인/);
+ const read=day=>report({indices:new Map([['NDX',[{date:day,close:100}]]])},[],true);
+ assert.ok(!read('2026-12-16').includes(entry.url));
+ assert.match(read('2026-12-17'),/보도 2026-12-17.*추정.*대상 2026-Q4.*관측일 미확인.*메모리 공급사 3사/);
+});

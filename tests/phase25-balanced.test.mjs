@@ -253,6 +253,8 @@ test('Nasdaq NTM editions stay separate from daily model inputs and third-party 
   const feb=editions.find(c=>c.detail.startsWith('2026-02-04'));
   assert.ok(feb.detail.includes(sox?'24.18배':'24.16배'));
   if(!sox){
+   const start=row.reference.comparisons.find(c=>c.detail.startsWith('2026-01-01'));
+   assert.match(start.detail,/2026-08-28 발표.*거래일 종가 아님.*추정 25.60배/);
    const july=row.reference.comparisons.find(c=>c.detail.startsWith('2026-07-10'));
    assert.match(july.source,/Biweekly/);
    assert.match(july.detail,/발표일 미확인 .*24.70배 .*평균 미확인/);
@@ -376,7 +378,10 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,1);
+ assert.equal(reports.length,14);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,14);
+ assert.match(row.reference.note,/정수 반올림 일치 1\/13.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-11-27 마감 25점 · 2026-11-30 보도/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
 });
 
@@ -441,6 +446,7 @@ test('verified target range cannot move the active rate on announcement day',()=
 test('1.5 fund reports, futures and credit aggregates cannot become direct observations by flag alone',()=>{
  for(const [id,source] of [['institutional_buying','LSEG Lipper / Reuters'],['institutional_buying','CFTC TFF'],
    ['cdx_ig','https://terminalfin.com/derivatives/credit/indices?hl=ja'],['cdx_hy','https://irates.today/cds_series.json'],
+   ['cnn_fear_greed','Benzinga · CNN 장 마감 2차 보도'],['hbm_price','https://memoryindex.io/chart/hbm3e-36'],
    ['margin_debt','FL153167005.Q'],['nand_price','ECOS/404Y016/FLASH_MEMORY']]){
   const item={...series(id),modelEligible:true};
   item.rows[0].source=source;

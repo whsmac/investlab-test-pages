@@ -61,6 +61,7 @@ export const NDX_Q3_OFFICIAL_REPORTS=Object.freeze([
 // Nasdaq published the valuation date separately from report edition.
 // Do not merge these points with the Dollar Liquidity or XTB estimate series.
 export const NASDAQ_NTM=[
+ {date:'2026-01-01',published:'2026-08-28',value:25.6,average:null,basis:'연초 기준 · 기사 명시 날짜, 거래일 종가 아님',url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-driving-equity-returns'},
  {date:'2026-01-20',published:null,value:24.65,average:22.72,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.16,average:22.75,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
@@ -103,6 +104,27 @@ export const SENTIMENT_PUBLIC={
 // Secondary nightly CNN readings, rounded as published. Not the official series.
 export const CNN_CLOSE_REFERENCE={source:'The Stock Check · CNN 마감 2차 집계',url:'https://www.thestockcheck.com/pulse',checked:'2026-12-31',asOf:'2026-12-29',points:[['12-16',28],['12-17',37],['12-18',45],['12-21',43],['12-22',49],['12-23',52],['12-24',52],['12-28',51],['12-29',49]].map(([date,value])=>({date:'2026-'+date,value}))};
 export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:'2026-12-30',value:49,prior:51,source:'Benzinga · CNN 마감 보도',url:'https://www.benzinga.com/markets/market-summary/26/12/64496843/nasdaq-down-150-points-amid-decline-in-alphabet-shares-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'});
+// Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
+export const CNN_BENZINGA_HISTORY=Object.freeze({
+ source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[
+ ['2026-11-27','2026-11-30',25,'26/11/63692283/nasdaq-jumps-over-2-also-records-weekly-gain-investor-sentiment-improves-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-11-30','2026-12-01',29,'26/12/63733697/nasdaq-gains-over-1-but-records-monthly-loss-greed-index-in-fear-zone'],
+ ['2026-12-01','2026-12-02',35,'26/12/63779658/nasdaq-surges-over-300-points-amid-ai-strength-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-12-02','2026-12-03',32,'26/12/63819721/dow-surges-over-300-points-records-gains-for-seventh-session-fear-greed-index-remains-in-fear-zone'],
+ ['2026-12-03','2026-12-04',47,'26/12/63862099/nasdaq-records-gains-but-dow-falls-100-points-investor-sentiment-improves-fear-greed-index-moves-to-neutral-zone','trading-ideas/long-ideas'],
+ ['2026-12-04','2026-12-07',40,'26/12/63903799/nasdaq-dips-over-2-as-nvidia-shares-plunge-investor-sentiment-weakens-fear-greed-index-in-fear-zone'],
+ ['2026-12-07','2026-12-08',32,'26/12/63943721/sp-500-ends-lower-as-tesla-nvidia-shares-plunge-investor-sentiment-weakens-further-fear-greed-index-in-fear-zone'],
+ ['2026-12-08','2026-12-09',31,'26/12/63982482/dow-ends-three-session-slide-ahead-of-fed-decision-greed-index-remains-in-fear-zone'],
+ ['2026-12-09','2026-12-10',29,'26/12/64022870/sp-500-settles-mostly-flat-as-fed-increases-interest-rates-fear-greed-index-remains-in-fear-zone'],
+ ['2026-12-10','2026-12-11',24,'26/12/64065253/dow-tumbles-over-1500-points-following-inflation-data-investor-sentiment-weakens-further-fear-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-12-11','2026-12-14',24,'26/12/64107674/nasdaq-gains-over-1-but-records-weekly-loss-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-12-14','2026-12-15',24,'26/12/64149773/dow-tumbles-almost-500-points-investor-sentiment-weakens-greed-index-in-extreme-fear-zone'],
+ ['2026-12-15','2026-12-16',22,'26/12/64193473/dow-dips-almost-800-points-turns-negative-for-2026-investor-sentiment-weakens-greed-index-in-extreme-fear-zone']
+ ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),
+ // Existing stored FearGreedFlow edition: only 1/13 rows rounded to the same integer.
+ comparison:{count:13,sameRounded:1,otherEdition:'FearGreedFlow 12/29 보관판'}
+});
+export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.
