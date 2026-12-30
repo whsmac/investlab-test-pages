@@ -1107,3 +1107,65 @@
 - 연준 RSS policy 12/09, speech 12/18 기존 최신 동일(각 1회 실제 확인); 신규 원문/요약/저장 없음. 기존 자료 재확인 범위 확대 없음.
 - V2 대장 `2026-12-29T22:36:05.415Z` 정확 47/47: 신규 exact 대표 11지표(공식 5·CDX 2·계정 4), 기존 근거 재사용 5, 미공표/주기전 19, 무변경 1, 정의 보류 5, 적격 보도 없음 2, 실패 1, 미점검 3. 계정 문서 10/10 + 공식 5/5 + CDX 2/2 = 실제 추가·별도 재조회 17/17; 정정 보존 3건 제외, 그 외 14건(대표 지표 수와 다름). CoinBoss 재확인·Trader 누락·NDX 이용조건·VIX 환경 제한 및 미점검 독립 원천 계속 점검. 대장에 수록되지 않은 추가 주간/분기/산업 등은 후보/보관 상태 구분. 
 - 새 공식 receipt/event/statusView 동일 variant/releaseId 및 실제 collectedAt 5/5, manifest 키 51/51 유일, 원천 값/개인키 비노출. 영향 5개 node test 파일 전체 60/60 통과, V2 normalized stdout 및 기존 append-only 이력 검증 성공, B85 checkpoint 사후 계산 실행. 실제 로그인·서버·휴대폰·트래커 최종 대조/정식 수용 별도(0/59). TEST 배포/main/2.5/발송·스키마/권한/비용 변경 없음. 개인정보·원문·SQL 및 임시 자료 GitHub 미수록.
+
+
+# 2026-12-31 KST · 정기 07:30 실행 실측 기록 (B222 실행 계약)
+- 실행 시작 기준 개발 HEAD [e82908e](https://github.com/whsmac/investlab-test-pages/commit/e82908e14c4b2803ffb400b5909ccc8a0da125f8). 07:30 게이트 이후 자료 수집, tracker 모드, B216 실제 checkpoint 단일 행 ownerCount=1, candidateCount=keyCount=38, 키 유일. 이전 실행 및 기존 source 판본 우선. 사용자 서버·계정 로그인·실기기·정식 수용 검증 별도. 실행 환경의 기존 Yahoo ^VIX 및 phase1 Pages 산출물 재요청 차단을 우회하지 않음; 신규 VIX 관측/receipt 없음. VXN 범위 외. 최신 SPX·NDX 공통일 파일 미확보, 기존 증빙 12/28 SPX/NDX/TNX/WTI 및 12/24 FX만 재사용. FRED 직접 지수·ICE HY 경로 재요청하지 않음; M2 별도 branch 기존 [7f08694](https://github.com/whsmac/investlab-test-pages/commit/7f08694971afc20c2d5c7272f63cec567514375a) 변동 없음, CFTC 별도 경로 유지.
+- B85 실제 원천 공표/관측 후보 5그룹, 사전·후속 checkpoint 및 실제 후보 --plan 실행 성공(메타데이터 전용). 아래는 실제 확인된 source 좌표/입수시각, 관측 자료가 아니라 공표 후보 메타데이터:
+```json
+[
+  {
+    "group": "treasury",
+    "cycle": "2026-12-30",
+    "observation": "2026-12-30",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-30T22:30:06.050Z",
+    "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612"
+  },
+  {
+    "group": "nyfed-sofr",
+    "cycle": "2026-12-29",
+    "observation": "2026-12-29",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-30T22:30:07.507Z",
+    "sourceUrl": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2026-12-29&endDate=2026-12-29&type=rate"
+  },
+  {
+    "group": "nyfed-overnight-ops",
+    "cycle": "2026-12-30",
+    "observation": "2026-12-30",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-30T22:30:07.531Z",
+    "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-30&endDate=2026-12-30&operationTypes=Repo%2CReverse%20Repo&term=overnight"
+  },
+  {
+    "group": "coinmetrics-btc",
+    "cycle": "2026-12-29",
+    "observation": "2026-12-29",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-30T22:30:06.275Z",
+    "sourceUrl": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-29&end_time=2026-12-29&page_size=2000"
+  },
+  {
+    "group": "crypto-fng",
+    "cycle": "2026-12-30",
+    "observation": "2026-12-30",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-30T22:30:07.193Z",
+    "sourceUrl": "https://api.alternative.me/fng/?limit=2"
+  }
+]
+```
+- 공식 6개 판본 정확 신규 append 6/6 및 별도 independent exact_matches=1 각각 확인. 미 국채 2년물 12/30, SOFR 12/29, ON RRP/SRF 12/30, Coin Metrics BTC 12/29, Alternative.me FNG 12/29~30 (B250 12/29 원본은 이전 실제 입수시각 미확인 공개 참고, 당회 최소 누락 2일 공식 응답 확인 및 12/29 일치, 실제 새 원문 시각만 적용). 공식 release 5그룹 실제 보호 history 한 행 전체/serializable CAS. 원천 자료 7개 관측행, 6개 보관판. D05 미발표/공백 추정 없음.
+- CDX 12/29 IG 보고·HY 등가 스프레드 추정 각각 1개, 동일 JSON 응답(12/30 UTC 22:30:11.334Z) 재사용, 독립 protected history/CAS 및 exact_matches=1 각 1, followup/receipt 동시 추가. 만기·거래 표본수·보고/추정 유지, 공식 지수 호가 아님, 12/30 관측 미확정.
+- B221 계정 묶음 실제 append 9, 별도 verify owners=1, expected=verified=9, 전 payload 일치. phase15-account-proof exit 0, 새 ACCOUNT_DAY_RECEIPTS 5: GIW COMP·SOX 12/30, NQ 연속물 12/30, CoinBoss 현물 BTC ETF 12/29, Trader 12/28. 대표 일일 4지표. Trader 12/29~30 peer-gap-retry 2일, 다른 원천 값 이식 없음. CoinBoss 전일 미확정 12/29 후속 관측 확인; 현재 미확인 trailing zero 없음, 12/30 아직 관측 없음. NQ·CNN 12/29 정정 충돌 2건은 별도 보존, 성공·신규/무변경 receipt 제외, CNN 12/30 CSV/JSON은 일치하나 공급자 최종 마감 증명 없고 기존 시각/값 충돌 공개 근거가 있어 후보 제외. GPU Poet H100 PCIe 12월 부분월 변경판 및 DFEDTARL/U 12/30 동일일 보호 쌍 각 1건 개인 추가 및 전체 exact readback 성공; 부분월 호가 추정과 월말 확정, 정책금리 효력일 변경은 구분. GPU 별도 일일 대표 receipt 없음(정의 보류).
+- FSR 11월 기존판, FactSet 새 적격 연결 없음. FilingsReport SPX·NDX 2026Q3 기존 참고, 매출·마진과 공식 이익성장·CY 전망 구분. HBM SEMIXClub 12/30 새 적격 호가 없음, VLSI 기존 10/02 보도 유지. TrendForce 12/24·29 보관 발표 재사용. DRAM spot 12/30 새 후보 7개 개별 세부 품목 검토, 공식 PPI 또는 계약가격으로 대입하지 않음; NAND spot 12/21 이후 새 session 없음. 산업재고 index retry 및 research index 새 링크 0. FINRA 2026-11 최신 동일 월, Z.1 별도 12/10 기존판. BLS CPI·PPI 실제 일정 2027-01-13·14, BEA PCE 01-28, Z.1 03-11, BOK 12/22 기존 발표 주기 확인; H.4.1 다음 예정 12/31 ET, 당회 공표 전. 원표 재다운로드 없음.
+- AP 12/30 마감 보도 (https://apnews.com/article/452fc0f1432ad4cb4c2f33d1ca5b34a4) 확인, 기존 다우 FRED/curated 동일 원천과 분리, 신규 저장 안 함. CTA Tickmill 동일 조건 및 Corgi SOX NTM 새 적격 보고 검색에서 확인되지 않음, 다른 기관·기간·후행 P/E 대입 없음. DollarLiquidity 공개 보고 이용과 dataset licence 조건의 차이 있음; 직접 데이터셋 미수집, NDX 선행 P/E 정의/이용조건 검토. 유료 구입 없음, 유료 접근으로 해결된다고 단정하지 않음. 무료 접근 불가·정의 차이만 개별 분리.
+- D07 Board RSS 정책 12/30 19:00 UTC FOMC 의사록 신규 발표 실제 확인. RSS release URL과 12/09 회의 원문 링크 일치 확인, 기존 source inventory 보호 1행/빈 목록, 공식 원문 검토 후 한국어 개인 요약 1판 serializable CAS inserted=1 및 독립 exact_matches=1. 신규 Fed brief receipt append(원문·요약 GitHub 미수록), 12/30 자체 정책결정 아님. speech RSS 최신 12/18 동일, 중복 입수 없음.
+- V2 대장 completedAt `2026-12-30T22:34:11.398Z` normalized stdout 정확 47/47: 신규 exact 대표 12지표(공식 6, CDX 2, 계정 4), 재사용 5, 미공표/주기전 19, 정의 보류 6, 적격 보도 없음 3, 실제 미점검 2(VIX, HY 직접 원천). 실패 0(대장; 별도 산업재고 원천 재시도 1). 이전 및 당회 정정은 성공 합계 제외. 실제 검증 DB 추가 18문서(공식 6+CDX 2+계정 9+연준 브리핑 1), 독립 exact readback 18/18. 정정 보존 2 제외한 16문서(대표 12지표와 다름). 신규 receipt 공식6/CDX2/ACCOUNT_DAY5/Board1, 실제 신규 영수증 없는 부분월·상하한은 따로 보존.
+- 공식 receipt/event/statusView 동일 variant 및 releaseId, collectedAt/status 6/6, manifest 합산 키 67/67 유일(공식·curated·account-day·Fed brief), 원천 값·private key 상태 출력 비노출. normalized V2 및 append-only 대장 검증 성공. 영향 6개 node test 파일 최초 실행 68/69 통과: 기존 전체 화면 통합 합성 DOM fixture에서 최신 히트맵의 `querySelector('svg')` 미지원 오류 1건(실화면 결함 판정 아님). 개별 공식/보관/갱신/연준 브리핑 관련 시험 통과, 화면 전체 연계 완료 또는 수용 주장하지 않음. 최신 UI 변경과 독립적인 기존 fixture 보완 필요(이번 실행은 생산 코드/fixture 수정 없이 저장 영수증 보존). 실제 로그인·복원·서버·휴대폰·트래커 대조 별도, 정식 수용 0/59. TEST/main/2.5/실제 발송/권한·비용·스키마 변경 없음. 원문·관측값·SQL·개인 계정 식별자 및 임시 파일 저장소 미수록.

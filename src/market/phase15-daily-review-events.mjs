@@ -5401,5 +5401,435 @@ export const DAILY_REVIEW_LOG=Object.freeze([
       "route": null
     }
   ]
+},
+{
+  "schemaVersion": 2,
+  "checkedOn": "2026-12-31",
+  "completedAt": "2026-12-30T22:34:11.398Z",
+  "items": [
+    {
+      "id": "on_rrp",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-30&endDate=2026-12-30&operationTypes=Repo%2CReverse%20Repo&term=overnight",
+      "receiptKey": "phase15_rec_on_rrp_primary_20261231_aeedd97d0cf768fc",
+      "mode": "recurring",
+      "route": "nyfed-overnight-ops"
+    },
+    {
+      "id": "srf",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-30&endDate=2026-12-30&operationTypes=Repo%2CReverse%20Repo&term=overnight",
+      "receiptKey": "phase15_rec_srf_primary_20261231_0198a8a3a829e76b",
+      "mode": "recurring",
+      "route": "nyfed-overnight-ops"
+    },
+    {
+      "id": "sofr",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-29",
+      "sourceUrl": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2026-12-29&endDate=2026-12-29&type=rate",
+      "receiptKey": "phase15_rec_sofr_primary_20261231_e1bc59d0d1e50287",
+      "mode": "recurring",
+      "route": "nyfed-sofr"
+    },
+    {
+      "id": "fed_assets",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "fed_treasuries",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "bank_reserves",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "tga",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "fed_target_range",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "fomc"
+    },
+    {
+      "id": "m2",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/releases/H6/current/",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "existing-board-h6"
+    },
+    {
+      "id": "us2y",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612",
+      "receiptKey": "phase15_rec_us2y_primary_20261231_e7b4e7deee9f34a5",
+      "mode": "recurring",
+      "route": "treasury"
+    },
+    {
+      "id": "us10y",
+      "outcome": "existing-reused",
+      "observedOn": "2026-12-28",
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-trends"
+    },
+    {
+      "id": "usdkrw",
+      "outcome": "existing-reused",
+      "observedOn": "2026-12-24",
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "portfolio-fx"
+    },
+    {
+      "id": "wti",
+      "outcome": "existing-reused",
+      "observedOn": "2026-12-28",
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-trends"
+    },
+    {
+      "id": "btc",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-29",
+      "sourceUrl": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-29&end_time=2026-12-29&page_size=2000",
+      "receiptKey": "phase15_rec_btc_primary_20261231_a53f03ec400396c6",
+      "mode": "recurring",
+      "route": "coinmetrics-btc"
+    },
+    {
+      "id": "nasdaq100_futures",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://raw.githubusercontent.com/Chief-rich/nasdaq100-data/HEAD/data/nq_daily/history.csv",
+      "receiptKey": "phase15_day_nq_20261230_3905bad1f0897b2249e59f4c",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500",
+      "outcome": "existing-reused",
+      "observedOn": "2026-12-28",
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-indices"
+    },
+    {
+      "id": "dow",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://apnews.com/article/452fc0f1432ad4cb4c2f33d1ca5b34a4",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://indexes.nasdaqomx.com/Index/ExportHistory/COMP?startDate=2026-11-30T00:00:00.000&endDate=2026-12-30T00:00:00.000&timeOfDay=EOD",
+      "receiptKey": "phase15_day_giwcomp_20261230_3b6f4a245876a5517764ca05",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100",
+      "outcome": "existing-reused",
+      "observedOn": "2026-12-28",
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json",
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-indices"
+    },
+    {
+      "id": "sox",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://indexes.nasdaqomx.com/Index/ExportHistory/SOX?startDate=2026-11-30T00:00:00.000&endDate=2026-12-30T00:00:00.000&timeOfDay=EOD",
+      "receiptKey": "phase15_day_giwsox_20261230_88d5010be32a2490e7cda696",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "hy_spread",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cdx_ig",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-29",
+      "sourceUrl": "https://irates.today/credit.html",
+      "receiptKey": "phase15_report_cdx_ig_primary_20261231_18f778f70d2b8bdc",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cdx_hy",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-29",
+      "sourceUrl": "https://irates.today/credit.html",
+      "receiptKey": "phase15_report_cdx_hy_primary_20261231_f7ce7ef92b226f1e",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "vix",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cnn_fear_greed",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://feargreedflow.com/api/fear-greed/csv",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "fear_greed",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-30",
+      "sourceUrl": "https://api.alternative.me/fng/?limit=2",
+      "receiptKey": "phase15_rec_fear_greed_primary_20261231_22f6f3adec7152c5",
+      "mode": "recurring",
+      "route": "crypto-fng"
+    },
+    {
+      "id": "margin_debt",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "retail_buying",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "algo_buying",
+      "outcome": "no-report",
+      "observedOn": null,
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "pension_buying",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "institutional_buying",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "btc_etf",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-29",
+      "sourceUrl": "https://www.coinboss.com/api/etf/flows?asset=BTC",
+      "receiptKey": "phase15_day_btc_20261229_85a37349b44eb421c3509f78",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500_forward_pe",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.federalreserve.gov/publications/financial-stability-report.htm",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://stock.dollarliquidity.com/en/ndx-forward-pe",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "dollarliquidity-ndx-pe"
+    },
+    {
+      "id": "sox_forward_pe",
+      "outcome": "no-report",
+      "observedOn": null,
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500_growth_margin",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://www.filings.report/indices/sp-500",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://www.filings.report/indices/nasdaq-100",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cpi_headline",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "cpi"
+    },
+    {
+      "id": "cpi_core",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "cpi"
+    },
+    {
+      "id": "ppi_headline",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bls.gov/schedule/news_release/ppi.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "ppi"
+    },
+    {
+      "id": "ppi_core",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bls.gov/schedule/news_release/ppi.htm",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "ppi"
+    },
+    {
+      "id": "pce_headline",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bea.gov/news/schedule/next-year",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "pce"
+    },
+    {
+      "id": "pce_core",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bea.gov/news/schedule/next-year",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "pce"
+    },
+    {
+      "id": "dram_price",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bok.or.kr/eng/stats/statsPublictSchdul/listCldr.do?date=2026-12&menuNo=400359",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "bok-memory-ppi"
+    },
+    {
+      "id": "nand_price",
+      "outcome": "not-due",
+      "observedOn": null,
+      "sourceUrl": "https://www.bok.or.kr/eng/stats/statsPublictSchdul/listCldr.do?date=2026-12&menuNo=400359",
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "bok-memory-ppi"
+    },
+    {
+      "id": "hbm_price",
+      "outcome": "no-report",
+      "observedOn": null,
+      "sourceUrl": "https://semixclub.com/report/2026-12-30",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "gpu_price",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://gpupoet.com/gpu/learn/price/december-2026/nvidia-h100-pcie",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    }
+  ]
 }
 ]);
