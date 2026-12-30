@@ -1,3 +1,4 @@
+import {directionProfile,similarityPanel} from './walk-similarity.mjs';
 import {contractBounds,contractStudy} from './walk-contracts.mjs';
 import {calibrationPanel} from './walk-calibration.mjs';
 import {provenance,evidenceRows} from './walk-provenance.mjs';
@@ -120,7 +121,7 @@ export function dailyCases(history,forecast,actual,w,used){
  for(const r of edition.contracts?.current??[]){
   if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
  }
- return {consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ return {profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -228,6 +229,7 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
  reportPanel(box,runs,pending);
  calibrationPanel(box,history,runs,pending);
+ similarityPanel(box,history,runs,pending);
  rangePanel(box,runs,pending);
  contractPanel(box,runs,pending);
  const absent=r=>r.results[0].daily.withoutCTA;

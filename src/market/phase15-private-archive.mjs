@@ -1,4 +1,4 @@
-import {readExactDocuments,readIdentity} from './phase15-account-read.mjs';
+import {readExactDocuments,readIdentity,errorStatus} from './phase15-account-read.mjs';
 import {readDailyReportFacts} from './phase15-daily-report-facts.mjs';
 import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
@@ -139,12 +139,15 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
 const archiveRetry=new WeakMap(),basePartRetry=new WeakMap(),revokedArchiveTokens=new WeakSet();
+// A confirmed access denial is also a session boundary, even if an adapter
+// attached an old user object. A transport error is not an identity decision.
+const lostIdentity=(r,owner)=>r.error?[401,403].includes(errorStatus(r)):!validUser(r.data?.user)||r.data.user.id!==owner;
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null,resume=null}={}){
  check(client&&consent&&isCurrent());
  const prior=resume&&archiveRetry.get(resume),token=prior?.token||{};
  if(resume)check(prior&&!revokedArchiveTokens.has(token));
  const first=await readIdentity(client,isCurrent),u=first.data?.user;
- if(prior&&!first.error&&(!validUser(u)||u.id!==prior.owner))revokedArchiveTokens.add(token);
+ if(prior&&lostIdentity(first,prior.owner))revokedArchiveTokens.add(token);
  check(!first.error&&validUser(u)&&isCurrent());
  const owner=u.id;
  if(resume)check(!revokedArchiveTokens.has(token)&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
@@ -194,7 +197,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  }
  const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null})):{facts:[],failed:0};
  const after=await readIdentity(client,isCurrent);
- if(!after.error&&(!validUser(after.data?.user)||after.data.user.id!==owner))revokedArchiveTokens.add(token);
+ if(lostIdentity(after,owner))revokedArchiveTokens.add(token);
  check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent()&&!revokedArchiveTokens.has(token));
  const partial=[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id);
  const result={items,failed,supplemental,partial};
