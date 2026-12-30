@@ -38,6 +38,7 @@ export async function render(root,market){
  if(sessionStorage.getItem('phase25.tradeSymbol')==='QLD')symbol.value='QLD';
  sessionStorage.removeItem('phase25.tradeSymbol');
  const graph=el(root,'section'),info=el(root,'div');
+ graph.className='strategy-chart';info.className='strategy-result';
  const form=el(fold(root,'포트폴리오 입력 및 비용 가정 · 제안'),'form');
  const fields=['보유 수량','배정 현금(USD)','편도 수수료(%)','연 비용(%)','만기 USD/KRW','계획 비중(%)'].map((s,i)=>input(form,s,'number',[0,0,.1,1,'',25][i]));
  fields[2].max=fields[3].max=99;fields[4].min=.01;fields[5].max=100;fields[5].min=.01;
@@ -49,7 +50,7 @@ export async function render(root,market){
  const rules=JSON.parse(localStorage.getItem(key)||'[]');
  const hits=el(root,'div');
  const list=el(root,'div');
- const add=el(root,'form');
+ const add=el(root,'form');add.className='rule-fields';
  const type=select(add,'조건',types),op=select(add,'도달 방향',{below:'이하',above:'이상'});
 
  const limit=input(add,'조건값','number');limit.min=.0001;

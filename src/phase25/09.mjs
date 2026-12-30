@@ -25,7 +25,7 @@ export function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
  const period=select(root,'탐색 기간',{1:'1개월',2:'2개월',3:'3개월',model:'제안 v75 · 모델의 20거래일 사례'});
- const area=el(root,'section');
+ const area=el(root,'section');area.className='pattern-grid';
  function refresh(){
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1);
@@ -33,9 +33,9 @@ export function render(root,market){
   const {estimates:future,coverage,cases}=forecast(rows,market.model,market.items,exact);
   const matches=exact?cases:research(rows,+period.value);
   if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
-  const graph=el(area,'div');
+  const graph=el(area,'div');graph.className='pattern-chart';
   const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
-  const detail=el(area,'div');
+  const detail=el(area,'div');detail.className='pattern-case';
 
   function draw(){
    graph.replaceChildren();detail.replaceChildren();

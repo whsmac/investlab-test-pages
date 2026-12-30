@@ -29,6 +29,28 @@ def serve(route):
   calls.append(u)
   return route.fulfill(json=dict(mode='BENCHMARK_REVIEW_ONLY',source='Yahoo Finance',database_writes=0,writes_performed=0,row_count=len(rows),observations=rows),headers={'access-control-allow-origin':'*'})
  route.abort()
+def check_layout(page,screen):
+ selectors={
+  '08':('#panel','.forecast-side'),
+  '09':('.pattern-chart','.pattern-case'),
+  '10':('.strategy-chart','.strategy-result'),
+  '11':('.risk-grid > details:not([open])','.risk-grid > details:not([open])'),
+  '12':('.validation-chart','.validation-results'),
+  '13':('.upload-panel','.report-panel'),
+  '14':('.outlook-grid > article','.outlook-grid > article')
+ }
+ first,second=selectors[screen]
+ left=page.locator(first).first
+ right=page.locator(second).nth(int(first==second))
+ values=page.locator('select').evaluate_all('els=>els.map(e=>e.value)')
+ for width in [320,390,960,1440]:
+  page.set_viewport_size(dict(width=width,height=900))
+  a,b=left.bounding_box(),right.bounding_box()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(screen,width)
+  assert (a['x']+a['width']<=b['x']+1 if width>=960 else a['y']+a['height']<=b['y']+1),(screen,width,a,b)
+  assert page.locator('select').evaluate_all('els=>els.map(e=>e.value)')==values
+ page.set_viewport_size(dict(width=320,height=740))
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport=dict(width=320,height=740))
@@ -40,6 +62,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(e))
  p.goto(base+'market-forecast.html')
  p.wait_for_selector('polyline')
+ check_layout(p,'08')
  if published:
   actual=json.loads((published/"market-index-benchmarks.json").read_text())["observations"]
   latest=max((r for r in actual if r["ticker"]=="NDX"),key=lambda r:r["date"])
@@ -49,6 +72,7 @@ with sync_playwright() as pw:
   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
   p.wait_for_function('document.querySelector("[role=status]").textContent===""')
   if n in ['09','10','11','12']:p.wait_for_selector('canvas')
+  check_layout(p,n)
   if n=='09':
    assert p.locator('canvas').count()==2
    p.locator('#app select').nth(1).select_option('3')

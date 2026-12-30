@@ -1,0 +1,50 @@
+/* Research pages share the forecast shell. Layout never reorders controls. */
+#app,#app *{min-width:0}
+#app label>select,main>label>select{display:block;width:100%;margin-top:5px}
+#app small{display:block}
+#app fieldset{margin:8px 0;padding:12px;border:1px solid var(--edge);border-radius:10px}
+#app input[type=checkbox]{display:inline-block;width:20px;height:20px;min-height:0;vertical-align:middle}
+#app textarea{min-height:96px}
+#app canvas{width:100%;max-width:100%}
+#app :is(button,summary){white-space:normal;overflow-wrap:anywhere}
+#app :is(.strategy-result,.report-panel,.upload-panel){margin-top:14px}
+@media(min-width:960px){
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:center}
+ main>header,main>#app,main>[role=status],main>label{grid-column:1/-1}
+ main>#view{margin:0}
+ main>label:has(select){display:flex;align-items:center;gap:16px;white-space:nowrap}
+ main>label>select{width:min(65%,650px);margin:0}
+ #app,.pattern-grid,.risk-grid,.validation-grid,.outlook-grid,.briefing-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start
+ }
+ #app>*,.pattern-grid>*,.risk-grid>*,.outlook-grid>*,.briefing-grid>*{grid-column:1/-1}
+ #app>label,.risk-grid>details:not([open]),.outlook-grid>article,.briefing-grid>article,
+ #app[data-screen="14"]>details:not([open]){grid-column:auto}
+ #app>label:only-of-type{grid-column:1/-1;max-width:calc(50% - 12px)}
+ #app canvas{height:clamp(285px,36vh,420px)}
+ .pattern-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .pattern-grid>.pattern-chart{grid-column:1;grid-row:span 2;align-self:start}
+ .pattern-grid>label,.pattern-grid>.pattern-case{grid-column:2}
+ .pattern-case h2{margin:0 0 6px}
+ .pattern-chart canvas{height:clamp(380px,47vh,520px)}
+ #app>.strategy-chart,#app>.upload-panel{grid-column:1}
+ #app>.strategy-result,#app>.report-panel{grid-column:2}
+ #app :is(.strategy-result,.report-panel,.upload-panel){padding:20px;border:1px solid var(--edge);border-radius:16px;background:#131f33}
+ #app :is(.strategy-result,.report-panel,.upload-panel)>:first-child{margin-top:0}
+ #app[data-screen="10"] form,#app[data-screen="14"]>form{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;align-items:end
+ }
+ #app:is([data-screen="10"],[data-screen="14"]) form>label{margin:0}
+ #app .rule-fields input{margin-top:5px}
+ .risk-grid>details{margin-top:6px;padding:0}
+ .risk-grid>details[open]{padding-bottom:16px}
+ .validation-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .validation-results{border-left:1px solid var(--edge);padding-left:20px}
+ .validation-results>:first-child{margin-top:0}
+ .outlook-grid>div:only-child,.outlook-grid>article:only-of-type,.briefing-grid>article:only-of-type{grid-column:1/-1}
+ #app[data-screen="13"] fieldset>fieldset:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+}
+@media(min-width:1280px){
+ .risk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .outlook-grid:has(article:nth-of-type(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -22,11 +22,11 @@ export function render(root,market){
  if(!targets.length)el(section,'p','반영된 전망 없음');
  if(targets.length){
   const picker=select(section,'비교 기준',Object.fromEntries(targets.map((r,i)=>[i,r.date+' · '+r.source+' · '+r.index+' · '+r.target])));
-  const body=el(section,'div');
+  const body=el(section,'div');body.className='outlook-grid';
   function draw(){
    body.replaceChildren();
    const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r)).sort((a,b)=>a.date.localeCompare(b.date));
-   if(group.length>1)plot(body,{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date));
+   if(group.length>1)plot(el(body,'div'),{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date));
    for(const r of targets){
     const row=el(body,'article');
     el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));
@@ -66,7 +66,7 @@ export function render(root,market){
   if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
  }
  const day=input(root,'뉴스 기준일','date',news[0]?.date||researchDay());
- const daily=el(root,'div');
+ const daily=el(root,'div');daily.className='briefing-grid';
  function showDay(){
   daily.replaceChildren();
   const rows=news.filter(r=>r.date===day.value);

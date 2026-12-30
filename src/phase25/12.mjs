@@ -26,17 +26,19 @@ export function render(root,market){
   const records=archive.filter(r=>r.model===model.value&&r.symbol===ticker.value);
   if(!records.length)return el(area,'p','저장된 전망 없음');
   const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
-  const box=el(area,'div');
+  const grid=el(area,'div');grid.className='validation-grid';
   function show(){
-   box.replaceChildren();
+   grid.replaceChildren();
    const r=records.find(r=>r.date===date.value);
    const history=market.indices.get(r.symbol);
    const base=history.find(row=>row.date===r.date);
    const results=evaluate(r,history);
    const actual=base?[base.close]:[];
    for(const v of results)actual[v.i]=v.close;
-   plot(box,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
-   el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
+   const chart=el(grid,'div');chart.className='validation-chart';
+   const box=el(grid,'div');box.className='validation-results';
+   plot(chart,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
+   el(chart,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');

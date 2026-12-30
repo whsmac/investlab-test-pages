@@ -29,3 +29,29 @@ td:last-child,th:last-child{text-align:right}
 main{font-variant-numeric:tabular-nums;word-break:keep-all}
 .more{display:block;padding:12px 0;color:var(--blue)}
 #algorithm{max-width:100%;font-size:14px}#panel label{display:block;margin:8px 0}
+
+/* Common 2.5 shell. Keep source order at every width. */
+main{max-width:1540px;overflow-wrap:anywhere}
+main :where(section,div,details,form,label,select,fieldset,canvas,svg){min-width:0}
+main [hidden]{display:none!important}
+main select,main input,main textarea{max-width:100%}
+.forecast-layout #panel label{display:block;margin-top:10px}
+.forecast-side{min-width:0}
+.forecast-side #news b{flex:none}
+.forecast-side details{padding:0 14px;background:#131f33;border:1px solid var(--edge);border-radius:16px}
+.forecast-side td,.forecast-side th{padding-inline:3px}
+@media(min-width:960px){
+ .forecast-layout:has(#panel:not([hidden])){
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);
+  column-gap:clamp(18px,2vw,32px);align-items:start
+ }
+ .forecast-layout>header,.forecast-layout>h1,.forecast-layout>#status{grid-column:1/-1}
+ .forecast-side #news{margin-top:0}
+ .forecast-side details[open]{max-height:clamp(340px,60vh,700px);overflow:auto}
+ .forecast-side details[open] summary{position:sticky;top:0;background:#131f33}
+ .forecast-layout #panel:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px}
+ .forecast-layout #panel>:not(select,label){grid-column:1/-1}
+ .forecast-layout #panel label{margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+ #algorithm{flex:1;min-width:0}
+ #chart{height:clamp(320px,45vh,540px)}
+}

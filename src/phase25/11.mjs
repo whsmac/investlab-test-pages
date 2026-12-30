@@ -50,7 +50,7 @@ export async function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
  const items=market.items;
- const area=el(root,'section');
+ const area=el(root,'section');area.className='risk-grid';
  let disposeRoutes,disposeStudy;
  function show(){
   disposeRoutes?.();disposeStudy?.();
@@ -60,8 +60,9 @@ export async function render(root,market){
   const pair=publicPair(ticker.value,last.date,last.close,selected);
   if(path.length){
 
-  plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
-  el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  const chart=el(area,'div');chart.className='risk-chart';
+  plot(chart,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
+  el(chart,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
   if(coverage?.publicationDay)el(area,'small','제안 v'+currentVersions[market.model]+' · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){

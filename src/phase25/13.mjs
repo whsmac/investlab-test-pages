@@ -45,7 +45,8 @@ export function render(root,market,shareClient=null){
   finally{load.disabled=false;}
  }
  load.onclick=()=>show(0);
- const form=el(root,'form');
+ const upload=el(root,'div');upload.className='upload-panel';
+ const form=el(upload,'form');
  const file=input(form,'원문 TXT·MD 또는 공유 묶음 JSON','file');
  file.accept='.txt,.md,.json';
  const meta=el(form,'fieldset');
@@ -73,7 +74,7 @@ export function render(root,market,shareClient=null){
  personal.onchange=scopeLabel;
  type.onchange=()=>{extra.hidden=extra.disabled=type.value!=='target';scopeLabel();};type.onchange();
  file.onchange=()=>{meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);scopeLabel();};
- const msg=el(root,'p'),list=el(root,'div');
+ const msg=el(upload,'p'),list=el(root,'div');list.className='report-panel';
  form.onsubmit=async e=>{
   e.preventDefault();
   if(submit.disabled)return;

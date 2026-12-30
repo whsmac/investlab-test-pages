@@ -16,6 +16,7 @@ const title=view.selectedOptions[0].text;
 document.title=title+' | InvestLab';
 document.querySelector('h1').textContent=title;
 const app=document.querySelector('#app'),status=document.querySelector('[role=status]');
+app.dataset.screen=view.value;
 status.textContent='자료 확인 중…';
 try{
  const screen=await import('./'+view.value+'.mjs');
