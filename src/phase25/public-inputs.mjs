@@ -26,3 +26,10 @@ export function issuedValue(input){
     input.fields?.length!==1||typeof input.unit!=='string')return '';
  return publicValue(input);
 }
+
+export function inputSummary(market,result){
+ if(market.model!=='consensus'||!result.coverage)return '';
+ const warnings=[...new Set(Object.values(market.inputIssues??{}))];
+ const status=result.estimates.length?'트래커 '+result.coverage.used.length+'/47개 반영':'트래커 전망 보류';
+ return [status,...warnings].join(' · ');
+}

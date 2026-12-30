@@ -369,3 +369,14 @@ test('tracker CSV keeps reviewed public quotes separate from the selected model'
  assert.equal(row('cpi_core')[21],'2026-11');
  assert.equal(routes.filter(r=>r.input).length,1);
 });
+
+test('1.5 a649311b keeps the new trade sample apart from the reported CDX series',()=>{
+ const routes=inputRoutes({used:[],excluded:[]},false);
+ const ref=id=>routes.find(r=>r.route.id===id).reference;
+ assert.equal(ref('nasdaq').date,'2026-12-29');
+ assert.equal(ref('nasdaq').display,'24936.33 pt');
+ assert.match(ref('cdx_ig').note,/56\.45bp/);
+ assert.equal(ref('cdx_hy').display,'105.96 가격 포인트');
+ assert.match(ref('cdx_hy').note,/105\.95 \(단위 미확정\)/);
+ assert.ok(ref('cdx_hy').comparisonUrl!==ref('cdx_hy').url);
+});

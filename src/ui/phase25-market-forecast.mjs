@@ -175,9 +175,9 @@ function show(rows,items,inputIssues,expired=false) {
   } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
-probe.oninput = () => inspect(probe.valueAsNumber);
+probe.oninput = () => points && inspect(probe.valueAsNumber);
 function pick(event) {
-  if(!step||!marker)return;
+  if(!points||!step||!marker)return;
   const index = Math.round((event.clientX-chart.getBoundingClientRect().left-left)/step);
   inspect(Math.max(0,Math.min(points.length-1,index)));
 }
@@ -189,7 +189,7 @@ linkIndex(ticker);
 const picker=$('#algorithm');
 for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
 picker.value=chosenModel(sessionStorage.getItem('phase25.model'));
-picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange();};
+picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange?.();};
 async function refresh(){
  $('#marketAlert').textContent='14 뉴스·기관 전망 →';
  $('#tradeAlert').hidden=true;
@@ -225,6 +225,9 @@ async function refresh(){
   } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {
   stopWindow?.();
+  ticker.onchange=null;
+  points=null;
+  for(const button of buttons)button.onclick=null;
   $('#panel').hidden=$('details').hidden=true;
   $('#status').hidden=false;
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';

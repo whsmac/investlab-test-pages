@@ -1,3 +1,4 @@
+import {inputSummary} from './public-inputs.mjs';
 import {releaseRisk,fundReplay,replayText,holdingStress} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {connectBalances} from './holdings.mjs';
@@ -71,7 +72,9 @@ export async function render(root,market){
  el(root,'a','실행 여부 확인 · 실시간 투자전략 추적 →').href='investment-strategy-tracker.html';
  const ndx=market?.indices.get('NDX'),last=ndx?.at(-1);
  const data=market?.fx;
- const fx=data?.rows.at(-1);
+ // The conversion quote may have been published after the index close.
+ const fx=data?.rows.findLast(r=>r.date<=last?.date);
+ let projection;
  if(fx)fields[4].value=fx.close;
  function update(){
   graph.replaceChildren();info.replaceChildren();list.replaceChildren();
@@ -101,22 +104,31 @@ export async function render(root,market){
    };
    el(row,'button','삭제').onclick=()=>{if(editing===rule)endEdit();rules.splice(rules.indexOf(rule),1);persist();};
   }
-  if(!ready)return el(graph,'p','나스닥100과 같은 날의 종가 확인 대기');
-  el(info,'small',last.date+' · Yahoo Finance 보고 · '+ticker+' $'+fmt(quote.close)+' · NDX '+fmt(last.close));
-  const {actual,estimates,coverage}=forecast(ndx,market.model,market.items);
+  if(!last)return el(graph,'p','나스닥100 종가 확인 대기');
+  el(info,'small',last.date+' · Yahoo Finance 보고 · '+(ready?ticker+' $'+fmt(quote.close)+' · ':'')+'NDX '+fmt(last.close));
+  if(!ready)el(info,'p',ticker+' · 나스닥100과 같은 날의 종가 확인 대기');
+  // Editing position sizes does not change the public index inputs.
+  if(!projection||model!==focusModel)projection=forecast(ndx,model,market.items);
+  const {actual,estimates,coverage}=projection;
+  const summary=inputSummary(market,projection);
+  if(summary)el(info,'small',summary);
   if(!estimates.length)return el(graph,'p',coverage?.hold??'전망 자료 부족');
-  const replay=fundReplay(releaseRisk(coverage?.events,last.date,last.close),coverage?.events,prices,ticker);
-  if(replay){
-   const panel=fold(info,'제안 v104 · '+ticker+' 발표일 실제 변동 비교');
-   for(const line of replayText(replay))el(panel,'p',line);
-  }
   const historical=actual.map(r=>r.close),future=[last.close,...estimates.map(r=>r.close)];
   const marks=[];
   const detail=el(graph,'div');
   plot(detail,{'NDX 실제':historical,'전망(추정)':[...Array(actual.length-1),...future]},
    [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'일')],marks,{reference:actual.length-1});
+  if(!ready)return;
+  const replay=fundReplay(releaseRisk(coverage?.events,last.date,last.close),coverage?.events,prices,ticker);
+  if(replay){
+   const panel=fold(info,'제안 v104 · '+ticker+' 발표일 실제 변동 비교');
+   for(const line of replayText(replay))el(panel,'p',line);
+  }
   if(!Number.isFinite(fx?.close)||fx.close<=0||!Number.isFinite(Date.parse(fx.date))||fx.date>last.date||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
-  el(info,'p',fx.date+' '+fx.source+' 보고 · USD/KRW '+fmt(fx.close));
+  el(info,'p',fx.date+' '+fx.source+' 보고 · 원화 환산 USD/KRW '+fmt(fx.close));
+  const rate=coverage?.used.find(r=>r.id==='usdkrw');
+  if(Number.isFinite(rate?.fields?.[0])&&(rate.date!==fx.date||rate.source!==fx.source))
+   el(info,'small','모델 입력 환율 · '+rate.date+' '+rate.source+' '+(rate.estimated?'추정':'보고')+' · '+fmt(rate.fields[0]));
   if(!form.checkValidity())return;
   const [shares,cash,fee,annual,endFx,weight]=fields.map(f=>f.valueAsNumber);
   const stress=holdingStress(replay,quote,shares,cash);
@@ -170,7 +182,7 @@ export async function render(root,market){
   endEdit();
   persist();
  };
- form.oninput=()=>{if(form.checkValidity())update();else graph.replaceChildren();};
+ form.oninput=update;
  form.onsubmit=e=>{e.preventDefault();update();};
  connectBalances(form,symbol,fields,last?.date,update);update();
  watchModel(model,update);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {research} from '../src/phase25/09.mjs';
+import {research,movingAverage} from '../src/phase25/09.mjs';
 test('09 limits calendar windows, keeps completed outcomes and base 100',()=>{
  const rows=Array.from({length:1250},(_,i)=>({date:new Date(86400000*i).toISOString().slice(0,10),close:100+i/100}));
  assert.throws(()=>research(rows,4));
@@ -95,4 +95,10 @@ test('13 never turns gaps into daily moves, drawdowns or relative performance',(
  assert.match(text,/SPX 2026-01-06 91.00 · 관측 공백/);
  assert.equal(text.match(/가장 크게 하락한 날/g)?.length,1);
  assert.doesNotMatch(text,/수익률 차이/);
+});
+
+test('09 moving averages resume only after a complete post-gap window',()=>{
+ const rows=Array.from({length:6},(_,i)=>({date:'2026-12-0'+(i+1),close:100+i,breakBefore:i===1}));
+ assert.equal(movingAverage(rows,4,5),null);
+ assert.equal(movingAverage(rows,5,5),103);
 });

@@ -15,7 +15,7 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
   if(!validDay(r?.date)||r.date<=prev)throw Error('시세 날짜 중복 또는 순서 오류');
   prev=r.date;if(r.date>asOf)break;
   if(!positive(r.close))throw Error('과거 종가 오류');
-  history.push({date:r.date,close:r.close});
+  history.push({date:r.date,close:r.close,breakBefore:r.breakBefore===true});
  }
  const n=history.length,start=n-window;
  const base={asOf,observedThrough:history.at(-1)?.date??null,window,horizon,priceBasis,crashThresholdPct,maxDistancePct,minMatches,method:'log-price-path-rms + daily-return-rms',disclaimer:'유사 사례의 과거 관측 빈도이며 미래 확률이나 매매 신호가 아닙니다.'};
@@ -24,7 +24,7 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
  if(Date.parse(asOf)-Date.parse(history.at(-1).date)>7*86400000)return {...base,status:'STALE_HISTORY',candidateCount:0,matchCount:0,matches:[],statistics:null};
  const log=history.map(r=>Math.log(r.close));
  const broken=[0];
- for(let i=1;i<n;i++)broken.push(broken[i-1]+Number(Date.parse(history[i].date)-Date.parse(history[i-1].date)>7*86400000));
+ for(let i=1;i<n;i++)broken.push(broken[i-1]+Number(history[i].breakBefore||Date.parse(history[i].date)-Date.parse(history[i-1].date)>7*86400000));
  const continuous=(a,b)=>broken[a]===broken[b];
  if(!continuous(start,n-1))return {...base,status:'MISSING_QUERY_SESSIONS',candidateCount:0,matchCount:0,matches:[],statistics:null};
  const candidates=[];let candidateCount=0;

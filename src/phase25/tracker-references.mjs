@@ -1,8 +1,8 @@
-// Phase 1.5 ea323793, public display evidence only. Never join these snapshots
+// Phase 1.5 a649311b, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES} from '../market/phase15-public-evidence.mjs';
@@ -11,8 +11,11 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 
 function comparison(id,r){
  if(id==='cdx_ig'||id==='cdx_hy'){
-  const first=r.points[0];
-  return first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote;
+  const first=r.points[0],x=CDX_NEW_REPORT;
+  const quote=id==='cdx_ig'?x.ig+'bp · '+x.igTrades+'건 · 공식 지수 호가 미대조':
+   x.hy+' (단위 미확정) · '+x.hyTrades+'건 · '+x.note;
+  return first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
+   ' / 별도 집계 · '+x.source+' · '+x.date+' 관측 · '+x.maturity+' 만기 · '+x.kind+' · '+quote;
  }
  if(id==='cnn_fear_greed')return '2차 표시 기준 전일 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인';
  if(id==='nasdaq100_forward_pe'){
@@ -70,5 +73,7 @@ export function trackerReference(id,input,fx,asOf){
  const conflict=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
  const note=[r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
- return {comparisonUrl:id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:null,date,display,kind:r.kind,source:r.source,url:r.url,note,conflict};
+ const comparisonUrl=id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
+  ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
+ return {comparisonUrl,date,display,kind:r.kind,source:r.source,url:r.url,note,conflict};
 }

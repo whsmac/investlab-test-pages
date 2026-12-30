@@ -112,7 +112,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note)el(section,'small',reference.note);
-    if(reference.comparisonUrl)el(el(section,'p'),'a','XTB 비교 원문').href=reference.comparisonUrl;
+    if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason)el(section,'p','직접 입력 제외 · '+reason);

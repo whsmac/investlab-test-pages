@@ -1,3 +1,4 @@
+import {inputSummary} from './public-inputs.mjs';
 import {stabilityText} from './year-stability.mjs';
 import {pairedStress,pairedText} from './paired-stress.mjs';
 import {watchModel} from './model-window.mjs';
@@ -21,6 +22,16 @@ export function research(rows,months){
  return analyzeHistoricalPatterns(rows,{asOf,window,horizon:proposal.horizon,priceBasis:'index_close'})
   .matches.filter(m=>m.start>monthBoundary(m.end,months));
 }
+export function movingAverage(rows,end,count){
+ if(end+1<count)return null;
+ let total=0;
+ for(let i=end;i>end-count;i--){
+  const r=rows[i];
+  if(i>end-count+1&&(r.breakBefore||Date.parse(r.date)-Date.parse(rows[i-1].date)>7*86400000))return null;
+  total+=r.close;
+ }
+ return total/count;
+}
 export function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
@@ -31,7 +42,9 @@ export function render(root,market){
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1);
   const exact=period.value==='model';
-  const {estimates:future,coverage,cases}=forecast(rows,market.model,market.items,exact);
+  const result=forecast(rows,market.model,market.items,exact);
+  const {estimates:future,coverage,cases}=result;
+  const summary=inputSummary(market,result);
   const matches=exact?cases:research(rows,+period.value);
   if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
   const graph=el(area,'div');graph.className='pattern-chart';
@@ -48,6 +61,7 @@ export function render(root,market){
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1});
    el(graph,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
+   if(summary)el(graph,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
    if(exact&&future.length){
     const weights=coverage?.weights??matches.map(()=>1);
     const total=weights.reduce((sum,x)=>sum+x,0);
@@ -57,7 +71,7 @@ export function render(root,market){
    const end=rows.findIndex(r=>r.date===m.outcomeEnd);
    const first=rows.findIndex(r=>r.date===m.start),sample=rows.slice(first,end+1);
    el(detail,'h2',m.start+' ~ '+m.outcomeEnd);
-   const avg=k=>sample.map((_,i)=>first+i+1<k?null:rows.slice(first+i+1-k,first+i+1).reduce((s,r)=>s+r.close,0)/k);
+   const avg=k=>sample.map((_,i)=>movingAverage(rows,first+i,k));
    plot(detail,{'실제 종가':sample.map(r=>r.close),'5일 이동평균':avg(5),'20일 이동평균':avg(20)},sample.map(r=>r.date),[[n-1,'사례 기준']]);
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }

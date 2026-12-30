@@ -48,3 +48,12 @@ test('walk-forward reports only mature disjoint outcomes and scores both baselin
  const truncated=walkForward(rows.slice(0,600),{...opts,startDate:rows[350].date});
  assert.deepEqual(truncated.outcomes,r.outcomes.filter(o=>o.through<=rows[599].date));
 });
+
+test('explicit session breaks invalidate only windows crossing the gap',()=>{
+ const gap=i=>rows.map((r,k)=>k===i?{...r,breakBefore:true}:r);
+ assert.equal(analyze(gap(599),opts).status,'MISSING_QUERY_SESSIONS');
+ assert.equal(analyze(gap(590),opts).status,'RESEARCH_ONLY');
+ const {matches}=analyze(gap(300),opts);
+ assert.ok(matches.length);
+ assert.ok(matches.every(m=>m.start>=rows[300].date||m.outcomeEnd<rows[300].date));
+});
