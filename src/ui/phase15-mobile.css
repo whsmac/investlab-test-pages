@@ -291,3 +291,7 @@
 #il-markets-b198 .tracker-flow-track:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #a9bbd0}
 #il-markets-b198 .tracker-flow-track span{position:absolute;height:100%;border-radius:3px}
 #il-markets-b198 .tracker-flow-periods strong{display:block}
+
+#il-markets-b198 .tracker-sector-map{display:block;width:100%;height:auto;max-height:540px;margin:8px 0}
+#il-markets-b198 .tracker-sector-map g:focus-visible{outline:2px solid #f2f6fd}
+#il-markets-b198 .tracker-sector-selection{padding:8px 0}
