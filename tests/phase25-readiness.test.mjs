@@ -415,3 +415,24 @@ test('a verified FOMC decision is available only from its effective date',()=>{
  delete rows[1].effectiveDate;
  assert.equal(run().current,null);
 });
+
+test('ongoing rate regime uses all exact report days, independently of ten-day policy windows',async()=>{
+ const {rateContext}=await import('../src/phase25/tracker-readiness.mjs');
+ const daily=Array.from({length:12},(_,i)=>({date:date(i),value:{lower:4,upper:5}}));
+ const items=new Map(['sofr','us2y'].map((id,i)=>[id,{unit:'%',estimated:false,rows:daily.map(({date})=>({
+  date,source:i?'U.S. Department of the Treasury':'Federal Reserve Bank of New York',value:i?4.25:4.5}))}]));
+ const ten={unit:'%',estimated:false,binding:{route:'market-trends',symbol:'^TNX'},rows:daily.map(({date})=>({date,value:4}))};
+ const indices=new Map(['NDX','SPX'].map(id=>[id,daily.map(({date},i)=>({date,close:100+i}))]));
+ const read=()=>rateContext(items,daily,date(0),null,ten,indices);
+ assert.equal(read().curve.both,12);
+ assert.equal(read().equity.bothUp,11);
+ indices.get('NDX')[1].provisional=true;
+ assert.equal(read().equity,undefined);
+ ten.rows.pop();
+ assert.equal(read().curve.missing,1);
+ ten.rows[0].estimated=true;
+ assert.equal(read().curve,undefined);
+ assert.equal(read().bands[0].inside,12);
+ items.get('sofr').rows[1].unit='bp';
+ assert.equal(read(),null);
+});

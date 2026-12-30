@@ -574,6 +574,7 @@ function archivePanel(root,market){
         el(panel,'p','제안 · 최근 변경 이후 SOFR·미국 2년물 공통 관측 '+count+'일 · '+from+' ~ '+through);
         el(panel,'small','효력일별 목표 범위와 각 보고 금리의 위치입니다. 경계값은 범위 안에 포함하며 빈 날짜는 채우지 않습니다. 두 금리 모두 연방기금 실효금리와 구분합니다.');
         bands.forEach((b,i)=>el(panel,'p',(i?'미국 2년물':'SOFR')+' · '+b.source+' · 하한 미만 '+b.below+'일 · 범위 안 '+b.inside+'일 · 상한 초과 '+b.above+'일'));
+        latestRateComparison(panel,h.context);
        }
        if(h.windows.length){
         const view=fold(panel,'제안 v45 · 기준금리 변경 전후 대조 '+h.windows.length+'회');
@@ -646,6 +647,15 @@ function archivePanel(root,market){
   }catch{if(current()){ticket=null;output.textContent='기존 로그인과 보관 자료를 확인할 수 없습니다.';}}
   finally{if(current()){button.disabled=false;resume.hidden=!ticket;}}
  };
+}
+
+function latestRateComparison(panel,{curve,equity,count}){
+ if(!curve)return;
+ const {missing,shortInverted,longInverted,both}=curve;
+ el(panel,'small','Yahoo Finance 10년물 보고 금리 포함 · 같은 날짜 '+(count-missing)+'일 · 미대조 '+missing+
+  '일 · 2년물 < SOFR '+shortInverted+'일 · 10년물 < 2년물 '+longInverted+'일 · 동시 역전 '+both+'일 · 관측 시각은 서로 다릅니다.');
+ if(equity)el(panel,'small','같은 기간 Yahoo Finance 보고 종가 기준 · NDX '+fmt(equity.ndx)+'% · SPX '+fmt(equity.spx)+
+  '% · 공통 관측일 사이 '+(count-1)+'구간 중 동반 상승 '+equity.bothUp+'회 · 동반 하락 '+equity.bothDown+'회 · 혼조·보합 '+equity.mixed+'회');
 }
 
 function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,purchasing}){

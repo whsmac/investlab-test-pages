@@ -1,5 +1,5 @@
 import {validateMarketBenchmarkReport} from "./market-index-validation.mjs";
-export async function loadPublishedMarketIndices({fetcher=fetch,origin,path="./data/market-index-benchmarks.json",today=new Date(),includeMetadata=false}={}){
+export async function loadPublishedMarketIndices({fetcher=fetch,origin,path="./data/market-index-benchmarks.json",today=new Date(),includeMetadata=false,acceptClose}={}){
  if(!origin)throw Error("TEST 사이트 주소가 필요합니다.");
  const base=new URL(origin);
  if(base.protocol!=="https:"||base.hostname!=="whsmac.github.io"||
@@ -11,6 +11,7 @@ export async function loadPublishedMarketIndices({fetcher=fetch,origin,path="./d
  if(!response.ok)throw Error(response.status===404?"시장지수 자동수집 파일 미게시":"시장지수 HTTP "+response.status);
  if(!String(response.headers?.get?.("content-type")||"").toLowerCase().includes("json"))throw Error("시장지수 파일은 JSON이어야 합니다.");
  const payload=await response.json(),series=validateMarketBenchmarkReport(payload,{today});
+ if(acceptClose&&(!acceptClose(payload)||!payload.observations.every(acceptClose)))throw Error('지수 보고 종가 확인 필요');
  // The original consumer still receives its Map; 1.5 can retain existing report date metadata.
  return includeMetadata?{series,generatedOn:payload.generated_on??null}:series;
 }

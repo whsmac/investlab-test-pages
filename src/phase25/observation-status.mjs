@@ -42,6 +42,12 @@ export function pendingReason(row){
  return null;
 }
 
+// A reported series can still contain individual estimates or pending corrections.
+export function reportedObservation(row,source,unit){
+ return !!row&&validDay(row.date)&&row.source===source&&(row.unit??unit)===unit&&
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&Number.isFinite(row.value);
+}
+
 // A target range can be announced before it takes effect. Only accept
 // an exact recorded decision; the effective date still gates any use.
 export function announcedPolicy(id,source,row){

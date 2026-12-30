@@ -1,4 +1,4 @@
-import {forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
+import {reportedClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
 import {rateAdjustment,breadthAdjustment,rollingBreadth,bufferedBreadth,balanceReleases} from '../phase25/rate-events.mjs';
@@ -215,10 +215,10 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
 
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
-  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,
+  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose:reportedClose,
     origin:phase15PublishedReadOrigin(trends.href), today, fetcher
   });
-  const opts={origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
+  const opts={acceptClose:reportedClose,origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
   const [quotes,fx]=context?await Promise.all([
     loadPublishedMarketTrends(opts).catch(()=>null),loadExistingFx(opts).catch(()=>null)
   ]):[];
@@ -226,7 +226,13 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   // when more than one trailing session was included by the publisher.
   if(quotes){
     quotes.generatedOn=marketPublicationDay(quotes.generatedOn,today);
-    for(const key of ['CL=F','GC=F']){
+    // Only compare quality flags within the confirmed session range.
+    // Never join the observations on either side of a rejected close.
+    const futures=new Set(['CL=F','GC=F']);
+    quotes.unconfirmed=new Set(quotes.unconfirmedRows.filter(r=>!futures.has(r.ticker)||
+      quotes.generatedOn&&r.date<quotes.generatedOn).map(r=>r.ticker));
+    for(const key of quotes.unconfirmed)quotes.series.delete(key);
+    for(const key of futures){
       const series=quotes.series.get(key);
       if(series)quotes.series.set(key,quotes.generatedOn?series.filter(r=>r.date<quotes.generatedOn):[]);
     }

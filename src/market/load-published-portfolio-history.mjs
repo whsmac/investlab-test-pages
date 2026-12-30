@@ -49,10 +49,12 @@ export function validatePublishedPortfolioReport(p){
  if(p?.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['USDKRW',...PUBLIC_TICKERS].includes(x?.ticker)))throw Error('과거 시세 형식 오류');
  return p.rows;
 }
-export async function loadPublishedPortfolioRows({fetcher=fetch}={}){
+export async function loadPublishedPortfolioRows({fetcher=fetch,acceptClose}={}){
  const r=await fetcher('./data/portfolio-public-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('ETF·환율 이력 미게시');
- return validatePublishedPortfolioReport(await r.json());
+ const payload=await r.json();
+ if(acceptClose&&!acceptClose(payload))throw Error('과거 시세 보고값 확인 필요');
+ return validatePublishedPortfolioReport(payload);
 }
 export async function loadPublishedRecentFx({fetcher=fetch}={}){
  const r=await fetcher('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});
@@ -68,17 +70,22 @@ export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10))
 }
 
 // Return FX only; preserve row-level source. No extra acquisition or persisted copy.
-export async function loadExistingFx({origin,fetcher=fetch,today=new Date()}={}){
+export async function loadExistingFx({origin,fetcher=fetch,today=new Date(),acceptClose}={}){
  const page=new URL(origin);if(page.protocol!=='https:'||page.hostname!=='whsmac.github.io'||!page.pathname.startsWith('/investlab-test-pages/')||page.username||page.password)throw Error('허용되지 않은 TEST FX 페이지');
  const read=(rel,options)=>{const url=new URL(rel,page);if(url.origin!==page.origin||!['/investlab-test-pages/data/portfolio-public-history.json','/investlab-test-pages/data/recent-usdkrw-history.json'].includes(url.pathname)||url.search||url.hash)throw Error('허용되지 않은 FX 자료 경로');return fetcher(url.href,options);};
- const [primary,fallback]=await Promise.allSettled([loadPublishedPortfolioRows({fetcher:read}),loadPublishedRecentFx({fetcher:read})]);
- const raw=primary.status==='fulfilled'?primary.value.filter(r=>r.ticker==='USDKRW'):[];
+ const [primary,fallback]=await Promise.allSettled([loadPublishedPortfolioRows({fetcher:read,acceptClose}),loadPublishedRecentFx({fetcher:read})]);
+ const published=primary.status==='fulfilled'?primary.value:[];
+ const rejected=new Set(acceptClose?published.filter(r=>!acceptClose(r)).map(r=>r.ticker):[]);
+ const accepted=published.filter(r=>!rejected.has(r.ticker));
+ const raw=accepted.filter(r=>r.ticker==='USDKRW');
  let rows=raw, fallbackFailed=fallback.status!=='fulfilled';
+ if(!fallbackFailed&&acceptClose&&(!acceptClose(fallback.value)||!Array.isArray(fallback.value.rows)||!fallback.value.rows.every(acceptClose)))fallbackFailed=true;
  if(!fallbackFailed){try{rows=mergeRecentFx(raw,fallback.value,today.toISOString().slice(0,10));}catch{fallbackFailed=true;}}
  // Map existing observations, keeping H.10 and later Yahoo fallback separate.
  return {rows:rows.map(r=>({date:r.date,close:r.close,source:r.source==='Yahoo Finance KRW=X'?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS'})).sort((a,b)=>a.date.localeCompare(b.date)),
   // The validated Yahoo overlap is evidence for a separate comparison only.
   yahooEvidence:fallbackFailed?[]:fallback.value.rows.map(({date,close})=>({date,value:close,source:'Yahoo Finance KRW=X'})),
-  primaryFailed:primary.status!=='fulfilled',fallbackFailed,portfolioPrices:projectExistingPortfolioPrices(primary.status==='fulfilled'?primary.value:[],{today})};
+  ...(rejected.has('USDKRW')?{unconfirmed:true}:{}),
+  primaryFailed:primary.status!=='fulfilled',fallbackFailed,portfolioPrices:projectExistingPortfolioPrices(accepted,{today})};
 }
 

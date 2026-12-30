@@ -58,7 +58,7 @@ test('withholds multiple unconfirmed futures rows while resolving one response p
   urls.push(url);
   if(url.endsWith('benchmarks.json'))return Response.json({...base,observations,row_count:60,mode:'BENCHMARK_REVIEW_ONLY'});
   if(url.endsWith('public-review.json'))return Response.json({...base,mode:'MARKET_TRENDS_REVIEW_ONLY',row_count:3,generated_on:date(28),
-   observations:[27,28,29].map(i=>({trading_date:date(i),ticker:'CL=F',source_symbol:'CL=F',currency:'USD',price_basis:'unadjusted_close',close_price:80}))});
+   observations:[27,28,29].map(i=>({trading_date:date(i),ticker:'CL=F',source_symbol:'CL=F',currency:'USD',price_basis:'unadjusted_close',close_price:80,provisional:i>=28}))});
   throw Error('missing');
  };
  const {items,inputIssues}=await readForecast({context:true,today:new Date(date(30)),origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
@@ -577,4 +577,32 @@ test('secondary SPY ticker matches stay separate from historical prices and resp
  const r=read('SPY','2026-12-29');
  assert.equal(r.oldTickerMatches+r.additionTickerMatches+r.unresolved.length,r.uniqueTickers);
  assert.deepEqual(r.unresolved.map(v=>v.ticker),['ECHO','SKYD','HOLX']);
+});
+
+test('published estimates cannot silently become closes when projected to date and price',async()=>{
+ const observations=['NDX','SPX'].flatMap(ticker=>Array.from({length:30},(_,i)=>({
+  date:date(i),close:100+i,ticker,source_symbol:ticker==='NDX'?'^NDX':'^GSPC',unit:'index_points',currency:'USD',price_basis:'index_close'
+ })));
+ const base={source:'Yahoo Finance',database_writes:0,writes_performed:0};
+ const rates=['CL=F','^TNX'].map(ticker=>({trading_date:date(27),ticker,source_symbol:ticker,
+  currency:'USD',price_basis:'unadjusted_close',close_price:5,estimated:ticker==='^TNX'}));
+ const fetcher=async url=>{
+  if(url.endsWith('benchmarks.json'))return Response.json({...base,observations,row_count:60,mode:'BENCHMARK_REVIEW_ONLY'});
+  if(url.endsWith('public-review.json'))return Response.json({...base,mode:'MARKET_TRENDS_REVIEW_ONLY',row_count:2,
+   generated_on:date(28),observations:rates});
+  const recent=url.endsWith('recent-usdkrw-history.json');
+  return Response.json({database_writes:0,format:recent?'PILOT_RECENT_FX_V1':'PILOT_PUBLIC_HISTORY_V1',
+   source:recent?'Yahoo Finance KRW=X':'Yahoo Finance / Federal Reserve H.10 DEXKOUS',
+   rows:[{ticker:'USDKRW',date:date(27),close:1300,provisional:true}]});
+ };
+ const read=()=>readForecast({context:true,today:new Date(date(30)),origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
+ const {items,inputIssues,fx}=await read();
+ assert.equal(items.get('wti').rows.length,1);
+ for(const id of ['us10y','usdkrw']){
+  assert.equal(items.get(id).rows.length,0);
+  assert.match(inputIssues[id],/미확정/);
+ }
+ assert.deepEqual(fx.yahooEvidence,[]);
+ observations[5].state='revision';
+ await assert.rejects(read,/보고 종가/);
 });

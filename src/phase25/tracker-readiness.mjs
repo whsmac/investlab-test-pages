@@ -1,6 +1,6 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {reportedObservation,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -57,7 +57,7 @@ function auctionBands(items,common,sofr){
   const map=new Map();
   for(const r of item.rows){
    if(r.date<common[0].date||r.date>common.at(-1).date)continue;
-   if(map.has(r.date)||r.source!=='Federal Reserve Bank of New York'||!Number.isFinite(r.value)||r.value<0)return null;
+   if(map.has(r.date)||!reportedObservation(r,'Federal Reserve Bank of New York',item.unit)||r.value<0)return null;
    map.set(r.date,r.value);
   }
   return map;
@@ -79,13 +79,15 @@ function auctionBands(items,common,sofr){
 export function rateContext(items,dailyPair,effective,side,tenYear,indices){
  const sources=['Federal Reserve Bank of New York','U.S. Department of the Treasury'];
  const inputs=['sofr','us2y'].map(id=>items?.get(id));
- if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||inputs.some(item=>
+ if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||dailyPair.some((r,i)=>
+    !validDay(r.date)||r.estimated||pendingReason(r)||!Number.isFinite(r.value?.lower)||!Number.isFinite(r.value?.upper)||
+    r.value.lower>r.value.upper||i&&r.date<=dailyPair[i-1].date)||inputs.some(item=>
    item?.unit!=='%'||item.estimated!==false||item.alternativeDefinition||!item.rows?.length))return null;
  const maps=inputs.map((item,i)=>{
   const map=new Map();
   for(const row of item.rows){
    if(row.date<effective||row.date>dailyPair.at(-1).date)continue;
-   if(!validDay(row.date)||map.has(row.date)||row.source!==sources[i]||!Number.isFinite(row.value))return null;
+   if(map.has(row.date)||!reportedObservation(row,sources[i],item.unit))return null;
    map.set(row.date,row.value);
   }
   return map;
@@ -107,8 +109,8 @@ export function rateContext(items,dailyPair,effective,side,tenYear,indices){
   }
   return {source:sources[i],...counts};
  });
- const curve=side?curveDays(common,maps,tenYear):null;
- const equity=curve?.missing===0?policyIndex(common,indices):null;
+ const curve=curveDays(common,maps,tenYear);
+ const equity=curve?.missing===0?policyIndex(common,indices,!side):null;
  const auctions=side?auctionBands(items,common,maps[0]):null;
  return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(equity?{equity}:{}),...(curve?{curve}:{}),...(auctions?{auctions}:{})};
 }
@@ -121,7 +123,7 @@ function curveDays(common,[sofr,two],ten){
  const quotes=new Map();
  for(const r of ten.rows){
   if(r.date<common[0].date||r.date>common.at(-1).date)continue;
-  if(!validDay(r.date)||quotes.has(r.date)||!Number.isFinite(r.value)||r.estimated||r.breakBefore)return null;
+  if(quotes.has(r.date)||r.breakBefore||!reportedObservation(r,r.source===undefined?undefined:ten.binding.source,ten.unit))return null;
   quotes.set(r.date,r.value);
  }
  const out={missing:0,shortInverted:0,longInverted:0,both:0};
@@ -213,7 +215,7 @@ export function referenceEditions(archive,releases,member,tenYear,indices,basis)
     g.history=pairedHistory(r,view);
    if(g.history?.changes?.length){
     g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes,tenYear,indices);
-    g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
+    g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date,null,tenYear,indices);
    }
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
   }

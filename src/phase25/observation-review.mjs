@@ -1,7 +1,7 @@
 import {alternativeEditions} from './alternative-editions.mjs';
 import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
-import {isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignments,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -249,12 +249,12 @@ export function operationContext(items,held){
   const rows=maps.map(m=>m.get(day));
   const previous=prior;
   prior=null;
-  if(rows.some(r=>!Number.isFinite(r?.value)||r.source!=='Federal Reserve Bank of New York')||
+  if(rows.some((r,i)=>!reportedObservation(r,'Federal Reserve Bank of New York',sources[i].unit))||
      rows[0].value<0||rows[1].value<0)continue;
   const group=Number(rows[0].value>0)+2*Number(rows[1].value>0);
   counts[group]++;
   prior=rows[2];
-  if(previous&&!rows.some(r=>r.breakBefore)&&Date.parse(day)-Date.parse(previous.date)<=4*86400000){
+  if(previous&&!rows.some(r=>r.breakBefore)&&consecutiveEdition('sofr','일간',previous,prior)&&Date.parse(day)-Date.parse(previous.date)<=4*86400000){
    const delta=prior.value-previous.value;
    byOperation[group][delta>0?'up':delta<0?'down':'flat']++;
   }

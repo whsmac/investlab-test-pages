@@ -1,5 +1,12 @@
+import {pendingReason} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+
+// The published readers project rows to date/close. Check explicit flags
+// before projection so that a provisional value cannot become a report.
+export function reportedClose(row){
+ return !!row&&(row.estimated===undefined||row.estimated===false)&&!pendingReason(row);
+}
 
 // A futures close needs a real publication day after its trading day.
 // Keep the independent cash series available if that boundary is unknown.
@@ -29,8 +36,12 @@ export function publicInputIssues(quotes,fx,modelFx=fx){
   if(!quotes.series.get('^TNX')?.length)issues.us10y='게시 파일에 미국 10년물 관측 없음';
   if(!quotes.generatedOn)issues.wti='시장 시세 게시일 확인 불가 · WTI 확정 종가 입력 보류';
   else if(!quotes.series.get('CL=F')?.length)issues.wti='게시 파일에 확정된 WTI 종가 없음';
+  for(const [ticker,id] of [['^TNX','us10y'],['CL=F','wti']]){
+   if(quotes.unconfirmed?.has(ticker))issues[id]='게시 이력에 미확정 값 포함 · 종가 입력 보류';
+  }
  }
- if(!fx||fx.primaryFailed)issues.usdkrw='연준 H.10 환율 게시 이력 확인 불가';
+ if(fx?.unconfirmed)issues.usdkrw='연준 H.10 환율에 미확정 값 포함 · 입력 보류';
+ else if(!fx||fx.primaryFailed)issues.usdkrw='연준 H.10 환율 게시 이력 확인 불가';
  else if(!fx.rows.some(r=>r.source==='Federal Reserve H.10 DEXKOUS'))issues.usdkrw='게시 파일에 연준 H.10 환율 이력 없음';
  else if(!modelFx)issues.usdkrw='연준 H.10 환율 날짜·중복·수치 확인 필요 · 입력 보류';
  else if(fx.fallbackFailed)issues.usdkrw='Yahoo 보조 환율 확인 불가 · 연준 H.10 이력 별도 판정';
