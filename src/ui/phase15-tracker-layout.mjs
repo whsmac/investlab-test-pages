@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -238,6 +238,7 @@ function ndxComparison(card){
   pointLine([{label:'Siblis 공개 월말 전망 배수',points:[{date:sept.date,value:sept.value},{date:monthEnd,value:sb.value}]}],{label:'Siblis 공개 월말 선행 P/E',unit:'배',connect:false,compact:true}),
   el('small','muted','9/30 무료 공개 예시 · 11월 말 공개 표 · 보고/제공처 자체 추정 배수 · 10월 미확보 · 정확한 발표일 미확인, Nasdaq 공식 보고와 별도'));
  addSource(d,sept.source,sept.url);addSource(d,sb.source,sb.url);
+ const sf=NDX_SIGNAL_FRESCO_PE;d.append(el('p','tracker-insight','11/3 '+num(sf.value)+'배 · 5년 평균 '+num(sf.average)+'배 · 1월 고점 '+num(sf.peak)+'배'),el('small','muted',sf.asOf+' 기준 / '+sf.published+' 공개 · '+sf.kind+' · '+sf.basis+' · 10년 평균 또는 공식 이력과 병합하지 않음'));addSource(d,sf.source,sf.url);
  const boyce=NDX_BOYCE_PE;d.append(el('p','tracker-insight','별도 Boyce 보고 · 10/6 '+num(boyce.firstValue)+'배 → 11월 '+num(boyce.lastValue)+'배'),el('small','muted',boyce.reportDate+' 분석 · '+boyce.published+' 공개 · 11월 정확 기준일 미확인, 혼합 선행 12개월 배수 · 그래프에 연결하지 않음'));addSource(d,boyce.source,boyce.url);card.append(d);
 }
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
@@ -420,7 +421,7 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));
      for(const r of HBM_GB_REPORTS)addSource(card,r.source,r.url);card.append(el('small','muted',HBM_PUBLIC_LIMIT.note));addSource(card,HBM_PUBLIC_LIMIT.source,HBM_PUBLIC_LIMIT.url);
-     const method=details('HBM 공개 가격 이력 한계');method.append(el('small','muted',HBM_PUBLIC_METHOD.published+' 보고 · '+HBM_PUBLIC_METHOD.note));addSource(method,HBM_PUBLIC_METHOD.source,HBM_PUBLIC_METHOD.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.excludedNote));addSource(method,'MemoryIndex · 공개 차트 방법',HBM_PUBLIC_METHOD.excludedURL);card.append(method);
+     const method=details('HBM 공개 가격 이력 한계');const range=HBM_LTA_RANGE_REFERENCE;method.append(el('p','tracker-insight','계약가격 보도 범위 $'+num(range.low)+'~$'+num(range.high)+' / 36GB 스택'),el('small','muted',range.asOf+' 보도 기준 · '+range.kind+' · '+range.basis));addSource(method,range.source,range.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.published+' 보고 · '+HBM_PUBLIC_METHOD.note));addSource(method,HBM_PUBLIC_METHOD.source,HBM_PUBLIC_METHOD.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.excludedNote));addSource(method,'MemoryIndex · 공개 차트 방법',HBM_PUBLIC_METHOD.excludedURL);card.append(method);
     }
     target.append(card);
    }
