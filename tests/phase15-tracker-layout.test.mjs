@@ -68,11 +68,11 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
  const view=supplementFilingPrices(fixture);
  const joined=view.tiles.filter(t=>t.mappingKind==='issuer-share-class');
- assert.equal(joined.length,16);
- assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,8);
+ assert.equal(joined.length,21);
+ assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,16);
  const month=supplementFilingPrices({...fixture,baseline:"2026-11-27"});
- assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,13);
- for(const [ticker,a,b] of [['V',429.56,446.89],['ABBV',291.88,295.04],['MRK',141.32,138.08],['HD',362.15,330.36],['KO',97.40,94.70]]){
+ assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,21);
+ for(const [ticker,a,b] of [['V',429.56,446.89],['ABBV',291.88,295.04],['MRK',141.32,138.08],['HD',362.15,330.36],['KO',97.40,94.70],['GOOG',272.44,281.75],['BRK.B',580.79,590.88],['LRCX',192.69,181.22],['PG',172.86,175.31],['UNH',351.41,353.85],['PANW',366.76,507.71],['PM',187.80,185.67],['NFLX',60.93,63.03]]){
   const t=month.tiles.find(t=>t.ticker===ticker);
   assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(Math.abs(t.change-(b/a-1)*100)<1e-8);
   assert.ok(t.priceSourceUrl&&t.baselinePriceSourceUrl);
@@ -80,8 +80,27 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.equal(supplementFilingPrices({...fixture,priceDate:'2026-12-30',baseline:'2026-11-27'}).tiles.filter(t=>Number.isFinite(t.change)).length,0);
 
  assert.ok(month.tiles.filter(t=>Number.isFinite(t.change)).every(t=>t.baselinePriceSourceUrl));
+ const primary={series:new Map([['GOOG',[{date:'2026-11-27',close:280},{date:'2026-12-29',close:290}]]]),stale:new Set()};
+ assert.equal(supplementFilingPrices({...fixture,baseline:'2026-11-27'},primary).tiles.find(t=>t.ticker==='GOOG').priceClose,290);
+ primary.series.set('GOOG',[{date:'2026-12-29',close:290}]);
+ assert.equal(supplementFilingPrices({...fixture,baseline:'2026-11-27'},primary).tiles.find(t=>t.ticker==='GOOG').change,null);
+
  const altered={...fixture,tiles:fixture.tiles.map(t=>t.line===66?{...t,shares:t.shares+1}:t)};
  assert.equal(supplementFilingPrices(altered).tiles.find(t=>t.line===66).ticker,null);
  assert.equal(supplementFilingPrices({...fixture,baseline:'2026-12-20'}).tiles.find(t=>t.line===66).change,null);
  assert.equal(sectorSnapshot('SOXX',null,'1w','2026-12-29','2026-12-22').rows.every(r=>r.change===null),true);
+});
+
+test('public inflation fallback uses actual calendar and revised BEA edition',async()=>{
+ const {PUBLIC_GAP_REFS:r}=await import('../src/market/phase15-public-gap-followup.mjs');
+ for(const k of ['cpi_headline','cpi_core']){
+  assert.equal(r[k].points.length,22);
+  assert.equal(r[k].points[0].date,'2024-12-01');
+  assert.equal(r[k].points.at(-1).date,'2026-11-01');
+  assert.ok(!r[k].points.some(p=>['2025-10-01','2026-10-01'].includes(p.date)));
+ }
+ for(const k of ['pce_headline','pce_core','ppi_headline','ppi_core'])assert.equal(r[k].points.length,24);
+ assert.equal(r.pce_headline.value.toFixed(1),'3.8');
+ assert.equal(r.pce_headline.points.at(-2).value.toFixed(1),'3.9');
+ assert.equal(r.pce_core.value.toFixed(1),'3.4');
 });
