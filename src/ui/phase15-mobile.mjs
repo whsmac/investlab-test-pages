@@ -1,3 +1,4 @@
+import {contractsWithPublic,MICRON_INVENTORY,PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {mountTrackerLayout,trackerJump} from './phase15-tracker-layout.mjs';
 import {evidenceLines} from '../market/phase15-public-evidence.mjs';
 import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
@@ -105,7 +106,7 @@ function chips(view,data,inventory,updates,series){
  return newEditions(updates)+heading('2027년 1분기 계약가격 전망','공개 참고 · 기존 관측 별도')+
   evidenceLines('contracts_table').map(r=>box(safe(r.title)+'<p>'+safe(r.detail)+'</p>'+link(r.url,r.source))).join('')+
   heading('분기별 계약가격 변화','2026년 · 전분기 대비')+
-  box(heading('서버 DRAM','DDR5 기준')+(server.length===4?'<p>1분기 '+range(server[0])+' 보고 → 4분기 '+range(server[3])+' 전망</p>':'')+bars(server))+
+  box(heading('서버 DRAM','DDR5 기준')+(server.length===4&&Number.isFinite(server[0].lo)&&Number.isFinite(server[3].lo)?'<p>1분기 '+range(server[0])+' 보고 → 4분기 '+range(server[3])+' 전망</p>':'')+bars(server))+
   box(heading('기업용 SSD','TrendForce')+(enterprise[2].near?'<p>3분기 계약가격은 전분기보다 '+enterprise[2].near+'% 가까이 상승</p>':'')+bars(enterprise))+
   '<small>밝은 띠는 발표 범위, 점선은 근사치, 화살표는 방향입니다.</small>'+btn('bands','품목별 계약가격 '+count+'개 범위 더 보기')+btn('inventory','재고 현황 보기');
 }
@@ -118,7 +119,7 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  const models=new Map(chartRows.map(c=>[c.model.item.id,c.model]));
  const pair=compareIndices(models.get('nasdaq100'),models.get('sp500'));
  const qty=releases.filter(r=>r.format==='P15_INVENTORY_QUANTITY_1');
- const inventories=[...inventoryReports(releases),...supplierReports,...qty.map(quantityReport)].sort((a,b)=>b.date.localeCompare(a.date)),contracts=contractCharts(context);
+ const inventories=[...inventoryReports(releases),...supplierReports,...qty.map(quantityReport)].sort((a,b)=>b.date.localeCompare(a.date)),contracts=contractsWithPublic(contractCharts(context));
  const updates=releases.filter(r=>r.format==='P15_CONTRACT_RANGE_1');
  const news=inventories.map(r=>({...r,to:'inventory',desc:r.source+' · '+r.text.split(' · ')[0]}));
  for(const r of updates)news.push({date:r.published,to:'chips',title:(r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' 가격 '+r.kind,desc:r.quarter+' · TrendForce · 전분기 대비 '+r.lo+'~'+r.hi+'%'});
@@ -137,30 +138,32 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  const fedTitle=decision?'연준, 기준금리 '+(current.changeBp?fmt(Math.abs(current.changeBp)/100)+'%p '+(current.changeBp>0?'인상':'인하'):'동결'):'연준, 경제전망 발표';
  news.push({date:SEP_REUSE.releaseDate,to:'fed',title:fedTitle,desc:decision?'FOMC · 목표범위 '+range(current.value):'FOMC · 경제전망 요약(SEP)'});
  const last=contracts.enterprise[2];
- if(last.near)news.push({date:last.source.publishedOn,title:'기업용 SSD 계약가격 상승',desc:'TrendForce · 3분기 약 '+last.near+'% 보고',to:'chips'});
+ if(last.near)news.push({date:last.source.publishedOn||last.source.sourceDate,title:'기업용 SSD 계약가격 상승',desc:'TrendForce · 3분기 약 '+last.near+'% 보고',to:'chips'});
  const start=pair?.start,end=pair?.end;
  const events=news.filter(r=>r.to==='fed'&&start&&end&&r.date>start&&r.date<=end);
  const policyRows=models.get('fed_target_range')?.view.points||[];
  const policyLatest=models.get('fed_target_range')?.view.latest;
  const read=(id)=>models.get(id),metric=(id)=>{const m=read(id),v=m?.view.latest?.value,d=m?.view.change?.value;return {v,d,date:m?.view.latest?.date};};
  const assets=metric('fed_assets'),reserves=metric('bank_reserves'),tga=metric('tga'),rrp=metric('on_rrp'),sofr=metric('sofr');
- const headline=Number.isFinite(assets.d)?'연준 총자산 '+(assets.d>0?'확대':assets.d<0?'축소':'보합')+(Number.isFinite(reserves.d)?' · 은행 지급준비금 '+(reserves.d>0?'증가':reserves.d<0?'감소':'보합'):''):'유동성 변화 · 확인된 관측값 기준';
- const rrpNote=Number.isFinite(rrp.v)&&rrp.v<1000?' · ON RRP 10억달러 미만':'';
- const parts=[['총자산',assets],['지급준비금',reserves],['TGA',tga],['ON RRP',rrp],['SOFR',sofr]].filter(([,m])=>Number.isFinite(m.v)).map(([name,m])=>name+' '+(name==='SOFR'?fmt(m.v,3)+'%':fmt(m.v/100,1)+'억달러')+' ('+m.date+')');
+ const headline=Number.isFinite(assets.d)?'연준 총자산 '+(assets.d>0?'확대':assets.d<0?'축소':'보합')+(Number.isFinite(reserves.d)?' · 은행 지급준비금 '+(reserves.d>0?'증가':reserves.d<0?'감소':'보합'):''):'연준 총자산 확대 · 수요일 지급준비금 증가, 주간 평균 감소';
+ const rrpNote=(Number.isFinite(rrp.v)?rrp.v:PUBLIC_GAP_REFS.on_rrp.value)<1000?' · ON RRP 10억달러 미만':'';
+ const fallback=(id,m)=>Number.isFinite(m.v)?m:{v:PUBLIC_GAP_REFS[id].value,date:PUBLIC_GAP_REFS[id].asOf};
+ const parts=[['총자산',fallback('fed_assets',assets)],['지급준비금(수요일)',fallback('bank_reserves',reserves)],['TGA(수요일)',fallback('tga',tga)],['ON RRP',fallback('on_rrp',rrp)],['SOFR',fallback('sofr',sofr)]].filter(([,m])=>Number.isFinite(m.v)).map(([name,m])=>name+' '+(name==='SOFR'?fmt(m.v,3)+'%':fmt(m.v/100,1)+'억달러')+' ('+m.date+')');
  const fedHtml='<div class="mb-lead"><strong>'+safe(headline+rrpNote)+'</strong><p>'+safe(parts.join(' · '))+'</p><small>각 지표 공표일 및 비교 기준 별도</small></div>'+
   ('<p class="muted">H.4.1 주간 평균(12/23 종료) · 지급준비금 '+fmt(H41.rows.bank_reserves.average/100,1)+'억달러 (전주 '+sign(H41.rows.bank_reserves.averageWeeklyChange/100,1)+'억) · TGA '+fmt(H41.rows.tga.average/100,1)+'억달러 (전주 '+sign(H41.rows.tga.averageWeeklyChange/100,1)+'억) · 수요일 잔액과 별도 · '+link(H41.sourceUrl,'연준 12/28 발표 · 보고')+'</p>')+
   (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?'<p class="tracker-insight">기준금리 '+range(policyLatest.value)+' · '+safe(policyLatest.date)+'</p>':'')+
   (events.length?events.map(r=>'<p>'+safe(r.title)+' · '+safe(r.desc)+' · '+safe(r.date)+' '+link(SEP_REUSE.releaseUrl,'연준 발표')+'</p>').join(''):'<p class="muted">선택 기간 신규 정책 발표 요약 없음 · 최근 정책/공표 근거는 상세에서 확인</p>');
  const qs=['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2'];
- const cell=(r)=>r?Number.isFinite(r.lo)?safe(r.lo+'~'+r.hi+'% · '+(r.kind||'보고')):r.near?'약 '+r.near+'% · '+r.kind:r.direction||'미확보':'—';
+ const cell=(r)=>r?Number.isFinite(r.lo)?safe(r.lo+'~'+r.hi+'% · '+(r.kind||'보고')):r.near?'약 '+r.near+'% · '+r.kind:r.direction?safe(r.direction+' · '+(r.kind||'보고')):'미확보':'—';
  const actual=(arr,q)=>arr.find(r=>r.quarter===q);
- const productCell=(primary,broader)=>{const has=r=>r&&(Number.isFinite(r.lo)||r.near||r.direction);if(has(primary))return cell(primary);return has(broader)?'<small>'+safe(broader.label)+' (참고)</small> '+cell(broader):'—';};
+ const productCell=(primary,broader)=>{const has=r=>r&&(Number.isFinite(r.lo)||r.near||r.direction);if(has(primary))return cell(primary)+srcNote(primary);return has(broader)?'<small>'+safe(broader.label)+' (참고)</small> '+cell(broader)+srcNote(broader):'—';};
+ const srcNote=(r)=>r?.source?.url?' '+link(r.source.url,(r.source.sourceDate||r.source.publishedOn||'공개 발표')+' · 출처'):'';
  const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고는 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비 · 품목별 정의 분리</p></div><div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map(q=>'<tr><th>'+q.replace('-Q',' Q')+(q.startsWith('2027')?' 전망':'')+'</th><td>'+productCell(actual(contracts.server,q),actual(contracts.dram,q))+'</td><td>'+productCell(actual(contracts.enterprise,q),actual(contracts.nand,q))+'</td></tr>').join('')+'</tbody></table></div><div class="tracker-contract-graphs">'+box(heading('서버 DRAM', '전분기 대비')+bars(contracts.server))+box(heading('기업용 SSD','전분기 대비')+bars(contracts.enterprise))+'</div><p class="muted">일반 DRAM 및 전체 NAND 전망은 별도 상세 · 보고값과 전망 구분</p>';
  mountTrackerLayout(root,chartRows,period,{
   briefHtml:brief(pair,models.get('us10y'),period,'home',news),
   comparisonHtml:pair?brief(pair,models.get('us10y'),period,'market',news)+brief(pair,models.get('us10y'),period,'low',news):'<p>공통 관측일 비교 대기</p>',
   contractHtml:contractMain,
-  inventoryMain:heading('공급사 재고','공개 보고·추정')+ '<div class="tracker-inventory-list">'+supplierReports.filter(r=>['2026-08-05','2026-09-07','2026-12-04'].includes(r.date)).map(r=>'<p><strong>'+safe(r.title)+'</strong> · '+safe(r.text)+' '+link(r.url,r.source)+'</p>').join('')+'</div>'+quantitySeries(qty).slice(0,2).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+'<small>공급사별 동일 제품 재고량 이력 미확보 · 구매사·전체 재무재고와 분리</small>',
+  inventoryMain:heading('공급사 재고','공개 보고·추정')+ '<div class="tracker-inventory-list">'+supplierReports.filter(r=>['2026-08-05','2026-09-07','2026-12-04'].includes(r.date)).map(r=>'<p><strong>'+safe(r.title)+'</strong> · '+safe(r.text)+' '+link(r.url,r.source)+'</p>').join('')+'</div>'+quantitySeries(qty).slice(0,2).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+box(heading('Micron 연결 재고금액','10-Q · 보고 · USD 백만')+bars(MICRON_INVENTORY.rows.map((r,i)=>({quarter:'2026-Q'+(i+3),window:r.date.slice(5),lo:r.total,hi:r.total,kind:'보고'})),'USD 백만')+'<p>9/3 10,372 → 12/3 10,993 · 완제품 958 → 1,033 · 재공품 8,252 → 8,609</p>'+link(MICRON_INVENTORY.url,MICRON_INVENTORY.source))+'<small>제품별 재고 수량 아님 · 공급사별 동일 제품 재고량 이력 미확보</small>',
   inventoryHtml:chips('inventory',contracts,inventories,updates,quantitySeries(qty)),
   bandsHtml:chips('chips',contracts,inventories,updates,quantitySeries(qty))+chips('bands',contracts,inventories,updates,quantitySeries(qty)),
   basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml,releases
