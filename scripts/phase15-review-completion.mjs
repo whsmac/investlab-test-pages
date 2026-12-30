@@ -15,7 +15,7 @@ export async function verifyCurrentReviewCompletion(dir,{completedAt,intakeHisto
   if(recovered.status!=='already-indexed'||recovered.duplicates!==1)return 'current-intake-audit-not-retained';
  }catch{return 'current-intake-audit-not-retained';}
  if(publicRequired){
-  const recovered=await recoverPublicHistory({history:publicHistory},[dir],{now});
+  const recovered=await recoverPublicHistory({history:publicHistory},[dir],{now,allowDraftFallback:false});
   if(recovered.status!=='already-contained'||recovered.duplicates!==1)return 'current-public-history-not-retained';
  }
  return 'current-review-retained';
