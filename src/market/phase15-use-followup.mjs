@@ -62,6 +62,10 @@ export const SENTIMENT_PUBLIC={
  cnn_fear_greed:{date:'2026-12-30',value:49,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/29 20:00 EST 갱신',week:52,month:30,year:46}
 };
 
+// Secondary nightly CNN readings, rounded as published. Not the official series.
+export const CNN_CLOSE_REFERENCE={source:'The Stock Check · CNN 마감 2차 집계',url:'https://www.thestockcheck.com/pulse',checked:'2026-12-31',asOf:'2026-12-29',points:[['12-16',28],['12-17',37],['12-18',45],['12-21',43],['12-22',49],['12-23',52],['12-24',52],['12-28',51],['12-29',49]].map(([date,value])=>({date:'2026-'+date,value}))};
+export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
+
 // Public month summaries previously collected; no private receipt or account metadata.
 // Signed account-restored monthly observations take precedence when present.
 export const GPU_PUBLIC_MONTHS=[28765,33337,38152,38095,32908,37767,32242,29194,35505,38798,38933].map((value,i)=>{
