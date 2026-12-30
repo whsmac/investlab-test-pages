@@ -132,6 +132,11 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
   const current=read(date);
   if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}
+  // The public close routes represent reported prices. A whole series of
+  // estimates can agree internally and still fail the published-pair audit.
+  if(!comparison&&current.estimated&&['market-indices','market-trends','portfolio-fx'].includes(item.binding?.route)){
+   excluded.push({id:def.id,reason:'게시 종가 보고값 확인 필요'});continue;
+  }
   // Each pair must also match the current source and report type.
   // Other editions stay neutral and do not satisfy the sample minimum.
   let otherEdition=0;

@@ -2,10 +2,10 @@ import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase1
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
-import {NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods,pendingReason,publicationDay} from './observation-status.mjs';
 
@@ -22,11 +22,28 @@ function definition(id){
 
 // Imports may lose the alternativeDefinition flag. Never promote a known
 // proxy by changing just its eligibility flag or its display name.
-const creditReferences=new Set([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
+// Match public articles even when exported with tracking links or PDF page anchors.
+function referenceSet(values){
+ return new Set(values.filter(Boolean).map(referenceKey));
+}
+function referenceKey(value){
+ if(typeof value!=='string'||!/^https?:/.test(value))return value;
+ try{
+  const url=new URL(value);
+  url.hash='';
+  for(const key of [...url.searchParams.keys()])if(/^(utm_.*|fbclid|gclid)$/i.test(key))url.searchParams.delete(key);
+  url.pathname=url.pathname.replace(/\/$/,'');
+  url.searchParams.sort();
+  return url.href;
+ }catch{return value;}
+}
+const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
  ...[CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
-const fundReferences=new Set([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
-const valuationReports=new Set([...NASDAQ_NTM,...SOX_NTM].map(r=>r.url));
+const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
+const valuationReports=referenceSet([...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,NDX_CY_ESTIMATE].map(r=>r.url));
+const earningsReports=referenceSet([NDX_STERLING_EPS.url,NDX_STERLING_EPS.source]);
+const backcasts=referenceSet([HBM_PUBLIC_METHOD.excludedURL]);
 // Reject source reports even when a reimport drops its forecast flag.
 // Strip link fragments and tracking parameters, keeping the article path.
 const articleKey=v=>typeof v==='string'?v.split(/[?#]/,1)[0].replace(/\/$/,''):null;
@@ -35,29 +52,29 @@ const forecastArticles=new Set([
  PENSION_PRIOR_REPORTS.month.url,PENSION_PRIOR_REPORTS.quarter.url,PENSION_PRIOR_REPORTS.quarter.corroborationUrl,
  PENSION_REVISION_REFERENCE.url,...PENSION_REPORTS.map(r=>r.url)
 ].map(articleKey).filter(Boolean));
-const secondaryCloses=new Set([CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
+const secondaryCloses=referenceSet([CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 export function alternativeInput(item){
  const spec=definition(item.id);
  const credit=item.id==='cdx_ig'||item.id==='cdx_hy';
  const valuation=item.id==='nasdaq100_forward_pe'||item.id==='sox_forward_pe';
+ const earnings=item.id==='nasdaq100_growth_margin';
  const cnn=item.id==='cnn_fear_greed',hbm=item.id==='hbm_price';
  const flowReport=item.id==='algo_buying'||item.id==='pension_buying'||item.id==='retail_buying';
- if(!spec&&!credit&&!cnn&&!hbm&&!valuation&&!flowReport)return false;
+ if(!spec&&!credit&&!cnn&&!hbm&&!valuation&&!earnings&&!flowReport)return false;
  function differs(r){
   if(!r)return false;
   if(flowReport&&[r.sourceUrl,r.url,r.source].some(v=>forecastArticles.has(articleKey(v))))return true;
-  if(credit||cnn||hbm||valuation){
+  if(credit||cnn||hbm||valuation||earnings){
    const refs=[r.source,r.sourceUrl,r.url];
-   if(hbm)return refs.includes(HBM_PUBLIC_METHOD.excludedURL);
-   const excluded=valuation?valuationReports:credit?creditReferences:secondaryCloses;
-   return refs.some(v=>excluded.has(v));
+   const excluded=earnings?earningsReports:hbm?backcasts:valuation?valuationReports:credit?creditReferences:secondaryCloses;
+   return refs.some(v=>excluded.has(referenceKey(v)));
   }
   if(!spec)return false;
   if((spec.monthly&&r.unit===indexUnit)||(spec.flow&&[Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT].includes(r.unit)))return true;
   return [r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>typeof v==='string'&&(
    v.includes(spec.series)||v.startsWith(spec.url)||
-   (item.id==='institutional_buying'&&(fundReferences.has(v)||/\b(?:CFTC|TFF|13874A|209742|Lipper)\b/i.test(v)))));
+   (item.id==='institutional_buying'&&(fundReferences.has(referenceKey(v))||/\b(?:CFTC|TFF|13874A|209742|Lipper)\b/i.test(v)))));
  }
  return differs(item)||differs(item.binding)||item.rows.some(differs);
 }

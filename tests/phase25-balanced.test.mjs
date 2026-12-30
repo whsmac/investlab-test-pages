@@ -378,10 +378,11 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,14);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,14);
- assert.match(row.reference.note,/정수 반올림 일치 1\/13.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-11-27 마감 25점 · 2026-11-30 보도/);
+ assert.equal(reports.length,30);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,30);
+ assert.match(row.reference.note,/정수 반올림 일치 2\/28.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-11-16 마감 31점 · 2026-11-17 보도/);
+ assert.match(reports[1].detail,/12-28 마감 52점.*후속 보도 전일값 51점과 불일치.*The Stock Check 51점/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
 });
 
@@ -530,4 +531,30 @@ test('CTA and pension reports remain separate by horizon, release and target in 
    assert.match(result.excluded.find(e=>e.id===id).reason,/대안 통계/);
   }
  }
+});
+
+test('dated estimates and secondary reports retain their source through CSV and reimport',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-04');
+ const csv=routeCsv(rows,'NDX','2026-12-04','v3');
+ for(const [id,pattern] of [
+  ['nasdaq100_growth_margin',/12-04 기준.*12-07 보고.*20% 보고.*46% 추정.*27% 추정.*전망 기준일 이후 공개/],
+  ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
+  ['cnn_fear_greed',/12-28 마감 52점.*전망 기준일 이후 공개/]
+ ]){
+  const ref=rows.find(r=>r.route.id===id).reference.comparisons.find(r=>pattern.test(r.detail));
+  assert.ok(ref&&csv.includes(ref.detail),id);
+  const item={...series(id),modelEligible:true};
+  item.rows[0].sourceUrl=ref.url.split('#')[0]+'?utm_source=tracker#page=1';
+  const result=weigh(new Map([[id,item]]),matches,date(29),true);
+  assert.match(result.excluded.find(r=>r.id===id).reason,/대안 통계/);
+ }
+});
+
+test('estimated public closes remain labelled and cannot vote even as a consistent series',async()=>{
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ const prices=series('sp500').rows.map(r=>({date:r.date,close:r.value,estimated:true}));
+ const items=adaptPhase1({indices:new Map([['SPX',prices]]),today:new Date(date(29))});
+ assert.equal(items.get('sp500').rows.at(-1).estimated,true);
+ const result=weigh(items,matches,date(29),true);
+ assert.match(result.excluded.find(r=>r.id==='sp500').reason,/보고값/);
 });

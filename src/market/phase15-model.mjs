@@ -163,7 +163,8 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   const {route,symbol,reason}=def.binding;
   const known=route==='market-trends'||route==='market-indices'||route==='portfolio-fx';
   const source=route==='market-trends'?trends?.series:route==='market-indices'?indexSeries:route==='portfolio-fx'?new Map([['USDKRW',fx?.rows||[]]]):null;
-  const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,...(r.source?{source:r.source}:{})})):[]; 
+  const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,
+   ...(r.source?{source:r.source}:{}),...(r.estimated!==undefined?{estimated:r.estimated}:{})})):[];
   // An overnight CL=F / GC=F quote can already carry tomorrow's US session date.
   // The pilot file has only a generation day. A later edition must confirm this tail.
   const pendingSession=route==='market-trends'&&['CL=F','GC=F'].includes(symbol)&&
