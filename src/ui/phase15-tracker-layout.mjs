@@ -1,3 +1,4 @@
+import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL} from '../market/phase15-public-gap-followup.mjs';
 import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
@@ -165,6 +166,9 @@ function ndxComparison(card){
   pointLine([{label:'공개 보도',points:NDX_REPORT_POINTS}],{label:'발표일별 선행 P/E 참고값',unit:'배',connect:false,compact:true}),
   el('small','muted','실제 측정일·전망산식 불명 · 원 시계열에 연결하지 않음'));
  for(const r of NDX_REPORT_POINTS)addSource(card,r.source+' · '+r.date,r.url);
+ const x=NDX_XTB_REPORT.comparison;
+ card.append(el('p','tracker-insight','XTB 보고 18.9배 · 2018~2026 평균 '+num(x.average)+'배 대비 '+signed((x.current/x.average-1)*100)+'% · '+x.percentile+'백분위'),el('small','muted','2026-12-29 보고 · 정확한 측정시각 미확인 · 10년 평균과 별도'));
+ addSource(card,NDX_XTB_REPORT.publisher,NDX_XTB_REPORT.source);
 }
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
 function inflationCard(name,ids,byId){
@@ -209,7 +213,6 @@ function longCard(c,key,releases=[]){
   const same=item.id==='vix'&&item.binding?.route==='yvix'||item.id==='fear_greed'&&/alternative\.me/i.test(source||'');
   if(same&&(!rows.some(r=>r.date===sentiment.date))){rows=[...rows,{date:sentiment.date,value:sentiment.value}].sort((a,b)=>a.date.localeCompare(b.date));latest=rows.at(-1);source=sentiment.source;url=sentiment.url;}
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
-  if(item.id==='cnn_fear_greed')card.append(el('small','muted','전일 '+sentiment.prior+' · 1주 전 '+sentiment.week+' · 1개월 전 '+sentiment.month+' · 1년 전 '+sentiment.year+' (동일 2차 표시)'));
   addSource(card,sentiment.source,sentiment.url);
  }
  const last=separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
@@ -218,6 +221,13 @@ function longCard(c,key,releases=[]){
  if(key==='sentiment'){
   if(item.id==='vix'){opts.references=[{value:20,label:'주의선 20',color:'#fac47d'},{value:30,label:'위험선 30',color:'#ff899a'}];card.append(el('p','tracker-insight',last?(last.value<20?'안정 구간':last.value<30?'주의 구간':'위험 구간')+' · 참고 기준':'심리 판단 대기'));}
   else{opts.domain=[0,100];opts.references=[{value:25,label:'극단 공포 25',color:'#ff899a'},{value:75,label:'극단 탐욕 75',color:'#fac47d'}];if(last){const gauge=el('div','tracker-gauge'),marker=el('span');marker.style.left=Math.min(100,Math.max(0,last.value))+'%';gauge.append(marker);card.append(el('p','tracker-insight',last.value<25?'극단적 공포':last.value<45?'공포':last.value<=55?'중립':last.value<75?'탐욕':'극단적 탐욕'),gauge);}}
+  if(item.id==='cnn_fear_greed'&&separateSentiment===sentiment){
+   const comp=el('div','tracker-flow-periods');
+   for(const [label,value] of [['전일',sentiment.prior],['1주 전',sentiment.week],['1개월 전',sentiment.month],['1년 전',sentiment.year]]){
+    const row=el('div','');row.append(el('small','',label),el('strong','',Number.isFinite(value)?num(value):'미확보'));comp.append(row);
+   }
+   card.append(comp,el('small','muted','동일 2차 출처가 표시한 비교값 · 관측일 미확인 · 이력에 연결하지 않음'));
+  }
  }else if(key==='pe'){
   const fullMonthly=item.id==='sp500_forward_pe'&&rows.length>=120?rows.slice(-120):null;
   const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+num(avg.value)+'배';card.append(el('p','tracker-insight','10년 평균 '+num(avg.value)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배 · Alger/FactSet · 2016.11~2026.11 · 공급자 차이로 대비율 미산출'));}
