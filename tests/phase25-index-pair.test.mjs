@@ -50,3 +50,20 @@ test('HTTP failure reuse and reported gaps are diagnostics only',()=>{
  row.reviewIssues.push(['gaps',1]);assert.throws(read);row.reviewIssues.pop();
  row.httpStatus=null;assert.throws(read);
 });
+
+import {sourceCheckText} from '../src/phase25/route-checks.mjs';
+import {attachSourceQueueAudit} from '../src/market/phase15-public-source-queue.mjs';
+test('counterpart receipt never inherits HTTP failure, quote or unrelated indicator',()=>{
+ const sourceUrl='https://irates.today/credit.html',peerSourceUrl='https://irates.today/cds_series.json';
+ const base={tasks:[sourceUrl,peerSourceUrl].map(url=>({sourceUrl:url,targets:[{id:'cdx_ig'},{id:'cdx_hy'}]}))};
+ const row={feed:'cdx_ig',status:'retry',sourceUrl,httpStatus:403,peerSourceUrl,peerRetrievedAt:completedAt,observation:end};
+ const data={items:new Map([['cdx_ig',[row,{...row,peerRetrievedAt:null}]]]),sectionChecks:new Map(),itemOmitted:new Map(),sectionOmitted:new Map(),completedAt};
+ const [,paired]=attachSourceQueueAudit(base,data).tasks;
+ const [ig,hy]=paired.targets;
+ assert.equal(hy.collectorChecks.length,0);
+ assert.equal(ig.collectorChecks.length,1);
+ const text=sourceCheckText(ig.collectorChecks[0]);
+ assert.match(text,/관측값 제외/);
+ assert.doesNotMatch(text,/403|관측 2026/);
+ assert.match(sourceCheckText({...row,overlapCount:0,differenceCount:0}),/공통 건수 0 · 불일치 0/);
+});

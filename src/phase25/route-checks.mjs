@@ -1,3 +1,4 @@
+import {reviewIssueSummary} from '../market/phase15-intake-audit-issues.mjs';
 import b638 from './reviewed-b638.mjs';
 import {priorValuation,pairedValuation} from './valuation-signal.mjs';
 import wts from './reviewed-wts.mjs';
@@ -218,7 +219,7 @@ export function routeChecks(box,rows){
     el(detail,'p',[row?.route.label??'공급사 재고',row?.role,t.definition,t.method,t.referenceAsOf??'기준일 미확인',t.kind,t.reason].filter(Boolean).join(' · '));
     for(const ref of t.reviewedReferences??[])el(detail,'small',publicResearchSummary({...ref,id:t.id,sourceUrl:task.sourceUrl}));
     if(t.omittedReferences)el(detail,'small','근거 '+t.omittedReferences+'건 생략 · 누적 기록 참조');
-    for(const c of t.collectorChecks??[])el(detail,'small',[c.feed,c.status,c.httpStatus?'HTTP '+c.httpStatus:null,c.reason,c.kind,c.observation,c.reportDay,c.retrievedAt].filter(Boolean).join(' · '));
+    for(const c of t.collectorChecks??[])el(detail,'small',sourceCheckText(c));
     if(t.collectorChecksOmitted)el(detail,'small','지표 진단 '+t.collectorChecksOmitted+'건 생략 · 원본 참조');
    }
   }
@@ -343,4 +344,20 @@ export function routeChecks(box,rows){
   window.removeEventListener('pagehide',reset);
   reset();
  }};
+}
+
+
+export function sourceCheckText(c){
+ const field=(name,value)=>value==null?null:name+' '+value;
+ if(c.role==='paired-source')return ['제안 v231 · 비교 출처 확인',c.feed,field('조회',c.retrievedAt),
+  field('비교한 원천',c.pairedCheckSourceUrl),field('원천 조회',c.pairedCheckRetrievedAt),
+  field('공통 건수',c.overlapCount),field('불일치',c.differenceCount),'관측값 제외'].filter(Boolean).join(' · ');
+ return [c.feed,c.status,field('HTTP',c.httpStatus),field('HTTP 확인',c.httpObservedAt),
+  c.reusedHttpFailure?'기존 실패 기록 재사용':null,c.reason,reviewIssueSummary(c.reviewIssues),c.kind,
+  field('관측',c.observation),field('보고서 기준',c.reportDay),field('조회',c.retrievedAt),
+  field(c.role==='comparison'?'비교 종료':'원천 범위',c.sourceThrough),
+  field('원천 갱신',c.sourceUpdatedAt),field('발표',c.publishedOn),field('다음 공표',c.nextReleaseOn),
+  field('분기',c.period),field('대상 분기',c.targetPeriod),field('구성 기준',c.membership),
+  field('비교 출처',c.peerSourceUrl),field('비교 출처 조회',c.peerRetrievedAt),
+  field('공통 건수',c.overlapCount),field('불일치',c.differenceCount)].filter(Boolean).join(' · ');
 }

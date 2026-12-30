@@ -53,6 +53,14 @@ export function compareRoles(before,after){
   const a=before.results[symbol],b=after.results[symbol];
   check(a.asOf<=b.asOf);
   lines.push('','## '+symbol+' · '+a.asOf+' → '+b.asOf,'',a.model+' → '+b.model,'');
+  if(a.asOf===b.asOf&&a.model!==b.model){
+   lines.push('제안 v232 · 종가 기준일이 같은 상태에서 모델 선택이 바뀌었습니다. 새 거래일의 수익률 비교에서 제외합니다.','');
+   const count=r=>[...roles].flatMap(role=>{
+    const n=r.rows.filter(x=>x.role===role).length;
+    return n?[role+' '+n+'개']:[];
+   }).join(' · ');
+   lines.push('- 이전 검토판 · '+count(a),'- 현재 검토판 · '+count(b),'');
+  }
   const changes=new Map();
   for(const {id,label} of trackerDefinitions){
    const x=old[symbol].get(id),y=next[symbol].get(id);

@@ -111,6 +111,14 @@ test('v101 detects role loss independent of order and rejects a duplicate or fut
  assert.match(compareRoles(before,next),/47개 지표의 역할과 근거 표기가 같습니다/);
  Object.assign(before.results.NDX.rows[0],{role:'직접 입력',date:'2026-12-28',source:'fixture',kind:'보고'});
  assert.match(compareRoles(before,next),/수치 입력 제외 1개/);
+ const rollover=structuredClone(next);
+ rollover.reviewed='2026-12-30';
+ rollover.results.NDX.model='v3';
+ const report=compareRoles(before,rollover);
+ assert.equal(report.match(/제안 v232/g)?.length,1);
+ assert.match(report,/이전 검토판 · 직접 입력 1개 · 미사용 46개/);
+ rollover.results.NDX.asOf='2026-12-29';
+ assert.doesNotMatch(compareRoles(before,rollover),/제안 v232/);
  next.reviewed='2026-12-28';
  assert.throws(()=>compareRoles(before,next));
  next.reviewed=before.reviewed;
