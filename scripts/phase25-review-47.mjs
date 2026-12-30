@@ -53,10 +53,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const fng=JSON.parse(execFileSync('git',['show',fngRef+':docs/phase15-b250-fng-public-20261229.json']));
  assert.equal(fng.key,'fear_greed@value_source');
  sources.find(r=>r.id===fng.id).references.push('B250/rows/0 (Alternative.me 공개 보고)');
- const {results,reads,date}=await audit(process.argv[2],new Date(process.argv[3]??Date.now()));
+ const {results,reads,date,etfs}=await audit(process.argv[2],new Date(process.argv[3]??Date.now()));
  const rows=sources.map(r=>({...r,usage:Object.fromEntries(Object.entries(results).map(([symbol,v])=>{
   const item=v.definitions.find(d=>d.id===r.id);
   return [symbol,{model:v.model,asOf:v.asOf,role:item.role,used:item.used,observation:item.observation,reference:item.reference,reason:item.reason}];
  }))}));
- console.log(JSON.stringify({ref,fngRef,date,reads,rows},null,2));
+ console.log(JSON.stringify({ref,fngRef,date,reads,rows,etfs},null,2));
 }

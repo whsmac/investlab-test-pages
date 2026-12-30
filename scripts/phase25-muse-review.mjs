@@ -1,3 +1,4 @@
+import {etfLines} from './phase25-etf-coverage.mjs';
 import {weeklyCreditReference,settlementReference} from '../src/phase25/credit.mjs';
 import {valuationHistory,valuationReferences} from '../src/phase25/valuation-history.mjs';
 import {supplierEvidence,samsungInventory,inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
@@ -12,7 +13,7 @@ import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-referen
 import {disposition,sourceGap,hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
-export function museReview({results,date},now){
+export function museReview({results,date,etfs},now){
  const rows=['# 제안 · Muse 시장 지표 트래커 원행 대조','',
   date+' UTC 검토 · 1.5 보관 근거 재사용 · 미전달',
   '', '원행의 출처 URL, 기준일과 발표일, 시간대, 단위, 산식과 보고·추정 구분을 기존 대조 기록과 비교합니다. 같은 원문을 다시 수집하지 않습니다.',
@@ -42,7 +43,7 @@ export function museReview({results,date},now){
     const pair=v.publishedPair;
     const fmt=n=>n.toFixed(id==='us10y'?3:2);
     const quote=pair?v.previousDate+' '+fmt(pair.previousValue)+' → '+v.date+' '+fmt(v.values[0]):v.date+' '+v.values?.join(', ');
-    evidence.add([quote,v.unit,v.classification,v.source,pair?.ticker,pair?.file].filter(Boolean).join(' '));
+    evidence.add([quote,v.unit,v.classification,v.url?'['+v.source+']('+v.url+')':v.source,pair?.ticker,pair?.file].filter(Boolean).join(' '));
    }
    if(!r)continue;
    refs.add(r.date+' · '+r.display+' · '+r.kind+' · ['+r.source+']('+r.url+')');
@@ -52,6 +53,7 @@ export function museReview({results,date},now){
   rows.push([label,a.role+' / '+b.role,...[evidence,refs,notes].map(set=>[...set].join(' / ')||'—')]
    .map(cell=>cell.replaceAll('|','&#124;')).join(' | '));
  }
+ rows.push(...etfLines(etfs));
  const review=disposition(now);
  if(review)rows.push('','## 원자료 확보 상태 · '+review.checkedOn+' KST','',review.summary,
   '공급사 재고는 별도입니다. 나머지 33개는 동일 정의 차이가 따로 기록되지 않았으며 트래커 원행 일치를 뜻하지 않습니다.');

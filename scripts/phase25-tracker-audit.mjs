@@ -1,3 +1,4 @@
+import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
 import {stabilityText} from '../src/phase25/year-stability.mjs';
@@ -71,13 +72,13 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
   reads.set(file,'read');
   return Response.json(parsed);
  };
- const {indices,items,fx,inputIssues,publication}=await readForecast({origin,fetcher,context:true,clock:()=>today});
- return {indices,items,fx,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
+ const {indices,items,fx,quotes,inputIssues,publication}=await readForecast({origin,fetcher,context:true,clock:()=>today});
+ return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
 export async function audit(dir,today=new Date(),{compareArchived=false}={}){
  const filesRead=new Map();
- const {indices,items,fx,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
+ const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
@@ -92,7 +93,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   const {coverage,matches}=selected;
   const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date).map(r=>[r.route.id,r]));
   const definitions=trackerDefinitions.map(({id,label,group})=>{
-   const row=issued&&coverage.used.find(u=>u.id===id);
+   const row=roles.get(id).input;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
    const stored=ALL_PRIVATE_IDS.includes(id);
    const {role,sessions,window,reference,reason}=roles.get(id);
@@ -128,10 +129,10 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }
- return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
+ return {etfs:etfCoverage(quotes,portfolio,today),date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
 }
 // Use the selected model, even if a newer proposal was held back.
-export function summary({results,shared,publication}){
+export function summary({results,shared,publication,etfs}){
  const lines=['# 게시 데이터 대조','', '지수 | 기준일 | 출처 | 보고 종가 | 모델 | +1일 추정 | +5일 추정 | +10일 추정',
   '---|---|---|---:|---|---:|---:|---:'];
  for(const [symbol,r] of Object.entries(results)){
@@ -142,6 +143,7 @@ export function summary({results,shared,publication}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ lines.push(...etfLines(etfs));
  if(publication)lines.push('','## 게시 자료 기준일','',...publication.map(s=>'- '+s));
  if(shared)lines.push('','## 제안 v122 · 47개 지표의 공개 모델 공통 가정','',...publicPairText(shared).map(t=>'- '+t));
  for(const [symbol,r] of Object.entries(results)){

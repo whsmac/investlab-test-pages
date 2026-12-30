@@ -1,4 +1,4 @@
-import {publicValue} from './public-inputs.mjs';
+import {publicComparison,publicValue} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -29,7 +29,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
  }
  return intakeRoutePlan().map(route=>{
   const {id}=route;
-  const input=issued?direct.get(id):undefined;
+  const input=issued?publicComparison(direct.get(id)):undefined;
   const sessions=dates.get(id)??[];
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
@@ -108,6 +108,10 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
    if(input)el(section,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+(input.description??'과거 지표 변화 비교'));
+   if(input?.publicSourceUrl){
+    const origin=el(el(section,'p'),'a','입력 출처 · '+input.source);
+    origin.href=input.publicSourceUrl;origin.target='_blank';origin.rel='noopener noreferrer';
+   }
    if(reference){
     const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+reference.date+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);

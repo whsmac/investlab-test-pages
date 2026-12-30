@@ -1,3 +1,4 @@
+import {byId} from '../market/phase15-registry.mjs';
 // Diagnostics for already loaded public data. No lookups or model inputs.
 export function publicInputIssues(quotes,fx){
  const issues={};
@@ -26,6 +27,20 @@ export function issuedValue(input){
  if(!publicIds.has(input.id)||input.private||input.estimated!==false||
     input.fields?.length!==1||typeof input.unit!=='string')return '';
  return publicValue(input);
+}
+
+// Enrich the display copy only. Never attach a source to an unrelated proxy
+// or infer direction from a newer reference quote.
+export function publicComparison(input){
+ if(!input||!issuedValue(input)||input.currentOnly||!input.previousDate||
+    input.previousDate>=input.date||input.signs?.length!==1||![-1,0,1].includes(input.signs[0]))return input;
+ const {source,sourceUrl}=byId.get(input.id).binding;
+ const expected=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':source;
+ if(input.source!==expected)return input;
+ const direction=['하락','보합','상승'][input.signs[0]+1];
+ const count=Number.isInteger(input.comparable)?' · 과거 비교 가능 '+input.comparable+'건':'';
+ return {...input,publicSourceUrl:sourceUrl,url:input.url??sourceUrl,description:input.description??
+  (input.previousDate+' → '+input.date+' · '+direction+count)};
 }
 
 export function inputSummary(market,result){

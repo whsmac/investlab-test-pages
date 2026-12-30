@@ -232,6 +232,6 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   }
   const items=adaptPhase1({indices,today,trends:quotes,fx});
   if(context)bindCurrentSignals(items,indices,generatedOn,today,clock,quotes);
-  return {indices,briefing:closeBriefing(items),items,fx,inputIssues:context?publicInputIssues(quotes,fx):{},
+  return {indices,briefing:closeBriefing(items),items,fx,quotes,inputIssues:context?publicInputIssues(quotes,fx):{},
     publication:{indexDay:generatedOn,marketDay:quotes?.generatedOn??null}};
 }

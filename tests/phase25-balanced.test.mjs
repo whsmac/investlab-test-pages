@@ -118,3 +118,26 @@ test('index outage leaves public references exportable without issuing a dated f
  assert.equal(cpi.reference.kind,'보고');
  assert.equal(routes.find(r=>r.route.id==='usdkrw').reference,null);
 });
+
+test('public direction uses the issued observation pair, not the later display quote',()=>{
+ const original=Object.freeze({id:'usdkrw',source:'Federal Reserve H.10 DEXKOUS',
+  previousDate:date(1),date:date(2),fields:[1300],signs:[-1],estimated:false,comparable:18,unit:'KRW/USD'});
+ const fx={yahooEvidence:[{source:'Yahoo Finance KRW=X',date:date(3),value:1350}]};
+ const rows=inputRoutes({used:[original],excluded:[]},true,{fx},date(3));
+ const {input,reference}=rows.find(r=>r.route.id==='usdkrw');
+ assert.match(input.description,/2026-01-02 → 2026-01-03 · 하락 · 과거 비교 가능 18건/);
+ assert.equal(reference.display,'1350.00 KRW/USD');
+ const csv=routeCsv(rows,'NDX',date(3),'v3');
+ assert.ok(csv.includes(input.description)&&csv.includes(input.publicSourceUrl));
+ assert.equal(original.url,undefined);
+ const other=inputRoutes({used:[{...original,source:'other'}],excluded:[]},true);
+ assert.equal(other.find(r=>r.route.id==='usdkrw').input.publicSourceUrl,undefined);
+});
+
+test('ETF diagnostics stay empty without usable same-period prices',async()=>{
+ const {etfCoverage,etfLines}=await import('../scripts/phase25-etf-coverage.mjs');
+ assert.deepEqual(etfCoverage(null,null,new Date('2026-12-30')),[]);
+ const trends={source:'Yahoo Finance',generatedOn:'2026-12-30',stale:new Set(),
+  series:new Map([['AAPL',[{date:'2026-12-29',close:101}]]])};
+ assert.deepEqual(etfLines(etfCoverage(trends,null,new Date('2026-12-30'))),[]);
+});
