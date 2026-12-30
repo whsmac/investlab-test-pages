@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -141,7 +141,14 @@ const trackerFlowSnapshot={
 const signed=(n,dp=1)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(dp):'—';
 function addSource(card,source,url){if(url&&/^https:\/\//.test(url)){const a=el('a','muted','출처: '+source);a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}else if(source)card.append(el('small','muted','출처: '+source));}
 function flowComparison(card,id){
- if(id==='institutional_buying'){card.append(el('h4','','미국 주식 ETF 순발행 · ICI 추정'),pointLine([{label:'미국 주식 ETF 순발행',points:ICI_DOMESTIC.points}],{label:'주별 순발행 추정',unit:'십억 USD',bar:true,compact:true}),el('small','muted','12/23 +50.501 · 전주 +28.192십억 USD · 12/29 발표 · 전체 ETF 참고, 기관 직접 거래 또는 S&P500 4개 ETF와 별도'));addSource(card,ICI_DOMESTIC.source,ICI_DOMESTIC.url);}
+ if(id==='institutional_buying'){card.append(el('h4','','미국 주식 ETF 순발행 · ICI 추정'),pointLine([{label:'미국 주식 ETF 순발행',points:ICI_DOMESTIC.points}],{label:'주별 순발행 추정',unit:'십억 USD',bar:true,compact:true}),el('small','muted','12/23 +50.501 · 전주 +28.192십억 USD · 12/29 발표 · 전체 ETF 참고, 기관 직접 거래 또는 S&P500 4개 ETF와 별도'));addSource(card,ICI_DOMESTIC.source,ICI_DOMESTIC.url);
+  const rows=LIPPER_US_EQUITY.points,latest=rows.at(-1),prior=rows.at(-2),d=details('미국 주식형 펀드 순유입 · '+signed(latest.value,2)+'십억 USD · '+latest.date);
+  d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
+   pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
+   el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
+   el('small','muted','12/09 -20.92(12/11 보도) / -20.37(12/18 직전 주 보도) · 판본 차이 미대조, 최초 보도값 유지'));
+  for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도',r.url);
+  card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
  if(id==='retail_buying'){
   card.append(el('h4','','개인 순매수 · 1~11월 누적 비교 (추정)'),
@@ -174,7 +181,11 @@ function ndxComparison(card){
   el('p','tracker-insight',num(n.value)+'배 · 10년 평균 '+num(n.average)+'배 대비 '+signed((n.value/n.average-1)*100)+'% · '+n.date+' 기준'),
   pointLine([{label:'Nasdaq NTM P/E',points:NASDAQ_NTM}],{label:'Nasdaq 공개 NTM P/E 관측',unit:'배',reference:n.average,referenceLabel:'10년 평균 '+num(n.average)+'배',reported:true,compact:true}),
   el('small','muted','FactSet / Bloomberg / Nasdaq 보고 · 원천별 산식 차이로 위 주 그래프와 별도'));
- for(const r of NASDAQ_NTM)addSource(card,'Nasdaq · '+(r.published?r.published+' 공개':r.date+' 기준 (발표일 미확인)'),r.url);
+ addSource(card,'Nasdaq · '+n.published+' 공개',n.url);
+ const officialSources=details('Nasdaq 공개 보고서 '+NASDAQ_NTM.length+'개 관측 출처');
+ for(const r of NASDAQ_NTM)addSource(officialSources,'Nasdaq · '+r.date+' 기준 · '+(r.published?r.published+' 공개':r.publishedMonth?r.publishedMonth+' 월간 보고서':'발표일 미확인'),r.url);
+ officialSources.append(el('small','muted','2026-06-30 24.46배 · Bloomberg / Nasdaq 2Q 공식 보고 · 2016~2026 원문 그래프는 출처에서 확인 (개별 수치 미공개)'));
+ card.append(officialSources);
  card.append(el('h4','','다른 공개 보도 참고 · 발표일 기준'),
   pointLine([{label:'공개 보도',points:NDX_REPORT_POINTS}],{label:'발표일별 선행 P/E 참고값',unit:'배',connect:false,compact:true}),
   el('small','muted','실제 측정일·전망산식 불명 · 원 시계열에 연결하지 않음'));
@@ -266,6 +277,7 @@ function longCard(c,key,releases=[]){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
   card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
   addSource(card,x.source,x.url);
+  if(ig){const t=CDX_TERMINALFIN,d=details('다른 공개 거래 집계');d.append(el('p','muted',t.asOf+' · '+num(t.value)+'bp · '+t.trades+'건 · 전일 '+signed(t.dayChange,1)+'bp · 전주 '+signed(t.weekChange,1)+'bp · '+t.kind),el('small','muted','최근 '+t.rangeSessions+'거래일 범위 '+t.rangeLow+'~'+t.rangeHigh+'bp · 위 133건 집계와 표본이 달라 공식 종가나 동일 이력으로 연결하지 않음'));addSource(d,t.source,t.url);card.append(d);}
   const l=CDX_LCH_REFERENCE,d=details('청산기관 정산가격 참고');d.append(el('p','muted',l.date+' 평가 · '+l.published+' 공개 · S47 V1 5Y · '+(ig?l.ig:l.hy)+' · '+l.kind+' · 원표 표시값, 시장 스프레드(bp)와 별도'));addSource(d,l.source,l.url);card.append(d);
  }
  addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);if(item.id==='sox_forward_pe')soxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
@@ -295,7 +307,14 @@ function earningsCard(c,releases){
  addSource(card,NDX_GROWTH.source,NDX_GROWTH.url);
  const stored=(m.ndxMembers||[]).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-40);if(stored.length>=2){const series=[{label:'매출 전년비',color:'#87aeff',points:stored.filter(r=>Number.isFinite(r.value?.growth)).map(r=>({date:r.date,value:r.value.growth}))},{label:'순이익률',color:'#44d5ba',points:stored.filter(r=>Number.isFinite(r.value?.margin)).map(r=>({date:r.date,value:r.value.margin}))}];card.append(el('h4','','현재 구성사 공시 재집계 · 분기 실적'),pointLine(series,{label:'분기 매출 성장률 및 순이익률',unit:'%',compact:true,gapDays:110}),el('small','muted','기존 개인 보관 이력 · '+stored[0].date+' ~ '+stored.at(-1).date+' · 연간 전망과 별도'));}
  const q=NDX_Q3_REFERENCE;card.append(el('h4','','나스닥100 현재 구성사 공시 실적 참고'),el('p','tracker-insight','2026 Q3 · 순이익률 '+q.margin+'% · 매출 성장률 +'+q.revenue+'%'),el('small','muted','12/29 마감 기준 표시 · 순이익률 88/99사, 매출 87/99사 · 보고값 가공 · 연간 전망과 별도'));addSource(card,q.source,q.url);
- const official=NDX_QUARTER_REPORT,quarter=details('Nasdaq 공식 분기 보고 참고 · 2026년 4월');quarter.append(el('p','tracker-insight','2025년 4분기 실적 · 매출 +'+official.salesGrowth+'% · EPS +'+official.epsGrowth+'% (전년비 보고)'),el('p','muted',official.ltmAsOf+' 기준 LTM 주당 매출 +'+official.ltmSalesPerShareGrowth+'% · EPS +'+official.ltmEpsGrowth+'% (전년비 보고)'),el('small','muted','보고서 순이익률 '+official.profitMarginReported+'% · 보고서 내 표제/주석 기준일 불일치로 날짜 좌표 확정 보류 · 연간 전망 또는 구성사 합산 데이터와 연결하지 않음'));addSource(quarter,official.source,official.url);card.append(quarter);
+ const official=NDX_QUARTER_REPORT,quarter=details('Nasdaq 공식 분기 보고 참고 · 2026년 4월·7월');quarter.append(el('p','tracker-insight','2025년 4분기 실적 · 매출 +'+official.salesGrowth+'% · EPS +'+official.epsGrowth+'% (전년비 보고)'),el('p','muted',official.ltmAsOf+' 기준 LTM 주당 매출 +'+official.ltmSalesPerShareGrowth+'% · EPS +'+official.ltmEpsGrowth+'% (전년비 보고)'),el('small','muted','보고서 순이익률 '+official.profitMarginReported+'% · 보고서 내 표제/주석 기준일 불일치로 날짜 좌표 확정 보류 · 연간 전망 또는 구성사 합산 데이터와 연결하지 않음'));addSource(quarter,official.source,official.url);
+ const second=NDX_Q2_OFFICIAL;
+ quarter.append(el('h4','','2026년 7월 공식 분기 보고'),
+  el('p','tracker-insight','2026년 1분기 실적 · 주당 매출 +'+second.salesPerShareGrowth+'% · EPS +'+second.epsGrowth+'% (전년비 보고)'),
+  el('p','muted',second.asOf+' 기준 주당 매출 +'+second.salesPerShareYoY+'% · EPS +'+second.epsYoY+'% (전년비 보고)'),
+  pointLine([{label:'공식 보고 수익성',points:[{date:second.priorQuarterEnd,value:second.priorMarginApprox},{date:second.asOf,value:second.profitMargin}]}],{label:'Nasdaq 분기 순이익률 보고',unit:'%',reported:true,compact:true}),
+  el('small','muted','3/31 약 19% (7월 보고의 직전 분기 설명) → 6/30 '+second.profitMargin+'% (보고) · 연간 전망 및 구성사 합산과 별도'));
+ addSource(quarter,second.source,second.url);card.append(quarter);
  const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
  }
  panelDetail(card,c);return card;
