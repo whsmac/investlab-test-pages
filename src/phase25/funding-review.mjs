@@ -1,3 +1,4 @@
+import {matchesWeeklyAverage,pendingReason,consecutiveEdition} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 const ny='Federal Reserve Bank of New York',board='Federal Reserve Board';
@@ -35,7 +36,9 @@ export function fundingReview(held,items,market,weekly=false){
   if(weekly?(Date.parse(to)-Date.parse(from)!==604800000||new Date(to).getUTCDay()!==3):b.previous!==from)continue;
   const x=maps.map(m=>m.get(from)),y=maps.map(m=>m.get(to));
   if(specs.some(([,unit,source],j)=>y[j]?.breakBefore||[x[j],y[j]].some(r=>
-    r?.source!==source||r.estimated||!Number.isFinite(r.value)||unit==='USD 백만'&&r.value<0)))continue;
+    r?.source!==source||r.estimated||pendingReason(r)||(r.unit??unit)!==unit||
+    (weekly&&matchesWeeklyAverage(specs[j][0],r))||!Number.isFinite(r.value)||unit==='USD 백만'&&r.value<0)))continue;
+  if(x.some((r,j)=>!consecutiveEdition(specs[j][0],weekly?'주간':'일간',r,y[j])))continue;
   // Treasury holdings form part of total assets. Compare with the
   // remainder instead of counting the total as a second independent move.
   const pair=rows=>weekly?[rows[0].value-rows[1].value,rows[1].value]:[rows[0].value,rows[1].value];
@@ -67,7 +70,7 @@ export function purchasingPower(held,items,market,onMonth){
    if(!validDay(r.date)||!months.includes(r.date.slice(0,7)))continue;
    const m=r.date.slice(0,7);
    if(map.has(m))return null;
-   if(r.source!==source||r.estimated||!Number.isFinite(r.value)||r.value<=0)return null;
+   if(r.source!==source||r.estimated||pendingReason(r)||!Number.isFinite(r.value)||r.value<=0)return null;
    map.set(m,r);
   }
   series.push(map);

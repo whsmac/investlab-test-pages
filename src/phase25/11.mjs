@@ -698,6 +698,14 @@ function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,p
    el(section,'small',[t.source,t.first+' ~ '+t.last,t.inflation?'계절조정 지수 수준':t.edition||'보고값',alternative?'대안 정의':'','제외 '+t.skipped+'구간'].filter(Boolean).join(' · '));
    for(const [name,g] of [['상승',t.up],['하락',t.down],['보합',t.flat]])
     el(section,'p','지표 '+name+' · '+[g.bothUp,g.bothDown,g.other].join(' / '));
+   if(t.exclusions){
+    const {roll,gap,market,other}=t.exclusions;
+    el(section,'small','제외 사유 · 만기 전환 '+roll+' · 관측일 간격 1일 초과 '+gap+' · 공통 종가 단절 '+market+' · 기타 '+other);
+   }
+   if(t.paired){
+    const {count,wider,narrower,other}=t.paired;
+    el(section,'small','IG·HY 동일 기간·만기 '+count+'구간 · 스프레드 동반 확대 '+wider+' · 동반 축소 '+narrower+' · 엇갈림·보합 '+other+' · 거래 표본 추정');
+   }
    const relative=fold(section,'제안 v68 · 지표 방향별 상대 강세');
    el(relative,'small','같은 기간 나스닥100 수익률에서 S&P 500 수익률을 뺀 차이입니다. 3구간 이상일 때만 중앙값을 표시합니다.');
    for(const [name,g] of [['상승',t.relative.up],['하락',t.relative.down],['보합',t.relative.flat]]){

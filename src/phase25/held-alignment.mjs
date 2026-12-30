@@ -25,7 +25,23 @@ export function closingIntervals(indices){
  return {prices,months,asOf:a.at(-1).date};
 }
 
+// Join only accepted owner intervals, never by row number. Keep contract
+// details and per-day signs local to this review.
+export function heldAlignments(held,items,market){
+ const ig=new Map(),results=new Map();
+ for(const {id} of held){
+  if(id==='cdx_hy')continue;
+  results.set(id,align(id,items.get(id),market,id==='cdx_ig'?ig:null));
+ }
+ if(held.some(r=>r.id==='cdx_hy'))results.set('cdx_hy',align('cdx_hy',items.get('cdx_hy'),market,ig));
+ return results;
+}
+
 export function heldAlignment(id,item,market){
+ return align(id,item,market,null);
+}
+
+function align(id,item,market,ig){
  if(!market||!item||item.archiveCoverage?.complete===false)return null;
  const alternative=item.id===id?alternativeEditions(item):null;
  const quarterly=alternative?.cadence==='분기';
@@ -55,7 +71,11 @@ export function heldAlignment(id,item,market){
   up:{bothUp:0,bothDown:0,other:0},down:{bothUp:0,bothDown:0,other:0},flat:{bothUp:0,bothDown:0,other:0}};
  if(alternative)summary.edition=[alternative.series,alternative.kind+'값',alternative.latestRelease+' 발표',alternative.note].join(' · ');
  if(mood)summary.edition='보고값 · UTC 관측일 기준 · 미국 종가 시각과 다름';
- if(credit)summary.estimated=true;
+ if(credit){
+  summary.estimated=true;
+  summary.exclusions={roll:0,gap:0,market:0,other:0};
+ }
+ const paired={count:0,wider:0,narrower:0,other:0};
  if(credit)summary.edition='추정값 · 5년 동일 만기 거래 표본 · '+(id==='cdx_ig'?'스프레드 중앙값':'가격 환산 등가 스프레드')+' · 공식 종가와 구분';
  const eligible=r=>{
   if(credit)return (r.unit??item.unit)==='bp'&&validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel]);
@@ -82,9 +102,23 @@ export function heldAlignment(id,item,market){
      ![x.value,y.value].every(Number.isFinite)||id==='m2'&&x.date<'2026-07-01'||
      !consecutiveEdition(id,cadence,x,y)||
      (cadence==='일간'&&(b.previous!==start||(id==='btc'||mood)&&gap!==1))){
+   if(credit){
+    const reason=x.expiration!==y.expiration?'roll':gap!==1?'gap':
+     !a||!b||a.block!==b.block||b.previous!==start?'market':'other';
+    summary.exclusions[reason]++;
+   }
    summary.skipped++;continue;
   }
   const key=y.value>x.value?'up':y.value<x.value?'down':'flat';
+  if(ig&&credit){
+   const interval=start+'/'+end+'/'+y.expiration;
+   if(id==='cdx_ig')ig.set(interval,key);
+   else if(ig.has(interval)){
+    paired.count++;
+    if(ig.get(interval)===key&&key!=='flat')paired[key==='up'?'wider':'narrower']++;
+    else paired.other++;
+   }
+  }
   const group=summary[key];
   const drawdown=jointDrawdown(market,start,end);
   if(drawdown!==null)declines[key].push(drawdown);
@@ -92,6 +126,7 @@ export function heldAlignment(id,item,market){
   group[b.ndx>a.ndx&&b.spx>a.spx?'bothUp':b.ndx<a.ndx&&b.spx<a.spx?'bothDown':'other']++;
   summary.first??=start;summary.last=end;summary.count++;
  }
+ if(paired.count)summary.paired=paired;
  summary.drawdowns=Object.fromEntries(Object.entries(declines).map(([k,values])=>[k,summarizeDrawdowns(values)]));
  summary.relative={};
  for(const [key,values] of Object.entries(spreads)){

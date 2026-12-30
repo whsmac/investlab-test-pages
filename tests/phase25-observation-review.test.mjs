@@ -173,6 +173,13 @@ test('funding comparisons require all four reports and contiguous index dates',a
   rows:dates.map((date,j)=>({date,source,value:i===3?0:1+j}))}]));
  const market={asOf:dates[2],prices:new Map(dates.map((d,i)=>[d,{block:1,previous:dates[i-1],ndx:1+i,spx:2+i}]))};
  const run=()=>fundingReview(held,items,market);
+ const middle=items.get('sofr').rows[1];
+ middle.provisional=true;
+ assert.equal(run(),null);
+ delete middle.provisional;
+ middle.unit='bp';
+ assert.equal(run(),null);
+ delete middle.unit;
  assert.equal(run().operations[1].up,2);
  assert.equal(run().groups[0].up,2);
  market.prices.get(dates[2]).block++;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {closingIntervals,heldAlignment,policyAlignment,valuationDates} from '../src/phase25/held-alignment.mjs';
+import {closingIntervals,heldAlignments,heldAlignment,policyAlignment,valuationDates} from '../src/phase25/held-alignment.mjs';
 import {followThrough} from '../src/phase25/rate-events.mjs';
 
 const dates=['2026-09-28','2026-09-29','2026-09-30','2026-10-01'];
@@ -134,4 +134,24 @@ test('CDX retrospective pairs exclude contract rolls, rounded reports and incomp
   delete rows[1].printCount;
   assert.equal(read(),null);
  }
+});
+
+test('owner CDX comparison joins both accepted endpoints and maturities, independent of input order',async()=>{
+ const {IRATES_CDX_SOURCE:sourceUrl,IRATES_CDX_PROVIDER:source}=await import('../src/market/phase15-irates-cdx-policy.mjs');
+ const held=[{id:'cdx_hy'},{id:'cdx_ig'}];
+ const items=new Map(held.map(({id})=>[id,{id,private:true,curatedReport:true,modelEligible:false,unit:'bp',
+  rows:dates.map((date,i)=>({date,source,sourceUrl,estimated:true,quoteModel:id==='cdx_ig'?'field':'price',
+   value:200+[0,1,0,id==='cdx_ig'?1:-1][i],expiration:'2031-12-20',printCount:6}))}]));
+ const run=()=>heldAlignments(held,items,market).get('cdx_hy');
+ assert.deepEqual(run().paired,{count:3,wider:1,narrower:1,other:1});
+ const ig=items.get('cdx_ig');
+ ig.rows[0].expiration='2031-06-20';
+ assert.equal(heldAlignments(held,items,market).get('cdx_ig').exclusions.roll,1);
+ assert.equal(run().paired.count,2);
+ ig.rows[2].breakBefore=true;
+ assert.equal(run().paired.count,1);
+ for(const r of ig.rows)r.expiration='2031-06-20';
+ assert.equal(run().paired,undefined);
+ assert.equal(run().count,3);
+ assert.doesNotMatch(JSON.stringify(run()),/2031|printCount|quoteModel/);
 });

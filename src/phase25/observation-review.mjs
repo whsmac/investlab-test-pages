@@ -4,7 +4,7 @@ import {inflationEditions} from './inflation-editions.mjs';
 import {isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
-import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
+import {policyStress,closingIntervals,heldAlignments,policyAlignment,valuationDates} from './held-alignment.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
 import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -290,6 +290,7 @@ export function heldTimeline(held,items,indices,references=[],onMonth){
  }
  if(!common.size)return null;
  const intervals=closingIntervals(indices);
+ const alignments=heldAlignments(held,items,intervals);
  const policy=references.find(r=>r.id==='fed_target_range'&&r.history?.windows)?.history;
  const entries=held.map(({id,label,source,classification,latest,release,issues})=>{
   const item=items.get(id),monthly=item?.datePrecision==='month';
@@ -313,7 +314,7 @@ export function heldTimeline(held,items,indices,references=[],onMonth){
   const extra=id==='fed_target_range'?{regimes:policyAlignment(policy,intervals)}:
    id==='nasdaq100_forward_pe'?{availability:valuationDates(item,intervals,source)}:{};
   if(extra.regimes)extra.stress=policyStress(extra.regimes,intervals);
-  return {id,label,source,classification,...extra,alignment:heldAlignment(id,item,intervals),period:latest?.period,official,afterClose,
+  return {id,label,source,classification,...extra,alignment:alignments.get(id),period:latest?.period,official,afterClose,
    partial:issues.includes('부분 복원'),alternative:issues.includes('대안 정의'),
    observations:monthly?null:observed.size,publications:published.size,match:match??null,
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};
