@@ -1,6 +1,7 @@
 // Disclosed sector allocations are not the dated SEC individual holdings.
 import {MARKET_SECTORS} from './market-trends-model.mjs';
 import {periodView,validDay} from './phase15-model.mjs';
+import {SEC_NPORT_FILINGS} from './phase15-sec-nport-data.mjs';
 const funds={
  SPY:{date:'2026-12-29',source:'State Street · 펀드 섹터 비중',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy',rows:[['XLK',35.13],['XLF',12.34],['XLV',10.34],['XLY',9.75],['XLC',9.46],['XLI',8.41],['XLP',5.13],['XLE',3.68],['XLU',2.14],['XLRE',1.93],['XLB',1.69]]},
  DIA:{date:'2026-12-28',source:'State Street · 펀드 섹터 비중',url:'https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia',rows:[['XLF',26.72],['XLK',17.89],['XLV',14.45],['XLI',13.80],['XLY',10.92],['XLC',5.01],['XLP',4.65],['XLB',4.06],['XLE',2.51]]},
@@ -78,12 +79,52 @@ const spyRows=[
  [554,'Salesforce, Inc.',10134776,2326640526,'CRM','1108524/000110852426000260/crm-20261031.htm'],
  [325,'Gilead Sciences, Inc.',15331144,2285107013,'GILD','882095/000088209526000031/gild-20260630.htm'],
  [646,'Walt Disney Co.',21348522,2239459958,'DIS','1744489/000174448926000066/dis-20261003.htm'],
- [500,'PepsiCo, Inc.',16875484,2138461332,'PEP','77476/000007747626000019/pep-20260416.htm']
+ [500,'PepsiCo, Inc.',16875484,2138461332,'PEP','77476/000007747626000019/pep-20260416.htm'],
+ [232,'Deere & Co.',3103641,2084250114,'DE','315189/000110465926138268/de-20261101x10k.htm'],
+ [250,'Eaton Corp. PLC',4810576,2067152613,'ETN','1551182/000114036126038523/ef20083229_8k.htm'],
+ [653,'Welltower, Inc. REIT',8917720,2053215853,'WELL','766704/000076670426000046/well-20260930.htm'],
+ [655,'Western Digital Corp.',4460486,2027112468,'WDC','106040/000162828026066933/wdc-20261002.htm'],
+ [428,"McDonald's Corp.",8748963,2020485515,'MCD','63908/000006390826000083/mcd-20260930.htm'],
+ [501,'Pfizer, Inc.',70581611,2012987546,'PFE','78003/000007800326000095/pfe-20260628.htm'],
+ [86,'American Express Co.',6516724,1981735768,'AXP','4962/000000496226000409/axp-20260930.htm'],
+ [172,'Charles Schwab Corp.',20097625,1964341867,'SCHW','316709/000031670926000031/schw-20260630.htm']
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
  const r=spyRows.find(([line,name,shares,value])=>t.line===line&&t.name===name&&t.shares===shares&&t.value===value);
  return r?{ticker:r[4],mappingSourceUrl:sec+r[5],mappingKind:'issuer-share-class'}:null;
+};
+// Reuse validated issuer equity identity for the exact, independently filed DIA row.
+const diaRows=[
+ [74,'Goldman Sachs Group, Inc.',4606394875,'GS'],[67,'Amgen, Inc.',2399671428,'AMGN'],
+ [90,'Visa, Inc. Class A',2129739932,'V'],[89,'UnitedHealth Group, Inc.',2095650911,'UNH'],
+ [75,'Home Depot, Inc.',1695182151,'HD'],[77,'International Business Machines Corp.',1327566556,'IBM'],
+ [86,'Salesforce, Inc.',1180087769,'CRM'],[85,'Procter & Gamble Co.',831988396,'PG'],
+ [81,'Merck & Co., Inc.',769938139,'MRK'],[92,'Walt Disney Co.',571274325,'DIS'],
+ [72,'Cisco Systems, Inc.',538163690,'CSCO'],[73,'Coca-Cola Co.',484455458,'KO'],
+ [66,'American Express Co.',1643224715,'AXP'],[80,"McDonald's Corp.",1329162870,'MCD']
+];
+const diaIdentity=(data,t)=>{
+ if(data.version!=='0001193125-26-505820'||data.date!=='2026-10-31'||data.sourceUrl!==sec+'1041130/000119312526505820/d81546dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null||t.shares!==5149399)return null;
+ const row=diaRows.find(([line,name,value])=>t.line===line&&t.name===name&&t.value===value);
+ const issuer=row&&spyRows.find(r=>r[4]===row[3]&&r[1]===row[1]);
+ return issuer?{ticker:issuer[4],mappingSourceUrl:sec+issuer[5],mappingKind:'issuer-share-class'}:null;
+};
+// CUSIP/share-class cross-check only; no 13F positions or flow data imported.
+const identifierEvidence=sec+'1535452/000153545226000007/xslForm13F_X02/AP2ReportQ32026.xml';
+const crossIds=new Map([
+ ['02079K107','GOOG'],['17275R102','CSCO'],['512807306','LRCX'],
+ ['697435105','PANW'],['64110L106','NFLX'],['22788C105','CRWD'],
+ ['882508104','TXN'],['80004C200','SNDK'],['482480100','KLAC'],
+ ['031162100','AMGN'],['G7997R103','STX'],['747525103','QCOM'],
+ ['032654105','ADI'],['375558103','GILD'],['713448108','PEP'],['958102105','WDC']
+].map(([id,ticker])=>['CUSIP:'+id,ticker]));
+const crossIdentity=(data,t)=>{
+ if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
+ const f=SEC_NPORT_FILINGS.find(f=>f.accession===data.version&&f.date===data.date&&f.sourceUrl===data.sourceUrl&&f.acceptedAt===data.acceptedAt);
+ if(!f?.rows.some(r=>r.line===t.line&&r.securityId===t.securityId&&r.name===t.name&&r.value===t.value&&r.weight===t.weight&&r.category==='equity'))return null;
+ const ticker=crossIds.get(t.securityId),issuer=spyRows.find(r=>r[4]===ticker);
+ return issuer?{ticker,mappingSourceUrl:identifierEvidence,mappingKind:'cusip',issuerSourceUrl:sec+issuer[5]}:null;
 };
 // Small, dated public closing-price sample, independent of the ongoing Yahoo feed.
 // Null is missing, never zero or inferred. Use only exact dates of the existing comparison.
@@ -161,7 +202,15 @@ const quoteFacts={
  CRM:[[198.21,'https://www.morningstar.com/stocks/xnys/crm/historical-data'],[154.69,'https://finance.yahoo.com/quote/CRM/history/'],[156.03,'https://finance.yahoo.com/quote/CRM/history/'],[156.29,'https://finance.yahoo.com/quote/CRM/history/']],
  GILD:[[177.0,'https://finance-nimbus-production.finance.yahoo.com/quote/GILD/history/'],[161.51,'https://chartexchange.com/symbol/nasdaq-gild/historical'],[165.6,'https://chartexchange.com/symbol/nasdaq-gild/historical'],[165.93,'https://chartexchange.com/symbol/nasdaq-gild/historical']],
  DIS:[[127.24,'https://ycharts.com/companies/DIS/price'],[132.15,'https://ycharts.com/companies/DIS/price'],[135.3,'https://ycharts.com/companies/DIS/price'],[135.5,'https://ycharts.com/companies/DIS/price']],
- PEP:[[144.6,'https://ycharts.com/companies/PEP/price'],[139.21,'https://ycharts.com/companies/PEP/price'],[141.34,'https://ycharts.com/companies/PEP/price'],[141.85,'https://ycharts.com/companies/PEP/price']]
+ PEP:[[144.6,'https://ycharts.com/companies/PEP/price'],[139.21,'https://ycharts.com/companies/PEP/price'],[141.34,'https://ycharts.com/companies/PEP/price'],[141.85,'https://ycharts.com/companies/PEP/price']],
+ DE:[[654.24,'https://investor.deere.com/stock/default.aspx'],[630.77,'https://investor.deere.com/stock/default.aspx'],[639.28,'https://investor.deere.com/stock/default.aspx'],[636.11,'https://nz.finance.yahoo.com/quote/DE/history/']],
+ ETN:[325.92,329.44,336.07,333.16].map(v=>[v,'https://ycharts.com/companies/ETN/price']),
+ WELL:[[249.69,'https://stockanalysis.com/stocks/well/history/'],...[258.65,265.30,263.15].map(v=>[v,'https://chartexchange.com/symbol/nyse-well/historical'])],
+ WDC:[[292.11,'https://stockanalysis.com/stocks/wdc/history/'],...[351.50,358.47,350.88].map(v=>[v,'https://chartexchange.com/symbol/nasdaq-wdc/historical'])],
+ MCD:[282.62,283.91,287.81,290.14].map(v=>[v,'https://ycharts.com/companies/MCD/price']),
+ PFE:[[28.52,'https://ycharts.com/companies/PFE/price'],[26.27,'https://finance.yahoo.com/quote/PFE/history/'],[26.72,'https://finance.yahoo.com/quote/PFE/history/'],[26.67,'https://ycharts.com/companies/PFE/price']],
+ AXP:[316.40,300.29,306.86,305.86].map(v=>[v,'https://ycharts.com/companies/AXP/price']),
+ SCHW:[[94.52,'https://au.finance.yahoo.com/quote/SCHW/history/'],...[94.75,95.20,94.92].map(v=>[v,'https://stockanalysis.com/stocks/schw/history/'])]
 };
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
 export function supplementFilingPrices(data,trends){
@@ -170,7 +219,7 @@ export function supplementFilingPrices(data,trends){
  const sourceCounts=new Map();
  const tiles=data.tiles.map(t=>{
   if(t.category!=='equity'||Number.isFinite(t.change))return t;
-  const identity=t.ticker?{ticker:t.ticker}:identities.get(t.securityId)||spyIdentity(data,t);if(!identity)return t;
+  const identity=t.ticker?{ticker:t.ticker}:identities.get(t.securityId)||spyIdentity(data,t)||diaIdentity(data,t)||crossIdentity(data,t);if(!identity)return t;
   const tile={...t,...identity};
   if(!validDay(current)||!validDay(baseline)||baseline< data.date||baseline>=current)return tile;
   const sourceRows=trends?.series?.get(identity.ticker);
@@ -207,7 +256,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM'],XLC:['GOOG','NFLX','VZ','DIS'],XLF:['BRK.B','MA','V','GS','WFC','MS','C'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD'],XLP:['KO','PG','PM','PEP'],XLY:['HD'],XLI:['GEV','RTX'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI'],'반도체 장비':['AMAT','LRCX','KLAC']})[k]||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC'],XLC:['GOOG','NFLX','VZ','DIS'],XLF:['BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD','PFE'],XLP:['KO','PG','PM','PEP'],XLY:['HD','MCD'],XLI:['GEV','RTX','DE','ETN'],XLRE:['WELL'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI'],'반도체 장비':['AMAT','LRCX','KLAC']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
