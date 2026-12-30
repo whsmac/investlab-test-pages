@@ -25,19 +25,28 @@ function ctaOverview(item,chunks,releases,facts){
  // Same report date, different scenarios remain separate. A conflict in the
  // newest coordinate is not a license to promote an older one.
  const groups=reportTimelines(facts.filter(f=>f.id===item.id&&f.kind==='scenario-estimate'&&f.asOf===null&&f.sourceDate&&f.unit==='USD 십억'));
- const latest=groups.flatMap(g=>[...g.points.map(p=>p.date),...g.conflicts]).sort().at(-1);
- if(latest){
-  const references=groups.flatMap(g=>{
+ const reportLatest=groups.flatMap(g=>[...g.points.map(p=>p.date),...g.conflicts]).sort().at(-1);
+ const {point:x,latestDate:localLatest,conflict}=latestReportPointEvidence(item,chunks,releases);
+ // Both are reported forecasts, not actual flows or equivalent observations.
+ // Select the latest literal report date across the two existing lanes, but
+ // keep same-day reports from different sources separate. Never hide a newer
+ // conflict by falling back to an older report from the other lane.
+ const latest=[reportLatest,localLatest].filter(Boolean).sort().at(-1);
+ if(!latest)return {references:[],issue:'기존 CTA 보도판 수치 미복원 · 동일 정의 원행 미확보'};
+ const references=[],issues=[];
+ if(reportLatest===latest){
+  for(const g of groups){
    const p=g.points.find(p=>p.date===latest);
-   if(!p)return [];
-   return [{label:g.label,value:p.values[0],unit:g.unit,kind:'추정/보도',basis:'보도 '+latest+' · 원모델 기준일 미확인',source:g.source,url:p.evidence[0].url,note:'조건부 전망 · 실제 순매수 아님'}];
-  });
+   if(p)references.push({label:g.label,value:p.values[0],unit:g.unit,kind:'추정/보도',basis:'보도 '+latest+' · 원모델 기준일 미확인',source:g.source,url:p.evidence[0].url,note:'조건부 전망 · 실제 순매수 아님'});
+  }
   const conflicts=groups.filter(g=>g.conflicts.includes(latest)).length;
-  return {references,issue:conflicts?'최신 보도판 동일 시나리오 값 충돌 '+conflicts+'건 · 해당 값 표시 보류':null};
+  if(conflicts)issues.push('최신 보도판 동일 시나리오 값 충돌 '+conflicts+'건 · 해당 값 표시 보류');
  }
- const {point:x,conflict}=latestReportPointEvidence(item,chunks,releases);
- const references=x?[{label:'미국 주식 1주 횡보 조건부 전망',value:x.value,unit:'십억 USD',kind:'추정/보도',basis:'보도 '+x.published+' · 원모델 기준일 미확인',source:x.source,url:x.sourceUrl,note:'실제 순매수 아님'}]:[];
- return {references,issue:conflict?'최신 보도판 동일 좌표 값 충돌 · 표시 보류':references.length?null:'기존 CTA 보도판 수치 미복원 · 동일 정의 원행 미확보'};
+ if(localLatest===latest){
+  if(x)references.push({label:'미국 주식 1주 횡보 조건부 전망',value:x.value,unit:'십억 USD',kind:'추정/보도',basis:'보도 '+x.published+' · 원모델 기준일 미확인',source:x.source,url:x.sourceUrl,note:'실제 순매수 아님'});
+  if(conflict)issues.push('최신 Tickmill 보도판 동일 좌표 값 충돌 · 표시 보류');
+ }
+ return {references,issue:issues.length?issues.join(' · '):null};
 }
 export function flowOverviewDetails(item,chunks=[],releases=[],facts=[]){
  return item?.id==='algo_buying'?ctaOverview(item,chunks,releases,facts):{references:flowOverviewReference(item,chunks,releases,facts),issue:null};

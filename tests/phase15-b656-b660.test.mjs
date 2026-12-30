@@ -73,3 +73,31 @@ test('CTA supplemental restored facts show only newest unconflicted report scena
  const refs=flowOverviewReference(item,[],[],facts);
  assert.equal(refs.length,1);assert.equal(refs[0].value,2);assert.match(refs[0].basis,/2026-12-22/);assert.deepEqual(item.rows,[]);
 });
+
+test('explicit list refresh reuses only still-valid quotes of the freshly verified same owner and remaining ticker',async()=>{
+ let owner=id,tickers=['SPCX','QQQ'],at=now,requests=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:owner}}})},from:()=>({
+  select(){return this},eq(){return this},maybeSingle:async()=>({data:{user_id:owner,watchlist:tickers,updated_at:'2026-12-29T00:00:00Z'}})
+ })};
+ const r=createWatchlistRead({getClient:()=>client,quoteView:(t,v)=>watchQuoteView(t,v,at),getMissingQuotes:async({tickers})=>{
+  requests.push(tickers);return new Map(tickers.map(t=>[t,q(t)]));
+ }});
+ await r.open({consent:true});await r.resolveMissingPrices();
+ tickers=['SPCX','A'];await r.open({consent:true});await r.resolveMissingPrices();
+ assert.deepEqual(requests,[['SPCX','QQQ'],['A']]);
+ assert.deepEqual(r.view().items.map(x=>x.ticker),tickers);
+ owner='22222222-2222-4222-8222-222222222222';await r.open({consent:true});
+ assert.ok(r.view().items.every(x=>!x.quote));await r.resolveMissingPrices();
+ assert.deepEqual(requests.at(-1),tickers);
+ at+=8*86400000;await r.open({consent:true});await r.resolveMissingPrices();
+ assert.deepEqual(requests.at(-1),tickers);assert.equal(requests.length,4);
+});
+test('existing out-of-scope symbols have an explicit price-route reason without new provider calls',async()=>{
+ const {client}=clientFor({},['SPCX','^NDX','BTC=F']);let calls=0;
+ const r=createWatchlistRead({getClient:()=>client,quoteView:watchQuoteView,getMissingQuotes:async({tickers})=>{
+  calls++;assert.deepEqual(tickers,['SPCX']);return {quotes:new Map(),checks:new Map([['SPCX','rate-limited']]),limited:true};
+ }});
+ await r.open({consent:true});await r.resolveMissingPrices();
+ assert.equal(calls,1);assert.deepEqual(r.view().items.map(x=>x.quoteCheck),['rate-limited','unsupported-symbol','unsupported-symbol']);
+ assert.equal(r.view().items[1].quoteChecked,false);
+});

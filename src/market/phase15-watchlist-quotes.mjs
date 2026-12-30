@@ -5,7 +5,7 @@ import {effectivePortfolioPrices,currentQuoteLabel,currentQuoteSource} from './p
 import {fetchYahooSessionQuotes,YAHOO_MAX_TICKERS} from './pilot-yahoo-session-quotes.mjs';
 import {readIdentity,readPage} from './phase15-account-read.mjs';
 export class WatchQuoteIdentityError extends Error{constructor(){super('watch-quote-identity');}}
-const ticker=x=>typeof x==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x);
+export const watchQuoteTicker=x=>typeof x==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x);
 const verified=async(client,userId,signal)=>{
  const current=()=>!signal?.aborted;
  try{
@@ -15,7 +15,7 @@ const verified=async(client,userId,signal)=>{
 };
 export async function readMissingWatchQuoteResult({client,userId,tickers,signal,now=Date.now,fetchQuotes=fetchYahooSessionQuotes}){
  await verified(client,userId,signal);
- const wanted=[...new Set(tickers)].filter(ticker).slice(0,YAHOO_MAX_TICKERS);
+ const wanted=[...new Set(tickers)].filter(watchQuoteTicker).slice(0,YAHOO_MAX_TICKERS);
  if(!wanted.length)return {quotes:new Map(),checks:new Map(),limited:false};
  let cache=null;
  try{
@@ -59,7 +59,8 @@ export const WATCH_QUOTE_CHECK_LABELS=Object.freeze({
  'payment-required':'Yahoo 경로 결제 요구 (HTTP 402) · 구매하지 않음','access-limited':'Yahoo 경로 접근 제한 (HTTP 401/403)',
  'not-found':'Yahoo 경로 페이지 미확인 (HTTP 404) · 종목 상장 여부 미확정','http-failure':'Yahoo 경로 HTTP 오류',
  'no-valid-quote':'Yahoo 유효 시세 미확인','request-failed':'Yahoo 조회/응답 처리 실패',
- 'not-checked-rate-limit':'요청 제한으로 이번 조회 미실행','unconfirmed':'공통 시세 유효 응답 미확인',
+ 'not-checked-rate-limit':'요청 제한으로 이번 조회 미실행',
+ 'unsupported-symbol':'기존 공통 시세 경로의 종목 형식 범위 밖 · 별도 가격 확인 필요','unconfirmed':'공통 시세 유효 응답 미확인',
  'expired':'기존 보완 시세 유효 기간 경과 · 다시 조회 필요','pending':'기존 공통 시세 확인 중'
 });
 export function watchQuoteView(ticker,quote,now=Date.now()){

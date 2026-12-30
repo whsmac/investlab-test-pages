@@ -1,7 +1,7 @@
 // D06: use only the existing Phase 1 owner ledger watchlist projection. No write or local persistence.
 import {validWatchTicker,projectWatchlistTickers} from './phase15-section-editions.mjs';
 import {readIdentity,readPage} from './phase15-account-read.mjs';
-import {WatchQuoteIdentityError} from './phase15-watchlist-quotes.mjs';
+import {WatchQuoteIdentityError,watchQuoteTicker} from './phase15-watchlist-quotes.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 async function owner(client,current){
  const {data,error}=await readIdentity(client,current);
@@ -14,6 +14,10 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
  function clear(reason='본인 관심종목 조회 해제'){++epoch;quoteAbort?.abort();quoteAbort=null;quoteContext=null;quotes=new Map();attempted=new Set();quoteChecks=new Map();quotePending=false;quoteStopped=false;status='inactive';message=reason;tickers=[];updatedAt=null;omitted=0;onChange();}
  async function open({consent=false}={}){
   if(!consent)return false;
+  // Explicit refresh of the current list should not re-request quotes that
+  // are still valid. Hold only the current-tab snapshot until a new owner
+  // verification and list read both succeed; clear/cancel never exposes it.
+  const prior=status==='ready'&&quoteContext?{userId:quoteContext.userId,quotes:new Map(quotes),checks:new Map(quoteChecks)}:null;
   clear('본인 인증 확인 중');const token=epoch;status='checking';onChange();
   try{
    const c=await getClient();if(token!==epoch)return false;
@@ -33,6 +37,12 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
      seen.add(ticker);tickers.push(ticker);
     }
    }
+   if(prior?.userId===id&&quoteView){
+    for(const t of tickers){
+     const q=prior.quotes.get(t);
+     if(q&&quoteView(t,q)){quotes.set(t,q);attempted.add(t);quoteChecks.set(t,prior.checks.get(t)??'cache-reused');}
+    }
+   }
    quoteContext={client:c,userId:id};status='ready';message=data===null?'본인 서버 원장 기록 없음':data.watchlist===null?'기존 원장에 관심종목 항목 없음':'본인 기존 서버 원장 관심종목 · 읽기 전용';
    if(omitted)message+=' · 형식/중복/오프라인 제한 '+omitted+'건 표시 제외';
    onChange();return true;
@@ -42,7 +52,7 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
  async function resolveMissingPrices(options={}){
   if(status!=='ready'||!quoteContext||!getMissingQuotes||!quoteView||quotePending||quoteStopped)return;
   let projected;try{projected=projectWatchlistTickers(tickers,options);}catch{return;}
-  const missing=projected.filter(x=>!x.latest&&!attempted.has(x.ticker)&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x.ticker)).map(x=>x.ticker).slice(0,10);
+  const missing=projected.filter(x=>!x.latest&&!attempted.has(x.ticker)&&watchQuoteTicker(x.ticker)).map(x=>x.ticker).slice(0,10);
   if(!missing.length)return;
   const token=epoch;missing.forEach(t=>{attempted.add(t);quoteChecks.set(t,'pending');});
   quotePending=true;quoteAbort=new AbortController();
@@ -71,7 +81,7 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
   try{return {...meta,quotePending,items:projectWatchlistTickers(tickers,options).map(x=>{
    if(x.latest||!quoteView)return x;
    const quote=quoteView(x.ticker,quotes.get(x.ticker));
-   return {...x,quote,quoteChecked:attempted.has(x.ticker),quoteCheck:!quote&&quotes.has(x.ticker)?'expired':quoteChecks.get(x.ticker)??(quoteStopped?'not-checked-rate-limit':null)};
+   return {...x,quote,quoteChecked:attempted.has(x.ticker),quoteCheck:!watchQuoteTicker(x.ticker)?'unsupported-symbol':!quote&&quotes.has(x.ticker)?'expired':quoteChecks.get(x.ticker)??(quoteStopped?'not-checked-rate-limit':null)};
   })};}
   catch{return {...meta,message:'시세 표시 확인 대기 · 본인 기존 목록',items:tickers.map(ticker=>({ticker,latest:null,change:null,source:null,status:'가격 확인 대기'}))};}
  }

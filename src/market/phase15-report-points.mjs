@@ -45,7 +45,7 @@ function reportPointCoordinates(item,chunks,releases){
 export function latestReportPointEvidence(item,chunks=[],releases=[]){
  const byDay=reportPointCoordinates(item,chunks,releases);
  const latestDate=[...byDay.keys()].sort().at(-1);
- return {point:latestDate?byDay.get(latestDate):null,conflict:!!latestDate&&byDay.get(latestDate)===null};
+ return {point:latestDate?byDay.get(latestDate):null,latestDate:latestDate??null,conflict:!!latestDate&&byDay.get(latestDate)===null};
 }
 export function reportPoints(item,period,chunks,releases){
  const id=item.id,s=specs[id];

@@ -47,3 +47,19 @@ test('supplemental account report conflict is visible without earlier-report sub
  const d=flowOverviewDetails(item,[],[],[f('2026-12-18',1),f('2026-12-22',2),f('2026-12-22',3)]);
  assert.equal(d.references.length,0);assert.match(d.issue,/1건/);
 });
+
+test('CTA latest reference considers both existing report lanes while keeping same-day sources independent',()=>{
+ const item={...byId.get('algo_buying'),rows:[]};
+ const f=(date,value)=>({id:'algo_buying',target:null,label:'미국 주식 향후 1주 CTA 순매수 전망 · 횡보',kind:'scenario-estimate',values:[value],unit:'USD 십억',asOf:null,sourceDate:date,dateKind:'보도일',source:'Goldman Sachs CTA 모델 · Neil K Sethi 보도',url:'https://example.com/cta'});
+ const local=(date,value)=>({id:'algo_buying',date,published:date,url:'https://www.tickmill.com/blog/example',value});
+ const packet=rows=>[{key:'dated-reports',proof:'exact-receipt',reports:rows}];
+ const newer=flowOverviewDetails(item,packet([local('2026-12-23',7)]),[],[f('2026-12-22',1)]);
+ assert.deepEqual(newer.references.map(r=>r.value),[7]);assert.equal(newer.issue,null);
+ const conflicted=flowOverviewDetails(item,packet([local('2026-12-23',7),local('2026-12-23',8)]),[],[f('2026-12-22',1)]);
+ assert.deepEqual(conflicted.references,[]);assert.match(conflicted.issue,/충돌/);
+ const same=flowOverviewDetails(item,packet([local('2026-12-23',7)]),[],[f('2026-12-23',1)]);
+ assert.equal(same.references.length,2);assert.notEqual(same.references[0].source,same.references[1].source);
+ assert.ok(same.references.every(r=>r.note.includes('실제 순매수 아님')));
+ const older=flowOverviewDetails(item,packet([local('2026-12-22',7)]),[],[f('2026-12-23',1)]);
+ assert.deepEqual(older.references.map(r=>r.value),[1]);
+});
