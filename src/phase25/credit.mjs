@@ -1,6 +1,6 @@
 import {CURATED_REPORT_FOLLOWUPS} from '../market/phase15-curated-report-policy.mjs';
 import {IRATES_CDX_KEYS} from '../market/phase15-irates-cdx-policy.mjs';
-import {CDX_PUBLIC_DAILY as daily} from '../market/phase15-cdx-public-daily.mjs';
+import {CDX_PUBLIC_DAILY as daily,CDX_LATEST_PUBLIC as latest} from '../market/phase15-cdx-public-daily.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 
 // B258 commit time, not the provider's publication time. The previous
@@ -28,12 +28,29 @@ export function creditSignals(date,reviewed,now,precise=false){
  });
 }
 
+// 3f3da8c6 is when the 1.5 review became available, not the original
+// publication time. This lookup is for on-screen conditions only.
+const latestReviewedAt=Date.parse('2026-12-31T05:05:55+09:00');
+export function creditConditionSample(id,day,now){
+ if(day!==latest.asOf){
+  const row=creditSignals(day,now.toISOString().slice(0,10),now)?.find(r=>r.id===id);
+  return row&&{source:row.source,value:row.fields.at(-1),kind:row.estimated?'추정':'보고'};
+ }
+ const kst=new Date(+now+9*3600000).toISOString().slice(0,10);
+ if(+now<latestReviewedAt||kst!==latest.checkedOn)return null;
+ const row=latest.rows.find(r=>r.id===id);
+ const hy=id==='cdx_hy',value=hy?row?.equivalentSpread:row?.value;
+ if(!Number.isFinite(value)||value<=0||(hy?row.unit!=='가격 포인트'||row.spreadUnit!=='bp':row.unit!=='bp'))return null;
+ return {value,source:latest.source,kind:hy?row.spreadKind:row.kind,checked:kst,rounded:hy};
+}
+
 export function creditBrief(end){
- if(end!==daily.asOf)return null;
- const [ig,hy]=daily.rows;
- return {source:daily.source,url:daily.url,date:daily.asOf,checked:daily.checkedOn,
+ const edition=[latest,daily].find(r=>r.asOf===end);
+ if(!edition)return null;
+ const [ig,hy]=edition.rows;
+ return {source:edition.source,url:edition.url,date:edition.asOf,checked:edition.checkedOn,
   text:'CDX 5년 공개 거래 표본 · IG 중앙값 '+ig.value+'bp 보고 · HY 가격 '+hy.value+
-   'pt 보고 / 등가 스프레드 '+hy.equivalentSpread+'bp 환산 추정 · 공식 지수 마감 호가 미확인'};
+   'pt 보고 / 등가 스프레드 '+hy.equivalentSpread+'bp '+hy.spreadKind+' · '+edition.reportStatus+' · 공식 지수 마감 호가 미확인'};
 }
 
 // 1.5 B603 (92604b69). No daily quote or observation date is inferred.

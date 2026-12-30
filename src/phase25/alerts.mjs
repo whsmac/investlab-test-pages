@@ -1,4 +1,4 @@
-import {creditSignals} from './credit.mjs';
+import {creditConditionSample} from './credit.mjs';
 export const creditKinds={cdx_ig:'CDX IG 거래 중앙값',cdx_hy:'CDX HY 환산 추정'};
 export const alertKey='investlab.25.marketConditions';
 export function decide(condition,market,items,now=new Date()){
@@ -7,11 +7,14 @@ export function decide(condition,market,items,now=new Date()){
  if(Object.hasOwn(creditKinds,kind)){
   const day=market?.indices.get('NDX')?.at(-1)?.date;
   const row=day&&day===market.indices.get('SPX')?.at(-1)?.date&&
-   creditSignals(day,now.toISOString().slice(0,10),now)?.find(r=>r.id===kind);
+   creditConditionSample(kind,day,now);
   if(!row)return {hit:false,reason:'두 지수와 같은 기준일의 당일 검토 표본 대기'};
-  const value=row.fields.at(-1);
-  return {hit:Number.isFinite(threshold)&&threshold>0&&value>=threshold,
-   reason:day+' · '+row.source+' · '+creditKinds[kind]+' '+value+'bp · '+(row.estimated?'추정':'보고')};
+  const {value,source}=row;
+  const reason=day+' · '+source+' · '+creditKinds[kind]+' '+value+'bp · '+row.kind+
+   (row.checked?' · '+row.checked+' KST 확인':'');
+  // A rounded 347 bp estimate could represent a value below 347.
+  if(row.rounded&&Math.abs(threshold-value)<0.5)return {hit:false,reason:reason+' · 반올림 전 값 미확인으로 판정 보류'};
+  return {hit:Number.isFinite(threshold)&&threshold>0&&value>=threshold,reason};
  }
  if(kind==='event'){
   const matches=items.filter(r=>r.kind==='news'&&r.date===condition.date&&(r.title+' '+r.body).includes(word));

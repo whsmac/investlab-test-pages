@@ -3,7 +3,7 @@ import {PUBLIC_GAP_REFS} from './phase15-public-gap-followup.mjs';
 // private archive publication, source substitution or formal acceptance.
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
 import {FNG_PUBLIC as G} from './phase15-fng-public-reference.mjs';
-import {CDX_PUBLIC_DAILY as C,cdxPublicDaily} from './phase15-cdx-public-daily.mjs';
+import {CDX_PUBLIC_DAILY as C,cdxPublicDaily,CDX_LATEST_PUBLIC as L,cdxLatestPublic} from './phase15-cdx-public-daily.mjs';
 import {CLOSE_CROSSCHECK as E} from './phase15-close-crosscheck.mjs';
 import {H41_BASIS_REFERENCE as H} from './phase15-h41-basis-reference.mjs';
 import {NASDAQ_DEC17_PE_REPORTS} from './phase15-nasdaq-dec17-pe-report.mjs';
@@ -27,18 +27,18 @@ export function dashboardReference(item,period){
  // Never supplant a restored exact value with an older public report.
  if(item.rows?.length)return null;
  if(PUBLIC_GAP_REFS[id])return PUBLIC_GAP_REFS[id];
- if(id==='nasdaq100')return quote(27747.73,'pt','2026-12-29','Nasdaq Global Indexes · 표시값','https://indexes.nasdaq.com/Index/Overview/NDX','공개 기준일 표시값 · 일별 원표 대조 전');
+ if(id==='nasdaq100')return quote(27755.77,'pt','2026-12-29','Nasdaq Global Indexes · 일별 확정 표','https://beta.indexes.nasdaq.com/Index/History/NDX','일별 Index Performance 표의 12/29 종가 · 기존 공개 Overview 표시 27,747.73과 구분 · 12/30 장중값 미사용');
  if(id==='sox')return quote(9634.80,'pt','2026-12-29','Nasdaq Global Indexes · 공식 전일 종가','https://indexes.nasdaq.com/index/overview/SOX','12/30 장중 표시의 전일 종가 · Yahoo 12/29 마감값 일치');
  if(id==='sp500_growth_margin')return {...quote(16.4,'%','CY2027','FactSet Earnings Insight','https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf?mod=article_inline','2026-12-18 발표 · CY2027 순이익률 전망 · 매출 성장률 전망 9.9% · 실적 아님','추정/전망'),display:'순이익률 16.4%',asOf:null};
  if(id==='nasdaq100_growth_margin')return {...quote(40.5,'%',null,'Longbridge','https://longbridge.com/en/news/308283438','2026-12-04 보도 · CY2027 EPS 성장 컨센서스 · 지수 순이익률 전망은 미확보 · EPS 성장률을 순이익률로 대체하지 않음','추정/전망'),display:'EPS 성장률 40.5%'};
  if(id==='fear_greed')return {...quote(G.value,'점',G.asOf,G.source,G.url,G.classification+' · 공개 보관판 · 조회 '+G.checkedOn),change:G.value-G.priorProviderReported,changeUnit:'점',changeBasis:'직전 보관일 대비',points:[{date:G.priorCommittedThrough,value:G.priorProviderReported},{date:G.asOf,value:G.value}],periodNote:'확인된 두 날짜 참고 · 선택 기간 수익률 아님'};
- const c=cdxPublicDaily(id);
+ const c=cdxLatestPublic(id),previous=cdxPublicDaily(id);
  if(c){
   // Reuse the existing 12/24 rounded published level, not the private archive.
   // HY price points must never be connected to the equivalent spread.
   const prior=id==='cdx_ig'?56.1:105.98;
-  return {...quote(c.value,c.unit,C.asOf,C.source,C.url,c.definition+(c.equivalentSpread!=null?' · 환산 추정 '+c.equivalentSpread+'bp':'')+' · 동일 트래커 시리즈 미대조',c.kind),
-   points:[{date:'2026-12-24',value:prior},{date:C.asOf,value:c.value}],periodNote:'기존 공개 완료 세션 두 점 · 공식 지수 호가 아님'};
+  return {...quote(c.value,c.unit,L.asOf,L.source,L.url,c.definition+(c.equivalentSpread!=null?' · 환산 추정 '+c.equivalentSpread+'bp (정수 표시)':'')+' · '+L.note+' · 동일 트래커 시리즈 미대조',c.kind),
+   points:[{date:'2026-12-24',value:prior},{date:C.asOf,value:previous.value},{date:L.asOf,value:c.value}],periodNote:'공개 완료 세션 세 점 · 공식 지수 호가 아님',change:c.value-previous.value,changeBasis:'직전 보고 관측 대비',changeUnit:c.unit};
  }
  const close=E.rows.find(r=>r.id===id);
  if(close)return quote(close.fredClose,'pt',E.date,'FRED / Nasdaq',close.fredUrl,'일별 종가 대조 · 보관판 · 조회 '+E.checkedOn);

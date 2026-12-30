@@ -6,7 +6,8 @@ import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
+import {NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -46,8 +47,8 @@ function referenceComparisons(id){
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
-  source:'Nasdaq Global Indexes · NDX 이력',url:'https://beta.indexes.nasdaq.com/Index/History/NDX',
-  detail:'2026-12-31 KST 대조 · 공식 페이지별 전일 종가 표시 불일치 · 동일 시각 원표 확인 전 기존 보고값 유지'
+  source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX',
+  detail:'2026-12-29 기준 · 기존 표시 27,747.73pt 보고 · 2026-12-31 KST 대조 · 전일 종가 표시 불일치로 일별 확정 표 우선'
  }];
  if(id==='cnn_fear_greed')return [{
   source:'FGScore · CNN 2차 표시',url:'https://fgscore.com/en',
@@ -101,7 +102,7 @@ function referenceComparisons(id){
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf,earnings,revenue}=NDX_CY_ESTIMATE;
   const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
-  const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL;
+  const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
   const annual=eps&&sales?[{source,url,detail:asOf+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
   return [...annual,{source:q.source,url:q.url,detail:q.publishedMonth+' 발간 · '+q.quarter+
@@ -114,13 +115,20 @@ function referenceComparisons(id){
    ...NDX_Q3_OFFICIAL_REPORTS.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+r.asOf+' 기준 · '+r.published+
     ' 발표 · '+r.kind+' · EPS 전년비 '+r.epsGrowth+'% (예상 '+r.epsConsensus+'%)'+
     (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)':
-     ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'}))];
+     ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'})),
+   {source:income.source,url:income.url,detail:income.asOf+' 기준 · '+income.publishedMonth+' 발간 · 분기 순이익 전년비 · '+
+    income.points.map(p=>p.date+' '+p.value+'% '+(p.forecast?'당시 추정':'보고')).join(' / ')+
+    ' · 발표 '+income.reportingCompanies+'개사 (비중 '+income.reportedWeight+'%) · EPS·연간 순이익률 전망과 구분'}];
  }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const l=CDX_LCH_REFERENCE,t=CDX_TERMINALFIN;
   const comparisons=[{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
    ' V'+l.version+' '+l.tenor+' · '+l.maturity+' 만기 · 정산가격 '+(id==='cdx_ig'?l.ig:l.hy)+
    ' · '+l.kind+' · 원표 표시값 · 시장 스프레드(bp)로 환산하지 않음'}];
+  const prior=CDX_PUBLIC_DAILY.rows.find(r=>r.id===id);
+  comparisons.push({source:CDX_PUBLIC_DAILY.source,url:CDX_PUBLIC_DAILY.url,
+   detail:CDX_PUBLIC_DAILY.asOf+' 기준 · '+CDX_PUBLIC_DAILY.checkedOn+' 확인 · '+prior.value+' '+prior.unit+' '+prior.kind+
+    (prior.equivalentSpread!=null?' · 등가 스프레드 '+prior.equivalentSpread+'bp 환산 추정':'')+' · 정확 게시시각 미확인'});
   if(id==='cdx_ig')comparisons.push({source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
    'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 표본 상이 · 공식 종가와 구분'});
   return comparisons;
@@ -199,7 +207,7 @@ function comparison(id,r){
   const first=r.points[0],x=CDX_NEW_REPORT;
   const quote=id==='cdx_ig'?x.ig+'bp · '+x.igTrades+'건 · 공식 지수 호가 미대조':
    x.hy+' (단위 미확정) · '+x.hyTrades+'건 · '+x.note;
-  return first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
+  return CDX_LATEST_PUBLIC.checkedOn+' KST 확인 · '+CDX_LATEST_PUBLIC.reportStatus+' · '+first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
    ' / 별도 집계 · '+x.source+' · '+x.date+' 관측 · '+x.maturity+' 만기 · '+x.kind+' · '+quote;
  }
  if(id==='cnn_fear_greed'){
@@ -274,10 +282,11 @@ export function trackerReference(id,input,fx,asOf){
  const display=r.display??[value,r.unit].join(' ');
  const indexMismatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
+ const indexMatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&!indexMismatch;
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
  const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
  const conflict=!!(indexMismatch||conflictingMood||r.conflict);
- const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;

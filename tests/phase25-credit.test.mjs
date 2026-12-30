@@ -21,3 +21,21 @@ test('HY alert compares bp, rejects paused, stale and mismatched sessions',()=>{
  market.indices.get('SPX')[0].date=review;
  assert.equal(decide(condition,market,[],now).hit,false);
 });
+
+test('the later 1.5 session is a dated briefing and local alert only, with rounded HY separated from price',()=>{
+ const end='2026-12-29',at=new Date('2026-12-31T05:05:55+09:00');
+ const market={indices:new Map(['NDX','SPX'].map(s=>[s,[{date:end}]]))};
+ const check=(threshold,when=at,kind='cdx_hy')=>decide({kind,threshold},market,[],when);
+ assert.match(creditBrief(end).text,/56\.4bp 보고.*105\.94pt 보고.*347bp 환산 추정.*정수 반올림/);
+ assert.equal(creditBrief('2026-12-30'),null);
+ assert.equal(creditSignals(end,'2026-12-31',at),null);
+ assert.equal(check(346,new Date(+at-1)).hit,false);
+ assert.equal(check(346).hit,true);
+ assert.equal(check(347).hit,false);
+ assert.match(check(347).reason,/반올림 전 값 미확인/);
+ assert.equal(check(348).hit,false);
+ assert.equal(check(56.4,at,'cdx_ig').hit,true);
+ assert.equal(check(346,new Date('2027-01-01T00:00:00+09:00')).hit,false);
+ market.indices.get('NDX')[0].date='2026-12-30';
+ assert.equal(check(346).hit,false);
+});

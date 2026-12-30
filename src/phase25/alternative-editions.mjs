@@ -1,6 +1,7 @@
 import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
+import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
@@ -20,7 +21,7 @@ function definition(id){
 
 // Imports may lose the alternativeDefinition flag. Never promote a known
 // proxy by changing just its eligibility flag or its display name.
-const creditReferences=new Set([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,
+const creditReferences=new Set([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
  ...[CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReferences=new Set([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...LIPPER_US_EQUITY.points.map(r=>r.url)]);
 const secondaryCloses=new Set([CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),

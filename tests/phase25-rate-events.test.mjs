@@ -375,8 +375,11 @@ test('tracker CSV keeps reviewed public quotes separate from the selected model'
  const csv=routeCsv(routes,'NDX','2026-12-29','v3');
  const row=id=>csv.split('\r\n').find(line=>line.includes('"'+id+'"')).split('","');
  assert.equal(row('nasdaq100')[18],'27755.76953125');
- assert.equal(row('nasdaq100')[20],'27747.73 pt');
- assert.match(row('nasdaq100')[25],/원표 대조 전/);
+ assert.equal(row('nasdaq100')[20],'27755.77 pt');
+ assert.match(row('nasdaq100')[25],/소수 둘째 자리 일치/);
+ assert.equal(routes.find(r=>r.route.id==='nasdaq100').reference.conflict,false);
+ const changed=inputRoutes({used:[{...used[0],fields:[27747.73]}],excluded:[]},true);
+ assert.equal(changed.find(r=>r.route.id==='nasdaq100').reference.conflict,true);
  assert.equal(row('srf')[18],'');
  assert.equal(row('srf')[20],'0 USD 백만');
  assert.equal(row('btc_etf')[20],'일별 순유입 미확정');
@@ -392,7 +395,7 @@ test('1.5 a649311b keeps the new trade sample apart from the reported CDX series
  assert.equal(ref('nasdaq').date,'2026-12-29');
  assert.equal(ref('nasdaq').display,'24936.33 pt');
  assert.match(ref('cdx_ig').note,/56\.45bp/);
- assert.equal(ref('cdx_hy').display,'105.96 가격 포인트');
+ assert.equal(ref('cdx_hy').display,'105.94 가격 포인트');
  assert.match(ref('cdx_hy').note,/105\.95 \(단위 미확정\)/);
  assert.ok(ref('cdx_hy').comparisonUrl!==ref('cdx_hy').url);
 });
@@ -444,8 +447,8 @@ test('Siblis retains month precision and LCH settlements never replace CDX marke
  const rows=inputRoutes({used:[],excluded:[]},true);
  const ref=id=>rows.find(r=>r.route.id===id).reference;
  assert.match(ref('nasdaq100_forward_pe').comparisons[0].detail,/2026-11 월간 · 19\.97배/);
- assert.equal(ref('cdx_ig').display,'56.1 bp');
- assert.equal(ref('cdx_hy').display,'105.96 가격 포인트');
+ assert.equal(ref('cdx_ig').display,'56.4 bp');
+ assert.equal(ref('cdx_hy').display,'105.94 가격 포인트');
  assert.match(ref('cdx_ig').comparisons[0].detail,/S47 V1 5Y.*1\.019253/);
  assert.match(ref('cdx_hy').comparisons[0].detail,/정산가격 1\.059532/);
 });
@@ -514,4 +517,15 @@ test('aa2085e keeps valuation estimates, offers and executed medians out of curr
  assert.match(detail('gpu_price','ccir.io'),/28,500 USD 보고.*180일 거래 표본 8건/);
  assert.match(detail('gpu_price','gpudojo'),/12-30 조회.*호가.*체결가로 사용하지 않음/);
  assert.match(detail('cnn_fear_greed','finhacker'),/03:40 ET.*종가 미확인/);
+});
+
+test('71f8cf1c keeps the original CDX session and labels each quarterly net income observation',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.equal(ref('cdx_hy').date,'2026-12-29');
+ assert.ok(ref('cdx_hy').comparisons.some(r=>/2026-12-28 기준.*105\.96 가격 포인트.*346\.7bp/.test(r.detail)));
+ const income=ref('nasdaq100_growth_margin').comparisons.find(r=>r.url.includes('preliminary-q4-2025'));
+ assert.match(income.detail,/2026-02-11 기준.*2025-09-30 17% 보고.*2025-12-31 16% 당시 추정.*2026-03-31 20% 당시 추정/);
+ assert.equal(income.detail.match(/% 보고/g).length,10);
+ assert.equal(income.detail.match(/% 당시 추정/g).length,2);
 });
