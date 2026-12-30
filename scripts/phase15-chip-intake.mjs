@@ -141,29 +141,32 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
   return {html:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
  }
  const days=new Set(backfill),quantities=new Map();
+ let indexAt,indexCheck;
  try{
-  const index=await get(INVENTORY_INDEX);
+  const index=await get(INVENTORY_INDEX);indexAt=index.retrievedAt;
   for(const d of inventoryDays(index.html,day))days.add(d);
- }catch(e){audit.push({feed,status:'retry',reason:'index',...httpIssueFields(e)})}
+  indexCheck={feed,status:'index-checked',url:INVENTORY_INDEX,retrievedAt:indexAt};
+ }catch(e){audit.push({feed,status:'retry',reason:'index',url:INVENTORY_INDEX,...(indexAt?{retrievedAt:indexAt}:{}),...httpIssueFields(e)})}
  for(const published of [...days].sort().reverse()){
+  let reportSource,reportAt;
   try{
    check(isoDay(published)&&published<=day);
-   const url=reportUrl(published),{html,receipt,retrievedAt}=await get(url);
+   const url=reportSource=reportUrl(published),{html,receipt,retrievedAt}=await get(url);reportAt=retrievedAt;
    try{
     const result=quantityFacts(html,published);
-    if(result.needsReview)audit.push({feed:'inventory-quantity',published,status:'scope-review',url});
+    if(result.needsReview)audit.push({feed:'inventory-quantity',published,status:'scope-review',url,retrievedAt});
     for(const fact of result.facts){
      const payload={...fact,receipt,retrievedAt};
      const hash=digest(quantityIdentity(payload)),document_key=quantityKey(payload,hash);
-     if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',published,status:'scope-review',url});continue;}
+     if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',published,status:'scope-review',url,retrievedAt});continue;}
      const prefix=document_key.slice(0,-24);
-     if(known.has(document_key)){audit.push({feed:'inventory-quantity',published,status:'existing'});continue;}
+     if(known.has(document_key)){audit.push({feed:'inventory-quantity',published,status:'existing',url,retrievedAt});continue;}
      if([...known].some(k=>k.startsWith(prefix))||quantities.has(prefix)&&quantities.get(prefix)?.document_key!==document_key){
-      quantities.set(prefix,null);audit.push({feed:'inventory-quantity',published,status:'revision-review',url});continue;
+      quantities.set(prefix,null);audit.push({feed:'inventory-quantity',published,status:'revision-review',url,retrievedAt});continue;
      }
      quantities.set(prefix,{document_key,payload});
     }
-   }catch{audit.push({feed:'inventory-quantity',published,status:'scope-review',url})}
+   }catch{audit.push({feed:'inventory-quantity',published,status:'scope-review',url,retrievedAt})}
    const {status,fact}=parseInventory(html,published);
    if(!fact){audit.push({feed,published,status,url,retrievedAt});continue;}
    const payload={...fact,receipt,retrievedAt};
@@ -171,17 +174,18 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
    check(validInventory(document_key,payload,digest(inventoryIdentity(payload))));
    if(known.has(document_key)){audit.push({feed,published,status:'existing',url,retrievedAt});continue;}
    if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){
-    audit.push({feed,published,status:'revision-review',url});continue;
+    audit.push({feed,published,status:'revision-review',url,retrievedAt});continue;
    }
    documents.push({document_key,payload});known.add(document_key);
    audit.push({feed,published,status,month:fact.month,url,retrievedAt,candidates:1});
-  }catch(e){audit.push({feed,published,status:'retry',reason:'report',...httpIssueFields(e)})}
+  }catch(e){audit.push({feed,published,status:'retry',reason:'report',...(reportSource?{url:reportSource}:{}),...(reportAt?{retrievedAt:reportAt}:{}),...httpIssueFields(e)})}
  }
  for(const doc of quantities.values())if(doc){
   documents.push(doc);
   const {product,quarter,kind,published,url,retrievedAt}=doc.payload;
   audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,url,retrievedAt,candidates:1});
  }
+ if(indexCheck)audit.push(indexCheck);
  return {audit,documents};
 }
 
@@ -194,12 +198,13 @@ export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
   check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=600000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
   return {text:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
  }
- const urls=new Set(articles);
+ const urls=new Set(articles);let indexAt;
  try{
-  const links=researchLinks((await get(industryIndex)).text);
+  const index=await get(industryIndex);indexAt=index.retrievedAt;
+  const links=researchLinks(index.text);
   for(const url of links)urls.add(url);
-  audit.push({feed,status:'index-checked',links:links.length});
- }catch(e){audit.push({feed,status:'retry',reason:'index',...httpIssueFields(e)})}
+  audit.push({feed,status:'index-checked',url:industryIndex,retrievedAt:indexAt,links:links.length});
+ }catch(e){audit.push({feed,status:'retry',reason:'index',url:industryIndex,...(indexAt?{retrievedAt:indexAt}:{}),...httpIssueFields(e)})}
  for(const url of urls){
   check(/^https:\/\/news\.einfomax\.co\.kr\/news\/articleView\.html\?idxno=\d{7,9}$/.test(url));
   let source;
@@ -209,11 +214,11 @@ export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
    const payload={...parseResearch(text,url),receipt,retrievedAt};
    const hash=digest(researchIdentity(payload)),document_key=researchKey(payload,hash);
    check(validResearch(document_key,payload,hash));
-   if(known.has(document_key)){audit.push({feed,url,status:'existing'});continue;}
-   if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){audit.push({feed,url,status:'revision-review'});continue;}
+   if(known.has(document_key)){audit.push({feed,url,status:'existing',retrievedAt,published:payload.published,reportDay:payload.reportDay});continue;}
+   if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){audit.push({feed,url,status:'revision-review',retrievedAt,published:payload.published,reportDay:payload.reportDay});continue;}
    documents.push({document_key,payload});known.add(document_key);
    audit.push({feed,url,status:'estimate',reportDay:payload.reportDay,published:payload.published,retrievedAt,candidates:1});
-  }catch{audit.push({feed,url,status:'scope-review'})}
+  }catch{audit.push({feed,url,status:'scope-review',retrievedAt:source.retrievedAt})}
  }
  return {audit,documents};
 }

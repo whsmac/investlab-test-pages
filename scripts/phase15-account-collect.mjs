@@ -908,34 +908,38 @@ export async function collectAnnual({now=new Date(),load=downloadPublic,seen=[],
   ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=1500000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
   return {html:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:sha(r.body),retrievedAt:r.retrievedAt};
  }
- let urls;
+ let urls,indexAt;
  try{
-  const {html}=await get(earningsIndex);
+  const {html,retrievedAt}=await get(earningsIndex);indexAt=retrievedAt;
   ensure(html.includes('insight.factset.com')&&html.includes('Earnings'));
   urls=previewLinks(html);
- }catch(e){return done('index-retry',httpIssueFields(e))}
- if(!urls.length)return done('no-new-preview-link');
+ }catch(e){return done('index-retry',{sourceUrl:earningsIndex,...(indexAt?{retrievedAt:indexAt}:{}),...httpIssueFields(e)})}
+ if(!urls.length)return done('no-new-preview-link',{sourceUrl:earningsIndex,retrievedAt:indexAt});
+ // The index and linked forecasts are distinct responses. A checked index
+ // does not establish any forecast observation or publication date.
+ audit.push({feed,status:'index-checked',sourceUrl:earningsIndex,retrievedAt:indexAt});
  const staged=new Map();
  for(const url of urls){
   const urlHash=sha(url);
   if(known.some(k=>k.startsWith('p15release')&&k.includes('_fsCY')&&k.includes('_'+urlHash.slice(0,12)+'_'))){
-   audit.push({feed,status:'existing'});continue;
+   audit.push({feed,status:'existing',sourceUrl:url});continue;
   }
+  let sourceAt;
   try{
-   const {html,receipt,retrievedAt}=await get(url);
+   const {html,receipt,retrievedAt}=await get(url);sourceAt=retrievedAt;
    const payload={...parsePreview(url,html),receipt,retrievedAt};
    const hash=sha(previewIdentity(payload)),document_key=previewKey(payload,urlHash,hash);
    ensure(validPreview(document_key,payload,urlHash,hash));
    const prefix=document_key.slice(0,-37);
    if(known.some(k=>k.startsWith(prefix))||staged.has(prefix)){
-    staged.set(prefix,null);audit.push({feed,status:'revision-review',url});continue;
+    staged.set(prefix,null);audit.push({feed,status:'revision-review',sourceUrl:url,retrievedAt,published:payload.published});continue;
    }
    staged.set(prefix,{document_key,payload});
-  }catch(e){audit.push({feed,status:'source-review',url,...httpIssueFields(e)})}
+  }catch(e){audit.push({feed,status:'source-review',sourceUrl:url,...(sourceAt?{retrievedAt:sourceAt}:{}),...httpIssueFields(e)})}
  }
  for(const doc of staged.values())if(doc){
   documents.push(doc);
-  audit.push({feed,status:'candidate',published:doc.payload.published,target:doc.payload.target,candidates:1});
+  audit.push({feed,status:'candidate',sourceUrl:doc.payload.url,retrievedAt:doc.payload.retrievedAt,published:doc.payload.published,target:doc.payload.target,candidates:1});
  }
  return {documents,audit};
 }
