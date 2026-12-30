@@ -65,8 +65,11 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
  const view=supplementFilingPrices(fixture);
  const joined=view.tiles.filter(t=>t.mappingKind==='issuer-share-class');
- assert.equal(joined.length,6);
- assert.ok(joined.every(t=>Number.isFinite(t.change)));
+ assert.equal(joined.length,13);
+ assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,7);
+ const month=supplementFilingPrices({...fixture,baseline:"2026-11-27"});
+ assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,8);
+ assert.ok(month.tiles.filter(t=>Number.isFinite(t.change)).every(t=>t.baselinePriceSourceUrl));
  const altered={...fixture,tiles:fixture.tiles.map(t=>t.line===66?{...t,shares:t.shares+1}:t)};
  assert.equal(supplementFilingPrices(altered).tiles.find(t=>t.line===66).ticker,null);
  assert.equal(supplementFilingPrices({...fixture,baseline:'2026-12-20'}).tiles.find(t=>t.line===66).change,null);
