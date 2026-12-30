@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -147,7 +147,7 @@ function flowComparison(card,id){
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
-   el('small','muted','8/26 -22.33 → -22.72 · 9/9 -32.27 → 약 -32 · 10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값)'));
+   el('small','muted','7/29 +11.83 → +11.77 · 8/5 -1.58 → -1.36 · 8/26 -22.33 → -22.72 · 9/9 -32.27 → 약 -32 · 10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값)'));
   for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도'+(r.basis?' · '+r.basis:''),r.url);
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
@@ -379,6 +379,10 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
      if(monthly.length>=2){card.append(pointLine([{label:'종료월 호가 요약',points:monthly}],{label:'GPU Poet 월별 호가 추정',unit:'USD/카드',reported:true,gapDays:45,compact:true}),el('small','muted',monthly[0].date.slice(0,7)+' ~ '+monthly.at(-1).date.slice(0,7)+' · '+monthly.length+'개월 · 기간 종료일 좌표 · 일별 시세·체결가 아님'));addSource(card,'GPU Poet · 월별 공개 호가',monthly.at(-1).sourceUrl);}
      else card.append(el('small','muted','종료월 동일 규격 이력 자동 복원 대기 · 일별 호가로 대체하지 않음'));
      const g=GPU_PUBLIC_MTD;card.append(el('p','tracker-insight','12월 중간 집계 $'+num(g.value)+' · $'+num(g.low)+'~'+num(g.high)),el('small','muted',g.checked+' 확인 · 정확 집계 종료일 미공개 · 일별 최저 3개 매물 평균 (추정) · 완료월/체결가 아님'));addSource(card,'GPU Poet · 12월 공개 호가',g.url);
+     const offer=GPU_RETAIL_OFFER_REFERENCE,offerDetail=details('별도 판매처 호가 · '+offer.asOf);
+     offerDetail.append(el('p','muted','eBay 중고 $'+num(offer.ebayUsed)+' · Amazon 신품 $'+num(offer.amazonNew)+' · '+offer.updatedAt+' · '+offer.kind),
+      el('small','muted','12/25 eBay 최저 호가 $'+num(offer.priorEbay)+'와 같음 · 당시 상태 미확인 · 배송·세금 제외 · Amazon은 현재 호가만 확인 · 실제 체결·기존 매물 평균과 별도'));
+     addSource(offerDetail,offer.source,offer.url);card.append(offerDetail);
      card.append(el('p','muted',GPU_EXECUTION_LINK.note));addSource(card,GPU_EXECUTION_LINK.source,GPU_EXECUTION_LINK.url);
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));

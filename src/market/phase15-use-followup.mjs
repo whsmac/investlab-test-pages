@@ -50,6 +50,10 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-07-29',published:'2026-07-31',value:11.83,url:'https://www.reuters.com/business/us-equity-funds-attract-first-weekly-inflow-three-weeks-2026-07-31/'},
+ {date:'2026-08-05',published:'2026-08-07',value:-1.58,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
+ {date:'2026-08-12',published:'2026-08-14',value:2.58,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
+ {date:'2026-08-19',published:'2026-08-21',value:11.72,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-despite-market-pressures-2026-08-21/'},
  {date:'2026-08-26',published:'2026-08-28',value:-22.33,url:'https://www.reuters.com/business/us-equity-funds-post-biggest-weekly-outflow-since-march-ahead-nvidia-earnings-2026-08-28/'},
  {date:'2026-09-02',published:'2026-09-04',value:-11.12,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
  {date:'2026-09-09',published:'2026-09-11',value:-32.27,url:'https://www.reuters.com/business/us-equity-funds-record-nine-month-high-outflows-oil-stokes-inflation-fears-2026-09-11/'},
@@ -69,6 +73,8 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-07-29',published:'2026-08-07',value:11.77,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
+ {date:'2026-08-05',published:'2026-08-14',value:-1.36,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
  {date:'2026-08-26',published:'2026-09-04',value:-22.72,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
  {date:'2026-09-09',published:'2026-09-18',value:-32,url:'https://www.reuters.com/business/us-equity-funds-post-fourth-weekly-outflow-inflation-worries-rate-concerns-2026-09-18/'},
  {date:'2026-10-14',published:'2026-10-23',value:13.37,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
@@ -189,6 +195,8 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  comparison:{count:28,sameRounded:2,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
+// Retailer-specific quote observations: not an executed trade or comparable average.
+export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updatedAt:'2026-12-30T04:11:00Z',source:'GPUDojo · 미국 매물 최저 호가 집계',url:'https://gpudojo.com/h100-pcie',kind:'보고/호가 참고',ebayUsed:52000,amazonNew:38744.92,priorDate:'2026-12-25',priorEbay:52000});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.

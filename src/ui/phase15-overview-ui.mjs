@@ -1,4 +1,4 @@
-import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,spyIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
+import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,SPY_SECONDARY_ROSTER,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,spyIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
 import {closeBriefing,groupChanges,etfHeatmap,weightRectangles,ETF_IDS} from '../market/phase15-analytics.mjs';
 import {sectorComparison} from '../market/phase15-sector-returns.mjs';
 import {etfArchiveView} from '../market/phase15-etf-history.mjs';
@@ -224,6 +224,11 @@ function compactHeatmap(root,data,id,trends,period){
    current.append(el('summary','','최신 SPY 보유 확인 · '+ref.date+' · 상위 10종목 '+num(ref.topTenWeight)+'%'),
     el('p','muted',ref.topTenKind+' · 반올림된 운용사 공개 비중 합계 · 최신 전체 원표 다운로드 미확보, 개별 구성·가격 확보율은 아래 기존 공시 기준과 별도'),
     link(ref.source+' · 최신 보유내역 (보고)',ref.url),link('전체 보유내역 원표 (운용사 XLSX)',ref.downloadURL));
+   const r=SPY_SECONDARY_ROSTER;
+   current.append(el('p','tracker-insight',r.date+' 보유 목록 '+r.count+'개 확보 · 티커 문자 대조 '+(r.oldTickerMatches+r.additionTickerMatches)+'/'+r.count+' ('+num(r.matchedWeight)+'% 비중)'),
+    el('small','muted','기존 공시 '+r.oldTickerMatches+'개 + 공식 신규 편입 '+r.additionTickerMatches+'개 · 티커 일치만 확인, 최신 가격/동일 증권 확정 아님 · '+r.checked+' 원자료 제공처 확인일'),
+    el('small','muted','티커·종목명 불일치 '+r.unresolved.length+'개: '+r.unresolved.map(x=>x.ticker+' ('+x.reference+')').join(' · ')+' · 원본 확인 전 보유/가격 계산 미반영'),
+    link(r.source+' · '+r.kind,r.url),link('공개 CSV 원본',r.csvURL));
    stockDetails.before(current);
   }
   const rows=spyIndexAdditionPrices(trends,data.baseline,data.priceDate,data.date);

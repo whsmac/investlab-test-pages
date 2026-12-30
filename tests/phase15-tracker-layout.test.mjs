@@ -91,7 +91,7 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
   assert.equal(NASDAQ_NTM.find(r=>r.date===date).value,ndx);assert.equal(SOX_NTM.find(r=>r.date===date).value,sox);
  }
  for(const rows of [NASDAQ_NTM,SOX_NTM,LIPPER_US_EQUITY.points])assert.deepEqual(rows.map(r=>r.date),[...new Set(rows.map(r=>r.date))].sort());
- assert.equal(LIPPER_US_EQUITY.points.length,18);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-08-26');
+ assert.equal(LIPPER_US_EQUITY.points.length,22);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-07-29');assert.deepEqual(LIPPER_US_EQUITY.points.slice(0,4).map(r=>r.value),[11.83,-1.58,2.58,11.72]);
  assert.match(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').basis,/전 주|직전 주/);
  assert.equal(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').value,37.49);
 
@@ -291,7 +291,8 @@ test('remaining SPY close samples preserve exact filing rows and explicit noncom
 });
 
 test('sector coverage uses existing same-window SEC closes, identifies distinct classification and never fills absent prices with zero',async()=>{
- const {sectorPriceCoverage,sectorSnapshot,sectorMembers}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const {sectorPriceCoverage,sectorSnapshot,sectorMembers,SPY_SECONDARY_ROSTER}=await import('../src/market/phase15-heatmap-followup.mjs');
+ assert.equal(SPY_SECONDARY_ROSTER.oldTickerMatches+SPY_SECONDARY_ROSTER.additionTickerMatches+SPY_SECONDARY_ROSTER.unresolved.length,SPY_SECONDARY_ROSTER.count);assert.equal(SPY_SECONDARY_ROSTER.matchedWeight,99.97);
  const tiles=[{ticker:'MSTR',category:'equity',weight:3,change:10,baselineClose:100,priceClose:110},{ticker:'NBIS',category:'equity',weight:1,change:-5,baselineClose:100,priceClose:95},{ticker:'TRI',category:'equity',weight:2,change:2,baselineClose:100,priceClose:102},{ticker:'PYPL',category:'equity',weight:1,change:4,baselineClose:100,priceClose:104}];
  const data={compositionScope:'sec-filing',priceMode:'latest-common',date:'2026-09-30',baseline:'2026-11-27',priceDate:'2026-12-29',tiles};
  const snap=sectorSnapshot('QQQ',null,'1m',data.priceDate,data.baseline);

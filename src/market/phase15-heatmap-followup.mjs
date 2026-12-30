@@ -902,6 +902,13 @@ export const FUND_CURRENT_REFERENCE=Object.freeze({
  DIA:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia'},
  SOXX:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'iShares',url:'https://www.ishares.com/us/products/239705/SOXX'}
 });
+// Public secondary holdings list comparison, not a current priced portfolio.
+export const SPY_SECONDARY_ROSTER=Object.freeze({
+ date:'2026-12-28',checked:'2026-12-29',source:'ETFIQ · State Street 보유내역 2차 집계',kind:'보고/2차 자료',
+ url:'https://etfiq.com/funds/spy/holdings/',csvURL:'https://etfiq.com/funds/spy/holdings/spy-holdings.csv',
+ count:504,uniqueTickers:504,oldTickerMatches:494,additionTickerMatches:7,matchedWeight:99.970,
+ unresolved:[{ticker:'ECHO',reference:'SATS'},{ticker:'SKYD',reference:'PSKY'},{ticker:'HOLX',reference:'TPG Inc. CVR 표기 의심'}]
+});
 export const QQQ_INDEX_CHANGE=Object.freeze({
  published:'2026-12-11',effective:'2026-12-21',source:'Nasdaq 공식 발표',
  url:'https://nasdaqinc.gcs-web.com/news-releases/news-release-details/nasdaq-announces-annual-reconstitution-nasdaq-100-indexr',
