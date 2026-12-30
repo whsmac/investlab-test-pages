@@ -161,7 +161,7 @@ export function reviewHeld(session,archive,coverage=[]){
     const pair=w.current;
     const period=d=>monthly?d.slice(0,7):d;
     issues.push('기준일 내 발표 확인 · '+period(pair.from)+' → '+period(pair.through)+' · '+pair.source+' '+pair.kind+
-     ' · 두 판본 중 늦은 발표 '+pair.published+' · 입력 제외');
+     (w.yoy?' · 전년 동월 포함 네 관측 중 최종 발표 ':' · 두 판본 중 늦은 발표 ')+pair.published+' · 입력 제외');
    }
    if(w?.h6){
     const {first,last,matched,distinct,comparable}=w.h6;
@@ -169,7 +169,7 @@ export function reviewHeld(session,archive,coverage=[]){
      '구간 중 '+matched+'구간 대응 (서로 다른 발표판 '+distinct+'개) · 2026년 7월 이후 같은 정의의 월 쌍 '+comparable+
      '구간 · 최초 가용 시각 미확인 · 입력 제외');
    }
-   if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
+   if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':w.yoy?' 전년비 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }
@@ -192,7 +192,7 @@ export function reviewHeld(session,archive,coverage=[]){
   if(ordered&&!comparable)issues.push('직전 관측과 기간·단위·계약 기준 대조 필요');
   const movement=comparable?storedChange(id,item,older,recent):null;
   const inflation=inflationDirection(id,item);
-  return {id,label,source,classification,inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
+  return {id,label,source,classification,...(prices?.evidence.length?{editionLinks:prices.evidence}:{}),inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
 }
 

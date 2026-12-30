@@ -528,6 +528,10 @@ function archivePanel(root,market){
      const last=r.latest;
      const line=el(held,'p',[r.label,r.source,r.classification,r.count+'건',last&&'기준 '+last.period,
       r.movement&&r.previous.period+' 대비 '+r.movement,last?.published&&'발표 '+last.published,last?.collectedUtc&&'수집 '+last.collectedUtc,...r.issues].filter(Boolean).join(' · '));
+     for(const {month,url,label,archiveDate} of r.editionLinks??[]){
+      const link=el(line,'a',' · '+month+' · '+label+' (보관판 '+(archiveDate||'발표일 확인 필요')+') →');
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+     }
      if(r.release){
       const link=el(line,'a',' · '+r.release.kind+' '+r.release.date+' · '+r.release.state+' →');
       link.href=r.release.url;link.target='_blank';link.rel='noopener noreferrer';

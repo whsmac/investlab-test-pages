@@ -1,3 +1,4 @@
+import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
 import {consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
@@ -266,6 +267,10 @@ export function archiveWindows(item,cadence,cases,asOf){
  const ends=cases.map(c=>c.end).sort();
  if(ends.some((d,i)=>!validDay(d)||d>=asOf||d===ends[i-1]))return null;
  const limit=age*86400000;
+ // A pair of YoY rates needs four dated levels. Never substitute row
+ // offsets for exact months or infer the release of a revised denominator.
+ const levels=item.valueBasis==='monthly-index-level'&&/^(cpi|ppi|pce)_(headline|core)$/.test(item.id)
+  ?new Map(rows.map(r=>[r.date,r])):null;
  const source=r=>r.source||item.binding?.source;
  const kind=r=>r.estimated??item.estimated;
  const released=(r,end)=>{
@@ -293,14 +298,21 @@ export function archiveWindows(item,cadence,cases,asOf){
    if(b.breakBefore||pendingReason(a)||pendingReason(b)||!consecutiveEdition(item.id,cadence,a,b)||
       !source(b)||source(a)!==source(b)||typeof kind(b)!=='boolean'||kind(a)!==kind(b)||
       Date.parse(b.date)-Date.parse(a.date)>limit)continue;
+   const required=[a,b];
+   if(levels){
+    const x=levels.get(priorYear(a.date)),y=levels.get(priorYear(b.date));
+    if(!x||!y||y.breakBefore||kind(b)!==false||[x,y].some(r=>pendingReason(r)||source(r)!==source(b)||
+       kind(r)!==false||r.basis!==b.basis||r.unit!==b.unit))continue;
+    required.push(x,y);
+   }
    found=true;
-   if(released(a,end)&&released(b,end)){
+   if(required.every(r=>released(r,end))){
     confirmed=true;
-    if(end===asOf)current={from:a.date,through:b.date,published:[publicationDay(a),publicationDay(b)].sort().at(-1),
+    if(end===asOf)current={from:a.date,through:b.date,published:required.map(publicationDay).sort().at(-1),
      source:source(b),kind:kind(b)?'추정':'보고'};
     break;
    }
-   if([a,b].every(r=>publicationDay(r)>=r.date))dated=true;
+   if(required.every(r=>publicationDay(r)>=r.date))dated=true;
   }
   if(end===asOf||!found)continue;
   observed++;
@@ -309,7 +321,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   else undated++;
  }
  const h6=h6Windows(item,ends,asOf);
- return {...(h6?{h6}:{}),observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
+ return {...(levels?{yoy:true}:{}),...(h6?{h6}:{}),observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
 }
 
 // The actual model result decides inclusion separately for each index.

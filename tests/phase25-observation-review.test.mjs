@@ -230,3 +230,14 @@ test('owner CPI reconciliation uses exact prior-year endpoints and withholds pen
  rows.push(rows[0]);
  assert.equal(inflationEditions(item),null);
 });
+
+test('core PPI differences link to that month’s bulletin, keeping release dates separate',async()=>{
+ const {inflationEditions}=await import('../src/phase25/inflation-editions.mjs');
+ const rows=['2025-04-01','2026-04-01'].map(date=>({date,value:100,
+  source:'U.S. Bureau of Labor Statistics',sourcePublishedOn:'2026-12-15'}));
+ const item={id:'ppi_core',private:true,modelEligible:false,estimated:false,valueBasis:'monthly-index-level',rows};
+ assert.deepEqual(inflationEditions(item).evidence,[{month:'2026-04',
+  url:'https://www.bls.gov/news.release/archives/ppi_05132026.htm',label:'BLS 2026-05-13 발표판',archiveDate:'2026-12-15'}]);
+ rows[0].sourcePublishedOn='2025-05-15';
+ assert.equal(inflationEditions(item).evidence[0].archiveDate,null);
+});

@@ -369,3 +369,21 @@ test('CDX calendar pairs require the same contract and quote model on both dates
  item.rows[0].sourceUrl='https://irates.today/credit.html';
  assert.equal(check().observed,0);
 });
+
+test('inflation comparison requires both prior-year denominators available by the close',()=>{
+ const rows=['2025-10','2025-11','2026-10','2026-11'].map(month=>({
+  date:month+'-01',source:'BLS',sourcePublishedOn:month+'-10',get value(){throw Error('level read');}
+ }));
+ const item={id:'cpi_core',private:true,estimated:false,valueBasis:'monthly-index-level',rows};
+ const check=()=>archiveWindows(item,'월간',[{end:'2026-12-01'}],'2026-12-29');
+ rows[0].sourcePublishedOn='2026-12-15';
+ assert.equal(check().late,1);
+ assert.equal(check().current.published,'2026-12-15');
+ delete rows[0].sourcePublishedOn;
+ assert.equal(check().undated,1);
+ assert.equal(check().current,null);
+ rows[0].provisional=true;
+ assert.equal(check().observed,0);
+ rows.shift();
+ assert.equal(check().observed,0);
+});
