@@ -132,6 +132,11 @@ export function museReview({results,date},now){
  const constituents=ndxConstituents(now);
  if(constituents)rows.push("","## 1.5 B628 · 종목과 지수 구분","",
   "["+constituents.source+"]("+constituents.url+") · "+constituents.text);
+ if(Number(now)>=Date.parse('2026-12-30T10:00:29.093+09:00'))rows.push('','## 1.5 B677~678 · 기존 출처 재확인','',
+  '2026-12-30 KST 점검 · 1.5 보관 기록 8d3c0b0f 재사용. 수치 등록이나 추가 다운로드 없음.',
+  '- [ChartRow](https://chartrow.com/nasdaq-100/earnings) · 2026-12-28 기준 구성원 96개사 TTM 공시 집계 보고. CY2027 전망 제외.',
+  '- [Filings Report](https://www.filings.report/indices/nasdaq-100) · 2026년 3분기 88개사 공시 순이익률 보고 · 12/28 가격판. CY2027 전망 제외.',
+  '- [History of Market](https://historyofmarket.com/semi/semi-fwdpe/) · 2026-12-28 SOX 일별 NTM 추정 · 12/29 갱신. 제품·서비스·데이터셋 이용은 별도 라이선스 조건. 주간 계열과 결합하지 않음. 비용 미확인.');
  rows.push('','## Hansuk 지시 반영','',
   '1. 계정 간 공유 DB 설치 완료. 개인용 자료는 공유 제외.',
   '2. 업로드 자료는 계정 유지 중 DB 한도 내에서 만료 없이 보관.',

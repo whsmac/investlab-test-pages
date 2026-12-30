@@ -1,3 +1,4 @@
+import {extensionReader,extensionErrors,extensionPanel,extensionSources} from './walk-extension.mjs';
 import {forecast} from '../analysis/phase25-market-forecast.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
 import {IRATES_CDX_ARCHIVE_NOTICE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
@@ -41,12 +42,13 @@ export function laggedPair(map,start,end,origin,credit=false){
 
 // Keep only signs, never send private observations into public matching.
 // Fixed ten-session steps include rejected windows in the stride.
-export function walkWindows(indices,items){
+export function walkWindows(indices,items,chunks,references=[]){
  const market=closingIntervals(indices);
  if(!market||!items)return null;
  const maps=daily.map(([id,source,unit])=>[id,history(items.get(id),source,unit)]);
  if(maps.some(([,m])=>!m))return null;
  const credit=['cdx_ig','cdx_hy'].map(id=>[id,creditSeries(items,id)]);
+ const reader=extensionReader(chunks,items,references);
  const dates=[...market.prices.keys()],windows=[];
  const skipped={gap:0,daily:0,credit:0};
  const feeds=[...maps,...credit];
@@ -67,9 +69,9 @@ export function walkWindows(indices,items){
   if(votes.length<7){skipped.credit++;continue;}
   const older=i>=6&&market.prices.get(dates[i-6]).block===market.prices.get(last).block?
    votesAt(dates[i-6],dates[i-5],origin):[];
-  windows.push({start,end,origin,last,votes,older,olderStart:dates[i-6],olderEnd:dates[i-5]});
+  windows.push({start,end,origin,last,votes,extension:reader?.read({start,end,origin}),older,olderStart:dates[i-6],olderEnd:dates[i-5]});
  }
- return {windows:windows.reverse(),skipped,through:market.asOf};
+ return {windows:windows.reverse(),sources:reader?.sources,skipped,through:market.asOf};
 }
 
 function compare(market,w){
@@ -90,7 +92,8 @@ function compare(market,w){
   if(w.older.length===7)variants.push(apply(w.older));
   const errors=variants.map(path=>path.map((p,i)=>100*Math.abs(p/rows[index+i+1].close-1)));
   const flat=adjusted.map((_,i)=>100*Math.abs(base/rows[index+i+1].close-1));
-  results.push({symbol,errors,flat});
+  const extension=extensionErrors(w,apply,rows.slice(index+1,index+11).map(r=>r.close));
+  results.push({symbol,errors,flat,extension});
  }
  return results;
 }
@@ -132,6 +135,7 @@ export async function walkStudy(market,sample,current=()=>true){
   if(!current())return null;
   const results=compare(market,w);
   if(results)runs.push({start:w.start,end:w.end,origin:w.origin,last:w.last,results,
+   release:w.extension?.m2?.date,week:w.extension?.weekly?[w.extension.weekly.start,w.extension.weekly.end]:null,
    lag:w.older.length===7?[w.olderStart,w.olderEnd]:null});
   await new Promise(resolve=>setTimeout(resolve,0));
  }
@@ -152,7 +156,21 @@ export async function walkStudy(market,sample,current=()=>true){
   const forward=forwardCheck(runs.map(({results})=>({
    base:avg(results[i].errors[0]),extra:avg(results[i].errors[2]),flat:avg(results[i].flat)
   })));
-  return {symbol,horizons,contributions,lag,matched:lagged.length,forward};
+  const studies={};
+  for(const key of ['market','weekly','combined']){
+   const pairs=runs.flatMap(({results})=>{
+    const x=results[i].extension?.[key];
+    return x==null?[]:[[avg(results[i].errors[2]),x]];
+   });
+   studies[key]=errorSummary(pairs);
+  }
+  for(const [before,after] of [['combined','split'],['split','mood'],['mood','money']]){
+   studies[after]=errorSummary(runs.flatMap(({results})=>{
+    const x=results[i].extension;
+    return x?.[before]==null||x?.[after]==null?[]:[[x[before],x[after]]];
+   }));
+  }
+  return {symbol,horizons,contributions,lag,matched:lagged.length,forward,studies};
  });
  return {runs,summaries};
 }
@@ -178,7 +196,7 @@ export function walkPanel(parent,sample,market,current){
    if(!runs.length)return;
    el(out,'small','제안 v252 · 평균 절대백분율오차가 작을수록 종가에 가깝습니다. 괄호는 오차 감소/동일/증가 구간 수입니다. 전체 평균은 구간 내 10일 오차를 먼저 평균합니다.');
    const grid=el(out,'div');grid.className='risk-grid';
-   for(const {symbol,horizons,contributions,lag,matched,forward} of summaries){
+   for(const {symbol,horizons,contributions,lag,matched,forward,studies} of summaries){
     const card=el(grid,'article');el(card,'p',symbol);
     for(const h of horizons){
      const detail=fold(card,h.day?'+'+h.day+'거래일':'10일 전체 평균');
@@ -204,9 +222,11 @@ export function walkPanel(parent,sample,market,current){
      }
      el(gate,'small','같은 과거 표본에서 규칙을 검토한 결과입니다. 새 거래일에 대한 독립 검증과 구분합니다.');
     }
+    if(sample.sources)extensionPanel(card,studies);
    }
    const dates=fold(out,'제안 v253 · 실제 사용 구간과 관측 기준일');
    for(const r of runs)el(dates,'small','관측 '+r.start+' → '+r.end+' · 추정 기준 '+r.origin+' · 종가 대조 종료 '+r.last+(r.lag?' · 5일 전 비교 '+r.lag.join(' → '):' · 5일 전 비교 제외'));
+   if(sample.sources)extensionSources(out,sample.sources,runs);
    done=true;
   }catch{out.textContent='공개 자료와 보관 이력의 비교 기준을 확인해 주세요.';}
   finally{running=false;}
