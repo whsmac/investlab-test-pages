@@ -6,7 +6,11 @@ export const manualHttpFailure=status=>Number.isInteger(status)&&status>=400&&st
 export function errorStatus(r){
  const codes=[r?.status,r?.error?.status,r?.response?.status,r?.error?.response?.status];
  // An outer success status must not hide an explicit nested failure.
- return codes.find(c=>c===401||c===403)??codes.find(manualHttpFailure)??codes.find(c=>Number.isInteger(c)&&c>=400&&c<600)??codes.find(c=>c===0)??codes.find(c=>c!=null);
+ // Some client adapters resolve with a TypeError instead of rejecting. Apply
+ // the existing network-error policy to that shape too, only after explicit
+ // HTTP failures (particularly access denials) have taken precedence.
+ return codes.find(c=>c===401||c===403)??codes.find(manualHttpFailure)??codes.find(c=>Number.isInteger(c)&&c>=400&&c<600)??codes.find(c=>c===0)??
+  (r instanceof TypeError||r?.error instanceof TypeError?0:undefined)??codes.find(c=>c!=null);
 }
 export class IdentityTransportError extends Error{}
 export async function readIdentity(client,current){
