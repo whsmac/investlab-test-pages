@@ -1,3 +1,4 @@
+import {snapshotPanel} from './walk-snapshots.mjs';
 import {marketDay} from './walk-receipts.mjs';
 import {rollingCalibration,comparisonStats} from './walk-calibration.mjs';
 import {disposition} from './source-gaps.mjs';
@@ -128,6 +129,7 @@ function selectionPanel(parent,sample,latest){
   for(const r of c.rows)el(list,'small',[r.label,r.source,'기준 '+r.basis,r.kind,r.status,r.published&&'발표·보도 '+r.published,r.received&&'입수 '+r.received,
    gaps.has(r.id)&&'대안 사용 · 미확인 원자료 '+gaps.get(r.id)].filter(Boolean).join(' · '));
  }
+ snapshotPanel(box,latest,sample,showMetric);
  if(!sample.length)return;
  const detail=fold(box,'제안 v314 · 선택 규칙 적용 전후 '+sample.length+'일 비교');
  const decisions=sample.map(r=>r.results[0].daily.lag.choice);

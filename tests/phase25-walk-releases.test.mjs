@@ -42,3 +42,28 @@ test('new monthly pair needs matching dates, adjacent months and a prior publica
  r.sourcePublishedOn='2027-01-13';r.date='2027-01-01';
  assert.equal(macroEditions(items)('2027-01-15').length,0);
 });
+
+test('stored vintages are matched in pairs and never backdated to release day',async()=>{
+ const {monthlyWitness,archiveWitness,snapshotRows,snapshotRange}=await import('../src/phase25/walk-snapshots.mjs');
+ const a={date:'2026-10-01',version:'fixture',retrievedOn:'2026-12-27',collectedAt:'2026-12-27T11:00:00.000Z'};
+ const b={...a,date:'2026-11-01',footnotes:[{code:'P'}]};
+ const witness=monthlyWitness(a,b);
+ assert.equal(witness.preliminary,true);
+ assert.equal(monthlyWitness(a,{...b,version:'changed'}),null);
+ assert.equal(monthlyWitness(a,{...b,state:'revision'}),null);
+ const rows=['ppi_headline','ppi_core'].map(id=>({id,source:'BLS',basis:'Nov',published:'2026-12-15',witness}));
+ assert.equal(snapshotRows(rows,'2026-12-27').length,0);
+ assert.equal(snapshotRows(rows.slice(1),'2026-12-28').length,0);
+ assert.equal(snapshotRows(rows,'2026-12-28').length,2);
+ assert.equal(archiveWitness('2026-12-28'),null);
+ rows.push({id:'nasdaq100_futures',witness:archiveWitness('2026-12-29')});
+ assert.equal(snapshotRows(rows,'2026-12-28').length,2);
+ assert.equal(snapshotRows(rows,'2026-12-29').length,3);
+ const ids=rows.map(r=>r.id);
+ const range=snapshotRange(ids,ids.map((id,i)=>[id,i===2?-1:1]),votes=>{
+  assert.equal(votes[0][1],votes[1][1]);
+  const value=votes.reduce((sum,[,v])=>sum+v,100);
+  return {low:value,high:value};
+ });
+ assert.deepEqual(range,{low:99,high:102,combinations:4});
+});

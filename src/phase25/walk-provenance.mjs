@@ -1,3 +1,4 @@
+import {archiveWitness} from './walk-snapshots.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {el,fold} from './ui.mjs';
@@ -20,6 +21,8 @@ export function provenance(w,used){
  const evidence=new Map(edition.evidence);
  for(const [id,source] of daily)evidence.set(id,{source,received:w.extension.received?.[id],published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
   kind:id==='cdx_hy'?'추정':'보고'});
+ const nq=evidence.get('nasdaq100_futures');
+ nq.witness=archiveWitness(nq.received);
  for(const [id] of weekly?.votes??[])evidence.set(id,{source:'Federal Reserve Board H.4.1',
   basis:weekly.start+' → '+weekly.end,kind:id==='fed_assets'?'보고값 차감':'보고',published:weekly.published?.[id]});
  evidence.set('fed_target_range',{source:'FRED · DFEDTARL / DFEDTARU',received:w.extension.received?.fed_target_range,basis:w.end+'까지 28일 효력 기록',kind:'보고'});

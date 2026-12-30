@@ -38,7 +38,7 @@ export function gpuOffers(report,now){
      r.status!==GPU_POET_MONTHLY_COORDS[i].status||r.url!==GPU_POET_MONTHLY_COORDS[i].url))return null;
  const [a,b]=ended.slice(-2);
  if(![a,b].every(r=>positive(r.summaryUsd)&&r.minDayUsd<=r.summaryUsd&&r.summaryUsd<=r.maxDayUsd))return null;
- return {id:'gpu_price',source:'GPU Poet · eBay',url:b.url,secondUrl:a.url,
+ return {id:'gpu_price',source:'GPU Poet · eBay',recordedAt:gpu.recordedAt,url:b.url,secondUrl:a.url,
   classification:'월별 호가 추정',previousDate:a.month,date:b.month,
   description:'H100 PCIe 80GB · 종료 월 호가 요약 상승을 수요 강세로 가정 · 월 집계 산식 미공개, 체결가 미확인',
   sign:Math.sign(b.summaryUsd-a.summaryUsd)};
