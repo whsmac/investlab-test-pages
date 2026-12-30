@@ -1,0 +1,67 @@
+import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
+import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
+import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
+import {CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
+import {CDX_TERMINALFIN,LIPPER_US_EQUITY} from '../market/phase15-use-followup.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+import {adjacentPeriods,pendingReason,publicationDay} from './observation-status.mjs';
+
+const indexUnit='지수 (2020=100)';
+function definition(id){
+ if(Object.hasOwn(BOK_MEMORY_SERIES,id))return {series:BOK_MEMORY_SERIES[id],monthly:true,
+  source:BOK_MEMORY_PROVIDER,url:BOK_MEMORY_SOURCE,unit:indexUnit,note:'국내 생산자물가지수 · 달러 거래가격과 구분'};
+ const flow=Object.hasOwn(Z1_FLOWS,id);
+ if(!flow&&id!=='margin_debt')return null;
+ return {series:flow?Z1_FLOWS[id].series:Z1_MARGIN_SERIES,flow,source:'Federal Reserve Board',
+  url:Z1_MARGIN_SOURCE,unit:flow?Z1_FLOW_DISPLAY_UNIT:'USD 백만',
+  note:flow?'계절조정 연율 ÷ 4 · 일별 매매와 구분 · 기관·연기금 합산 제외':'가계·비영리 분기말 부채 · FINRA 월말 잔고와 구분'};
+}
+
+// Imports may lose the alternativeDefinition flag. Never promote a known
+// proxy by changing just its eligibility flag or its display name.
+const creditReferences=new Set([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,
+ ...[CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
+const fundReferences=new Set([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...LIPPER_US_EQUITY.points.map(r=>r.url)]);
+export function alternativeInput(item){
+ const spec=definition(item.id);
+ const credit=item.id==='cdx_ig'||item.id==='cdx_hy';
+ if(!spec&&!credit)return false;
+ function differs(r){
+  if(!r)return false;
+  if(credit)return [r.source,r.sourceUrl,r.url].some(v=>creditReferences.has(v));
+  if((spec.monthly&&r.unit===indexUnit)||(spec.flow&&[Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT].includes(r.unit)))return true;
+  return [r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>typeof v==='string'&&(
+   v.includes(spec.series)||v.startsWith(spec.url)||
+   (item.id==='institutional_buying'&&(fundReferences.has(v)||/\b(?:CFTC|TFF|13874A|209742|Lipper)\b/i.test(v)))));
+ }
+ return differs(item)||differs(item.binding)||item.rows.some(differs);
+}
+
+// Count publication days, not reconstructed vintages. Never emit levels.
+export function alternativeEditions(item){
+ if(item?.private!==true||item.modelEligible!==false||!item.rows?.length)return null;
+ const {id,rows}=item,spec=definition(id);
+ if(!spec||item.unit!==spec.unit)return null;
+ const {series,source,url,monthly,flow,note}=spec;
+ const estimated=!monthly;
+ const releases=new Set();
+ let pairs=0,undated=0,previous,priorRelease;
+ for(const r of rows){
+  if(!r||r.source!==source||r.sourceUrl!==url||(r.estimated??item.estimated)!==estimated||
+     (r.unit??item.unit)!==spec.unit||!Number.isFinite(r.value)||(!flow&&r.value<=0)||
+     !validDay(r.date)||(monthly?!r.date.endsWith('-01'):!Number.isFinite(quarterOrdinal(r.date)))||
+     (previous&&previous.date>=r.date)||(flow&&r.rawSaar!=null&&(!Number.isSafeInteger(r.rawSaar)||r.rawSaar/4!==r.value)))return null;
+  const release=publicationDay(r);
+  if(release===null||(release&&release<r.date))return null;
+  if(!release)undated++;
+  else releases.add(release);
+  if(previous&&release&&release===priorRelease&&!r.breakBefore&&!pendingReason(r)&&!pendingReason(previous)&&
+     adjacentPeriods(monthly?'월간':'분기',previous,r))pairs++;
+  previous=r;
+  priorRelease=release;
+ }
+ const period=r=>monthly?r.date.slice(0,7):r.date;
+ return {series,source,url,kind:monthly?'보고':'추정',first:period(rows[0]),last:period(previous),
+  observations:rows.length,pairs,editions:releases.size,undated,latestRelease:[...releases].sort().at(-1),note};
+}

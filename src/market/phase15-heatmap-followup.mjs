@@ -897,7 +897,7 @@ export function sectorPriceCoverage(snapshot,filing){
 // Issuer counts and a dated index event are reference facts, never substitute
 // a current holdings total for the denominator of an older filing comparison.
 export const FUND_CURRENT_REFERENCE=Object.freeze({
- SPY:{date:'2026-12-29',count:504,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy'},
+ SPY:{date:'2026-12-29',count:504,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy',topTenWeight:36.4,topTenKind:'보고 비중 합산',downloadURL:'https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx'},
  QQQ:{date:'2026-12-29',count:102,scope:'운용사 전체 보유 수',source:'Invesco',url:'https://www.invesco.com/qqq-etf/en/about.html'},
  DIA:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia'},
  SOXX:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'iShares',url:'https://www.ishares.com/us/products/239705/SOXX'}
@@ -928,6 +928,35 @@ export function qqqIndexAdditionPrices(trends,baseline,current){
    baselineUrl=saved?.baselineUrl??old?.[index]?.[1];
   }
   return {ticker,baseline,current,close:b>0?b:null,change:a>0&&b>0&&baseline<current?(b/a-1)*100:null,source,url,baselineUrl};
+ });
+}
+
+// S&P index additions after the dated SPY filing. These are index events,
+// not a current SPY portfolio or new weights. Keep old cohort denominator intact.
+const spOct='https://press.spglobal.com/2026-10-01-Vylor-Added-to-the-S-P-500-Twilio-Set-to-Join-S-P-500-Others-to-Join-the-S-P-MidCap-400-and-S-P-SmallCap-600';
+const spDec='https://press.spglobal.com/2026-12-04-Cheniere-Energy-and-Roivant-Sciences-Set-to-Join-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600';
+export const SPY_INDEX_CHANGES=Object.freeze([
+ {ticker:'VYLR',removed:'CTVA',published:'2026-10-01',effective:'2026-10-01',removedEffective:'2026-10-06',sector:'필수소비재 (10/06부터)',url:spOct},
+ {ticker:'TWLO',removed:'WBD',published:'2026-10-01',effective:'2026-10-06',removedEffective:'2026-10-06',sector:'기술',url:spOct},
+ {ticker:'OKTA',removed:'KVUE',published:'2026-10-30',effective:'2026-11-04',removedEffective:'2026-11-04',sector:'기술',url:'https://press.spglobal.com/2026-10-30-Okta-Set-to-Join-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600'},
+ {ticker:'SN',removed:'AES',published:'2026-11-23',effective:'2026-12-02',removedEffective:'2026-12-02',sector:'경기소비재',url:'https://press.spglobal.com/2026-11-23-SharkNinja-Set-to-Join-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600'},
+ {ticker:'RKT',removed:'TECH',published:'2026-12-01',effective:'2026-12-04',removedEffective:'2026-12-04',sector:'금융',url:'https://press.spglobal.com/2026-12-01-Rocket-Companies-Set-to-Join-S-P-500'},
+ {ticker:'LNG',removed:'ARE',published:'2026-12-04',effective:'2026-12-21',removedEffective:'2026-12-21',sector:'에너지',url:spDec},
+ {ticker:'ROIV',removed:'MOS',published:'2026-12-04',effective:'2026-12-21',removedEffective:'2026-12-21',sector:'헬스케어',url:spDec}
+]);
+// Four independently read public Close (not Adj.Close) observations, USD.
+// Do not treat an intraday Dec 30 quote as a closed session.
+const spyIndexClose={VYLR:[70.58,66.95,67.59,67.13],TWLO:[185.61,175.13,174.23,175.47],OKTA:[207.46,225.95,230.97,242.50],SN:[236.98,235.76,248.53,247.06],RKT:[15.06,15.68,15.63,15.22],LNG:[305.04,311.44,314.16,318.12],ROIV:[43.25,42.29,43.85,42.67]};
+export function spyIndexAdditionPrices(trends,baseline,current,filingDate){
+ if(!validDay(filingDate)||!validDay(current)||current<=filingDate)return [];
+ return SPY_INDEX_CHANGES.filter(e=>e.effective>filingDate&&e.effective<=current).map(e=>{
+  const primary=trends?.series?.get(e.ticker),usePrimary=Array.isArray(primary)&&!trends.stale?.has(e.ticker);
+  const vals=spyIndexClose[e.ticker];
+  const a=usePrimary?primary.find(r=>r.date===baseline)?.close:current==='2026-12-29'?vals?.[quoteDates.indexOf(baseline)]:null;
+  const b=usePrimary?primary.find(r=>r.date===current)?.close:current==='2026-12-29'?vals?.[quoteDates.indexOf(current)]:null;
+  return {...e,baseline,current,close:b>0?b:null,change:a>0&&b>0&&baseline<current?(b/a-1)*100:null,
+   priceUrl:b>0?(usePrimary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+e.ticker.toLowerCase()+'/history/'):null,
+   priceSource:usePrimary?'1단계 기존 종가':'Stock Analysis · 공개 종가'};
  });
 }
 

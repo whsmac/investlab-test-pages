@@ -1,9 +1,9 @@
-// Reuse the Phase 1.5 price join (5302fd36) on the same public snapshot.
+// Reuse the Phase 1.5 price join (19a77cf4) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-import {FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+import {FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,spyIndexAdditionPrices,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
 
 // Sector ETF moves and estimates from classified filing holdings have
 // different populations. Neither is a return on the whole underlying index.
@@ -34,12 +34,23 @@ export function compositionReview(id,trends,{date,baseline,priceDate}){
  const issuer=ref&&date<ref.date&&ref.date<=priceDate?ref:null;
  const additions=id==='QQQ'&&date<event.effective&&event.published<=priceDate&&event.effective<=priceDate?
   {...event,prices:qqqIndexAdditionPrices(trends,baseline,priceDate)}:null;
- return {issuer,additions};
+ const spChanges=id==='SPY'?spyIndexAdditionPrices(trends,baseline,priceDate,date).filter(e=>e.published<=priceDate):[];
+ return {issuer,additions,spChanges};
 }
 
-function compositionLines({issuer,additions}){
+function compositionLines({issuer,additions,spChanges=[]}){
  const out=[];
  if(issuer)out.push('  - ['+issuer.source+']('+issuer.url+') · '+issuer.date+' 보고 · '+issuer.scope+' '+issuer.count+'개 · 이전 공시 분모와 별도');
+ if(Number.isFinite(issuer?.topTenWeight))out.push('  - '+issuer.source+' · '+issuer.date+' 상위 10종목 '+issuer.topTenKind+
+  ' '+issuer.topTenWeight.toFixed(2)+'% · 반올림된 공시값 기준 · 전체 구성비 갱신 제외');
+ if(spChanges.length)out.push('  - S&P 500 편입 · 공시 보유 종목과 별도 · 편입 전 기간 포함 가능 · 지수 기여도 계산 제외');
+ for(const p of spChanges){
+  const removed=p.removedEffective<=p.current?' · '+p.removedEffective+' 제외 '+p.removed:'';
+  const quote=p.priceUrl?'['+p.priceSource+']('+p.priceUrl+') 보고 종가 '+p.close.toFixed(2)+' USD':'종가 미확인';
+  const change=Number.isFinite(p.change)?' · '+p.baseline+' 대비 계산 '+p.change.toFixed(2)+'%':' · 비교 보류';
+  out.push('    - [S&P DJI]('+p.url+') '+p.published+' 발표 · '+p.effective+' 편입 '+p.ticker+removed+
+   ' · '+p.current+' '+quote+change);
+ }
  if(additions){
   const {source,url,published,effective,removed,prices}=additions;
   out.push('  - ['+source+']('+url+') · '+published+' 발표 · '+effective+' 나스닥100 편입 · 제외 '+removed.join(', '));

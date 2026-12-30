@@ -6,7 +6,7 @@ import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -28,8 +28,8 @@ function valuationComparison(id){
 // establish a daily history, and an unknown release must stay unknown.
 function ntmEditions(rows,index){
  return rows.slice().reverse().map(r=>({
-  source:(r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
-  detail:r.date+' 기준 · '+(r.published?r.published+' 발표':'발표일 미확인')+
+  source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
+  detail:r.date+' 기준 · '+(r.published?r.published+' 발표':r.publishedMonth?r.publishedMonth+' 발간 · 발표일 미확인':'발표일 미확인')+
    ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
@@ -94,14 +94,29 @@ function referenceComparisons(id){
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf,earnings,revenue}=NDX_CY_ESTIMATE;
   const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
-  return eps&&sales?[{source,url,detail:asOf+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
+  const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL;
+  const annual=eps&&sales?[{source,url,detail:asOf+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
+  return [...annual,{source:q.source,url:q.url,detail:q.publishedMonth+' 발간 · '+q.quarter+
+   ' 보고 · 매출 성장률 '+q.salesGrowth+'% · EPS 성장률 '+q.epsGrowth+'% · '+q.ltmAsOf+
+   ' 기준 직전 12개월 주당 매출 성장률 '+q.ltmSalesPerShareGrowth+'% · EPS 성장률 '+q.ltmEpsGrowth+
+   '% · 이익률 '+q.profitMarginReported+'%는 기준일 미확인 · 연간 전망 입력 제외'},
+   {source:h.source,url:h.url,detail:h.publishedMonth+' 발간 · '+h.quarter+' 보고 · 주당 매출 전년비 '+h.salesPerShareGrowth+
+    '% · EPS 전년비 '+h.epsGrowth+'% · '+h.asOf+' 기준 주당 매출 전년비 '+h.salesPerShareYoY+'% · EPS 전년비 '+h.epsYoY+
+    '% · 순이익률 '+h.profitMargin+'% (직전 '+h.priorQuarterEnd+' 약 '+h.priorMarginApprox+'%) · 연간 전망과 구분'},
+   ...NDX_Q3_OFFICIAL_REPORTS.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+r.asOf+' 기준 · '+r.published+
+    ' 발표 · '+r.kind+' · EPS 전년비 '+r.epsGrowth+'% (예상 '+r.epsConsensus+'%)'+
+    (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)':
+     ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'}))];
  }
  if(id==='cdx_ig'||id==='cdx_hy'){
-  const l=CDX_LCH_REFERENCE;
-  return [{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
+  const l=CDX_LCH_REFERENCE,t=CDX_TERMINALFIN;
+  const comparisons=[{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
    ' V'+l.version+' '+l.tenor+' · '+l.maturity+' 만기 · 정산가격 '+(id==='cdx_ig'?l.ig:l.hy)+
    ' · '+l.kind+' · 원표 표시값 · 시장 스프레드(bp)로 환산하지 않음'}];
+  if(id==='cdx_ig')comparisons.push({source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
+   'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 표본 상이 · 공식 종가와 구분'});
+  return comparisons;
  }
  if(id==='nasdaq100_forward_pe'){
   const s=NDX_SIBLIS_REFERENCE;
@@ -127,6 +142,30 @@ function referenceComparisons(id){
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
     ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'});
  }
+ // The latest week already exists in PUBLIC_FACTS. Keep retrospective
+ // quotes separate from the initial report for the same observation week.
+ if(id==='institutional_buying'){
+  const l=LIPPER_US_EQUITY;
+  for(const r of l.points){
+   if(reports.some(x=>x.url===r.url))continue;
+   reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 보도 · '+l.kind+
+    ' · 미국 주식형 펀드 순유입 '+r.value+' 십억 USD · 기관별 거래 구분 없음'});
+  }
+  for(const r of [...l.otherVintages,l.priorVintage]){
+   reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
+    ' · 미국 주식형 펀드 순유입 '+r.value+' 십억 USD · 최초 보도와 차이 · 덮어쓰기 및 중복 집계 제외'});
+  }
+ }
+ // 7f086949, phase2 CFTC sample and candidate-bundle-20261225-tff-five-categories.
+ // Cite only the review metadata. The current report URL rotates.
+ if(id==='institutional_buying')reports.push({
+  source:'CFTC TFF · Futures Only · ES 13874A / NQ 209742',
+  url:'https://www.cftc.gov/sites/default/files/files/dea/cotarchives/2026/futures/financial_lf121626.htm',
+  detail:'2026-12-16 기준 · 보고 · 2026-12-25 원문 대조 기록 · 5개 주체 · 최초 공개 시각 미확인'
+ },{
+  source:'CFTC TFF · ES·NQ 선물 · 갱신형 링크',url:'https://www.cftc.gov/dea/futures/financial_lf.htm',
+  detail:'2026-12-08 기준 보고 표본 · 12월 15일 검토 · 매수·매도별 합계와 미결제약정 일치 · 2026-12-21 기준 보고 · 12월 25일 대조 기록 · 연속 이력 및 최초 공개 시각 미확인'
+ });
  return reports;
 }
 
@@ -142,7 +181,7 @@ function comparison(id,r){
   return '전년 동월비 '+r.points.length+'개 관측월 · '+prior+' '+value;
  }
  if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 원모델 기준일·정확한 조건 미확인 · 1주 전망과 합산하지 않음';
- if(id==='institutional_buying')return 'CFTC ES·NQ 포지션 원표 미대조 · 펀드 흐름과 전망은 대체 입력 제외';
+ if(id==='institutional_buying')return 'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외';
  const basis=h41BasisReference(id,r.asOf);
  if(basis)return basis.publication+' 발표 · 같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){

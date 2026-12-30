@@ -1,3 +1,4 @@
+import {alternativeEditions} from './alternative-editions.mjs';
 import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
 import {announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
@@ -174,6 +175,10 @@ export function reviewHeld(session,archive,coverage=[]){
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }
+  const alt=alternativeEditions(item);
+  if(alt)issues.push([alt.source+' '+alt.series+' '+alt.kind,alt.first+' ~ '+alt.last+' 관측 '+alt.observations+'개',
+   '발표일 '+alt.editions+'개'+(alt.latestRelease?' (최근 '+alt.latestRelease+')':''),
+   '발표일 미확인 '+alt.undated+'개','같은 발표일 내 연속 비교 '+alt.pairs+'쌍',alt.note,'과거 입력 소급 제외'].join(' · '));
   const endpoint=endpointReview(item);
   if(endpoint)issues.push(endpoint);
   const rates=rateEditions(item);

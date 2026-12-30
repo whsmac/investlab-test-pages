@@ -243,7 +243,7 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
 
 test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
  const routes=inputRoutes({used:[],excluded:[]},false);
- for(const [id,count,jan] of [['sox_forward_pe',7,'25.53'],['nasdaq100_forward_pe',6,'24.65']]){
+ for(const [id,count,jan] of [['sox_forward_pe',9,'25.53'],['nasdaq100_forward_pe',8,'24.65']]){
   const row=routes.find(r=>r.route.id===id);
   assert.ok(!row.input);
   const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
@@ -263,7 +263,7 @@ test('Nasdaq NTM editions stay separate from daily model inputs and third-party 
   assert.ok(june.detail.includes('발표일 미확인')&&june.detail.includes(sox?'28.13배':'24.96배'));
   assert.match(editions.at(-1).detail,/2026-01-20 기준 · 발표일 미확인/);
   assert.ok(editions.at(-1).detail.includes('추정 '+jan+'배'));
-  if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,3);
+  if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,4);
  }
 });
 
@@ -436,4 +436,43 @@ test('verified target range cannot move the active rate on announcement day',()=
  assert.equal(run('2026-12-10').used[0].date,'2026-12-10');
  latest.sourcePublishedOn='2026-12-08';
  assert.equal(run('2026-12-10').used.length,0);
+});
+
+test('1.5 fund reports, futures and credit aggregates cannot become direct observations by flag alone',()=>{
+ for(const [id,source] of [['institutional_buying','LSEG Lipper / Reuters'],['institutional_buying','CFTC TFF'],
+   ['cdx_ig','https://terminalfin.com/derivatives/credit/indices?hl=ja'],['cdx_hy','https://irates.today/cds_series.json'],
+   ['margin_debt','FL153167005.Q'],['nand_price','ECOS/404Y016/FLASH_MEMORY']]){
+  const item={...series(id),modelEligible:true};
+  item.rows[0].source=source;
+  const result=weigh(new Map([[id,item]]),matches,date(29),true);
+  assert.match(result.excluded.find(r=>r.id===id).reason,/대안 통계/);
+ }
+});
+
+test('quarterly alternatives preserve publication boundaries and verify annualized flow conversion',async()=>{
+ const {alternativeEditions}=await import('../src/phase25/alternative-editions.mjs');
+ const {Z1_MARGIN_SOURCE}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const rows=['2025-12-31','2026-03-31','2026-06-30','2026-09-30'].map(date=>({
+  date,value:-2,rawSaar:-8,source:'Federal Reserve Board',sourceUrl:Z1_MARGIN_SOURCE,sourcePublishedOn:'2026-12-10'
+ }));
+ const item={id:'pension_buying',private:true,modelEligible:false,unit:'USD 백만·분기(계절조정)',estimated:true,rows};
+ assert.equal(alternativeEditions(item).pairs,3);
+ delete rows[0].sourcePublishedOn;
+ rows[3].provisional=true;
+ const a=alternativeEditions(item);
+ assert.deepEqual([a.editions,a.undated,a.pairs],[1,1,1]);
+ rows[2].rawSaar=-2;
+ assert.equal(alternativeEditions(item),null);
+});
+
+test('separate fund vintages, NDX mixed earnings and CDX samples remain reference-only',()=>{
+ const routes=inputRoutes({used:[],excluded:[]},true);
+ const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
+ const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,3);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,11);
+ assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
+ assert.ok(refs('nasdaq100_growth_margin').some(r=>/2026-11-30.*실적\+추정 혼합.*매출 미확인/.test(r.detail)));
+ assert.ok(refs('cdx_ig').some(r=>r.detail.includes('55.9bp')));
+ assert.ok(!refs('cdx_hy').some(r=>r.detail.includes('55.9bp')));
 });

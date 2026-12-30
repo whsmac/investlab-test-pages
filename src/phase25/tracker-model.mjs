@@ -1,3 +1,4 @@
+import {alternativeInput} from './alternative-editions.mjs';
 import {announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -29,6 +30,7 @@ function signal(def,item,balanced,asOf){
  if(boundClose&&!publicClose)return '게시 경로·종목 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
+ if(alternativeInput(item))return '대안 통계·집계 범위 확인 필요';
  if((def.id==='on_rrp'||def.id==='srf')&&
     (operationProxy(item)||operationProxy(item.binding)||item.rows.some(operationProxy)))
   return '낙찰 합계와 잔액·정규 사용액 구분 필요';
