@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -146,7 +146,7 @@ function flowComparison(card,id){
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
-   el('small','muted','12/09 -20.92(12/11 보도) / -20.37(12/18 직전 주 보도) · 판본 차이 미대조, 최초 보도값 유지'));
+   el('small','muted','10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (후속 보도 판본 차이 · 그래프는 최초 보도값 유지)'));
   for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도',r.url);
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
@@ -307,14 +307,21 @@ function earningsCard(c,releases){
  addSource(card,NDX_GROWTH.source,NDX_GROWTH.url);
  const stored=(m.ndxMembers||[]).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-40);if(stored.length>=2){const series=[{label:'매출 전년비',color:'#87aeff',points:stored.filter(r=>Number.isFinite(r.value?.growth)).map(r=>({date:r.date,value:r.value.growth}))},{label:'순이익률',color:'#44d5ba',points:stored.filter(r=>Number.isFinite(r.value?.margin)).map(r=>({date:r.date,value:r.value.margin}))}];card.append(el('h4','','현재 구성사 공시 재집계 · 분기 실적'),pointLine(series,{label:'분기 매출 성장률 및 순이익률',unit:'%',compact:true,gapDays:110}),el('small','muted','기존 개인 보관 이력 · '+stored[0].date+' ~ '+stored.at(-1).date+' · 연간 전망과 별도'));}
  const q=NDX_Q3_REFERENCE;card.append(el('h4','','나스닥100 현재 구성사 공시 실적 참고'),el('p','tracker-insight','2026 Q3 · 순이익률 '+q.margin+'% · 매출 성장률 +'+q.revenue+'%'),el('small','muted','12/29 마감 기준 표시 · 순이익률 88/99사, 매출 87/99사 · 보고값 가공 · 연간 전망과 별도'));addSource(card,q.source,q.url);
- const official=NDX_QUARTER_REPORT,quarter=details('Nasdaq 공식 분기 보고 참고 · 2026년 4월·7월');quarter.append(el('p','tracker-insight','2025년 4분기 실적 · 매출 +'+official.salesGrowth+'% · EPS +'+official.epsGrowth+'% (전년비 보고)'),el('p','muted',official.ltmAsOf+' 기준 LTM 주당 매출 +'+official.ltmSalesPerShareGrowth+'% · EPS +'+official.ltmEpsGrowth+'% (전년비 보고)'),el('small','muted','보고서 순이익률 '+official.profitMarginReported+'% · 보고서 내 표제/주석 기준일 불일치로 날짜 좌표 확정 보류 · 연간 전망 또는 구성사 합산 데이터와 연결하지 않음'));addSource(quarter,official.source,official.url);
+ const official=NDX_QUARTER_REPORT,quarter=details('Nasdaq 공식 분기 보고 참고 · 2026년 4월~12월');quarter.append(el('p','tracker-insight','2025년 4분기 실적 · 매출 +'+official.salesGrowth+'% · EPS +'+official.epsGrowth+'% (전년비 보고)'),el('p','muted',official.ltmAsOf+' 기준 LTM 주당 매출 +'+official.ltmSalesPerShareGrowth+'% · EPS +'+official.ltmEpsGrowth+'% (전년비 보고)'),el('small','muted','보고서 순이익률 '+official.profitMarginReported+'% · 보고서 내 표제/주석 기준일 불일치로 날짜 좌표 확정 보류 · 연간 전망 또는 구성사 합산 데이터와 연결하지 않음'));addSource(quarter,official.source,official.url);
  const second=NDX_Q2_OFFICIAL;
  quarter.append(el('h4','','2026년 7월 공식 분기 보고'),
   el('p','tracker-insight','2026년 1분기 실적 · 주당 매출 +'+second.salesPerShareGrowth+'% · EPS +'+second.epsGrowth+'% (전년비 보고)'),
   el('p','muted',second.asOf+' 기준 주당 매출 +'+second.salesPerShareYoY+'% · EPS +'+second.epsYoY+'% (전년비 보고)'),
   pointLine([{label:'공식 보고 수익성',points:[{date:second.priorQuarterEnd,value:second.priorMarginApprox},{date:second.asOf,value:second.profitMargin}]}],{label:'Nasdaq 분기 순이익률 보고',unit:'%',reported:true,compact:true}),
   el('small','muted','3/31 약 19% (7월 보고의 직전 분기 설명) → 6/30 '+second.profitMargin+'% (보고) · 연간 전망 및 구성사 합산과 별도'));
- addSource(quarter,second.source,second.url);card.append(quarter);
+ addSource(quarter,second.source,second.url);
+ quarter.append(el('h4','','2026년 3분기 · 실적 발표 진행에 따른 보고판 변화'));
+ for(const r of NDX_Q3_OFFICIAL_REPORTS){
+  quarter.append(el('p','tracker-insight',r.asOf+' · EPS +'+r.epsGrowth+'% (예상 +'+r.epsConsensus+'%)'+(Number.isFinite(r.revenueGrowth)?' · 매출 +'+r.revenueGrowth+'% (예상 +'+r.revenueConsensus+'%)':'')),
+   el('small','muted',r.published+' 발표 · '+r.kind+(r.reportingCompanies?' · '+r.reportingCompanies+'개사 발표, 비중 약 '+r.reportedWeightApprox+'% · 동일 보고판 매출 성장률 미제시':'')));
+  addSource(quarter,r.source,r.url);
+ }
+ quarter.append(el('small','muted','같은 3분기 전년비 보고의 두 판본 · 발표 진행도와 집계 방식 차이 · 연간 전망·순이익률에 연결하지 않음'));card.append(quarter);
  const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
  }
  panelDetail(card,c);return card;
