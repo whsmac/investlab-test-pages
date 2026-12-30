@@ -88,6 +88,22 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-10-28',published:'2026-11-06',value:-6.54,url:'https://www.reuters.com/business/caution-over-midterms-ai-cash-burn-drives-surge-us-money-market-fund-inflows-2026-11-06/'}
  ],priorVintage:{date:'2026-12-09',published:'2026-12-18',value:-20.37,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'}
 });
+// Public illustrative DTCC transaction medians by maturity, not official closing index levels.
+const cdxPairs=rows=>rows.map(([date,value])=>({date,value}));
+export const CDX_MATTERFACT_HISTORY=Object.freeze({
+ published:'2026-11-20',asOf:'2026-11-20',kind:'보고/공개 거래중앙값',source:'Matterfact · DTCC/CFTC 공개 스왑 거래 분석',url:'https://www.matterfact.com/blog/cds-trades-priced-the-isda-way',
+ basis:'공개 예시 표·본문에서 수치와 날짜가 함께 확인된 관측만 사용. 주간 표는 20건 이상 거래된 주간 마지막 거래일, 본문 시작점은 별도 일별 관측. 패키지 거래·이상치 제외. 만기별 분리, 공식 종가 아님.',
+ ig:{unit:'bp',series:[
+  {maturity:'2030-12',points:cdxPairs([['2025-11-28',51.4],['2025-12-05',50.6],['2025-12-12',50.7],['2025-12-19',50.8],['2025-12-26',50],['2026-01-02',50.1],['2026-01-09',49],['2026-01-16',48.9],['2026-01-23',48.8],['2026-01-30',49.4],['2026-02-06',50.9],['2026-02-13',51.7],['2026-02-20',51.7],['2026-02-27',55.4],['2026-03-06',58],['2026-03-13',59.8],['2026-03-20',60.8],['2026-03-27',62.3],['2026-04-02',56],['2026-04-09',51.1],['2026-04-15',49.8],['2026-04-30',51],['2026-05-20',49.8]])},
+  {maturity:'2031-06',points:cdxPairs([['2026-03-20',65.5],['2026-11-05',53.5]]),reportedCount:33},
+  {maturity:'2031-12',points:cdxPairs([['2026-09-21',56.3],['2026-09-25',58.3],['2026-11-20',64.2]]),reportedWeeklyCount:9,latestSample:656,narrativeDate:'2026-09-21'}
+ ]},
+ hy:{unit:'가격 포인트',series:[
+  {maturity:'2030-12',points:cdxPairs([['2025-11-28',107.42],['2025-12-05',107.65],['2025-12-12',107.54],['2025-12-19',107.55],['2025-12-26',107.73],['2026-01-02',107.58],['2026-01-09',107.78],['2026-01-16',108.67],['2026-01-23',108.67],['2026-01-30',108.39],['2026-02-06',108.04],['2026-02-13',107.85],['2026-02-20',107.76],['2026-02-27',106.87],['2026-03-06',106.1],['2026-03-13',105.34],['2026-03-20',105.06],['2026-03-27',104.52],['2026-04-02',105.69],['2026-04-10',106.93],['2026-04-17',107.66],['2026-04-21',107.47]])},
+  {maturity:'2031-06',points:cdxPairs([['2026-03-27',103.95],['2026-11-04',106.22]]),reportedCount:33},
+  {maturity:'2031-12',points:cdxPairs([['2026-09-28',106.8],['2026-10-02',106.53],['2026-11-20',104.72]]),reportedWeeklyCount:8,narrativeDate:'2026-09-28'}
+ ]}
+});
 // A separate public transaction aggregation: not the official closing spread.
 export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
 export const NDX_Q2_OFFICIAL=Object.freeze({publishedMonth:'2026-07',quarter:'2026-Q1',salesPerShareGrowth:18.6,epsGrowth:45.6,asOf:'2026-06-30',salesPerShareYoY:25,epsYoY:22,profitMargin:19.93,priorMarginApprox:19,priorQuarterEnd:'2026-03-31',forwardPE:24.46,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_2Q2026%20Quarterly%20Update_Fundamentals_FINAL.pdf?kmlId=ba6c2fe2-cd00-4f8a-b002-73703e0a0567&version=0'});

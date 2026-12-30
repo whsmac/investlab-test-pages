@@ -384,3 +384,14 @@ test('BofA client observations retain separate weekly and YTD bases, Lipper revi
  assert.equal(l.points.find(x=>x.date==='2026-07-15').value,-4.8);assert.equal(l.otherVintages.find(x=>x.date==='2026-07-15').value,-4.18);
  assert.equal(l.points.find(x=>x.date==='2026-06-24').value,-3.53);assert.equal(l.otherVintages.find(x=>x.date==='2026-06-24').value,-3.47);
 });
+
+test('CDX public transaction medians preserve maturity and unit boundaries',async()=>{
+ const {CDX_MATTERFACT_HISTORY:r,CDX_TERMINALFIN}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(r.published,'2026-11-20');assert.equal(r.ig.unit,'bp');assert.equal(r.hy.unit,'가격 포인트');
+ for(const [kind,counts] of [['ig',[23,2,3]],['hy',[22,2,3]]]){
+  const s=r[kind].series;assert.deepEqual(s.map(x=>x.maturity),['2030-12','2031-06','2031-12']);assert.deepEqual(s.map(x=>x.points.length),counts);
+  for(const x of s)assert.ok(x.points.every((p,i)=>p.date<=r.asOf&&(!i||p.date>x.points[i-1].date)&&Number.isFinite(p.value)));
+ }
+ assert.deepEqual(r.ig.series[2].points.map(x=>x.value),[56.3,58.3,64.2]);assert.deepEqual(r.hy.series[2].points.map(x=>x.value),[106.8,106.53,104.72]);
+ assert.equal(r.ig.series[2].latestSample,656);assert.equal(CDX_TERMINALFIN.asOf,'2026-12-29');assert.match(r.basis,/공식 종가 아님/);
+});
