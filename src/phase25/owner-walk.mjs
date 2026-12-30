@@ -1,3 +1,4 @@
+import {dailyCases,dailyPanel} from './walk-direction.mjs';
 import {editionPanel} from './walk-editions.mjs';
 import {extensionReader,extensionErrors,extensionPanel,extensionSources} from './walk-extension.mjs';
 import {forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -61,11 +62,11 @@ export function walkWindows(indices,items,chunks,references=[],context){
   }
   return x;
  };
- const votesAt=(start,end,origin)=>{
+ const votesAt=(start,end,origin,partial=false)=>{
   const votes=[];
   for(const [id,map] of feeds){
    const sign=laggedPair(map,start,end,origin,id.startsWith('cdx_'));
-   if(sign===null)break;
+   if(sign===null){if(partial)continue;break;}
    votes.push([id,id==='btc'?sign:-sign]);
   }
   return votes;
@@ -89,7 +90,14 @@ export function walkWindows(indices,items,chunks,references=[],context){
   const votes=votesAt(start,end,origin);
   if(votes.length===7)recent.push({days,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
  }
- return {windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
+ const dailyWindows=[];
+ if(context&&reader)for(let i=Math.max(20,dates.length-21);i<dates.length;i++){
+  const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates[i+1];
+  if(market.prices.get(dates[i-20]).block!==market.prices.get(last??origin).block)continue;
+  const votes=votesAt(start,end,origin,true);
+  dailyWindows.push({rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
+ }
+ return {dailyWindows,dailyTotal:Math.min(20,Math.max(0,dates.length-21)),windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }
 
 function compare(market,w){
@@ -101,9 +109,15 @@ function compare(market,w){
  for(const symbol of symbols){
   const rows=market.indices.get(symbol),index=rows.findIndex(r=>r.date===w.origin);
   if(index<0||rows[index+(w.days??10)]?.date!==w.last)return null;
+  if(w.rolling&&!w.last&&rows.at(-1).date!==w.origin)return null;
   const f=forecast(rows.slice(0,index+1),'consensus',items);
   if(f.estimates.length!==10||!publicIds.every(id=>f.coverage.used.some(s=>s.id===id)))return null;
   const base=rows[index].close,adjusted=f.estimates.map(r=>r.close);
+  if(w.rolling){
+   const daily=dailyCases(rows.slice(index-20,index+1).map(r=>r.close),adjusted[0],rows[index+1]?.close,w,f.coverage.used);
+   if(!daily)return null;
+   results.push({symbol,daily});continue;
+  }
   const apply=votes=>heldScenario(pending,new Map(votes.filter(([,v])=>v)),{base,adjusted}).path;
   const extension=extensionErrors(w,apply,rows.slice(index+1,index+1+(w.days??10)).map(r=>r.close),f.coverage.used,base);
   if(w.days){results.push({symbol,extension});continue;}
@@ -190,12 +204,45 @@ export async function walkStudy(market,sample,current=()=>true){
  return {runs,summaries,recent};
 }
 
+export async function directionStudy(market,sample,current=()=>true){
+ const daily=[];
+ let pending=null;
+ for(const w of sample.dailyWindows??[]){
+  if(!current())return null;
+  const results=compare(market,w);
+  if(results?.every(x=>x.daily)&&JSON.stringify(results[0].daily.rows)===JSON.stringify(results[1].daily.rows)){
+   if(w.last)daily.push({origin:w.origin,last:w.last,results});
+   else pending={origin:w.origin,results};
+  }
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ return current()?{daily,pending}:null;
+}
+
 export function walkPanel(parent,sample,market,current){
  const box=fold(parent,'제안 v251 · 과거 10거래일 구간별 보관 지표 비교');
  el(box,'small',sample.through+' Yahoo Finance 보고 종가까지 · 최근 최대 24개 비중첩 구간. 각 시작일에 공개 5개로 v3를 다시 계산하고 3거래일 전과 2거래일 전의 보관 방향을 비교합니다. 발표일이 확인되면 시작일 이전만 허용합니다. 당시 입수 시각·정정 전 판본은 보장되지 않는 사후 추정입니다.');
  el(box,'small','1.5 보고 자료 · 뉴욕연준 역레포·레포 낙찰액(시험 포함)과 SOFR, 미국 재무부 2년물은 하락, BTC는 상승을 우호적으로 가정합니다. '+BTC_NOTICE);
  el(box,'small',IRATES_CDX_PROVIDER+' · '+IRATES_CDX_ARCHIVE_NOTICE+' · 두 스프레드 축소를 우호적으로 봅니다. 나머지 35개는 미지정입니다.');
  const out=el(box,'div');
+ if(sample.dailyTotal){
+  const section=fold(box,'제안 v279 · 다음 거래일 방향과 평균 오차');
+  const target=el(section,'div');
+  let busy=false,ready=false;
+  section.ontoggle=async()=>{
+   if(!section.open||busy||ready||!current())return;
+   busy=true;
+   target.textContent='공통 거래일 비교 중…';
+   try{
+    const data=await directionStudy(market,sample,()=>section.open&&section.isConnected&&current());
+    if(!data)return;
+    target.replaceChildren();
+    dailyPanel(target,data.daily,sample.dailyTotal,data.pending);
+    ready=true;
+   }catch{target.textContent='거래일과 입력 자료를 확인해 주세요.';}
+   finally{busy=false;}
+  };
+ }
  let done=false,running=false;
  box.ontoggle=async()=>{
   if(!box.open||done||running||!current())return;
@@ -208,7 +255,7 @@ export function walkPanel(parent,sample,market,current){
    out.replaceChildren();
    const s=sample.skipped;
    el(out,'p','비교 '+runs.length+'구간 · 제외(첫 사유) 달력 '+s.gap+' / 일별 자료 '+s.daily+' / CDX '+s.credit+' / 공개 입력 '+(sample.windows.length-runs.length));
-   if(!runs.length)return;
+   if(!runs.length){done=true;return;}
    el(out,'small','제안 v252 · 평균 절대백분율오차가 작을수록 종가에 가깝습니다. 괄호는 오차 감소/동일/증가 구간 수입니다. 전체 평균은 구간 내 10일 오차를 먼저 평균합니다.');
    const grid=el(out,'div');grid.className='risk-grid';
    for(const {symbol,horizons,lag,matched,forward,studies} of summaries){

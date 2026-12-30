@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {directionStudy} from '../src/phase25/owner-walk.mjs';
+
+const closes=Array.from({length:21},(_,i)=>100+i%2);
+const used=['us10y','usdkrw','wti','sp500','nasdaq100'].map(id=>({id,date:'2026-12-24',previousDate:'2026-12-23',source:'fixture'}));
+const votes=trackerDefinitions.filter(d=>!used.some(r=>r.id===d.id)).map(d=>[d.id,1]);
+
+test('fixed slots, bounded direction changes and no double counting',()=>{
+ const estimate=list=>directionalEstimate(closes,99.9,list);
+ assert.equal(votes.length,42);
+ assert.equal(estimate([]),99.9);
+ assert.ok(estimate(votes)>100&&estimate(votes)<=100.15);
+ assert.ok(estimate(votes.slice(1))<estimate(votes));
+ assert.equal(estimate([...votes,votes[0]]),null);
+ assert.equal(estimate([['wti',1]]),null);
+ assert.equal(directionalEstimate(closes.slice(1),100,[]),null);
+});
+
+test('missing editions stay out, next-session estimates never enter scores',()=>{
+ const w={rolling:true,origin:'2026-12-24',start:'2026-12-21',end:'2026-12-22',votes:[['btc',1]],
+  extension:{market:[],edition:{votes:[],optional:[],cta:{source:'fixture',date:'2026-12-23',votes:[0,1,-1]}}}};
+ const r=dailyCases(closes,100,undefined,w,used);
+ assert.equal(r.count,7);
+ assert.equal(r.datedCount,6);
+ assert.equal(r.cases[0].all.error,null);
+ assert.equal(dailySummary([r],x=>x.publicOnly),null);
+ assert.equal(dailyCases(closes,100,101,w,used),null);
+ const scored=dailyCases(closes,100,101,{...w,last:'2026-12-28'},used);
+ assert.equal(scored.cases[0].all.value,r.cases[0].all.value);
+ assert.equal(dailySummary([scored],x=>x.cases[0].all).hits,1);
+});
+
+test('cancelled owner session cannot return a daily comparison',async()=>{
+ assert.equal(await directionStudy(null,{dailyWindows:[{}]},()=>false),null);
+});
+
+test('scenario disagreements distinguish coverage and CTA conditions',()=>{
+ const up={direction:1},down={direction:-1};
+ const cases=[0,1,2].map(()=>({dated:up,all:up}));
+ const read=()=>conflict({publicOnly:down,cases});
+ assert.deepEqual(read(),{differs:true,coverage:false,conditional:false});
+ cases[2].all=down;
+ assert.deepEqual(read(),{differs:true,coverage:true,conditional:true});
+});

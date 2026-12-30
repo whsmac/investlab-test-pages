@@ -6,7 +6,7 @@ const fixed=['us10y','usdkrw','wti','sp500','nasdaq100'];
 const ny='Federal Reserve Bank of New York';
 const daily=new Map([
  ['on_rrp',ny],['srf',ny],['sofr',ny],['us2y','미 재무부'],['btc','Coin Metrics'],
- ['cdx_ig','Open-Sourced Rates Observatory, irates.today · 대안  DTCC 중앙값'],['cdx_hy','Open-Sourced Rates Observatory, irates.today · 대안  DTCC 등가 스프레드'],
+ ['cdx_ig','Open-Sourced Rates Observatory, irates.today · 대안 DTCC 중앙값'],['cdx_hy','Open-Sourced Rates Observatory, irates.today · 대안 DTCC 등가 스프레드'],
  ['nasdaq','Nasdaq GIW B195'],['sox','Nasdaq GIW B195'],['dow','FRED B194'],
  ['hy_spread','FRED B194'],['cnn_fear_greed','Feargreedflow B188'],
  ['nasdaq100_futures','Yahoo NQ=F · Chief-rich 2차 B160'],['btc_etf','CoinBoss B147'],['fear_greed','Alternative.me']
@@ -16,14 +16,14 @@ const daily=new Map([
 // public inputs intact so the only difference is the owner vote filter.
 export function provenance(w,used){
  const {weekly,m2,edition}=w.extension;
- if(!weekly||!m2||!edition?.cta||!used||used.length!==5)return null;
+ if((!w.rolling&&(!weekly||!m2))||!edition?.cta||!used||used.length!==5)return null;
  const evidence=new Map(edition.evidence);
  for(const [id,source] of daily)evidence.set(id,{source,published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
   kind:id==='cdx_hy'?'추정':'보고'});
- for(const [id] of weekly.votes)evidence.set(id,{source:'Federal Reserve Board H.4.1',
+ for(const [id] of weekly?.votes??[])evidence.set(id,{source:'Federal Reserve Board H.4.1',
   basis:weekly.start+' → '+weekly.end,kind:id==='fed_assets'?'보고값 차감':'보고',published:weekly.published?.[id]});
  evidence.set('fed_target_range',{source:'연준 목표금리',basis:w.end+'까지 28일 효력 기록',kind:'보고'});
- evidence.set('m2',{source:'연준 H.6',basis:m2.month+' 월간 변화',published:m2.date,kind:'보고'});
+ if(m2)evidence.set('m2',{source:'연준 H.6',basis:m2.month+' 월간 변화',published:m2.date,kind:'보고'});
  const cta=edition.cta;
  evidence.set('algo_buying',{source:cta.source,basis:'보도판 기준 1개월 조건부',published:cta.date,kind:'추정'});
  for(const r of used){
@@ -63,7 +63,7 @@ export function comparison({apply,actual,close},inputs){
  return {hold,actual:direction(actual[last]),publicOnly:direction(paths[0][last]),all:direction(paths[1][last])};
 }
 
-export function filterStudy(origin,evidence,inputs,error,context){
+export function evidenceRows(origin,evidence,inputs){
  if(!evidence||!validDay(origin)||new Set(inputs.map(([id])=>id)).size!==inputs.length)return null;
  const ids=new Set([...fixed,...inputs.map(([id])=>id)]);
  if(ids.size!==inputs.length+5||!Array.from(ids).every(id=>evidence.get(id)?.source&&evidence.get(id)?.basis&&evidence.get(id)?.kind))return null;
@@ -73,7 +73,12 @@ export function filterStudy(origin,evidence,inputs,error,context){
   const status=e.fixed?'공개 유지':e.uncertain?'판본 미확인':!dated?'이전 발표일 미확인':e.kind==='추정'?'발표 추정':'발표 보고';
   return {id,label,...e,status};
  });
- if(rows.length!==ids.size)return null;
+ return rows.length===ids.size?rows:null;
+}
+
+export function filterStudy(origin,evidence,inputs,error,context){
+ const rows=evidenceRows(origin,evidence,inputs);
+ if(!rows)return null;
  const report=new Set(rows.filter(r=>r.status==='발표 보고').map(r=>r.id));
  const prior=new Set(rows.filter(r=>r.status==='발표 추정'||report.has(r.id)).map(r=>r.id));
  const score=set=>error(inputs.filter(([id])=>set.has(id)));
