@@ -1,3 +1,4 @@
+import {fngSourceLimit} from './phase15-fng-policy.mjs';
 import {currentPublicReferenceIds,reviewFollowup} from './phase15-review-followup.mjs';
 import {validReviewIssues,reviewIssueSummary} from './phase15-intake-audit-issues.mjs';
 import {prepareDailyLanePlan,dailyLaneSummary} from './phase15-daily-lane-plan.mjs';
@@ -38,7 +39,13 @@ function parseAudit(raw,now=Date.now()){
    const reason=c.reason??null,candidates=c.candidates??null,role=c.role??null;
    const updated=c.sourceUpdatedAt??null,next=c.nextReleaseOn??null,common=c.overlapCount??null,differences=c.differenceCount??null;
    const indexPair=role==='comparison'&&['giwcomp','giwsox'].includes(c.feed);
-   check(role===null||indexPair||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
+   check(role===null||indexPair||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment','crypto-fng'].includes(c.feed));
+   // B749/B750. Only preserve the source coordinates of failed observations.
+   if(role==='source-status'&&c.feed==='crypto-fng'){
+    check(fngSourceLimit(sourceUrl)===1);
+    if(c.status==='shared-response-conflict')check(reason==='same-date-conflict'&&utc(c.retrievedAt)&&isoDay(c.sourceThrough)&&validAuditDate(c.sourceThrough,c.retrievedAt,{feed:c.feed,source:sourceUrl}));
+    else check(c.status==='shared-response-review'&&['shared-response-invalid','source-gate-mismatch'].includes(reason));
+   }
    check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));
    check(next===null||isoDay(next));
    check([common,differences].every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&!(common!==null&&differences!==null&&differences>common));

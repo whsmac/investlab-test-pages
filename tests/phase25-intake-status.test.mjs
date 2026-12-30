@@ -34,3 +34,24 @@ test('owner receipts require matching date, source and CDX quote type, never exp
  assert.equal(ndxConstituents(now),null);
  assert.match(ndxConstituents(new Date('2026-12-29T23:01:12Z')).text,/종목별/);
 });
+
+test('Alternative.me conflicting shared responses retain dates and URLs without observations',async()=>{
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const completedAt='2026-12-30T01:00:00.000Z',blank={stored:false,formalOutcome:null};
+ const items=trackerDefinitions.map(({id})=>({...blank,id,checks:[]}));
+ const checks=items.find(r=>r.id==='fear_greed').checks;
+ for(const suffix of ['','?limit=1'])checks.push({feed:'crypto-fng',role:'source-status',scope:'shared-feed',stored:false,
+  status:'shared-response-conflict',reason:'same-date-conflict',kind:'보고',sourceThrough:'2026-12-30',
+  sourceUrl:'https://api.alternative.me/fng/'+suffix,retrievedAt:completedAt,httpStatus:null,observation:null,publishedOn:null});
+ const read=()=>parseIntakeAuditPreview({...blank,items,completedAt,format:'P15_TRACKER_INTAKE_AUDIT_1'},Date.parse(completedAt));
+ const parsed=read();
+ assert.equal(parsed.items.size,47);
+ assert.deepEqual(parsed.items.get('fear_greed').map(r=>[r.sourceUrl,r.sourceThrough,r.observation]),
+  checks.map(r=>[r.sourceUrl,r.sourceThrough,null]));
+ checks[0].observation='2026-12-30';
+ assert.throws(read);
+ checks[0].observation=null;
+ checks[0].sourceUrl='https://fred.stlouisfed.org/series/VIXCLS';
+ assert.throws(read);
+});

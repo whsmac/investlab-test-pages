@@ -111,7 +111,7 @@ export function walkWindows(indices,items,chunks,references=[],context){
   const historical=i<dates.length-21;
   // Shift the whole lagged block, never individual missing observations.
   const earlierIssues=new Map(),previous=dates[i-4];
-  const earlier=historical?null:{issues:earlierIssues,rolling:true,start:previous,end:start,origin,last,
+  const earlier={issues:earlierIssues,rolling:true,start:previous,end:start,origin,last,
    votes:votesAt(previous,start,origin,earlierIssues),extension:readExtension(previous,start,origin,true)};
   dailyWindows.push({issues,historical,earlier,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin,true)});
  }
@@ -259,7 +259,7 @@ export function walkPanel(parent,sample,market,current){
     if(!data)return;
     target.replaceChildren();
     dailyPanel(target,data.daily,sample.dailyTotal,data.pending,data.history);
-    lagPanel(target,data.daily,data.pending);
+    lagPanel(target,data.daily,data.pending,data.history);
     if(sample.memory)productPanel(target,sample.memory);
     observationPanel(target,sample);
     ready=true;

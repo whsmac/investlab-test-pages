@@ -95,3 +95,22 @@ test('a selected lag carries its own evidence and source check even when its err
  assert.equal(choice.sourceCheck,earlier.sourceCheck);
  assert.equal(choice.rows,earlier.rows);
 });
+
+test('choice calibration uses earlier results only and starts a new block after gaps',async()=>{
+ const {choiceStudy}=await import('../src/phase25/walk-lag.mjs');
+ const day=i=>new Date(Date.UTC(2026,9,i+1)).toISOString().slice(0,10);
+ const series=Array.from({length:42},(_,i)=>{
+  const hold={value:100+i},known=i<41;
+  const daily={hold,publicOnly:hold,settlement:known?101+i:undefined,actual:known?1:null,consensus:hold,
+   lag:{earlierRows:[],choice:{estimate:{value:101+i},rows:[],shifted:false}}};
+  return {origin:day(i),last:known?day(i+1):undefined,results:['NDX','SPX'].map(symbol=>({symbol,daily}))};
+ });
+ const study=()=>choiceStudy(series,'NDX');
+ assert.equal(study().next.weight,1);
+ assert.equal(study().rows[0].through,day(20));
+ series[21].results[0].daily.lag=null;
+ assert.equal(study().next,null);
+ assert.equal(study().rows.length,1);
+ assert.equal(study().rows[0].origin,day(20));
+ assert.equal(choiceStudy([...series,series[0]],'NDX'),null);
+});

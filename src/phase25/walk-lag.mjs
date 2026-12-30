@@ -1,3 +1,4 @@
+import {rollingCalibration,comparisonStats} from './walk-calibration.mjs';
 import {disposition} from './source-gaps.mjs';
 import {dailySummary} from './walk-direction.mjs';
 import {el,fold} from './ui.mjs';
@@ -37,9 +38,9 @@ export function lagComparison(w,current,earlier){
    error:w.last?100*Math.abs(value/current.settlement-1):null}};
 }
 
-export function lagPanel(parent,runs,pending){
- const aligned=r=>r.results.length===2&&r.results.every(x=>x.daily.lag)&&
+const aligned=r=>r.results.length===2&&r.results.every(x=>x.daily.lag)&&
   JSON.stringify(r.results[0].daily.lag.earlierRows)===JSON.stringify(r.results[1].daily.lag.earlierRows);
+export function lagPanel(parent,runs,pending,history=[]){
  const sample=runs.filter(aligned);
  const latest=pending&&aligned(pending)?pending:null;
  if(!latest&&!sample.length)return;
@@ -64,6 +65,7 @@ export function lagPanel(parent,runs,pending){
   }
  }
  selectionPanel(box,sample,latest);
+ selectionHistory(box,history,runs,pending);
  if(!sample.length)return;
  const detail=fold(box,'제안 v311 · 같은 '+sample.length+'일의 평균 절대백분율오차');
  for(const {symbol} of sample[0].results){
@@ -125,4 +127,82 @@ function showMetric(detail,rows,name,read){
  const m=dailySummary(rows,read);
  const flat=rows.filter(r=>r.actual!==0&&read(r).direction===0).length;
  el(detail,'small',name+' '+m.error.toFixed(5)+'%'+(name==='단순 보유'||!m.up&&!m.down?'':' · 방향 일치 '+m.hits+'/'+(m.up+m.down)+' · 보류 '+flat+'일'));
+}
+
+// Keep a contiguous run. Missing or mismatched windows reset the calibration
+// rather than extending its effective horizon across an unknown interval.
+export function choiceStudy(runs,symbol){
+ const blocks=[];
+ let recent=[],previous;
+ function finish(){
+  if(recent.length)blocks.push(recent);
+  recent=[];
+ }
+ for(const run of runs){
+  if(previous&&(!previous.last||previous.last>run.origin))return null;
+  previous=run;
+  const d=run.results.find(x=>x.symbol===symbol)?.daily;
+  if(!d||!aligned(run)){
+   finish();
+   continue;
+  }
+  const prev=recent.at(-1);
+  if(prev&&(prev.last!==run.origin||prev.daily.settlement!==d.hold.value))finish();
+  recent.push({origin:run.origin,last:run.last,daily:d});
+ }
+ blocks.push(recent);
+ const rows=[];
+ let next=null;
+ for(const series of blocks){
+  const study=calibrateBlock(series);
+  if(!study)return null;
+  rows.push(...study.rows);
+  next=study.next;
+ }
+ return {rows,next};
+}
+
+function calibrateBlock(series){
+ const study=rollingCalibration(series,r=>r.lag.choice.estimate.value);
+ if(!study)return null;
+ const byDate=new Map(series.map(r=>[r.origin,r.daily]));
+ for(const r of study.rows){
+  const d=byDate.get(r.origin);
+  r.fixed=d.consensus.value;
+  r.shifted=d.lag.choice.shifted;
+  r.count=d.lag.choice.rows.length;
+ }
+ return study;
+}
+
+function selectionHistory(parent,history,runs,pending){
+ const series=[...history,...runs];
+ if(pending)series.push(pending);
+ const panel=fold(parent,'제안 v316 · 관측 구간 선택 후 이전 오차로 변동폭 조정');
+ el(panel,'small','직전 20개 연속 비교일에 단순 보유보다 오차가 줄어든 만큼 선택 모형의 변동폭을 반영합니다. 종가 연결이 끊기면 다시 20일을 기다립니다. 실제 발행 성과에서 제외합니다.');
+ const grid=el(panel,'div');grid.className='risk-grid';
+ for(const {symbol} of series[0]?.results??[]){
+  const card=el(grid,'article');
+  el(card,'p',symbol+' · Yahoo Finance 보고 종가 기준');
+  const study=choiceStudy(series,symbol);
+  if(!study){el(card,'small','비교일 또는 종가 확인 필요');continue;}
+  const p=study.next;
+  if(p){
+   el(card,'small',p.origin+' 기준 · 선택 추정 '+p.raw.toFixed(2)+' → 조정 추정 '+p.value.toFixed(2));
+   el(card,'small',p.from+' → '+p.through+' · 반영률 '+(100*p.weight).toFixed(1)+'%'+(p.value===p.close?' · 종가 유지':''));
+   if(p.low!=null)el(card,'small','이전 오차 '+p.n+'개의 90백분위 참고 범위 '+p.low.toFixed(2)+'~'+p.high.toFixed(2)+' · 확률 보장 없음');
+  }else if(pending)el(card,'small','연속 비교일 20개 또는 입력 근거 확인 대기');
+  const periods=[['최근',runs],['이전',history]];
+  for(const [name,period] of periods){
+   const origins=new Set(period.map(r=>r.origin));
+   const rows=study.rows.filter(r=>origins.has(r.origin));
+   if(!rows.length)continue;
+   const detail=fold(card,'제안 v317 · '+name+' '+rows.length+'일 평균 절대백분율오차');
+   el(detail,'small',rows[0].origin+' → '+rows.at(-1).last+' · 앞선 구간 선택 '+rows.filter(r=>r.shifted).length+'일 · 47개 사용 '+rows.filter(r=>r.count===47).length+'일');
+   for(const [key,label] of [['close','단순 보유'],['fixed','기존 구간'],['raw','선택 후'],['value','선택 후 조정']]){
+    const m=comparisonStats(rows,key);
+    el(detail,'small',label+' '+m.error.toFixed(5)+'%'+(key==='close'||!m.eligible?'':' · 방향 일치 '+m.hits+'/'+m.eligible+' · 보류 '+m.flat+'일'));
+   }
+  }
+ }
 }
