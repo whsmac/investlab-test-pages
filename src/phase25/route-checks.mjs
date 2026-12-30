@@ -354,7 +354,7 @@ export function sourceCheckText(c){
   field('공통 건수',c.overlapCount),field('불일치',c.differenceCount),'관측값 제외'].filter(Boolean).join(' · ');
  return [c.feed,c.status,field('HTTP',c.httpStatus),field('HTTP 확인',c.httpObservedAt),
   c.reusedHttpFailure?'기존 실패 기록 재사용':null,c.reason,reviewIssueSummary(c.reviewIssues),c.kind,
-  field('관측',c.observation),field('보고서 기준',c.reportDay),field('조회',c.retrievedAt),
+  field('확인 문서',c.collectorSourceUrl),field('관측',c.observation),field('보고서 기준',c.reportDay),field('조회',c.retrievedAt),
   field(c.role==='comparison'?'비교 종료':'원천 범위',c.sourceThrough),
   field('원천 갱신',c.sourceUpdatedAt),field('발표',c.publishedOn),field('다음 공표',c.nextReleaseOn),
   field('분기',c.period),field('대상 분기',c.targetPeriod),field('구성 기준',c.membership),

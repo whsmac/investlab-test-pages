@@ -1,4 +1,6 @@
-"""Run with python tests/phase25_browser.py [unpacked Pages data directory]."""
+"""Run with python tests/phase25_browser.py [unpacked Pages data directory].
+The archived 2026-12-29 fixture tests its original eligibility window.
+"""
 import sys
 import json
 from playwright.sync_api import sync_playwright
@@ -54,6 +56,11 @@ def check_layout(page,screen):
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport=dict(width=320,height=740))
+ if published:
+  generated=json.loads((published/'market-index-benchmarks.json').read_text())['generated_on']
+  if generated=='2026-12-29':
+   print('Offline browser replay of 2026-12-29 published model context')
+   p.clock.set_fixed_time('2026-12-29T23:55:00Z')
  p.route('**/*',serve)
  p.on('pageerror',lambda e:print(e))
  p.on('console',lambda m: print(m.text[:150]) if m.type in ['error','warning'] else None)

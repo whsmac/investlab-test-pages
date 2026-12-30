@@ -67,3 +67,19 @@ test('counterpart receipt never inherits HTTP failure, quote or unrelated indica
  assert.doesNotMatch(text,/403|관측 2026/);
  assert.match(sourceCheckText({...row,overlapCount:0,differenceCount:0}),/공통 건수 0 · 불일치 0/);
 });
+
+import {FED_PE_REPORT_URL} from '../src/market/phase15-account-fsr.mjs';
+test('only the exact FSR edition supplies document evidence for the figure, never a quote',()=>{
+ const url=FED_PE_REPORT_URL.split('#')[0];
+ const rows=[url,url.replace('november','may'),url.replace('accessibility-tables','overview')].map(sourceUrl=>
+  ({sourceUrl,feed:'fsr',status:'retry',httpStatus:403,publishedOn:'2026-11-13',observation:null}));
+ const base={tasks:[{sourceUrl:FED_PE_REPORT_URL,targets:[{id:'sp500_forward_pe'}]}]};
+ const data={items:new Map([['sp500_forward_pe',rows]]),sectionChecks:new Map(),itemOmitted:new Map(),sectionOmitted:new Map(),completedAt};
+ const [task]=attachSourceQueueAudit(base,data).tasks;
+ const checks=task.targets[0].collectorChecks;
+ assert.equal(checks.length,1);
+ assert.equal(checks[0].collectorSourceUrl,url);
+ assert.equal(checks[0].observation,null);
+ assert.equal(task.action,'review-access-failure-no-bypass');
+ assert.match(sourceCheckText(checks[0]),/HTTP 403.*확인 문서.*발표 2026-11-13/);
+});

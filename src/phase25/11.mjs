@@ -149,12 +149,12 @@ export async function render(root,market){
    }
    el(panel,'small','통화일과 계약일은 구분합니다. 해당 공급사의 비공개 답변으로 전체 시장 자료의 확보 가능성이나 유료 구매 필요 여부를 판단하지 않습니다.');
   }
-  const settlement=settlementReference(Date.now());
-  if(settlement){
+  const clearingNote=settlementReference(Date.now());
+  if(clearingNote){
    const panel=fold(area,"제안 v188 · CDX 청산가격과 거래 스프레드 구분");
-   el(panel,"a",settlement.source).href=settlement.url;
-   el(panel,"p",settlement.ig);
-   el(panel,"p",settlement.hy);
+   el(panel,"a",clearingNote.source).href=clearingNote.url;
+   el(panel,"p",clearingNote.ig);
+   el(panel,"p",clearingNote.hy);
   }
   const creditWeek=weeklyCreditReference(Date.now());
   if(creditWeek){
