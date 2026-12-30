@@ -14,13 +14,13 @@ export function coverageChoice(current,earlier,prefer){
  if(!a||!b)return null;
  const shifted=prefer(a,b);
  const d=shifted?earlier:current;
- const {stress,estimate}=d.receipts.snapshot;
+ const {stress,estimate,definitions}=d.receipts.snapshot;
  const close=d.hold.value;
  // Keep only the movement common to every combination and missing-slot sign.
  const value=stress.low>close?stress.low:stress.high<close?stress.high:close;
  const guarded={value,direction:Math.sign(value-close),
   error:d.settlement==null?null:100*Math.abs(value/d.settlement-1)};
- return {shifted,count:(shifted?b:a).length,estimate,guarded,stress};
+ return {shifted,count:(shifted?b:a).length,estimate,guarded,stress,definitions};
 }
 
 // One matched observation per trading day, even when multiple scenarios agree.
@@ -52,6 +52,7 @@ export function coveragePanel(parent,runs,latest,metric){
    el(box,'small','Yahoo Finance 보고 종가 '+d.hold.value.toFixed(2)+' · 모의 추정 '+c.estimate.value.toFixed(2)+' · 공통 방향만 반영 '+c.guarded.value.toFixed(2)+' · '+['하락','보류','상승'][c.guarded.direction+1]);
   }
  }
+ definitionPanel(box,latest,sample,metric);
  if(!sample.length)return;
  const full=r=>r.results[0].daily.lag.coverage.count===47;
  const detail=fold(box,'제안 v325 · 전체 입력일과 일부 입력일 분리 비교');
@@ -89,4 +90,68 @@ export function coveragePanel(parent,runs,latest,metric){
   const window=shift=>shift?start+' ~ '+middle:middle+' ~ '+end;
   el(compare,'small',origin+' 기준 · 기존 '+window(choice.shifted)+' ('+(47-choice.receipts.snapshot.bounds.missing)+'개) → 사전 근거 '+window(coverage.shifted)+' ('+coverage.count+'개)');
  }
+}
+
+function definitionPanel(parent,latest,sample,metric){
+ const available=r=>r.results.every(x=>x.daily.lag.coverage?.definitions);
+ const rows=sample.filter(available);
+ if(!rows.length&&!(latest&&available(latest)))return;
+ const box=fold(parent,'제안 v329 · 동일 정의 미확인 자료를 함께 제외한 비교');
+ el(box,'small','1.5 B690의 2026-12-30 대조표를 사후 적용합니다. 기준일에 사용한 대안만 묶어서 빼고 다른 비중과 관측 구간은 유지합니다. 대안 제외와 포함 시의 CTA 조건 모두 같은 방향이면 종가에 가장 가까운 값만 반영합니다. 나머지는 종가를 유지합니다.');
+ if(latest&&available(latest)){
+  const c=latest.results[0].daily.lag.coverage;
+  el(box,'p',latest.origin+' 기준 · 입력 '+c.count+'개 중 대안 '+c.definitions.removed+'개 제외 후 '+(c.count-c.definitions.removed)+'개');
+  for(const {symbol,daily:d} of latest.results){
+   const {definitions:f,estimate}=d.lag.coverage;
+   el(box,'small',symbol+' · 대안 포함 추정 '+estimate.value.toFixed(2)+' · 제외 추정 '+f.without.value.toFixed(2)+' · 공통 방향 추정 '+f.common.value.toFixed(2));
+  }
+ }
+ for(const full of [true,false]){
+  const subset=rows.filter(r=>(r.results[0].daily.lag.coverage.count===47)===full);
+  if(!subset.length)continue;
+  const detail=fold(box,'제안 v330 · '+(full?'전체':'일부')+' 입력 '+subset.length+'거래일 · 대안 적용 전후');
+  el(detail,'small',subset[0].origin+' → '+subset.at(-1).last+' · 같은 기간 평균 절대백분율오차가 단순 보유와 대안 포함 방식보다 모두 낮은지 확인합니다. 실제 발행 성과에서 제외합니다.');
+  const grid=el(detail,'div');grid.className='risk-grid';
+  for(const symbol of ['NDX','SPX']){
+   const days=subset.map(r=>r.results.find(x=>x.symbol===symbol).daily);
+   const card=el(grid,'article');
+   el(card,'p',symbol+' · 대안 사용 '+days.filter(d=>d.lag.coverage.definitions.removed>0).length+'일');
+   metric(card,days,'단순 보유',d=>d.hold);
+   metric(card,days,'대안 포함',d=>d.lag.coverage.estimate);
+   metric(card,days,'대안 제외',d=>d.lag.coverage.definitions.without);
+   metric(card,days,'공통 방향',d=>d.lag.coverage.definitions.common);
+   const blocks=definitionBlocks(subset);
+   if(blocks.length>1){
+    const periods=fold(card,'제안 v331 · 연속 20거래일씩 비교');
+    el(periods,'small','평균 절대백분율오차 · 보유 / 대안 포함 / 제외 / 공통 방향 순 · 종가 연결이 끊기거나 입력 구분이 바뀌면 나눕니다.');
+    for(const block of blocks){
+     const series=block.map(r=>r.results.find(x=>x.symbol===symbol).daily);
+     const errors=series.map(d=>{
+      const {estimate,definitions}=d.lag.coverage;
+      return [d.hold,estimate,definitions.without,definitions.common].map(m=>m.error);
+     });
+     const mean=errors[0].map((_,i)=>(errors.reduce((sum,e)=>sum+e[i],0)/series.length).toFixed(5)+'%');
+     el(periods,'small',block[0].origin+' → '+block.at(-1).last+' · '+mean.join(' / '));
+    }
+   }
+  }
+ }
+}
+
+// Group backwards from the latest settlement. Never fill a break with a
+// different input class or score an incomplete block as twenty sessions.
+export function definitionBlocks(sample){
+ const blocks=[];
+ let current=[];
+ for(let i=sample.length-1;i>=0;i--){
+  const r=sample[i],next=current[0];
+  if(next&&(r.last!==next.origin||r.results.some(({symbol,daily})=>
+   daily.settlement!==next.results.find(x=>x.symbol===symbol)?.daily.hold.value)))current=[];
+  current.unshift(r);
+  if(current.length===20){
+   blocks.unshift(current);
+   current=[];
+  }
+ }
+ return blocks;
 }

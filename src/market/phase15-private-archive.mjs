@@ -150,7 +150,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  const rethrowScope=error=>{if(error instanceof DocumentIdentityError){revokedArchiveTokens.add(token);throw error;}};
  if(resume)check(prior&&!revokedArchiveTokens.has(token));
  const first=await readIdentity(client,isCurrent),u=first.data?.user;
- if(prior&&lostIdentity(first,prior.owner))revokedArchiveTokens.add(token);
+ if(lostIdentity(first,prior?.owner??u?.id)){revokedArchiveTokens.add(token);throw new DocumentIdentityError();}
  check(!first.error&&validUser(u)&&isCurrent());
  const owner=u.id;
  if(resume)check(!revokedArchiveTokens.has(token)&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
@@ -200,7 +200,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  }
  const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null}).catch(error=>{rethrowScope(error);throw error;})):{facts:[],failed:0};
  const after=await readIdentity(client,isCurrent);
- if(lostIdentity(after,owner))revokedArchiveTokens.add(token);
+ if(lostIdentity(after,owner)){revokedArchiveTokens.add(token);throw new DocumentIdentityError();}
  check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent()&&!revokedArchiveTokens.has(token));
  const partial=[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id);
  const result={items,failed,supplemental,partial};

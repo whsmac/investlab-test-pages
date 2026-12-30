@@ -147,7 +147,7 @@ test('a transient identity switch invalidates all parallel results, including re
 });
 
 test('scope failure in the exact-key reader discards parallel results and retry offers',async()=>{
- for(const patch of [{user_id:'other'},{module:'other'}]){
+ for(const patch of [{user_id:'other'},{module:'other'},{status:401},{status:403}]){
   let offered=false,shown=false,foreign=false;
   const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from(){
    let key;
@@ -155,6 +155,7 @@ test('scope failure in the exact-key reader discards parallel results and retry 
     async limit(){
      if(!key||key.startsWith('phase15_history_b197_'))return {data:[],count:0};
      foreign=true;
+     if(patch.status)return {status:500,error:{status:patch.status}};
      return {data:[{document_key:key,user_id:'owner',module:'research_reference',...patch}],count:1};
     }};
    return q;
@@ -163,4 +164,14 @@ test('scope failure in the exact-key reader discards parallel results and retry 
   assert.ok(foreign);
   assert.equal(offered||shown,false);
  }
+});
+
+test('only the pinned public FOMC edition supplies the July anchor',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {decodePinnedFomc}=await import('../src/market/load-existing-fomc-samples.mjs');
+ const bytes=await readFile(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url));
+ const date=new Date('2026-12-30T00:00Z');
+ const sample=await decodePinnedFomc(bytes,date);
+ assert.equal(sample.rows.filter(r=>r.effectiveDate==='2023-07-27').length,1);
+ await assert.rejects(decodePinnedFomc(bytes.subarray(1),date),/판본 불일치/);
 });

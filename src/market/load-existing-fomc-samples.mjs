@@ -35,7 +35,9 @@ export async function loadD08PinnedFomcSamples({fetcher=fetch,origin,today=new D
  const url=new URL(PATH,origin);
  const response=await fetcher(url.href,{cache:'no-store',credentials:'omit',redirect:'error'});
  if(!response.ok||!String(response.headers?.get?.('content-type')||'').toLowerCase().includes('json'))throw Error('기존 로컬 FOMC 표본 읽기 실패');
- const bytes=await response.arrayBuffer();
+ return decodePinnedFomc(await response.arrayBuffer(),today);
+}
+export async function decodePinnedFomc(bytes,today=new Date()){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  if(hash!==D08_SHA256)throw Error('기존 로컬 FOMC 표본 판본 불일치');
  return {...adaptExistingFomcSamples(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),{today}),localPinned:true};

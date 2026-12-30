@@ -346,6 +346,7 @@ function archivePanel(root,market){
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    output.append(citations);
+   if(c?.policy)el(output,'small','제안 v328 · 연준 FOMC 보고 · 정책금리 변경 효력일 '+c.policy.start+' ~ '+c.policy.end+' · 기존 공개 표본과 개인 보관본 연결 · 이후 금리 유지 여부는 별도 확인');
    if(credit.length){
     const detail=fold(output,'제안 v187 · CDX 공개 입력과 보관 수치 대조');
     el(detail,'small','같은 출처·기준일의 bp 수치를 대조합니다. 차이가 있어도 보관값으로 교체하지 않습니다. 계약 판본이나 집계 시각의 일치는 미확인입니다.');
@@ -402,7 +403,7 @@ function archivePanel(root,market){
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
      el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');
-     el(view,'small','뉴욕연준의 역레포·레포 낙찰액과 SOFR, 연준 보유 국채, BTC의 주간 증감 방향 및 최근 28일 내 목표금리 효력일 기록 유무를 비교합니다. 낙찰액은 시험 포함 대안 자료로 잔액·정례 사용액과 구분합니다. 목표금리가 부분 복원돼 기록이 없어도 동결을 뜻하지 않습니다.');
+     el(view,'small','뉴욕연준의 역레포·레포 낙찰액과 SOFR, 연준 보유 국채, BTC의 주간 증감 방향 및 최근 28일 내 목표금리 효력일 기록 유무를 비교합니다. 낙찰액은 시험 포함 대안 자료로 잔액·정례 사용액과 구분합니다. '+(c?.policy?'공개 시작 기준행은 변경 건수에서 제외합니다. 마지막 효력일 이후 기록이 없어도 동결을 뜻하지 않습니다.':'목표금리가 부분 복원돼 기록이 없어도 동결을 뜻하지 않습니다.'));
      el(view,'small','1.5 보관 보고 자료 · 연준·뉴욕연준·Coin Metrics · 지수는 Yahoo Finance 보고 종가. 관측일 기준으로 발표 시각과 다릅니다. 같은 주 수익률의 산술평균이며 미래 성과 추정에 사용하지 않습니다.');
      el(view,'small',BTC_ALTERNATIVE+' · '+BTC_NOTICE);
      el(view,'a','Coin Metrics 이용 조건').href=BTC_RIGHTS;

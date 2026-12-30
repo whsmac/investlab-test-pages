@@ -1,3 +1,4 @@
+import {decodePinnedFomc} from '../market/load-existing-fomc-samples.mjs';
 import {DocumentIdentityError} from '../market/phase15-account-read.mjs';
 import {latestObservations,revisionHolds,heldEditions,heldDates} from './walk-observations.mjs';
 import {readIdentity} from '../market/phase15-account-read.mjs';
@@ -58,9 +59,22 @@ async function history(client,current,id,token){
 
 // One-use, owner-bound retry handles for the three existing readers.
 // No account data in the handle, DOM, browser storage or exported results.
+// Read the bundled public sample once. Never fetch a replacement from the Fed.
+const sampleUrl=new URL('../../docs/phase2/fomc-source-samples-20261215.json',import.meta.url);
+let pendingPolicy;
+async function policyAnchor(){
+ if(!['https:','http:'].includes(sampleUrl.protocol))return null;
+ if(!pendingPolicy)pendingPolicy=fetch(sampleUrl,{credentials:'omit',redirect:'error'})
+  .then(async response=>{
+   if(!response.ok||!response.headers.get('content-type')?.includes('json'))throw Error('표본 미확인');
+   return decodePinnedFomc(await response.arrayBuffer());
+  }).catch(()=>{pendingPolicy=null;return null;});
+ return pendingPolicy;
+}
+
 const retries=new WeakMap();
 // Keep original editions separate. Return only aggregates, never prices or model inputs.
-export async function archiveAudit(client,current,market,showSources,ticket,offerRetry){
+export async function archiveAudit(client,current,market,showSources,ticket,offerRetry,loadPolicy=policyAnchor){
  const saved=ticket&&retries.get(ticket);
  if(ticket)retries.delete(ticket);
  const id=await owner(client,current);
@@ -78,8 +92,15 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const missing=[];
  const invalid=new Map();
  let denied=0,brokenPages=0;
+ let publicPolicy=saved?.publicPolicy??null;
+ async function readStored(){
+  if(saved?.archive)return saved.archive;
+  if(!saved?.resume)publicPolicy=await loadPolicy();
+  if(!current()||lostIdentity)throw Error('조회 중단');
+  return readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true,publicPolicy,resume:saved?.resume});
+ }
  const [stored,native,extra]=await Promise.allSettled([
-  saved?.archive??readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true,resume:saved?.resume}),
+  readStored(),
   saved?.native??history(scoped,current,id,token),
   only.length?readReleases(scoped,current,{expectedOwner:id,only,onInvalid:key=>invalid.set(key,(invalid.get(key)??0)+1),
    onUnavailable:(prefix,info)=>{missing.push(prefix);if(info.reason==='page-format')brokenPages++;else if(info.manualOnly)denied++;}}):[]
@@ -113,13 +134,14 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   const pending=Number(!complete)+Number(!native.value)+Number(!!unavailable);
   if(pending&&(archive||native.value||unavailable<RELEASE_PREFIXES.length||native.reason instanceof HistoryTransportError)){
    const handle={};
-   retries.set(handle,{id,token,native:native.value,archive:complete?archive:null,
+   retries.set(handle,{id,token,publicPolicy,native:native.value,archive:complete?archive:null,
     resume:complete?null:archive,updates:{rows,missing,invalid}});
    offerRetry(handle,pending);
   }
  }
  if(current())showSources?.(archive?.items.get('hbm_price'),native.value?.reports.fed);
- const counts=archive&&{total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
+ const policy=archive?.items.get('fed_target_range')?.effectiveCoverage;
+ const counts=archive&&{policy:policy?.complete?{start:policy.start,end:policy.end}:null,total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
   limited:[...archive.items.values()].filter(x=>x.modelEligible===false).length};
  const facts=archive?normalizedExistingLimitedFacts(archive.items,archive.supplemental.facts):[];
  const holds=revisionHolds(rows);

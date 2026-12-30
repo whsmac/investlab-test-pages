@@ -74,6 +74,27 @@ export function releaseRange(inputs,edition,bound){
  return {low,high,next,combinations:2**groups.length};
 }
 
+// Reuse the two CTA extremes and the same admitted set, removing all
+// B690 alternatives together. Never treat missing inputs as observed zeros.
+export function definitionCheck(history,forecast,inputs,admitted,cta,measure,now=Date.now()){
+ if(!(now>=Date.parse(snapshot.preparedAt))||!gaps.has('algo_buying'))return null;
+ const eligible=inputs.filter(([id])=>admitted.has(id));
+ if(eligible.length+Number(admitted.has('algo_buying'))!==admitted.size)return null;
+ const direct=eligible.filter(([id])=>!gaps.has(id));
+ const without=directionalEstimate(history,forecast,direct);
+ if(without==null)return null;
+ const values=[without];
+ if(admitted.has('algo_buying')&&cta?.votes?.length!==3)return null;
+ for(const sign of admitted.has('algo_buying')?cta.votes:[null]){
+  const v=directionalEstimate(history,forecast,sign==null?eligible:[...eligible,['algo_buying',sign]]);
+  if(v==null)return null;
+  values.push(v);
+ }
+ const low=Math.min(...values),high=Math.max(...values),close=history.at(-1);
+ return {removed:admitted.size-direct.length,low,high,without:measure(without),
+  common:measure(low>close?low:high<close?high:close)};
+}
+
 // Retrospective source-definition check, never a claim that the gap
 // register itself was available at the simulated origin.
 const gaps=new Map(snapshot.items.filter(r=>groups.has(r.id)&&r.required).map(r=>[r.id,r]));
@@ -161,7 +182,8 @@ export function dailyCases(history,forecast,actual,w,used){
   list=>missingRange(history,forecast,list,witnessed.has('algo_buying')?edition.cta:null)):
   {...snapshotBounds,combinations:1};
  if(!stress)return null;
- const snapshot={admitted:[...witnessed],ids,stress,bounds:snapshotBounds,estimate:conservative(snapshots)};
+ const definitions=definitionCheck(history,forecast,inputs,witnessed,edition.cta,measure);
+ const snapshot={admitted:[...witnessed],definitions,ids,stress,bounds:snapshotBounds,estimate:conservative(snapshots)};
  const receipts={snapshot,extra,bounds:receiptBounds,dated:conservative(cases.map(c=>c.dated.value)),expanded:conservative(received)};
  return {receipts,sourceCheck,profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};

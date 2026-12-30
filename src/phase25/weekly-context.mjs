@@ -21,6 +21,11 @@ export function weeklyContext(items,indices,onWeek){
      id!=='fed_target_range'&&item.archiveCoverage?.complete===false)return null;
   const map=new Map();
   for(const r of item.rows){
+   // The pinned opening level validates the first change. It is not an
+   // additional private Board change observation in this weekly sample.
+   if(id==='fed_target_range'&&r===item.rows[0]&&r.source==='Federal Reserve FOMC'&&
+      item.effectiveCoverage?.complete&&item.effectiveCoverage.start==='2023-07-27'&&
+      r.date===item.effectiveCoverage.start&&r.effectiveDate===r.date)continue;
    if(!validDay(r.date)||map.has(r.date)||r.source!==source)return null;
    map.set(r.date,r);
   }

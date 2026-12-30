@@ -143,3 +143,26 @@ test('New York midnight and complete policy band receipts gate prior availabilit
  receipts.delete('2026-12-01');
  assert.equal(policyReceipt({receipts},'2026-12-29'),null);
 });
+
+test('definition comparison uses admitted slots, removes CTA with proxies and does not score twice',async()=>{
+ const {definitionCheck}=await import('../src/phase25/walk-direction.mjs');
+ const inputs=[['btc',1],['cdx_ig',-1],['us2y',-1]];
+ const run=(ids,cta)=>definitionCheck(closes,100,inputs,new Set(ids),cta,x=>x,Date.parse('2026-12-30T02:00:00Z'));
+ const a=run(['btc','cdx_ig','algo_buying'],{votes:[-1,0,1]});
+ assert.equal(a.removed,2);
+ assert.equal(a.without,directionalEstimate(closes,100,[['btc',1]]));
+ assert.equal(a.common,100);
+ assert.equal(run(['btc','algo_buying'],null),null);
+ assert.equal(run(['btc']).common,a.without);
+ assert.equal(run(['btc','srf']),null);
+});
+
+test('twenty-session comparisons split at missing dates and inconsistent closes',async()=>{
+ const {definitionBlocks}=await import('../src/phase25/walk-coverage.mjs');
+ const rows=Array.from({length:40},(_,i)=>({origin:i,last:i+1,results:[{symbol:'NDX',daily:{settlement:i+1,hold:{value:i}}}]}));
+ assert.equal(definitionBlocks(rows).length,2);
+ rows[12].results[0].daily.settlement=0;
+ assert.equal(definitionBlocks(rows).length,1);
+ rows.splice(25,1);
+ assert.equal(definitionBlocks(rows).length,0);
+});

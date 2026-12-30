@@ -15,7 +15,10 @@ export function errorStatus(r){
 export class IdentityTransportError extends Error{}
 // A returned foreign document is not a missing or corrupt same-owner edition.
 // Consumers that retain validated partial slices must invalidate that session.
-export class DocumentIdentityError extends Error{constructor(){super('계정 자료 소유자 또는 모듈 확인 실패');}}
+export class DocumentIdentityError extends Error{constructor(message='계정 자료 소유자 또는 모듈 확인 실패'){super(message);}}
+export function checkDocumentAccess(result){
+ if([401,403].includes(errorStatus(result)))throw new DocumentIdentityError('계정 자료 접근 거부');
+}
 export function checkDocumentScope(row,owner){
  if(row?.user_id!==owner||row?.module!=='research_reference')throw new DocumentIdentityError();
 }
@@ -64,10 +67,12 @@ export async function readExactDocuments(client,owner,keys,current){
  let remaining,unknownTotal=false;
  do{
   const requested=[...missing];
-  const {data,error,count}=await readPage(()=>client.from('investlab_phase2_documents')
+  const result=await readPage(()=>client.from('investlab_phase2_documents')
    .select('user_id,module,document_key,revision,payload',{count:'exact'})
    .eq('user_id',owner).eq('module','research_reference')
    .in('document_key',requested).limit(requested.length+1),current);
+  checkDocumentAccess(result);
+  const {data,error,count}=result;
   check(!error&&current()&&Array.isArray(data));
   for(const r of data)checkDocumentScope(r,owner);
   check(data.length<=requested.length);

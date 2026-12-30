@@ -124,3 +124,14 @@ test('balance comparison derives the residual only from compatible weekly report
  assets.rows[2].estimated=true;
  assert.deepEqual(read(),[null,null]);
 });
+
+test('the verified FOMC opening level does not replace or invalidate weekly Board events',()=>{
+ const {items,run}=fixture(),before=run();
+ const policy=items.get('fed_target_range');
+ const start='2023-07-27';
+ policy.effectiveCoverage={complete:true,start};
+ policy.rows.unshift({date:start,effectiveDate:start,source:'Federal Reserve FOMC',value:{lower:5.25,upper:5.5}});
+ assert.deepEqual(run(),before);
+ policy.rows[0].date='2023-07-28';
+ assert.equal(run(),null);
+});
