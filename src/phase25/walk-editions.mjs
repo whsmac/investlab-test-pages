@@ -1,3 +1,4 @@
+import {attribute,attributionPanel,balanceAdditions,balancePanel} from './walk-impact.mjs';
 // Historical owner research only. A report must predate the origin; never
 // treat a revision, an annual scenario or a quarterly flow as a daily print.
 import {reportTimelines} from '../market/phase15-report-timelines.mjs';
@@ -108,7 +109,7 @@ export function editionReader(items,reports,facts,now=new Date()){
  };
 }
 
-export function editionErrors(base,edition,error){
+export function editionErrors(base,edition,error,apply,actual){
  if(!base||!edition)return null;
  const {votes,cta}=edition;
  const inputs=[...base,...votes];
@@ -123,6 +124,12 @@ export function editionErrors(base,edition,error){
    const ids=new Set(['us10y','usdkrw','wti','sp500','nasdaq100','algo_buying',...[...inputs,...extra].map(([id])=>id)]);
    if(ids.size!==inputs.length+extra.length+6||!Array.from(ids).every(id=>trackerDefinitions.some(r=>r.id===id)))return result;
    result.extra=extra.length;
+   if(apply&&actual)result.impact=cta.votes.map(v=>attribute(base,[...votes,['algo_buying',v],...extra],apply,actual));
+   result.balanced=cta.votes.map(v=>{
+    const additions=[...votes,['algo_buying',v],...extra];
+    const remaining=balanceAdditions(additions);
+    return {pairs:(additions.filter(([,sign])=>sign).length-remaining.length)/2,error:error([...base,...remaining])};
+   });
    result.sensitivity=cta.votes.map(v=>error([...inputs,['algo_buying',v],...extra]));
   }
  }
@@ -157,6 +164,8 @@ export function editionPanel(parent,runs,short=false){
    const {estimate,conditions,sensitivity}=x.edition;
    el(view,'p',symbol+' · '+pct(x.money)+' → '+pct(estimate)+(conditions?' → '+conditions.map(pct).join(' / '):''));
    if(sensitivity)el(view,'small',symbol+' · 추가 가정 횡보 / 상승 / 하락 · '+sensitivity.map(pct).join(' / '));
+   if(x.edition.impact)attributionPanel(view,symbol,x.edition.impact);
+   if(x.edition.balanced)balancePanel(view,symbol,x.edition,x.money);
   }
  }
 }

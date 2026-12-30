@@ -1,3 +1,4 @@
+import {readIdentity} from '../market/phase15-account-read.mjs';
 import {walkWindows} from './owner-walk.mjs';
 import {ownerOutcomes} from './owner-outcomes.mjs';
 import {reportScenario} from './owner-reports.mjs';
@@ -24,7 +25,7 @@ import {compareLocalHistory} from '../market/phase15-local-history-compare.mjs';
 
 async function owner(client,current){
  if(!current())throw Error('조회 중단');
- const {data,error}=await client.auth.getUser();
+ const {data,error}=await readIdentity(client,current);
  if(error||!current()||!data?.user?.id||data.user.is_anonymous)throw Error('본인 확인 필요');
  return data.user.id;
 }

@@ -113,7 +113,7 @@ export function extensionErrors(w,apply,actual){
   entries.map(([id,v])=>[id,id==='fed_assets'?weekly.remainder:v]):null;
  const withMood=split&&mood!=null?[...split,['fear_greed',mood]]:null;
  const base=withMood&&m2?[...withMood,['m2',m2.sign]]:null;
- return {edition:editionErrors(base,w.extension.edition,error),split:split?error(split):null,mood:withMood?error(withMood):null,
+ return {edition:editionErrors(base,w.extension.edition,error,apply,actual),split:split?error(split):null,mood:withMood?error(withMood):null,
   money:base?error(base):null,
   market:market.length===8?error([...w.votes,...market]):null,
   weekly:weekly?error([...w.votes,...weekly.votes]):null,
