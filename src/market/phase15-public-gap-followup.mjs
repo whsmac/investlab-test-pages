@@ -59,3 +59,13 @@ export function contractsWithPublic(actual){
   return [k,[...map.values()].sort((a,b)=>a.quarter.localeCompare(b.quarter))];
  }));
 }
+
+// Reported group-wide net inventory carrying amounts, not physical DRAM/NAND volumes.
+export const SUPPLIER_INVENTORY=Object.freeze([
+ {name:'삼성전자',kind:'보고',unit:'KRW 백만',rows:[
+  {date:'2025-12-31',total:52636828},{date:'2026-09-30',total:71995171}
+ ],sources:[{label:'삼성전자 2026년 3분기 연결재무제표 주석 5',url:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_con_quarter03_all.pdf#page=34'}]},
+ {name:'SK하이닉스',kind:'보고',unit:'KRW 백만',rows:[
+  {date:'2025-12-31',total:14289390},{date:'2026-06-30',total:17985706},{date:'2026-09-30',total:19355772}
+ ],sources:[{label:'SK하이닉스 2026년 2분기 6-K',url:'https://www.sec.gov/Archives/edgar/data/2120882/000119312526354777/d147827d6k.htm'},{label:'SK하이닉스 2026년 3분기 6-K',url:'https://www.sec.gov/Archives/edgar/data/2120882/000119312526461909/d166755d6k.htm'}]}
+]);
