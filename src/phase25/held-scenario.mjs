@@ -37,11 +37,12 @@ export function heldScenario(rows,assumptions,result){
 
 // For each horizon the haircut is monotone in opposite votes. The two
 // endpoint assignments therefore bound every completion of the unset IDs.
-export function scenarioBounds(rows,choices,result){
+export function scenarioBounds(rows,choices,result,neutral=new Set()){
+ for(const id of neutral)if(choices.has(id)||!rows.some(r=>r.id===id))throw Error('중립 지표 범위 확인 필요');
  const {path,groups}=heldScenario(rows,choices,result);
  const fill=sign=>{
   const completed=new Map(choices);
-  for(const {id} of rows)if(!completed.has(id))completed.set(id,sign);
+  for(const {id} of rows)if(!completed.has(id)&&!neutral.has(id))completed.set(id,sign);
   return heldScenario(rows,completed,result).path;
  };
  const up=fill(1),down=fill(-1);
@@ -49,7 +50,7 @@ export function scenarioBounds(rows,choices,result){
  const span=Math.abs(result.adjusted.at(-1)-result.base);
  const pending=[];
  for(const [group,list] of groups){
-  const ids=list.filter(r=>!choices.has(r.id)).map(r=>r.id);
+  const ids=list.filter(r=>!choices.has(r.id)&&!neutral.has(r.id)).map(r=>r.id);
   if(ids.length)pending.push({group,ids,width:span*ids.length/(4*groups.size*list.length)});
  }
  return {ranges,pending:pending.sort((a,b)=>b.width-a.width)};

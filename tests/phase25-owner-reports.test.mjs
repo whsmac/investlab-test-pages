@@ -31,3 +31,38 @@ test('CTA alternatives require a complete single edition and count once per arm'
  assert.deepEqual(reportDirections([...rows,{...rows[0],sourceDate:'2026-12-22'}]).scenarios,[]);
  assert.deepEqual(reportDirections([...rows,{...rows[1],values:[5]}]).scenarios,[]);
 });
+
+const history=(change=0)=>new Map([['tga',{private:true,modelEligible:false,unit:'USD 백만',
+ rows:[16,23].map((day,i)=>({date:'2026-12-'+day,source:'Federal Reserve Board',value:100+i*change,breakBefore:false}))}]]);
+test('fixed neutral is neither a vote nor part of the remaining range',()=>{
+ const neutral=reportScenario(paths,[],history()).arms.at(-1);
+ assert.equal(neutral.neutral,1);
+ assert.equal(neutral.count,5);
+ for(const {ranges,pending} of neutral.results){
+  assert.equal(pending.flatMap(g=>g.ids).length,41);
+  assert.ok(!pending.flatMap(g=>g.ids).includes('tga'));
+  assert.equal(ranges[9].value,110);
+  assert.ok(Math.abs(pending.reduce((s,p)=>s+p.width,0)-ranges[9].high+ranges[9].low)<1e-9);
+ }
+ assert.ok(reportScenario(paths,[],history(1)).arms.at(-1).results[0].ranges[9].value<110);
+});
+test('reject broken, late, repeated and non-owner history pairs',()=>{
+ for(const change of [{breakBefore:true},{sourcePublishedOn:'2026-12-29'},{source:'other'},{value:null}]){
+  const items=history(1);
+  Object.assign(items.get('tga').rows[1],change);
+  assert.equal(reportScenario(paths,[],items),null);
+ }
+ const items=history(1);
+ items.get('tga').private=false;
+ assert.equal(reportScenario(paths,[],items),null);
+ items.get('tga').private=true;
+ items.get('tga').rows.push(items.get('tga').rows[1]);
+ assert.equal(reportScenario(paths,[],items),null);
+});
+test('annual blended ASP only enters a separate scenario and a conflict removes it',()=>{
+ const asp={...facts[0],id:'hbm_price',source:'TrendForce',kind:'forecast-estimate',unit:'% YoY',
+  label:'HBM 제품 혼합 평균판매가격(ASP) 전년비 전망',asOf:null,target:'CY2027',sourceDate:'2026-09-29'};
+ const study=reportScenario(paths,[asp,asp],history(1));
+ assert.deepEqual(study.arms.slice(-2).map(a=>a.count),[6,7]);
+ assert.equal(reportScenario(paths,[asp,{...asp,values:[-2]}],history(1)).arms.at(-1).count,6);
+});
