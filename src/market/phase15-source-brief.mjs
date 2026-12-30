@@ -6,6 +6,10 @@ import {sofrSourceWindow,SOFR_SOURCE} from './phase15-nyfed-sofr-policy.mjs';
 
 const dramQ3=CONTRACT_POSTQUARTER_EVIDENCE['dram@2026-Q3'];
 export const supplierReports=Object.freeze([
+ {date:'2026-12-17',source:'연합인포맥스 · 삼성증권 12/10 보고서 인용',title:'메모리 공급사 3사 재고',
+  period:'2026-Q4',window:'in-quarter',kind:'추정',unit:'주',asOf:null,
+  text:'12/10 보고서 · 12/17 보도 · 추정 약 3주 (2023년 침체기 15~20주) · 미국 하이퍼스케일러는 약 5~6주 · 개별 공급사·품목별 실물 수량 및 정확 관측일 미공개',
+  url:'https://en.infomaxai.com/news/articleView.html?idxno=153590'},
  {date:'2026-08-05',source:'金融界 · Goldman Sachs 인용',title:'삼성전자·SK하이닉스 DRAM·NAND',
   period:'2026-Q2',window:'quarter-end',kind:'추정',unit:'주',low:2,high:4,asOf:null,
   text:'2026년 2분기 말 추정 · 재고 2~4주 이내',url:'https://stock.jrj.com.cn/2026/08/05133558022300.shtml'},
