@@ -1,0 +1,60 @@
+// Public reported facts, separate from private account data and from the 47 canonical series.
+import {preview2027} from './phase15-annual-preview.mjs';
+import {NDX_XTB_REPORT,NDX_XTB_PRIOR_PE} from './phase15-ndx-valuation-report.mjs';
+import {NASDAQ_DEC17_PE_REPORTS} from './phase15-nasdaq-dec17-pe-report.mjs';
+import {PUBLIC_FACTS} from './phase15-public-evidence.mjs';
+import {validDay} from './phase15-model.mjs';
+import {gpuUrl} from './phase15-account-gpu.mjs';
+
+export function annualForecasts(releases=[]){
+ const valid=r=>r?.format==='P15_ANNUAL_PREVIEW_1'&&r.id==='sp500_growth_margin'&&/^CY20\d\d$/.test(r.target)&&validDay(r.published)&&r.source==='FactSet'&&/^https:\/\/insight\.factset\.com\/sp-500-cy-/.test(r.url)&&[r.earningsGrowth,r.revenueGrowth,r.netMargin].every(Number.isFinite);
+ const groups=new Map();
+ for(const r of [preview2027,...releases.filter(valid)]){
+  const prior=groups.get(r.target);
+  const signature=x=>JSON.stringify([x.earningsGrowth,x.revenueGrowth,x.netMargin]);
+  if(!prior||r.published>prior.published)groups.set(r.target,{published:r.published,record:r,conflict:false});
+  else if(r.published===prior.published&&signature(prior.record)!==signature(r))prior.conflict=true;
+ }
+ return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([target,g])=>({target,...g}));
+}
+export const NDX_REPORT_POINTS=[
+ {date:NDX_XTB_PRIOR_PE.publishedOn,value:NDX_XTB_PRIOR_PE.value,source:NDX_XTB_PRIOR_PE.source,url:NDX_XTB_PRIOR_PE.url},
+ ...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='nasdaq100_forward_pe').map(r=>({date:r.publishedOn,value:r.value,source:r.source,url:r.url})),
+ {date:NDX_XTB_REPORT.publishedOn,value:NDX_XTB_REPORT.points.find(r=>r.asOf===null).value,source:NDX_XTB_REPORT.publisher,url:NDX_XTB_REPORT.source}
+];
+export const HBM_GB_REPORTS=[
+ {date:'2026-07-12',low:1.5,high:1.6,source:'서울경제 영문판 / DigiTimes',url:'https://en.sedaily.com/market/2026/07/12/hbm4-prices-to-double-next-year-as-samsung-sk-hynix-keep'},
+ {date:'2026-10-26',low:1.5,high:2.5,source:'VLSI Korea Market / BusinessKorea (2차 보도, 원문 미대조)',url:'https://market.vlsi.kr/markets/memory/hbm/'}
+];
+export const RETAIL_REPORT={published:'2026-12-29',source:'HKWDB · Vanda Research 보도 인용',url:'https://www.hkwdb.com/en/news/1308506',points:[{date:'2025-11-30',value:175},{date:'2026-11-30',value:55}]};
+export const PENSION_REPORTS=PUBLIC_FACTS.filter(r=>r.id==='pension_buying').sort((a,b)=>a.publishedOn.localeCompare(b.publishedOn));
+// Nasdaq published the valuation date separately from report edition.
+// Do not merge these points with the Dollar Liquidity or XTB estimate series.
+export const NASDAQ_NTM=[
+ {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
+ {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
+ {date:'2026-12-15',published:'2026-12-18',value:16.86,average:23.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
+];
+export const NDX_GROWTH={
+ source:'ChartRow · 현재 구성사 SEC 공시 합산',url:'https://chartrow.com/nasdaq-100/earnings',checked:'2026-12-30',asOf:'2026-12-29',
+ years:[[2016,-1.3],[2017,12],[2018,27.2],[2019,7.6],[2020,2.3],[2021,57.8],[2022,-7.7],[2023,14.4],[2024,18.3],[2025,26.7]]
+};
+export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'https://chartinmotion.com/markets/nasdaq-100-pe/',asOf:'2026-12-29',earnings:[[2026,46.5],[2027,24.1]],revenue:[[2026,20.6],[2027,21.3]]};
+export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
+export const SENTIMENT_PUBLIC={
+ vix:{date:'2026-12-29',value:15.55,prior:15.43,priorDate:'2026-12-28',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고'},
+ fear_greed:{date:'2026-12-30',value:10,prior:12,priorDate:'2026-12-29',source:'Alternative.me',url:'https://alternative.me/crypto/fear-and-greed-index/',kind:'보고'},
+ cnn_fear_greed:{date:'2026-12-30',value:49,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/29 20:00 EST 갱신',week:52,month:30,year:46}
+};
+
+// Public month summaries previously collected; no private receipt or account metadata.
+// Signed account-restored monthly observations take precedence when present.
+export const GPU_PUBLIC_MONTHS=[28765,33337,38152,38095,32908,37767,32242,29194,35505,38798,38933].map((value,i)=>{
+ const month='2026-'+String(i+1).padStart(2,'0');
+ return {date:new Date(Date.UTC(2026,i+1,0)).toISOString().slice(0,10),value,sourceUrl:gpuUrl(month),estimated:true};
+});
+export function gpuDisplayMonths(restored=[]){
+ const months=new Map(GPU_PUBLIC_MONTHS.map(r=>[r.date,r]));
+ for(const r of restored)if(validDay(r.date)&&Number.isFinite(r.value))months.set(r.date,r);
+ return [...months.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
