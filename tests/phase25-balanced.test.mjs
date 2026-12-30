@@ -1,3 +1,4 @@
+import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
@@ -71,7 +72,6 @@ test('withholds multiple unconfirmed futures rows while resolving one response p
 
 test('H.10 keeps its observation while the same-day Yahoo quote remains visible only as a reference',async()=>{
  const {loadExistingFx}=await import('../src/market/load-published-portfolio-history.mjs');
- const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
  const {publicInputIssues}=await import('../src/phase25/public-inputs.mjs');
  const source='Federal Reserve H.10 DEXKOUS';
  const input={date:date(1),source,fields:[1300]};
@@ -405,7 +405,6 @@ test('v3 compares consistent units and methods without leaking contract metadata
 });
 
 test('1.5 secondary close reports and unfinished GPU quotes stay separate',async()=>{
- const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
  assert.match(trackerReference('cnn_fear_greed').comparisons.at(-1).detail,/12-29 49점 .*공식 종가 미확인/);
  assert.match(trackerReference('gpu_price').comparisons.at(-1).detail,/월중 호가 추정 .*42,324 USD .*체결가 및 완결 월과 분리/);
 });
@@ -610,11 +609,14 @@ test('CTA and pension reports remain separate by horizon, release and target in 
  const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
  const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
  const cta=refs('algo_buying'),pension=refs('pension_buying');
- assert.equal(cta.length,6);
+ assert.equal(cta.length,8);
+ assert.equal(cta.filter(r=>r.detail.includes('추가 관측 제외')).length,2);
+ assert.ok(cta.some(r=>r.detail.includes('12-18 모델 기준일 확인')));
+ assert.ok(pension.some(r=>/12-17 종가 기준.*83 십억 USD.*합산 제외/.test(r.detail)));
  assert.ok(cta.some(r=>/09-29 보도.*1주 5.68.*1개월 3.9/.test(r.detail)));
  assert.ok(pension.some(r=>/11-26 보도.*11-30 월말 대상.*매수 예상 약 15.5/.test(r.detail)));
- assert.match(cta.at(-2).detail,/12-01 보도.*11-30 종가 참조.*기준일 미확인.*1주 -3.54.*1개월 4.63/);
- assert.match(cta.at(-1).detail,/12-09 보도.*12-04 종가 참조.*1주 3.4.*1개월 값 미확인/);
+ assert.match(cta[4].detail,/12-01 보도.*11-30 종가 참조.*기준일 미확인.*1주 -3.54.*1개월 4.63/);
+ assert.match(cta[5].detail,/12-09 보도.*12-04 종가 참조.*1주 3.4.*1개월 값 미확인/);
  assert.equal(pension.filter(r=>r.detail.includes('약 33 십억 USD')).length,1);
  assert.ok(pension.some(r=>/10-01 보도.*동일 전망 재인용/.test(r.detail)));
  assert.ok(pension.some(r=>/05-31 월말 대상.*매도 예상 약 14/.test(r.detail)));
@@ -629,6 +631,23 @@ test('CTA and pension reports remain separate by horizon, release and target in 
    assert.match(result.excluded.find(e=>e.id===id).reason,/대안 통계/);
   }
  }
+});
+
+test('f4904472 keeps prior sessions and revisions until their publication day',()=>{
+ const ref=(id,day)=>trackerReference(id,null,null,'2026-12-'+day);
+ assert.equal(ref('algo_buying',26).date,'2026-12-22');
+ assert.equal(ref('algo_buying',27).date,'2026-12-18');
+ assert.equal(ref('pension_buying',29).display,'32 십억 USD');
+ assert.equal(ref('pension_buying',30).display,'12 십억 USD');
+ assert.equal(ref('pension_buying',30).date,'2026-12-28');
+ const prior=ref('dram_price',29),latest=ref('dram_price',30);
+ assert.equal(prior.date,'2026-12-29T18:10:00+08:00');
+ assert.ok(prior.comparisons.some(r=>/18:10 GMT.*48[.]398.*기준일 이후/.test(r.detail)));
+ assert.equal(latest.date,'2026-12-30T18:10:00+08:00');
+ assert.match(latest.display,/48[.]398 USD/);
+ const nand=trackerReference('nand_price',null,null,'2026-09-22').comparisons;
+ assert.equal(new Set(nand.map(r=>r.detail.slice(0,10))).size,10);
+ assert.ok(nand.some(r=>/09-21 기준.*19[.]883.*09-23 발표.*기준일 이후 공개/.test(r.detail)));
 });
 
 test('chip reports retain their own units, sessions and price definitions through CSV',()=>{

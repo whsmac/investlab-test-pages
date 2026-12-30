@@ -1,11 +1,19 @@
-// Reused from 1.5 d628315e src/ui/phase15-tracker-layout.mjs chipPriceViews.
+// Reused from 1.5 f4904472 src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
 import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 // Publicly reported individual facts, not a licensed daily history. Preserve the
 // owner-confirmed SKUs; the previously collected BOK index is never a price point.
 const DRAM_HISTORY='https://tradebigdata.com/prices/dram-ddr5-16gb';
 const DRAM_CHECK='https://www.ebee.com/blog/ddr5-spot-prices-below-50-dram-contract-talks-dec-24-2026/';
+const DRAM_SECONDARY='https://iandeeptech.com/en/dram-nand-price-tracker/?lang=en';
+export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
 const NAND_REPORTS=[
+ ['2026-09-21',19.883,'https://www.trendforce.com/news/2026/09/23/insights-memory-spot-price-update-dram-spot-prices-hold-cautious-tone-ddr4-2gx8-drops-3-6'],
+ ['2026-09-28',19.396,'https://www.trendforce.com/news/2026/09/30/insights-memory-spot-price-update-dram-market-quiet-amid-holidays-nand-buying-stays-weak/'],
+ ['2026-10-05',18.833,'https://www.trendforce.com/news/2026/10/07/insights-memory-spot-price-update-dram-spot-largely-sideways-as-holidays-month-end-effects-weigh'],
+ ['2026-10-19',18.592,'https://www.trendforce.com/news/2026/10/21/insights-memory-spot-price-update-ddr5-supply-tight-ddr4-trading-subdued-despite-0-84-gain-in-mainstream-prices'],
+ ['2026-10-26',16.883,'https://www.trendforce.com/news/2026/10/28/insights-memory-spot-price-update-nand-spot-price-cuts-accelerate-amid-china-phone-discounts-512gb-tlc-sink-9-19'],
+ ['2026-11-02',16.152,'https://www.trendforce.com/news/2026/11/04/insights-memory-spot-price-update-mainstream-ddr4-prices-dip-0-09-as-spot-premium-keeps-buyers-on-sidelines/'],
  ['2026-11-16',13.786,'https://www.trendforce.com/news/2026/11/25/insights-memory-spot-price-update-ddr4-ddr3-bear-the-brunt-of-weak-consumer-demand-mainstream-ddr4-down-1-61'],
  ['2026-11-30',12.659,'https://www.trendforce.com/news/2026/12/02/insights-memory-spot-price-update-512gb-tlc-wafer-spot-prices-fall-8-18-on-weak-nand-demand-outlook-for-the-coming-quarter/'],
  ['2026-12-07',10.069,'https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/'],
@@ -17,17 +25,24 @@ const p=(date,value,url)=>({date,value,url});
 const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY)];
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
 const format=rows=>rows.map(r=>r.date+' '+r.value).join(' / ');
+const latest=DRAM_LATEST_PUBLIC;
 export const chipReferences={
  dram_price:[
-  {source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/dram_contract',date:'2026-12-30',
-   detail:'2026-12-30 11:00 GMT+8 · DDR5 16Gb 4800/5600 현물 평균 49.141 USD/칩 보고 · 12/29 18:10과 별도 세션 · 체결가 미확인'},
+  {source:latest.source,url:latest.url,date:latest.date,
+   detail:latest.date+' 18:10 GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+latest.value+' USD/칩 보고 · 세션 대비 '+latest.change+'% · 체결가 미확인'},
+  {source:'DRAMeXchange',url:latest.corroboration,date:latest.date,
+   detail:latest.date+' 18:10 GMT+8 · 동일 세션 대조 · 추가 관측 제외'},
+  {source:latest.source,url:latest.prior.url,date:latest.date,
+   detail:latest.date+' 11:00 GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+latest.prior.value+' USD/칩 보고 · 12/29 18:10과 별도 세션 · 체결가 미확인'},
+  {source:'Ian Deep Tech · TrendForce 인용',url:DRAM_SECONDARY,date:'2026-12-04',
+   detail:'2026-12-04 기준 · DDR5 16Gb 4800/5600 현물 평균 57.833 USD/칩 · 2차 보고 · 원발표 시각 미확인'},
   ...[DRAM_CHECK,DRAM_HISTORY].map(url=>({
    source:url===DRAM_CHECK?'eBee':'TradeBigData',url,
    date:dram.filter(r=>r.url===url).at(-1).date,detail:'DDR5 16Gb 4800/5600 현물 평균 보고 (USD/칩) · '+format(dram.filter(r=>r.url===url))+' · 관측일 기준 · 최초 게시시각 미확인'
   }))
  ],
  nand_price:NAND_REPORTS.map(([date,value,url])=>({
-  date,source:'TrendForce · 주간 현물 호가',url,
+  date,published:url.split('/news/')[1].slice(0,10).replaceAll('/','-'),source:'TrendForce · 주간 현물 호가',url,
   detail:date+' 기준 · 512Gb TLC 웨이퍼 현물 평균 '+value+' USD/wafer 보고 · 주간 표본 · 체결가 미확인'
  })),
  hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,

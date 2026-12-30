@@ -5,6 +5,7 @@ import {NASDAQ_DEC17_PE_REPORTS} from './phase15-nasdaq-dec17-pe-report.mjs';
 import {PUBLIC_FACTS} from './phase15-public-evidence.mjs';
 import {validDay} from './phase15-model.mjs';
 import {gpuUrl} from './phase15-account-gpu.mjs';
+import {GS_FLOW} from './phase15-public-gap-followup.mjs';
 
 export function annualForecasts(releases=[]){
  const valid=r=>r?.format==='P15_ANNUAL_PREVIEW_1'&&r.id==='sp500_growth_margin'&&/^CY20\d\d$/.test(r.target)&&validDay(r.published)&&r.source==='FactSet'&&/^https:\/\/insight\.factset\.com\/sp-500-cy-/.test(r.url)&&[r.earningsGrowth,r.revenueGrowth,r.netMargin].every(Number.isFinite);
@@ -48,6 +49,22 @@ export const PENSION_PRIOR_REPORTS=Object.freeze({
 });
 // Separate reported vintage, not a canonical estimate or realized flow.
 export const PENSION_NOVEMBER_REPORT=Object.freeze({publishedOn:'2026-11-26',target:'2026-11-30',value:15.5,kind:'추정/2차 보도',source:'Tickmill · Goldman Sachs 모델 인용',url:'https://www.tickmill.com/blog/sp500-daily-action-areas-price-targets-261126',modelAsOf:null,percentile3Y:67,percentileSince2000:84});
+// Reuse existing 12/22 public CTA values; two later reports identify the 12/18 model vintage.
+export const CTA_CORROBORATED_REFERENCE=Object.freeze({
+ date:GS_FLOW.date,weekly:GS_FLOW.ctaWeek,monthly:GS_FLOW.ctaMonth,modelAsOf:'2026-12-18',source:GS_FLOW.source,url:GS_FLOW.url,
+ corroboration:{published:'2026-12-23',source:'Financial Advisor · Bloomberg / Goldman Sachs',url:'https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html'},
+ modelDateSource:{published:'2026-12-27',source:'TheStreet · Goldman Sachs 12/18 전망 인용',url:'https://pro.thestreet.com/market-commentary/the-week-ahead-santas-window-is-open-will-the-next-buyers-please-step-up'}
+});
+export const ctaComparablePoints=()=>[...CTA_PUBLIC_REFERENCE.points.map(r=>({...r,source:CTA_PUBLIC_REFERENCE.source})),CTA_CORROBORATED_REFERENCE];
+// Same Goldman US month-end model, already recorded value; now exact vintage corroborated.
+const pension32=PENSION_REPORTS.find(r=>r.publishedOn==='2026-12-23'&&r.value===32);
+export const PENSION_MID_REVISION=Object.freeze({
+ date:'2026-12-18',published:pension32.publishedOn,value:pension32.value,target:'2026-12-31',kind:'추정/2차 보도',
+ source:pension32.source,url:pension32.url,
+ modelDateSource:CTA_CORROBORATED_REFERENCE.modelDateSource,
+ corroboration:{published:'2026-12-19',source:'BlockBeats · Goldman Sachs 전망 인용',url:'https://en.theblockbeats.news/flash/383729'},
+ alternate:{date:'2026-12-17',published:'2026-12-20',value:83,target:'2026-12-31',kind:'추정/2차 보도',source:'TheStreet · BofA 별도 모델',url:'https://pro.thestreet.com/market-commentary/the-week-ahead-can-a-virtuous-circle-save-december'}
+});
 export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664',target:'2026-12-31',priorBreakdown:{monthly:21,quarterly:42,published:'2026-12-18',source:'TokenPost · Goldman Sachs 2차 보도',url:'https://www.tokenpost.com/news/investing/78680'},latestDirection:{monthly:'매도',quarterly:'매수',amounts:null}};
 // Lipper public weekly flow reports: total US equity funds, not institutional direct cash trades.
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');

@@ -497,7 +497,7 @@ test('d71ca8cc retains separate forecast vintages and does not promote a seconda
  const ref=id=>routes.find(r=>r.route.id===id).reference;
  assert.equal(ref('pension_buying').display,'32 십억 USD');
  const revision=ref('pension_buying').comparisons.find(c=>c.url.includes('hkwdb.com'));
- assert.match(revision.detail,/2026-12-30 보도.*추정.*2026-12-15 63 → 2026-12-28 12 십억 USD/);
+ assert.match(revision.detail,/2026-12-30 보도.*추정.*2026-12-15 63 → 2026-12-18 32 → 2026-12-28 12 십억 USD/);
  assert.equal(ref('cnn_fear_greed').conflict,true);
  assert.ok(ref('cnn_fear_greed').comparisons.some(c=>c.url.includes('fgscore.com')));
  assert.ok(ref('nasdaq100_forward_pe').comparisons.some(c=>c.detail.includes('18.9배 선행 추정')));
