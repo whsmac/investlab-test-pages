@@ -51,7 +51,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
   for(const r of review.items){
    const name=rows.find(x=>x.route.id===r.id)?.route.label??'별도 공급사 재고';
    const detail=fold(panel,name+' · '+r.label);
-   el(detail,'p',sourceGap(r.id)?.reason??'원문 대조 필요');
+   if(r.required)el(detail,'small','1.5 B690 대조 대상 · '+r.required);
+   el(detail,'p',r.reason??sourceGap(r.id)?.reason??'원문 대조 필요');
    for(const c of r.constraints){
     const a=el(detail,'a',new URL(c.url).hostname+' · '+c.label+' · '+c.checkedOn+' 확인 · '+c.kind);
     a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';
@@ -136,7 +137,7 @@ export function routeCsv(rows,symbol,asOf,model){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
-  if(state)check[2]=[check[2],review.checkedOn+' '+state.label,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
+  if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
   if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',

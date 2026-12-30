@@ -50,7 +50,7 @@ export function contractBounds(next,votes,estimate){
  if(next?.length!==2||!products.every(([,id])=>next.some(r=>r.id===id))||
     next[0].target!==next[1].target)return null;
  const others=votes.filter(([id])=>!next.some(r=>r.id===id));
- const edge=i=>estimate([...others,...next.map(r=>[r.id,r.signs.at(i)])]);
+ const edge=i=>estimate([...others,...next.map(r=>[r.id,r.signs.at(i)])],i===0?'low':'high');
  const low=edge(0),high=edge(-1);
  return low>0&&high>=low?{low,high}:null;
 }

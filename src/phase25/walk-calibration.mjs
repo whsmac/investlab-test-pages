@@ -18,13 +18,13 @@ export function commonMove(r){
 // Scale by the fraction of the maximum possible reduction in absolute
 // percentage error achieved against holding. The triangle inequality caps
 // this at one. Use only settled pairs, including the close at the origin.
-export function rollingCalibration(series){
+export function rollingCalibration(series,move=commonMove){
  const history=[],residuals=[],rows=[];
  let end=null,next=null;
  for(const {origin,last,daily:r} of series){
   if(next||!validDay(origin)||(end&&end>origin))return null;
-  const close=r.hold.value,raw=commonMove(r);
-  if(raw==null||!positive(r.publicOnly.value))return null;
+  const close=r.hold.value,raw=move(r);
+  if(!positive(raw)||!positive(r.publicOnly.value))return null;
   let prediction=null;
   if(history.length===horizon){
    const gain=history.reduce((s,x)=>s+x.gain,0);
@@ -92,11 +92,18 @@ export function calibrationPanel(parent,history,recent,pending){
    };
   }
  }
+ const review=fold(box,'제안 v299 · 발표판과 계약 전망을 바꿔도 유지되는 방향');
+ el(review,'small','공개 5개에 사전 보고만 더한 경우와 사전 발표 추정까지 더한 경우를 전체 모형과 비교합니다. 전체 모형에서는 물가 전체·근원을 함께 넣거나 빼고 GPU도 포함·제외합니다. 누락은 양 끝 방향, CTA는 조건별로 계산합니다.');
+ el(review,'small','두 제품의 다음 분기 전망이 함께 있으면 DRAM과 NAND를 동시에 교체한 경우도 비교합니다. 모든 경우가 종가 한쪽에 있을 때 가장 가까운 값을 쓰고, 방향이 갈리면 종가를 유지합니다. 범위는 모의 추정의 차이입니다.');
+ const details=el(review,'div');details.className='risk-grid';
  const grid=el(box,'div');grid.className='risk-grid';
  for(const {symbol} of all[0].results){
-  const data=rollingCalibration((pending?[...all,pending]:all).map(r=>({
+  const series=(pending?[...all,pending]:all).map(r=>({
    origin:r.origin,last:r.last,daily:r.results.find(x=>x.symbol===symbol).daily
-  })));
+  }));
+  const data=rollingCalibration(series);
+  const joint=rollingCalibration(series,r=>r.consensus?.value);
+  if(joint)releaseCard(details,symbol,joint,series,recent);
   const card=el(grid,'article');el(card,'p',symbol);
   if(!data){el(card,'small','종가 또는 기준일 불일치로 보류');continue;}
   const p=data.next;
@@ -114,5 +121,28 @@ export function calibrationPanel(parent,history,recent,pending){
    el(card,'small',label+' '+m.error.toFixed(5)+'%'+(key==='close'?'':' · 방향 일치 '+m.hits+'/'+m.eligible+' · 판단 보류 '+m.flat));
    if(key==='value'&&m.bands)el(card,'small','참고 범위 내 종가 '+m.covered+'/'+m.bands+'일');
   }
+ }
+}
+
+function releaseCard(grid,symbol,joint,series,recent){
+ const card=el(grid,'article');
+ el(card,'p',symbol);
+ const p=joint.next;
+ if(p){
+  const c=series.at(-1).daily.consensus;
+  el(card,'small',p.origin+' 기준 · 판본 '+c.combinations+'조합 · '+(c.next?'다음 분기 비교 포함':'다음 분기 쌍 미확인'));
+  el(card,'small','모의 범위 '+c.low.toFixed(2)+'~'+c.high.toFixed(2)+' · '+(c.direction>0?'상승':c.direction<0?'하락':'방향 보류'));
+  el(card,'small','직전 20일 오차 조정 후 추정 '+p.value.toFixed(2)+' · 반영률 '+(p.weight*100).toFixed(1)+'%');
+ }
+ const dates=new Set(recent.map(r=>r.origin));
+ const rows=joint.rows.filter(r=>dates.has(r.origin));
+ if(!rows.length)return;
+ const panel=fold(card,'제안 v300 · 같은 '+rows.length+'일 평균 절대백분율오차');
+ const origins=new Set(rows.map(r=>r.origin));
+ const paired=series.filter(r=>origins.has(r.origin)&&r.daily.consensus.next).length;
+ el(panel,'small','다음 분기 두 제품을 함께 비교한 날 '+paired+'일 · 나머지는 당분기 기준입니다.');
+ for(const [label,key] of [['단순 보유','close'],['공개','publicValue'],['방향 유지 시만 반영','raw'],['오차 조정 후','value']]){
+  const m=comparisonStats(rows,key);
+  el(panel,'small',label+' '+m.error.toFixed(5)+'%'+(key==='close'||!m.eligible?'':' · 방향 일치 '+m.hits+'/'+m.eligible+' · 보류 '+m.flat));
  }
 }

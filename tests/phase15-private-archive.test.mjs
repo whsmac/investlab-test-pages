@@ -91,6 +91,13 @@ test('scoped personal archive retry reuses already verified indicators and check
  assert.equal(next.items.get('us2y'),first.items.get('us2y'));
  assert.equal(next.items.get('fed_assets'),first.items.get('fed_assets'));
  assert.ok(good.calls.length<firstClient.calls.length);
- await assert.rejects(readPrivateArchive(mock({changeOwner:true}),{consent:true,today,resume:first}));
+ // A second partial retry is an alias of the same verified session ticket.
+ const alias=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today,resume:first});
+ await assert.rejects(readPrivateArchive(mock({changeOwner:true}),{consent:true,today,resume:alias}));
+ for(const resume of [first,alias]){
+  const original=mock();
+  await assert.rejects(readPrivateArchive(original,{consent:true,today,resume}));
+  assert.equal(original.calls.length,0);
+ }
  await assert.rejects(readPrivateArchive(mock(),{consent:true,today,resume:{}}));
 });

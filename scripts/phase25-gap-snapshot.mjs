@@ -19,7 +19,8 @@ const items=rows.filter(r=>r.exactGapRecorded||r.sourceConstraints.length||r.con
     validDay(e.checkedOn)&&e.checkedOn<=report.checkedOn&&(e.kind==='보고'||failedForecast));
    return {condition:c.condition,url:c.sourceUrl,checkedOn:e.checkedOn,kind:e.kind};
   });
-  return {id:r.id,classification:r.classification,unavailable:r.confirmedIndicatorUnavailable,constraints};
+  requireValid([r.required,r.reason].every(v=>typeof v==='string'&&v.trim()));
+  return {id:r.id,required:r.required,reason:r.reason,classification:r.classification,unavailable:r.confirmedIndicatorUnavailable,constraints};
  });
 requireValid(report.items.filter(r=>r.confirmedIndicatorUnavailable).length===report.confirmedUnavailableCount);
 const snapshot={checkedOn:report.checkedOn,preparedAt:report.preparedAt,items};

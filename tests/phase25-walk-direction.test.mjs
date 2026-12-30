@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {missingRange,conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
+import {releaseRange,missingRange,conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {directionStudy} from '../src/phase25/owner-walk.mjs';
 
@@ -74,4 +74,18 @@ test('prior reports keep fixed public inputs and leave estimates and late report
  assert.equal(reported.value,directionalEstimate(closes,100,[['btc',1]]));
  assert.equal(reported.error,null);
  assert.equal(reported.stable,false);
+});
+
+test('joint bounds preserve release pairs and replace both contract slots before filling missing signs',()=>{
+ const optional=[['cpi_headline',1],['cpi_core',-1],['gpu_price',1]];
+ const votes=[...optional,['dram_price',1]];
+ const next=['dram_price','nand_price'].map(id=>({id,target:'2027-Q1',signs:[-1,1]}));
+ const joint=releaseRange(votes,{optional,contracts:{next}},list=>{
+  const values=new Map(list);
+  assert.equal(values.size,list.length);
+  assert.equal(values.get('cpi_headline')+values.get('cpi_core'),0);
+  const total=100+[...values.values()].reduce((a,b)=>a+b,0);
+  return {low:total-1,high:total+1};
+ });
+ assert.deepEqual(joint,{low:97,high:104,combinations:4,next:true});
 });

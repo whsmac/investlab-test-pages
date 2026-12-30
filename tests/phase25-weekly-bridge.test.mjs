@@ -222,6 +222,8 @@ test('one CTA vote per week, disagreements stay unresolved and unpaired flat is 
 test('B690 keeps failed forecast access distinct from paid detail and supplier nondisclosure',()=>{
  const rows=disposition(Date.parse('2026-12-30T01:11:11.830Z')).items;
  const entries=id=>rows.find(r=>r.id===id).constraints;
+ assert.equal(rows.filter(r=>r.id!=='inventory'&&r.reason&&r.required).length,14);
+ assert.ok(disposition(Date.parse('2026-12-30T01:11:11Z')).items.every(r=>!r.reason&&!r.required));
  assert.equal(entries('inventory').length,3);
  assert.equal(entries('algo_buying')[0].kind,'전망 추정');
  assert.equal(entries('algo_buying')[0].condition,'access-failed');

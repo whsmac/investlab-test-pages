@@ -43,6 +43,33 @@ export function missingRange(history,forecast,inputs,cta){
  return {low,high,missing:missing.length,value:low>close?low:high<close?high:close};
 }
 
+// Optional releases are included as a whole or neutralized in-place.
+// Missing slots still span both signs. Replace the two contract slots
+// together before filling gaps, so a replacement never gets a second vote.
+export function releaseRange(inputs,edition,bound){
+ const keys=new Map();
+ for(const [id] of edition.optional){
+  if(!/^(gpu_price|(cpi|ppi|pce)_(headline|core))$/.test(id))return null;
+  keys.set(id,id.split('_')[0]);
+ }
+ const groups=[...new Set(keys.values())];
+ let low=Infinity,high=-Infinity,next=false;
+ for(let mask=0;mask<2**groups.length;mask++){
+  const votes=inputs.map(([id,v])=>[id,keys.has(id)&&!(mask & 1<<groups.indexOf(keys.get(id)))?0:v]);
+  const current=bound(votes);
+  if(!current)return null;
+  low=Math.min(low,current.low);
+  high=Math.max(high,current.high);
+  const forward=contractBounds(edition.contracts?.next,votes,(list,edge)=>bound(list)?.[edge]);
+  if(forward){
+   next=true;
+   low=Math.min(low,forward.low);
+   high=Math.max(high,forward.high);
+  }
+ }
+ return {low,high,next,combinations:2**groups.length};
+}
+
 export function dailyCases(history,forecast,actual,w,used){
  if(!w.extension||!Number.isFinite(forecast)||forecast<=0)return null;
  if(w.last?(!Number.isFinite(actual)||actual<=0):actual!==undefined)return null;
@@ -81,6 +108,11 @@ export function dailyCases(history,forecast,actual,w,used){
  }
  const range=missingRange(history,forecast,inputs,edition.cta);
  if(!range)return null;
+ const sensitivity=releaseRange(inputs,edition,list=>missingRange(history,forecast,list,edition.cta));
+ if(!sensitivity)return null;
+ const lower=Math.min(sensitivity.low,reported.value,...cases.map(c=>c.dated.value));
+ const upper=Math.max(sensitivity.high,reported.value,...cases.map(c=>c.dated.value));
+ const consensus={...sensitivity,low:lower,high:upper,...measure(lower>close?lower:upper<close?upper:close)};
  const issues=new Map([...(w.issues??[]),...(edition.issues??[])]);
  if(!edition.cta)issues.set('algo_buying','시작일 전 28일 내 단일 1개월 전망판 미확인');
  if(!m2)issues.set('m2','해당일에 적용 가능한 연준 H.6 발표판 미확인');
@@ -88,7 +120,7 @@ export function dailyCases(history,forecast,actual,w,used){
  for(const r of edition.contracts?.current??[]){
   if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
  }
- return {reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ return {consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 

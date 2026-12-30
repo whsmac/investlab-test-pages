@@ -127,7 +127,8 @@ test('paired issued bins require both forecasts before the actual close and use 
 test('B282 preserves separate upper and lower rate evidence and filters future audit times',async()=>{
  const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
  const {rateUrls}=await import('../src/market/phase15-account-pairs.mjs');
- const [low,high]=rateUrls('2026-12-28','2026-12-27');
+ assert.throws(()=>rateUrls('2026-12-28','2026-12-27'));
+ const [low,high]=rateUrls('2026-12-28');
  const blank={stored:false,formalOutcome:null},completedAt='2026-12-29T14:25:00.000Z';
  const items=trackerDefinitions.map(({id})=>({...blank,id,checks:[]}));
  const pair={feed:'bounds',stored:false,status:'checked',scope:'indicator',kind:'보고',

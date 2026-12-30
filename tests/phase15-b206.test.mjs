@@ -31,7 +31,7 @@ test('inventory quantity intake, replay suppression and account restore without 
  const item={...d,user_id:'owner',revision:1,module:'research_reference'};
  const c={...client('owner'),from(){return {
   select(){return this},eq(){return this},like(_,p){this.p=p;return this},order(){return this},
-  range(){return {data:this.p==='p15inventory%'?[item]:[]}}
+  range(){const data=this.p==='p15inventory%'?[item]:[];return {data,count:data.length}}
  }}};
  const rows=await readReleases(c,()=>true,{now:+now});
  assert.deepEqual(rows,[d.payload]);assert.deepEqual(observationGroups(rows),[]);
