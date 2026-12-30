@@ -166,7 +166,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('773d66cd joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('48287cf5 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -186,11 +186,39 @@ test('773d66cd joins exact ETF listings including the SKHY ADR without filling m
   baseline:'2026-11-27',priceDate:'2026-12-29'};
  assert.equal(supplementFilingPrices(base,partial).tiles.find(t=>t.ticker==='SKHY').change,null);
  const spy=tiles('SPY');
+ const bny=spy.find(t=>t.ticker==='BNY');
+ assert.deepEqual([bny.baselineClose,bny.priceClose],[149.66,141.84]);
+ for(const fund of [spy,qqq]){
+  const ended=fund.find(t=>t.priceUnavailableReason);
+  assert.match(ended.priceUnavailableSourceUrl,/ECA2026-710/);
+  assert.equal(ended.change,null);
+ }
  assert.equal(spy.find(t=>t.ticker==='PGR').priceClose,232.33);
- for(const ticker of ['MAR','CEG','APP','LITE','CSX','SNPS','MNST','CTAS']){
+ for(const ticker of ['MAR','CEG','APP','LITE','CSX','SNPS','MNST','CTAS','INTU','AEP','FAST','ABNB','HONA','PYPL','ADSK','EXC']){
   const close=spy.find(t=>t.ticker===ticker).priceClose;
   assert.ok(close>0);
   assert.equal(qqq.find(t=>t.ticker===ticker).priceClose,close);
  }
  assert.ok(!Number.isFinite(soxx.find(t=>t.ticker==='TSM').change));
+});
+
+test('v3 retains verified H.10 history if only the optional Yahoo overlap is unavailable',async()=>{
+ const {forecastFx,publicInputIssues}=await import('../src/phase25/public-inputs.mjs');
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ const rows=series('usdkrw').rows.map(({date,source,value})=>({date,source,close:1000+value}));
+ const fx={rows,fallbackFailed:true,primaryFailed:false};
+ const input=forecastFx(fx,date(30));
+ const items=adaptPhase1({today:new Date(date(30)),fx:input});
+ const used=weigh(items,matches,date(30),true).used;
+ assert.equal(used.length,1);
+ assert.equal(used[0].source,'Federal Reserve H.10 DEXKOUS');
+ assert.equal(fx.fallbackFailed,true);
+ assert.match(publicInputIssues(null,fx,input).usdkrw,/별도 판정/);
+ assert.equal(weigh(items,matches,date(35),true).used.length,0);
+ assert.equal(forecastFx({...fx,primaryFailed:true},date(30)),null);
+ assert.equal(forecastFx({...fx,rows:[{...rows[0],source:'Yahoo Finance KRW=X'}]},date(30)),null);
+ for(const patch of [{date:date(28)},{date:date(31)},{close:null},{close:0},{close:Infinity}]){
+  const invalid={...fx,rows:[...rows.slice(0,-1),{...rows.at(-1),...patch}]};
+  assert.equal(forecastFx(invalid,date(30)),null);
+ }
 });

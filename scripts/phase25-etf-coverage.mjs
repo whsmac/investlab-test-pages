@@ -1,4 +1,4 @@
-// Reuse the Phase 1.5 price join (773d66cd) on the same public snapshot.
+// Reuse the Phase 1.5 price join (48287cf5) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
@@ -29,8 +29,9 @@ export function etfCoverage(trends,portfolioPrices,now,period='1m'){
     closes.set(key,price);
    }
   }
-  const unmapped=view.tiles.filter(t=>!t.ticker).length;
-  reports.push({id,period,unmapped,missingPair:missing-unmapped,filingDate:view.date,source:view.source,url:view.sourceUrl,
+  const ended=view.tiles.filter(t=>t.priceUnavailableReason).map(t=>({name:t.name,reason:t.priceUnavailableReason,url:t.priceUnavailableSourceUrl}));
+  const unmapped=view.tiles.filter(t=>!t.ticker&&!t.priceUnavailableReason).length;
+  reports.push({id,period,ended,unmapped,missingPair:missing-unmapped-ended.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
    start:view.baseline,end:view.priceDate,kind:'보고 종가 기준 계산',total:view.tiles.length,
    matched:pairs.length,weight:view.knownWeight,up,down,flat,missing,
    sources:[...new Set(pairs.flatMap(t=>[t.priceSourceUrl,t.baselinePriceSourceUrl]).filter(Boolean))]});
@@ -45,5 +46,6 @@ export function etfLines(reports){
   '비중은 공시 당시 기준입니다. 같은 종목의 두 날짜 종가가 있는 경우만 계산했습니다.','',
   ...reports.map(r=>'- ['+r.id+' · '+r.source+']('+r.url+') · '+r.filingDate+' 공시 기준 · '+
    r.start+' → '+r.end+' · '+r.kind+' · '+r.matched+'/'+r.total+'종목 ('+r.weight.toFixed(1)+
-   '%) · 상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미비교 '+r.missing+' (종목 미연결 '+r.unmapped+' · 종가 쌍 부족 '+r.missingPair+')')];
+   '%) · 상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미비교 '+r.missing+' (종목 미연결 '+r.unmapped+' · 종가 쌍 부족 '+r.missingPair+')'+
+   r.ended.map(t=>' · ['+t.name+' '+t.reason+']('+t.url+')').join(''))];
 }

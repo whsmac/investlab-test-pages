@@ -113,7 +113,9 @@ export function renderSecFiling(root,data){
   if(t.filingPriorQuote){const q=t.filingPriorQuote;li.append(el('span','',' · 별도 날짜 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · 공시 평가일 '+q.reportDate+' 기준일과 다름 · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+ (q.generatedOn||'미확인')+' '),link('별도 날짜 종가 원천',q.sourceUrl));}
   if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
-  if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
+  if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));
+  if(t.priceUnavailableReason)li.append(el('span','',' · '+t.priceUnavailableReason+' '),link('거래 종료 근거',t.priceUnavailableSourceUrl));
+  list.append(li);
  }
  details.append(list);root.append(details);
  if(data.other.length){const rest=el('details');rest.append(el('summary','','기타 공시 항목 (주식 수에서 제외)'));for(const t of data.other)rest.append(el('p','muted',t.name+' · '+t.category+' · '+num(t.weight)+'%'));root.append(rest);}

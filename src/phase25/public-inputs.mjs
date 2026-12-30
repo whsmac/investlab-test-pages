@@ -1,6 +1,21 @@
 import {byId} from '../market/phase15-registry.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+
+const h10='Federal Reserve H.10 DEXKOUS';
+
+// The Phase 1.5 combined FX view can be partial when only the optional
+// Yahoo file fails. For v3 keep a validated primary series independent
+// of that display-only overlap. Never mark the merged view complete.
+export function forecastFx(fx,today){
+ if(!fx||fx.primaryFailed)return null;
+ const rows=fx.rows.filter(r=>r.source===h10);
+ if(!rows.length||rows.some((r,i)=>!validDay(r.date)||r.date>today||
+    i>0&&r.date<=rows[i-1].date||!Number.isFinite(r.close)||r.close<=100||r.close>=10000))return null;
+ return fx.fallbackFailed?{rows}:fx;
+}
+
 // Diagnostics for already loaded public data. No lookups or model inputs.
-export function publicInputIssues(quotes,fx){
+export function publicInputIssues(quotes,fx,modelFx=fx){
  const issues={};
  if(!quotes){
   issues.us10y=issues.wti='시장 시세 게시 파일 확인 불가 (미국 10년물·WTI)';
@@ -10,7 +25,8 @@ export function publicInputIssues(quotes,fx){
  }
  if(!fx||fx.primaryFailed)issues.usdkrw='연준 H.10 환율 게시 이력 확인 불가';
  else if(!fx.rows.some(r=>r.source==='Federal Reserve H.10 DEXKOUS'))issues.usdkrw='게시 파일에 연준 H.10 환율 이력 없음';
- else if(fx.fallbackFailed)issues.usdkrw='Yahoo 보조 환율 확인 불가 · 연준 H.10 이력은 있으나 부분 자료로 입력 보류';
+ else if(!modelFx)issues.usdkrw='연준 H.10 환율 날짜·중복·수치 확인 필요 · 입력 보류';
+ else if(fx.fallbackFailed)issues.usdkrw='Yahoo 보조 환율 확인 불가 · 연준 H.10 이력 별도 판정';
  return issues;
 }
 

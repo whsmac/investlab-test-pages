@@ -34,7 +34,9 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
-  const why=inputIssues?.[id]??excluded.get(id);
+  const issue=inputIssues?.[id];
+  const why=id==='usdkrw'&&fx?.fallbackFailed&&issue&&excluded.has(id)?
+   issue+' · '+excluded.get(id):issue??excluded.get(id);
   const hold=!issued?coverage.hold??'전망 보류':null;
   const btc=id==='btc_etf'&&holdSourceReview(id);
   const reason=[hold,why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,

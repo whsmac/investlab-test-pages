@@ -1,4 +1,4 @@
-import {publicInputIssues} from '../phase25/public-inputs.mjs';
+import {forecastFx,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
 import {rateAdjustment,breadthAdjustment,rollingBreadth,bufferedBreadth,balanceReleases} from '../phase25/rate-events.mjs';
@@ -230,8 +230,9 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
       if(series)quotes.series.set(key,series.filter(r=>r.date<quotes.generatedOn));
     }
   }
-  const items=adaptPhase1({indices,today,trends:quotes,fx});
+  const modelFx=forecastFx(fx,today.toISOString().slice(0,10));
+  const items=adaptPhase1({indices,today,trends:quotes,fx:modelFx});
   if(context)bindCurrentSignals(items,indices,generatedOn,today,clock,quotes);
-  return {indices,briefing:closeBriefing(items),items,fx,quotes,inputIssues:context?publicInputIssues(quotes,fx):{},
+  return {indices,briefing:closeBriefing(items),items,fx,quotes,inputIssues:context?publicInputIssues(quotes,fx,modelFx):{},
     publication:{indexDay:generatedOn,marketDay:quotes?.generatedOn??null}};
 }
