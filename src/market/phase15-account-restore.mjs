@@ -23,6 +23,18 @@ export function createPublicPolicyRead(){
  };
 }
 
+// A deliberate disconnect of private indicators is not a tab hide or a
+// transient read failure. Keep it for this session even if history retries.
+export function createPrivateRestoreMode(){
+ let enabled=true;
+ return {
+  allowed:()=>enabled,
+  clear:()=>{enabled=false;},
+  open:()=>{enabled=true;},
+  reset:()=>{enabled=true;}
+ };
+}
+
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
 export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,delays=[5000,30000]}={}){

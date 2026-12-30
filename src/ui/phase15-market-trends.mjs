@@ -71,6 +71,7 @@ import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
+import {DocumentIdentityError} from '../market/phase15-account-read.mjs';
 import {readPrivateArchive,ALL_PRIVATE_IDS} from '../market/phase15-private-archive.mjs';
 import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS,itemUpdateSummary,collectionSummary} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
@@ -125,11 +126,12 @@ function drawBatch(){
  $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
 }
 let releases=[];
-import {createPublicPolicyRead,createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
+import {createPrivateRestoreMode,createPublicPolicyRead,createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
 import {preview2027,previewText} from '../market/phase15-annual-preview.mjs';
 import {liquidityBrief,hyAnnex,hySettlement,hyOriginal,hyRedUrl} from '../market/phase15-source-brief.mjs';
 import {hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
 const policyRead=createPublicPolicyRead();
+const privateRestoreMode=createPrivateRestoreMode();
 const restore=createRestoreTask(restoreHistoryNow);
 const restoreHistory=()=>{
  if(!document.hidden&&$('accountHistoryStatus')&&hasAccountSession(window,AUTH_STORAGE))return restore.run();
@@ -142,7 +144,7 @@ async function restoreHistoryNow(current,resume,defer){
   if(!hasAccountSession(window,AUTH_STORAGE))return;
   $('accountHistoryRetry').disabled=true;
   historyStatus('계정 장기 이력 자동 복원 중…');
-  if(!privateItems.size&&!$('m2PrivateRead').disabled)void $('m2PrivateRead').onclick();
+  if(privateRestoreMode.allowed()&&!privateItems.size&&!$('m2PrivateRead').disabled)void openPrivateArchive();
   const client=await existingM2Client();
   if(!current())return;
   const bundle=await readAccountBundle(client,current,{resume});
@@ -660,7 +662,7 @@ function clearPrivateM2(message='본인 보관본 미연결'){
  ++privateRequest;cumulativeReader.clear({notify:false});privateItems=new Map();privateReportFacts=[];privateReferenceCoverage=null;m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
-$('m2PrivateRead').onclick=async()=>{
+async function openPrivateArchive(){
  let id=++privateRequest;privateArchiveLoading=true;$('m2PrivateRead').disabled=true;drawCumulativeCompare();
  try{
   const policy=await policyRead.ready(()=>id===privateRequest);
@@ -677,11 +679,12 @@ $('m2PrivateRead').onclick=async()=>{
   // A failed retry must not leave stale rows displayed for that ID.
   const empty=adaptPhase1();for(const key of ALL_PRIVATE_IDS)if(!result.items.has(key))state.items.set(key,key==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(key));
   localHistoryEpoch++;cumulativeReader.clear({notify:false});privateItems=result.items;privateReportFacts=result.supplemental.facts;privateReferenceCoverage=referenceCoverage(result.supplemental);for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/'+ALL_PRIVATE_IDS.length+' 연결'+(result.partial.length?' · 일부 복원 '+result.partial.map(k=>state.items.get(k).label).join(', '):'')+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 개별 보도 '+privateReportFacts.length+'건'+(result.supplemental.failed?' · 추가 보관판 '+result.supplemental.failed+'건 미복원':'')+' · 현재 탭에만 표시';render();
- }catch{if(id===privateRequest)clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}
+ }catch(error){if(id===privateRequest){if(error instanceof DocumentIdentityError)privateRestoreMode.clear();clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}}
  finally{if(id===privateRequest){privateArchiveLoading=false;$('m2PrivateRead').disabled=false;drawCumulativeCompare();}}
-};
-$('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
+}
+$('m2PrivateRead').onclick=()=>{privateRestoreMode.open();return openPrivateArchive();};
+$('m2PrivateClear').onclick=()=>{privateRestoreMode.clear();clearPrivateM2();};
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();privateRestoreMode.reset();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
 window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{

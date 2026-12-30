@@ -1,4 +1,4 @@
-import {readPage,readIdentity,errorStatus,retryable,checkDocumentScope} from './phase15-account-read.mjs';
+import {readPage,readIdentity,errorStatus,retryable,checkDocumentAccess,checkDocumentScope} from './phase15-account-read.mjs';
 // Existing owner-scoped TEST research_reference reader, narrowed to M2's recorded exact document keys.
 // Derived from phase2 src/ui/phase2-stored-release-server-read.mjs @7f086949. No other personal docs or data writes.
 import {buildBoardM2EditionHistory} from './phase15-m2-edition-history.mjs';
@@ -87,6 +87,7 @@ export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCur
    return {error:e,status:errorStatus(e)??0};
   });
   requireMatch(isCurrent());
+  checkDocumentAccess(result);
   if(result.error&&retryable(errorStatus(result))){transportMissing.push(key.releaseDate);docs.push(null);continue;}
   const {data,error}=result;
   requireMatch(!error&&Array.isArray(data));for(const row of data)checkDocumentScope(row,ownerId);

@@ -146,3 +146,31 @@ test('foreign M2 document aborts the combined archive before other indicators ar
  await assert.rejects(readPrivateArchive(c,{consent:true,includeM2:true,today:readToday}),/소유자 또는 모듈/);
  assert.equal(c.calls.filter(a=>a[0]==='select').length,1);
 });
+
+test('exact research document HTTP denial revokes private retry aliases even when identity remains valid',async()=>{
+ for(const status of [401,403]){
+  const first=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today});
+  const alias=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today,resume:first});
+  const c=mock(),originalFrom=c.from;
+  c.from=table=>{
+   const q=originalFrom(table),limit=q.limit;
+   q.limit=async n=>({...await limit.call(q,n),status:200,error:{status}});
+   return q;
+  };
+  await assert.rejects(readPrivateArchive(c,{consent:true,today,resume:alias}),/접근 거부/);
+  assert.equal(c.calls.filter(a=>a[0]==='select').length,1);
+  for(const resume of [first,alias]){
+   const fresh=mock();await assert.rejects(readPrivateArchive(fresh,{consent:true,today,resume}));
+   assert.equal(fresh.calls.length,0);
+  }
+  assert.equal((await readPrivateArchive(mock(),{consent:true,today})).items.size,4);
+ }
+});
+
+test('M2 HTTP access denial aborts combined restore without looking up other indicators',async()=>{
+ const plans=m2ReceiptPlan(),readToday=new Date(Math.max(+today,Date.parse(plans.at(-1).releaseDate+'T12:00:00Z')));
+ const c=mock(),originalFrom=c.from;
+ c.from=table=>{const q=originalFrom(table);q.limit=async()=>({status:403,data:[]});return q;};
+ await assert.rejects(readPrivateArchive(c,{consent:true,includeM2:true,today:readToday}),/접근 거부/);
+ assert.equal(c.calls.filter(a=>a[0]==='select').length,1);
+});
