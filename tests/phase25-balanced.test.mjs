@@ -243,7 +243,7 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
 
 test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
  const routes=inputRoutes({used:[],excluded:[]},false);
- for(const [id,count,jan] of [['sox_forward_pe',9,'25.53'],['nasdaq100_forward_pe',8,'24.65']]){
+ for(const [id,count,jan] of [['sox_forward_pe',13,'25.53'],['nasdaq100_forward_pe',12,'24.65']]){
   const row=routes.find(r=>r.route.id===id);
   assert.ok(!row.input);
   const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
@@ -265,7 +265,7 @@ test('Nasdaq NTM editions stay separate from daily model inputs and third-party 
   assert.ok(june.detail.includes('발표일 미확인')&&june.detail.includes(sox?'28.13배':'24.96배'));
   assert.match(editions.at(-1).detail,/2026-01-20 기준 · 발표일 미확인/);
   assert.ok(editions.at(-1).detail.includes('추정 '+jan+'배'));
-  if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,4);
+  if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,6);
  }
 });
 
@@ -475,10 +475,36 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  const routes=inputRoutes({used:[],excluded:[]},true);
  const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
  const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
- assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,3);
- assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,11);
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,5);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,18);
  assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
  assert.ok(refs('nasdaq100_growth_margin').some(r=>/2026-11-30.*실적\+추정 혼합.*매출 미확인/.test(r.detail)));
  assert.ok(refs('cdx_ig').some(r=>r.detail.includes('55.9bp')));
  assert.ok(!refs('cdx_hy').some(r=>r.detail.includes('55.9bp')));
+});
+
+test('00d7461 preserves both weeks in one Lipper article and keeps later quotes separate',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-09-30');
+ const refs=rows.find(r=>r.route.id==='institutional_buying').reference.comparisons;
+ const weeks=refs.filter(r=>r.url.includes('4929516'));
+ assert.equal(weeks.length,2);
+ assert.match(weeks[0].detail,/09-23 종료 주간.*10-02 보도.*37\.49.*직전 주 값.*전망 기준일 이후 공개/);
+ assert.match(weeks[1].detail,/09-30 종료 주간.*10-02 보도.*20\.6 .*전망 기준일 이후 공개/);
+ assert.ok(refs.some(r=>/09-09 종료 주간.*후속 보도.*약 -32 .*09-11 보도 -32\.27/.test(r.detail)));
+ const csv=routeCsv(rows,'NDX','2026-09-30','v3');
+ for(const r of weeks)assert.ok(csv.includes(r.detail));
+});
+
+test('published valuation editions cannot stand in for a daily series even when reflagged',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-08-18');
+ for(const [id,value] of [['nasdaq100_forward_pe','22.21'],['sox_forward_pe','21.89']]){
+  const refs=rows.find(r=>r.route.id===id).reference.comparisons;
+  const august=refs.find(r=>r.detail.startsWith('2026-08-17'));
+  assert.match(august.detail,/08-20 기사 공개.*PDF 발표시각 미확인.*전망 기준일 이후 공개/);
+  assert.ok(august.detail.includes('추정 '+value+'배'));
+  const item={...series(id),modelEligible:true};
+  item.rows[0].sourceUrl=august.url;
+  const result=weigh(new Map([[id,item]]),matches,date(29),true);
+  assert.match(result.excluded.find(r=>r.id===id).reason,/대안 통계/);
+ }
 });

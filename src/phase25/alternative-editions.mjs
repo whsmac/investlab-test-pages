@@ -4,7 +4,7 @@ import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
-import {CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods,pendingReason,publicationDay} from './observation-status.mjs';
 
@@ -23,20 +23,23 @@ function definition(id){
 // proxy by changing just its eligibility flag or its display name.
 const creditReferences=new Set([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
  ...[CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
-const fundReferences=new Set([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...LIPPER_US_EQUITY.points.map(r=>r.url)]);
+const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
+const fundReferences=new Set([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
+const valuationReports=new Set([...NASDAQ_NTM,...SOX_NTM].map(r=>r.url));
 const secondaryCloses=new Set([CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 export function alternativeInput(item){
  const spec=definition(item.id);
  const credit=item.id==='cdx_ig'||item.id==='cdx_hy';
+ const valuation=item.id==='nasdaq100_forward_pe'||item.id==='sox_forward_pe';
  const cnn=item.id==='cnn_fear_greed',hbm=item.id==='hbm_price';
- if(!spec&&!credit&&!cnn&&!hbm)return false;
+ if(!spec&&!credit&&!cnn&&!hbm&&!valuation)return false;
  function differs(r){
   if(!r)return false;
-  if(credit||cnn||hbm){
+  if(credit||cnn||hbm||valuation){
    const refs=[r.source,r.sourceUrl,r.url];
    if(hbm)return refs.includes(HBM_PUBLIC_METHOD.excludedURL);
-   const excluded=credit?creditReferences:secondaryCloses;
+   const excluded=valuation?valuationReports:credit?creditReferences:secondaryCloses;
    return refs.some(v=>excluded.has(v));
   }
   if((spec.monthly&&r.unit===indexUnit)||(spec.flow&&[Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT].includes(r.unit)))return true;

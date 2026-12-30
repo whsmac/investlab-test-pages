@@ -34,6 +34,13 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-08-26',published:'2026-08-28',value:-22.33,url:'https://www.reuters.com/business/us-equity-funds-post-biggest-weekly-outflow-since-march-ahead-nvidia-earnings-2026-08-28/'},
+ {date:'2026-09-02',published:'2026-09-04',value:-11.12,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
+ {date:'2026-09-09',published:'2026-09-11',value:-32.27,url:'https://www.reuters.com/business/us-equity-funds-record-nine-month-high-outflows-oil-stokes-inflation-fears-2026-09-11/'},
+ {date:'2026-09-16',published:'2026-09-18',value:-31.44,url:'https://www.reuters.com/world/china/global-markets-flows-graphic-pix-2026-09-18/'},
+ {date:'2026-09-23',published:'2026-10-02',value:37.49,basis:'9/30 종료 주간 보도의 직전 주 값 · 9/25 보도는 종료일 표기 불일치로 별도 보류',url:'https://www.investing.com/news/stock-market-news/us-equity-funds-post-second-weekly-inflow-as-ai-optimism-tempers-yield-concerns-4929516'},
+ {date:'2026-09-30',published:'2026-10-02',value:20.6,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-post-second-weekly-inflow-as-ai-optimism-tempers-yield-concerns-4929516'},
+ {date:'2026-10-07',published:'2026-10-09',value:-5.11,url:'https://www.reuters.com/business/us-equity-funds-witness-first-weekly-outflow-three-weeks-2026-10-09/'},
  {date:'2026-10-14',published:'2026-10-16',value:13.01,url:'https://www.reuters.com/business/us-equity-funds-draw-renewed-inflows-treasury-yields-ease-2026-10-16/'},
  {date:'2026-10-21',published:'2026-10-23',value:5.07,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
  {date:'2026-10-28',published:'2026-10-30',value:-6.65,url:'https://www.reuters.com/business/investors-pull-money-us-equity-funds-ahead-earnings-reports-ai-hyperscalers-2026-10-30/'},
@@ -46,6 +53,8 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-08-26',published:'2026-09-04',value:-22.72,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
+ {date:'2026-09-09',published:'2026-09-18',value:-32,url:'https://www.reuters.com/business/us-equity-funds-post-fourth-weekly-outflow-inflation-worries-rate-concerns-2026-09-18/'},
  {date:'2026-10-14',published:'2026-10-23',value:13.37,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
  {date:'2026-10-28',published:'2026-11-06',value:-6.54,url:'https://www.reuters.com/business/caution-over-midterms-ai-cash-burn-drives-surge-us-money-market-fund-inflows-2026-11-06/'}
  ],priorVintage:{date:'2026-12-09',published:'2026-12-18',value:-20.37,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'}
@@ -77,23 +86,31 @@ export const NASDAQ_NTM=[
  {date:'2026-01-20',published:null,value:24.65,average:22.72,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.16,average:22.75,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
+ {date:'2026-04-08',published:'2026-04-10',value:22.09,average:22.86,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard'},
  {date:'2026-05-20',published:'2026-05-21',value:24.35,average:22.92,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard-april-2026'},
  {date:'2026-06-02',published:null,value:24.96,average:22.94,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:NDX_Q2_OFFICIAL.asOf,published:null,publishedMonth:NDX_Q2_OFFICIAL.publishedMonth,value:NDX_Q2_OFFICIAL.forwardPE,average:null,url:NDX_Q2_OFFICIAL.url},
  {date:'2026-07-10',published:null,value:24.7,average:null,url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-driving-equity-returns'},
+ {date:'2026-08-05',published:'2026-08-07',value:22.11,average:23.04,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-august-7-2026'},
+ {date:'2026-08-17',published:'2026-08-20',value:22.21,average:23.08,basis:'8/20 연결 기사 공개 · PDF 파일명 8/21', url:'https://www.nasdaq.com/docs/global-indexes/Global-Markets-Dashboard-8-21-26'},
+ {date:'2026-09-28',published:'2026-10-02',value:21.74,average:23.08,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-october-2-2026'},
  {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
  {date:'2026-12-15',published:'2026-12-18',value:16.86,average:23.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
 ];
 // SOX is in the Thematic Equity table: its stated comparator is FIVE years, not ten.
-// Source edition values, not a daily series; the SOX row repeats 21.89 in four editions.
+// Source edition values, not a daily series; the SOX row repeats 21.89 from August 17 in six editions.
 export const SOX_NTM=[
  {date:'2026-01-20',published:null,value:25.53,average:21.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.18,average:21.85,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.19,average:21.90,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
+ {date:'2026-04-08',published:'2026-04-10',value:19.87,average:21.87,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard'},
  {date:'2026-05-20',published:'2026-05-21',value:25.22,average:21.93,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard-april-2026'},
  {date:'2026-06-02',published:null,value:28.13,average:21.97,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
+ {date:'2026-08-05',published:'2026-08-07',value:21.28,average:22.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-august-7-2026'},
+ {date:'2026-08-17',published:'2026-08-20',value:21.89,average:22.12,basis:'8/20 연결 기사 공개 · PDF 파일명 8/21', url:'https://www.nasdaq.com/docs/global-indexes/Global-Markets-Dashboard-8-21-26'},
+ {date:'2026-09-28',published:'2026-10-02',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-october-2-2026'},
  {date:'2026-10-28',published:'2026-10-30',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},

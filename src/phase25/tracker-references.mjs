@@ -1,6 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 5302fd36, public display evidence only. Never join these snapshots
+// Phase 1.5 through 00d7461a, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -27,15 +27,23 @@ function valuationComparison(id){
 }
 // Editions are dated references only. Repeated SOX estimates do not
 // establish a daily history, and an unknown release must stay unknown.
-function ntmEditions(rows,index){
+function publicationNote(published,asOf,prefix=' · '){
+ return published&&asOf&&published>asOf?prefix+'전망 기준일 이후 공개':'';
+}
+function ntmPublication(r){
+ if(!r.published)return (r.publishedMonth?r.publishedMonth+' 발간 · ':'')+'발표일 미확인';
+ if(r.basis?.includes('연결 기사'))return r.published+' 기사 공개 · PDF 발표시각 미확인';
+ return r.published+' 발표';
+}
+function ntmEditions(rows,index,asOf){
  return rows.slice().reverse().map(r=>({
   source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
-  detail:r.date+' 기준 · '+(r.published?r.published+' 발표':r.publishedMonth?r.publishedMonth+' 발간 · 발표일 미확인':'발표일 미확인')+
-   (r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
+  detail:r.date+' 기준 · '+ntmPublication(r)+
+   publicationNote(r.published,asOf)+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
 }
-function referenceComparisons(id){
+function referenceComparisons(id,asOf){
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
   const overlap=r.asOf===next.priorDate&&r.source===next.source;
@@ -43,7 +51,7 @@ function referenceComparisons(id){
    r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+
    (overlap?(next.prior===r.value?' · 후속판 전일값 일치 · 중복 집계 제외':' · 후속판 전일값 불일치 · 대조 필요'):'')}];
  }
- if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX')];
+ if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf)];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
@@ -143,13 +151,14 @@ function referenceComparisons(id){
     detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
    {source:'ChartRow · Nasdaq-100',url:'https://chartrow.com/nasdaq-100/pe-ratio',
     detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
-   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX')];
+   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf)];
  }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
- const reports=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
+ const facts=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value));
+ const reports=facts.map(f=>({
   url:f.url,source:f.source,
   detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
-   '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')
+   '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')+publicationNote(f.publishedOn,asOf)
  }));
  if(id==='pension_buying'){
   const r=PENSION_REVISION_REFERENCE;
@@ -157,18 +166,23 @@ function referenceComparisons(id){
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
     ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'});
  }
- // The latest week already exists in PUBLIC_FACTS. Keep retrospective
- // quotes separate from the initial report for the same observation week.
+ // One article can report several observation weeks. Match the full
+ // observation and edition, never discard a second date on the same URL.
  if(id==='institutional_buying'){
   const l=LIPPER_US_EQUITY;
   for(const r of l.points){
-   if(reports.some(x=>x.url===r.url))continue;
+   if(facts.some(f=>f.url===r.url&&f.asOf===r.date&&f.publishedOn===r.published&&
+      f.value===r.value&&f.unit==='USD 십억'))continue;
    reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 보도 · '+l.kind+
-    ' · 미국 주식형 펀드 순유입 '+r.value+' 십억 USD · 기관별 거래 구분 없음'});
+    ' · 미국 주식형 펀드 순유입 '+r.value+' 십억 USD · 기관별 거래 구분 없음'+
+    (r.basis?' · '+r.basis:'')+publicationNote(r.published,asOf)});
   }
   for(const r of [...l.otherVintages,l.priorVintage]){
+   const earlier=l.points.find(p=>p.date===r.date&&p.published<r.published);
    reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
-    ' · 미국 주식형 펀드 순유입 '+r.value+' 십억 USD · 최초 보도와 차이 · 덮어쓰기 및 중복 집계 제외'});
+    ' · 미국 주식형 펀드 순유입 '+(r.date==='2026-09-09'?'약 ':'')+r.value+' 십억 USD'+
+    (earlier?' · '+earlier.published+' 보도 '+earlier.value+' 십억 USD와 차이':'')+
+    ' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
   }
  }
  // 7f086949, phase2 CFTC sample and candidate-bundle-20261225-tff-five-categories.
@@ -286,9 +300,9 @@ export function trackerReference(id,input,fx,asOf){
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
  const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
  const conflict=!!(indexMismatch||conflictingMood||r.conflict);
- const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisons:referenceComparisons(id),comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
+ return {comparisons:referenceComparisons(id,asOf),comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
 }
