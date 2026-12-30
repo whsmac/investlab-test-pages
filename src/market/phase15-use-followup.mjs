@@ -57,11 +57,11 @@ export const CTA_CORROBORATED_REFERENCE=Object.freeze({
 });
 // Earlier published US-only Goldman CTA flat-scenario forecasts. Null = unreported; never zero-fill.
 export const CTA_EARLIER_REPORTS=Object.freeze([
- {date:'2026-04-14',weekly:43.5,monthly:null,approximate:false,basis:'미국 주식 1주 횡보 조건부 전망',path:'institutional-insights-goldman-sachs-positiong-key-levels-update-14426'},
+ {date:'2026-04-14',weekly:43.5,monthly:61,modelAsOf:'2026-04-13',approximate:false,basis:'미국 주식 횡보 조건부 전망 · 4/13 GS 모델 기준',path:'institutional-insights-goldman-sachs-positiong-key-levels-update-14426'},
  {date:'2026-04-21',weekly:20,monthly:null,approximate:true,basis:'미국 주식 1주 모든 시나리오 약 +20; 글로벌 월간 전망 제외',path:'institutional-insights-goldman-sachs-sp500-positioning-key-levels-21426'},
  {date:'2026-05-27',weekly:0.9,monthly:2.4,approximate:false,basis:'게시일 5/27 기준; 제목 27/6과 불일치(본문은 6/12 이후 전망), 모델 기준일 미확인',path:'institutional-insights-goldman-sachs-sp500-key-levels-positioning-update-27626'},
  {date:'2026-06-30',weekly:-5.19,monthly:null,approximate:false,basis:'미국 주식 1주 횡보 조건부 전망',path:'institutional-insights-goldman-sachs-sp500-positioning-key-levels-30626'}
-].map(({path,...r})=>({...r,modelAsOf:null,source:CTA_PUBLIC_REFERENCE.source,kind:CTA_PUBLIC_REFERENCE.kind,url:'https://www.tickmill.com/blog/'+path})));
+].map(({path,...r})=>({modelAsOf:null,...r,source:CTA_PUBLIC_REFERENCE.source,kind:CTA_PUBLIC_REFERENCE.kind,url:'https://www.tickmill.com/blog/'+path})));
 export const ctaComparablePoints=()=>[...CTA_EARLIER_REPORTS,...CTA_PUBLIC_REFERENCE.points.map(r=>({...r,source:CTA_PUBLIC_REFERENCE.source})),CTA_CORROBORATED_REFERENCE].sort((a,b)=>a.date.localeCompare(b.date));
 export const ctaForecastSeries=(points,horizon)=>points.filter(x=>Number.isFinite(x[horizon])).map(x=>({date:x.date,value:x[horizon]}));
 // Same Goldman US month-end model, already recorded value; now exact vintage corroborated.
