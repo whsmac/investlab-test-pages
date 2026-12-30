@@ -72,6 +72,16 @@ test('New text editions only, ambiguity and duplicate keys cannot replace a stor
  assert.equal(reported.payload.kind,'보고');
  assert.throws(()=>privateSql([{...d,payload:{...d.payload,hi:7}}]));
 });
+test('Explicit falling contract-price ranges are signed, ordered and kept separate from qualitative guidance',async()=>{
+ for(const verb of ['are expected to fall','will decline','are expected to decrease']){
+  const {documents:[d]}=await run(`Enterprise SSD contract prices ${verb} by 3–6% QoQ in 1Q27.`);
+  assert.deepEqual([d.payload.lo,d.payload.hi,d.payload.kind],[-6,-3,'전망']);
+  assert.equal((await run(`Enterprise SSD contract prices ${verb} by 3–6% QoQ in 1Q27.`,[d])).documents.length,0);
+ }
+ const {documents:[d]}=await run('Server DRAM contract prices declined by 1–4% quarter-over-quarter in 4Q26.');
+ assert.deepEqual([d.payload.lo,d.payload.hi,d.payload.kind],[-4,-1,'보고']);
+ for(const s of ['Enterprise SSD contract prices will remain stable in 1Q27.','NAND prices are expected to fall by 3–6% QoQ in 1Q27.','Enterprise SSD prices will fall by 6–3% QoQ in 1Q27.','Enterprise SSD prices will fall by 3–6% YoY in 1Q27.'])assert.equal((await run(s)).documents.length,0);
+});
 test('Restored contract ranges are checked with the same scope, date and identity as collected ranges',async()=>{
  const {documents:[doc]}=await run();
  const restore=p=>readReleases({auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from(){

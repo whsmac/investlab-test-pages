@@ -227,13 +227,17 @@ export function contractDocuments({body,receipt,retrievedAt},url){
  check(dates.length===1&&body.includes('rel="canonical" href="'+url+'"'));
  const publishedAt=dates[0][1],published=publishedAt.slice(0,10);
  const out=new Map();
- const pattern=/(?:^|[.!?]\s+|TrendForce predicts that |, )(enterprise SSD|server DRAM) (?:contract )?prices (are expected to rise|will rise|rose|increased) by (\d+(?:\.\d+)?)\s*[-–~]\s*(\d+(?:\.\d+)?)% (?:QoQ|quarter-over-quarter) in ([1-4])Q(\d{2})(?=[., ]|$)/gi;
+ const pattern=/(?:^|[.!?]\s+|TrendForce predicts that |, )(enterprise SSD|server DRAM) (?:contract )?prices (are expected to (?:rise|fall|decline|decrease)|will (?:rise|fall|decline|decrease)|rose|increased|fell|declined|decreased) by (\d+(?:\.\d+)?)\s*[-–~]\s*(\d+(?:\.\d+)?)% (?:QoQ|quarter-over-quarter) in ([1-4])Q(\d{2})(?=[., ]|$)/gi;
  const text=article.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
  for(const para of text.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)){
   const s=plain(para[1].replace(/&(?:ndash|#8211|#x2013);/gi,'–').replace(/&nbsp;/gi,' '));
   for(const [,name,verb,lo,hi,q,y] of s.matchAll(pattern)){
+   // A falling price range is expressed as positive magnitudes in the report.
+   // Preserve its sign and numeric order; never derive a range from 'stable'.
+   check(+lo<=+hi);
+   const declining=/(?:fall|decline|decrease|fell|declined|decreased)$/i.test(verb);
    const payload={...contractBase,product:/SSD/i.test(name)?'SSD':'DRAM',quarter:'20'+y+'-Q'+q,
-    kind:/rise$/i.test(verb)?'전망':'보고',lo:+lo,hi:+hi,published,publishedAt,url,receipt,retrievedAt};
+    kind:/^(?:are expected to|will) /i.test(verb)?'전망':'보고',lo:declining?-Number(hi):+lo,hi:declining?-Number(lo):+hi,published,publishedAt,url,receipt,retrievedAt};
    const hash=digest(contractIdentity(payload)),document_key=contractKey(payload,hash);
    check(validContract(document_key,payload,hash));
    const k=payload.product+payload.quarter;
