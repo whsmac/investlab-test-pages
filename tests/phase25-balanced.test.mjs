@@ -440,10 +440,10 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,64);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,64);
- assert.match(row.reference.note,/정수 반올림 일치 11\/62.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-09-29 마감 32점 · 2026-09-30 보도/);
+ assert.equal(reports.length,76);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,76);
+ assert.match(row.reference.note,/정수 반올림 일치 16\/74.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-09-11 마감 33점 · 2026-09-14 보도.*9\/15 수정.*미대조/);
  assert.ok(reports.some(r=>/11-10 마감 33점.*23:37 ET 장 마감 후/.test(r.detail)));
  assert.match(reports[1].detail,/12-28 마감 52점.*후속 보도 전일값 51점과 불일치.*The Stock Check 51점/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
@@ -541,8 +541,8 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  const routes=inputRoutes({used:[],excluded:[]},true);
  const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
  const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
- assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,11);
- assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,33);
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,22);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,51);
  assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
  assert.ok(funds.some(r=>/07-29 종료 주간.*08-07 후속 보도.*11\.77 .*07-31 보도 11\.83/.test(r.detail)));
  assert.ok(funds.some(r=>/08-05 종료 주간.*08-14 후속 보도.*-1\.36 .*08-07 보도 -1\.58/.test(r.detail)));
@@ -600,6 +600,33 @@ test('CTA and pension reports remain separate by horizon, release and target in 
  }
 });
 
+test('chip reports retain their own units, sessions and price definitions through CSV',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const csv=routeCsv(rows,'NDX','2026-12-29','v3');
+ for(const [id,pattern] of [
+  ['dram_price',/12-30 11:00 GMT\+8.*49\.141 USD.*별도 세션.*기준일 이후/],
+  ['nand_price',/12-14 기준.*9\.375 USD\/wafer/],
+  ['hbm_price',/장기 계약가 추정.*10-02 432.*계약일.*미확인/],
+  ['gpu_price',/12-22 참고.*호가 추정 39,247.*재보도/]
+ ]){
+  const row=rows.find(r=>r.route.id===id);
+  const ref=row.reference.comparisons.find(r=>pattern.test(r.detail));
+  assert.ok(!row.input&&ref&&csv.includes(ref.detail)&&csv.includes(ref.url),id);
+ }
+});
+
+test('secondary headlines stay separate when imported without their display notes',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ for(const id of ['cnn_fear_greed','sox_forward_pe','nasdaq100_growth_margin','gpu_price','hbm_price']){
+  const {url}=rows.find(r=>r.route.id===id).reference;
+  assert.ok(alternativeInput({id,rows:[{sourceUrl:url}]}),id);
+ }
+ const note=id=>rows.find(r=>r.route.id===id).reference.note;
+ assert.match(note('vix'),/12-28 종가 15\.43점.*\+0\.12점/);
+ assert.match(note('margin_debt'),/2026-10 1448360.*-6\.05%/);
+});
+
 test('display-only comparison links cannot return as direct observations after CSV metadata loss',async()=>{
  const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
  const routes=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
@@ -629,6 +656,9 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['nasdaq100_forward_pe',/11-03 기준.*11-23 공개.*19\.0배.*5년 평균 24\.2배.*25\.3배.*정확 일자 미확인/],
   ['institutional_buying',/06-10 종료 주간.*06-12 보도.*-12\.57/],
   ['institutional_buying',/06-17 종료 주간.*06-26 후속 보도.*37\.63.*38\.37/],
+  ['cnn_fear_greed',/12-30 기준 · 44\.4점.*45\.9와 불일치.*마감 이력 제외/],
+  ['institutional_buying',/01-07 종료 주간.*01-16 후속 보도.*-26\.02.*01-09 보도 -26 /],
+  ['institutional_buying',/01-07 종료 주간.*03-20 후속 보도.*-25\.89.*01-09 보도 -26 /],
   ['cnn_fear_greed',/12-30 03:40 ET.*49점/],
   ['cdx_ig',/2031-12 만기.*11-20 공개.*09-21 56\.3 bp .*본문 일별.*64\.2 bp .*656건.*공식 종가 아님/],
   ['cdx_hy',/2031-12 만기.*09-28 106\.8 가격 포인트.*104\.72 가격 포인트.*공식 종가 아님/],

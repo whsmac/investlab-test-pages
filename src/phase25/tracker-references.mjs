@@ -1,8 +1,9 @@
+import {chipReferences} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through c2a3a6ab, public display evidence only. Never join these snapshots
+// Phase 1.5 through d628315e, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -87,6 +88,7 @@ function cnnReports(asOf){
   return {source:current?latest.source:CNN_BENZINGA_HISTORY.source,url:p.url,
    detail:p.date+' 마감 '+p.value+'점'+(current?' · 전일 '+latest.prior+'점':'')+
     ' · '+p.published+' 보도 · '+CNN_BENZINGA_HISTORY.kind+' · 공식 종가 미확인'+publicationNote(p.published,asOf)+
+    (p.basis?' · '+p.basis:'')+
     (p.date==='2026-11-10'&&p.published===p.date?' · 23:37 ET 장 마감 후 보도':'')+
     (revision?' · '+latest.published+' 후속 보도 전일값 '+latest.prior+'점과 불일치'+publicationNote(latest.published,asOf):'')+
     (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)':'')};
@@ -94,6 +96,10 @@ function cnnReports(asOf){
 }
 
 function referenceComparisons(id,asOf){
+ const chip=(chipReferences[id]??[]).map(({source,url,date,detail})=>({
+  source,url,detail:detail+(date&&asOf&&date>asOf?' · 전망 기준일 이후 자료':'')
+ }));
+ if(id==='dram_price'||id==='nand_price')return chip;
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
   const overlap=r.asOf===next.priorDate&&r.source===next.source;
@@ -123,7 +129,7 @@ function referenceComparisons(id,asOf){
     p.sample+'건 · '+(p.published?p.published+' 보도'+publicationNote(p.published,asOf):'발표일 미확인'+(asOf&&p.date>asOf?' · 전망 기준일 이후 관측':''))+
     (p.basis?' · '+p.basis:'')+(p.url===GPU_EXECUTION_LINK.url?' · '+GPU_EXECUTION_LINK.note:'')+' · '+trade.method+' · 일별 가격·호가와 구분'
   }));
-  return [...executions,
+  return [...executions,...chip,
    {source:offer.source,url:offer.url,
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
@@ -141,7 +147,7 @@ function referenceComparisons(id,asOf){
   },{
    source:h.source,url:h.url,detail:h.asOf+' 기준 · '+h.sku+' 장기 계약가 '+h.low+'~'+h.high+' '+h.unit+
     ' · '+h.kind+' · '+h.basis+(asOf&&h.asOf>asOf?' · 전망 기준일 이후 관측':'')
-  },hbmEstimate,{
+  },...chip,hbmEstimate,{
    source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
    detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
   }];
@@ -261,7 +267,7 @@ function referenceComparisons(id,asOf){
    reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
     ' · 미국 주식형 펀드 순유입 '+(r.date==='2026-09-09'?'약 ':'')+r.value+' 십억 USD'+
     (earlier?' · '+earlier.published+' 보도 '+earlier.value+' 십억 USD와 차이':'')+
-    ' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
+    (r.basis?' · '+r.basis:'')+' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
   }
  }
  // 7f086949, phase2 CFTC sample and candidate-bundle-20261225-tff-five-categories.
@@ -324,6 +330,15 @@ function publicChange(id,r){
 function comparison(id,r){
  if(Object.hasOwn(operationBasis,id))return operationBasis[id];
  if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 원모델 기준일·정확한 조건 미확인 · 1주 전망과 합산하지 않음';
+ if(id==='vix'&&r.priorDate<r.date&&Number.isFinite(r.prior)){
+  const delta=Number((r.value-r.prior).toFixed(2));
+  return r.priorDate+' 종가 '+r.prior+'점 · 직전 종가 대비 '+(delta>0?'+':'')+delta+'점';
+ }
+ if(id==='margin_debt'){
+  const prev=r.points?.at(-2),last=r.points?.at(-1);
+  if(prev&&last.date.slice(0,7)===r.asOf&&last.value===r.value&&adjacentPeriods('월간',prev,last)&&Number.isFinite(r.change))
+   return prev.date.slice(0,7)+' '+prev.value+' '+r.unit+' · 전월 대비 '+(r.change>0?'+':'')+r.change.toFixed(2)+'% · 월말 잔고 기준';
+ }
  if(id==='institutional_buying')return 'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외';
  const basis=h41BasisReference(id,r.asOf);
  if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';

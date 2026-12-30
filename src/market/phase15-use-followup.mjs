@@ -50,6 +50,24 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-01-07',published:'2026-01-09',value:-26,basis:'최초 확인 보도 정밀도 260억 USD',url:'https://www.reuters.com/business/us-equity-funds-see-weekly-outflows-geopolitical-rate-worries-2026-01-09/'},
+ {date:'2026-01-14',published:'2026-01-16',value:28.18,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-3-12-months-2026-01-16/'},
+ {date:'2026-01-21',published:'2026-01-23',value:-5.26,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-geopolitical-worries-2026-01-23/'},
+ {date:'2026-01-28',published:'2026-01-30',value:10.73,url:'https://www.reuters.com/business/us-equity-funds-attract-inflows-ahead-mega-cap-earnings-2026-01-30/'},
+ {date:'2026-02-04',published:'2026-02-06',value:5.58,url:'https://www.reuters.com/markets/wealth/us-equity-fund-inflows-ease-tech-selloff-weighs-2026-02-06/'},
+ {date:'2026-02-11',published:'2026-02-13',value:-1.42,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-rate-cut-uncertainty-ai-worries-2026-02-13/'},
+ {date:'2026-02-18',published:'2026-02-20',value:11.77,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-five-weeks-2026-02-20/'},
+ {date:'2026-02-25',published:'2026-02-27',value:2.01,basis:'글로벌 보고의 미국 주식형 펀드 지역별 값',url:'https://www.reuters.com/world/china/global-markets-flows-graphic-2026-02-27/'},
+ {date:'2026-03-04',published:'2026-03-06',value:-21.92,url:'https://www.reuters.com/business/us-equity-funds-see-biggest-outflows-eight-weeks-geopolitical-worries-2026-03-06/'},
+ {date:'2026-03-11',published:'2026-03-13',value:-7.77,url:'https://www.reuters.com/business/us-equity-fund-outflows-extend-second-week-iran-war-sours-sentiment-2026-03-13/'},
+ {date:'2026-03-18',published:'2026-03-20',value:-24.78,url:'https://www.investing.com/news/economy-news/us-equity-fund-outflows-surge-as-investors-dial-down-rate-cut-expectations-4573070'},
+ {date:'2026-03-25',published:'2026-03-27',value:37.24,url:'https://www.reuters.com/business/us-equity-funds-rebound-with-strongest-inflows-four-months-2026-03-27/'},
+ {date:'2026-04-01',published:'2026-04-06',value:7.05,url:'https://www.reuters.com/business/us-equity-funds-see-second-successive-weekly-inflow-2026-04-06/'},
+ {date:'2026-04-08',published:'2026-04-10',value:9.76,url:'https://www.investing.com/news/stock-market-news/us-equity-fund-inflows-surge-on-optimism-over-mideast-ceasefire-4607615'},
+ {date:'2026-04-15',published:'2026-04-17',value:21.25,url:'https://finance.yahoo.com/markets/stocks/articles/us-equity-funds-extend-inflows-112748703.html'},
+ {date:'2026-04-22',published:'2026-04-24',value:27.98,url:'https://www.reuters.com/business/us-equity-fund-inflows-rise-earnings-optimism-ai-boost-2026-04-24/'},
+ {date:'2026-04-29',published:'2026-05-04',value:.911,url:'https://www.reuters.com/business/us-equity-fund-inflows-ease-six-week-low-2026-05-04/'},
+ {date:'2026-05-06',published:'2026-05-08',value:-2.26,basis:'Reuters 보도 재인용 · Economic Times 당일 라이브 기사',url:'https://m.economictimes.com/markets/us-stocks/news/us-stock-market-live-dow-jones-sp-500-nasdaq-trump-us-iran-israel-war-peace-talks-crude-brent-oil-cloudflare-trade-desk-coreweave-expedia-stock-price-news/amp_liveblog/130959823.cms'},
  {date:'2026-05-13',published:'2026-05-15',value:22.37,url:'https://finance.yahoo.com/news/u-equity-fund-inflows-three-140515452.html/'},
  {date:'2026-05-20',published:'2026-05-22',value:-12.05,url:'https://www.reuters.com/business/us-equity-funds-record-outflows-caution-over-higher-yields-2026-05-22/'},
  {date:'2026-05-27',published:'2026-05-29',value:1.97,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-weekly-inflows-as-tech-rally-lifts-sentiment-4716822'},
@@ -84,6 +102,17 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-01-07',published:'2026-01-16',value:-26.02,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-3-12-months-2026-01-16/'},
+ {date:'2026-01-07',published:'2026-03-20',value:-25.89,url:'https://www.investing.com/news/economy-news/us-equity-fund-outflows-surge-as-investors-dial-down-rate-cut-expectations-4573070'},
+ {date:'2026-01-14',published:'2026-01-23',value:28.17,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-geopolitical-worries-2026-01-23/'},
+ {date:'2026-01-21',published:'2026-01-30',value:-5.25,url:'https://www.reuters.com/business/us-equity-funds-attract-inflows-ahead-mega-cap-earnings-2026-01-30/'},
+ {date:'2026-01-28',published:'2026-02-06',value:10.82,url:'https://www.reuters.com/markets/wealth/us-equity-fund-inflows-ease-tech-selloff-weighs-2026-02-06/'},
+ {date:'2026-03-04',published:'2026-03-13',value:-21.91,url:'https://www.reuters.com/business/us-equity-fund-outflows-extend-second-week-iran-war-sours-sentiment-2026-03-13/'},
+ {date:'2026-03-18',published:'2026-05-08',value:-24.52,url:'https://m.economictimes.com/markets/us-stocks/news/us-stock-market-live-dow-jones-sp-500-nasdaq-trump-us-iran-israel-war-peace-talks-crude-brent-oil-cloudflare-trade-desk-coreweave-expedia-stock-price-news/amp_liveblog/130959823.cms'},
+ {date:'2026-03-25',published:'2026-04-06',value:36.95,url:'https://www.reuters.com/business/us-equity-funds-see-second-successive-weekly-inflow-2026-04-06/'},
+ {date:'2026-03-25',published:'2026-04-24',value:36.94,url:'https://www.reuters.com/business/us-equity-fund-inflows-rise-earnings-optimism-ai-boost-2026-04-24/'},
+ {date:'2026-04-01',published:'2026-04-10',value:5.42,url:'https://www.investing.com/news/stock-market-news/us-equity-fund-inflows-surge-on-optimism-over-mideast-ceasefire-4607615'},
+ {date:'2026-04-22',published:'2026-05-15',value:27.97,url:'https://www.reuters.com/business/us-equity-fund-inflows-three-week-high-chipmaker-demand-2026-05-15/'},
  {date:'2026-05-20',published:'2026-05-29',value:-12,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-weekly-inflows-as-tech-rally-lifts-sentiment-4716822'},
  {date:'2026-06-17',published:'2026-06-26',value:37.63,url:'https://www.reuters.com/business/media-telecom/us-equity-funds-record-weekly-outflows-tech-weakness-weighs-2026-06-26/'},
  {date:'2026-06-24',published:'2026-07-03',value:-3.47,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
@@ -198,6 +227,18 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-09-11','2026-09-14',33,'26/09/61756550/dow-surges-over-500-points-as-crude-oil-prices-cool-investor-sentiment-imrpoves-but-greed-index-remains-in-fear-zone','markets/market-summary','9/15 수정된 기사 확인 · 최초 게시판과 동일 값인지 미대조'],
+ ['2026-09-14','2026-09-15',31,'26/09/61782760/dow-dips-150-points-as-10-year-yield-tops-5-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-15','2026-09-16',28,'26/09/61808531/dow-tumbles-over-300-points-ahead-of-fed-decision-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-09-16','2026-09-17',26,'26/09/61833256/dow-tumbles-over-600-points-as-fed-raises-rates-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-09-17','2026-09-18',29,'26/09/61860581/nasdaq-jumps-over-400-points-as-crude-oil-falls-investor-sentiment-improves-greed-index-remains-in-fear-zone%22'],
+ ['2026-09-18','2026-09-21',29,'26/09/61887280/nasdaq-gains-over-100-points-posts-weekly-gain-investor-sentiment-improves-slightly-but-greed-index-remains-in-fear-zone'],
+ ['2026-09-21','2026-09-22',34,'26/09/61913229/nasdaq-surges-to-record-amid-easing-oil-and-yields-investor-sentiment-improves-but-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-22','2026-09-23',35,'26/09/61938455/nasdaq-hits-new-record-as-crude-oil-slides-further-investor-sentiment-improves-slightly-but-fear-greed-index-remains-in-fear-zone?mod=mw_quote_news'],
+ ['2026-09-23','2026-09-24',35,'26/09/61964111/nasdaq-tumbles-over-1-as-treasury-yields-rise-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-24','2026-09-25',36,'26/09/61989154/dow-drops-for-third-session-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-09-25','2026-09-28',37,'26/09/62013727/dow-rises-sharply-as-oil-retreats-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-09-28','2026-09-29',34,'26/09/62041186/dow-tumbles-over-300-points-as-trump-rejects-irans-hormuz-plan-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
  ['2026-09-29','2026-09-30',32,'26/09/62070172/dow-falls-over-100-points-as-treasury-yields-rise-investor-sentiment-weakens-fear-greed-index-stays-in-fear-zone'],
  ['2026-09-30','2026-10-01',31,'26/10/62097560/dow-dips-over-400-points-following-pce-data-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
  ['2026-10-01','2026-10-02',27,'26/10/62127158/sp-500-edges-higher-as-treasury-yields-retreat-investor-sentiment-declines-fear-greed-index-remains-in-fear-zone'],
@@ -261,10 +302,10 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ['2026-12-23','2026-12-24',49,'26/12/64425944/dow-settles-above-50000-following-inflation-data-fear-greed-index-in-neutral-zone'],
  ['2026-12-24','2026-12-28',54,'26/12/64443793/dow-jumps-over-400-points-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
  ['2026-12-28','2026-12-29',52,'26/12/64470276/nasdaq-falls-amid-china-curbs-cuba-strike-fear-greed-index-remains-in-neutral-zone']
- ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
+ ].map(([date,published,value,path,category='markets/market-summary',basis])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path,...(basis?{basis}:{})})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:62,sameRounded:11,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:74,sameRounded:16,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 // Existing reported LTA range preserved as a range, not a second daily point or inferred mean.
 export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
@@ -317,5 +358,6 @@ export const PC_OEM_INVENTORY=Object.freeze({
 export const CNN_PENDING_CLOSE=Object.freeze({asOf:'2026-12-30',kind:'보고/2차 · 최종 값 미대조',sources:[
  {source:'The Stock Check',value:49,basis:'마감 표기 · 야간 갱신 시각 미대조',url:'https://www.thestockcheck.com/pulse'},
  {source:'MacroMicro',value:49.14,basis:'일별 최신 표시 · 정확 시각 미확인',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed'},
- {source:'Finhacker',value:46,observedAt:'2026-12-30T11:24:00-05:00',basis:'12/30 11:24 ET 장중 관측 · 마감값 아님',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/'}
+ {source:'Finhacker',value:46,observedAt:'2026-12-30T11:24:00-05:00',basis:'12/30 11:24 ET 장중 관측 · 마감값 아님',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/'},
+ {source:'FearGreedFlow',value:44.4,basis:'12/30 일별 표 재조회값 · 검색 표시 45.9와 불일치 · 정확 최종 시각 미확인',url:'https://feargreedflow.com/fear-and-greed-index-today'}
 ]});
