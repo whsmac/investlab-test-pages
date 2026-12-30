@@ -1,5 +1,5 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
-import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT} from '../market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
 import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -142,7 +142,7 @@ const signed=(n,dp=1)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(dp):'—';
 function addSource(card,source,url){if(url&&/^https:\/\//.test(url)){const a=el('a','muted','출처: '+source);a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}else if(source)card.append(el('small','muted','출처: '+source));}
 function flowComparison(card,id){
  if(id==='institutional_buying'){card.append(el('h4','','미국 주식 ETF 순발행 · ICI 추정'),pointLine([{label:'미국 주식 ETF 순발행',points:ICI_DOMESTIC.points}],{label:'주별 순발행 추정',unit:'십억 USD',bar:true,compact:true}),el('small','muted','12/23 +50.501 · 전주 +28.192십억 USD · 12/29 발표 · 전체 ETF 참고, 기관 직접 거래 또는 S&P500 4개 ETF와 별도'));addSource(card,ICI_DOMESTIC.source,ICI_DOMESTIC.url);}
- if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2026년 순매수 +336.4십억 USD 추정 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
+ if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
  if(id==='retail_buying'){
   card.append(el('h4','','개인 순매수 · 1~11월 누적 비교 (추정)'),
    pointLine([{label:'Vanda Research 추정',points:RETAIL_REPORT.points}],{label:'1~11월 동일 기간 누적 비교',unit:'십억 USD',bar:true,compact:true}),
@@ -169,6 +169,7 @@ function ndxComparison(card){
  const x=NDX_XTB_REPORT.comparison;
  card.append(el('p','tracker-insight','XTB 보고 18.9배 · 2018~2026 평균 '+num(x.average)+'배 대비 '+signed((x.current/x.average-1)*100)+'% · '+x.percentile+'백분위'),el('small','muted','2026-12-29 보고 · 정확한 측정시각 미확인 · 10년 평균과 별도'));
  addSource(card,NDX_XTB_REPORT.publisher,NDX_XTB_REPORT.source);
+ const sb=NDX_SIBLIS_REFERENCE;const d=details('다른 공개 월간 참고값');d.append(el('p','muted',sb.month+' · '+sb.value+'배 · '+sb.kind+' · 정확한 관측일과 산식 차이로 별도'));addSource(d,sb.source,sb.url);card.append(d);
 }
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
 function inflationCard(name,ids,byId){
@@ -245,6 +246,7 @@ function longCard(c,key,releases=[]){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
   card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
   addSource(card,x.source,x.url);
+  const l=CDX_LCH_REFERENCE,d=details('청산기관 정산가격 참고');d.append(el('p','muted',l.date+' 평가 · '+l.published+' 공개 · S47 V1 5Y · '+(ig?l.ig:l.hy)+' · '+l.kind+' · 원표 표시값, 시장 스프레드(bp)와 별도'));addSource(d,l.source,l.url);card.append(d);
  }
  addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
 }
