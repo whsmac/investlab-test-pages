@@ -430,7 +430,7 @@ function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
  const daily=selectedDailyView();showDailyStatus(daily);
  const diag=intakeAuditReader.view(),draft=diag.data?.reviewDraft,filterControl=$('phase15UpdateFilter');
- $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개'+(diag.data.sourceQueue?' · 출처 작업 '+diag.data.sourceQueue.uniqueSourceTasks+'개':''):diag.data.precheck?(diag.data.precheck.cumulative?'누적 기록 연계 일일 사전 준비표 ':'일일 사전 준비표 ')+diag.data.precheck.checkedOn+' · '+(diag.data.precheck.actualRunToday?'기존 당일 기록 있음':'준비 시점 당일 실행 기록 없음'):diag.data.researchHistory?'누적 공개자료 '+diag.data.researchHistory.days.length+'일 · '+diag.data.researchHistory.uniqueReferences+'개 근거':diag.data.researchOnly?'별도 공개자료 점검 기록 '+diag.data.completedAt:'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
+ $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.pendingReview.size+'개'+(diag.data.sourceQueue?' · 출처 작업 '+diag.data.sourceQueue.uniqueSourceTasks+'개':''):diag.data.precheck?(diag.data.precheck.cumulative?'누적 기록 연계 일일 사전 준비표 ':'일일 사전 준비표 ')+diag.data.precheck.checkedOn+' · '+(diag.data.precheck.actualRunToday?'기존 당일 기록 있음':'준비 시점 당일 실행 기록 없음'):diag.data.researchHistory?'누적 공개자료 '+diag.data.researchHistory.days.length+'일 · '+diag.data.researchHistory.uniqueReferences+'개 근거':diag.data.researchOnly?'별도 공개자료 점검 기록 '+diag.data.completedAt:'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
  if(diag.status==='ready'&&diag.data.intakeRunComparison){
   const c=diag.data.intakeRunComparison;
   $('phase15IntakeAuditStatus').textContent='누적 수집 진단 '+diag.data.intakeRunHistory.runs.length+'회 · 최근 '+c.checkedOn+' · 당일 '+c.sameDayRunCount+'회'+(c.previousCheckedOn?' · 직전 날짜 '+c.previousCheckedOn:' · 직전 날짜 진단 없음')+' · 실제 저장/정식 판정과 별도';
@@ -443,7 +443,7 @@ function drawUpdateList(){
  if(!draft&&filterControl.value==='draft-followups')filterControl.value='all';
  let selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
  let filter=filterControl.value||'all';
- if(filter==='draft-followups'){selectedRows=selectedRows.filter(r=>draft?.followups.has(r.id));filter='all';}
+ if(filter==='draft-followups'){selectedRows=selectedRows.filter(r=>draft?.pendingReview.has(r.id));filter='all';}
  const {total,matched}=filterUpdateLedger(selectedRows,{filter,query:$('phase15UpdateSearch').value||''});
  $('phase15UpdateCount').textContent='표시 '+matched.length+' / 전체 '+total+'개';
  if(!matched.length){list.append(el('li','muted','조건에 맞는 항목이 없습니다.'));return;}

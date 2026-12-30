@@ -1,6 +1,7 @@
 // Daily handoff across every tracker indicator. References and diagnostics are
 // not receipts; this module does not execute a route or request a source.
 import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
+import {DAILY_OUTCOMES} from './phase15-daily-review.mjs';
 import {prepareDailyPrecheck} from './phase15-daily-precheck.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from './phase15-public-source-queue.mjs';
 import {mergePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
@@ -40,6 +41,6 @@ const labels={
 };
 export function dailyRouteCoverageSummary(coverage,id){
  const r=coverage?.items.find(x=>x.id===id);if(!r)return null;
- return '일일 경로 · '+labels[r.next]+(r.accountFeeds.length?' · 준비 feed '+r.accountFeeds.join(', '):'')+
+ return '일일 경로 · '+labels[r.next]+(r.todayRecorded?' · 당일 보존 기록 '+DAILY_OUTCOMES[r.todayRecorded.outcome]:' · 당일 실행 기록 없음')+(r.accountFeeds.length?' · 준비 feed '+r.accountFeeds.join(', '):'')+
   (r.sourceTasks.length?' · 공개 출처 작업 '+r.sourceTasks.length+'개(공용 출처 중복 요청 금지)':'')+' · 실행/저장 아님';
 }

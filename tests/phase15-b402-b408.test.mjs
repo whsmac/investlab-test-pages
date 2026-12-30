@@ -34,7 +34,11 @@ test('run artifacts automatically compare prior ledger and source references on 
   assert.equal(comp.comparison.totals.currentReferences,0);assert.equal(comp.collectionExecuted,false);
   const draft=JSON.parse(await readFile(join(dir,'tracker-daily-review-draft.json'),'utf8'));
   const p=parseIntakeAuditPreview(draft,Date.parse(at));
-  assert.match(dailyDraftSummary({view:()=>({data:p})},'vix'),/직전 2026-12-29/);
+  // The retained 12/30 daily run was appended after this fixture was
+  // originally written. A 12/31 draft must use that newer exact ledger,
+  // without promoting the unattempted VIX into a confirmed review.
+  assert.match(dailyDraftSummary({view:()=>({data:p})},'vix'),/직전 2026-12-30 점검 미실시/);
+  assert.equal(p.reviewDraft.priorRecorded.get('vix').prior.completedAt,'2026-12-29T22:36:05.415Z');
   assert.ok(draft.draft.items.every(x=>x.outcome==='not-checked'&&x.receiptKey===null));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
