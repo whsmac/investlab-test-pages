@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {TRACKER_LAYOUT,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS,INFLATION_PAIRS} from '../src/market/phase15-tracker-layout.mjs';
 import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
 import {readFileSync} from 'node:fs';
+import {chipPriceViews} from '../src/ui/phase15-tracker-layout.mjs';
 test('Hansuk correction defines 13 sections in the exact order and keeps every original indicator once',()=>{
  assert.deepEqual(TRACKER_LAYOUT.map(x=>x.key),['summary','fed','indices','chip-prices','contracts','watch','heatmaps','inflation','sentiment','pe','earnings','credit','buying']);
  const all=TRACKER_LAYOUT.flatMap(x=>x.ids).concat(BUYING_SUPPLEMENT_IDS,AUXILIARY_IDS);
@@ -17,5 +18,17 @@ test('the new continuous dashboard is mounted; private data controls remain orig
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),mobile=readFileSync('src/ui/phase15-mobile.mjs','utf8');
  assert.match(mobile,/mountTrackerLayout\(root,chartRows,period/);assert.match(ui,/\$\('mb-nav'\).hidden=true/);
  assert.match(ui,/relocate\('il-watch','watch',null\)/);assert.match(ui,/relocate\('il-etfs','heatmaps',null\)/);assert.match(ui,/\['il-core','il-groups','il-admin'\]/);
- assert.match(ui,/chipReference\('DRAM 추가 규격 참고/);assert.match(ui,/chipReference\('NAND 추가 규격 참고/);
+ assert.match(ui,/chipPriceViews\(period,releases\)/);assert.match(ui,/tracker-chip-alternatives/);
+});
+
+test('confirmed chip specifications have real dated line points and explicit short-window fallback',()=>{
+ for(const period of ['1d','1w','1m','6m','1y','3y']){
+  const c=chipPriceViews(period);assert.deepEqual(c.map(x=>x.id),['dram_price','nand_price','hbm_price','gpu_price']);
+  assert.deepEqual(c.map(x=>x.latest.value),[49.141,9.236,432,47811]);
+  assert.deepEqual(c.map(x=>x.latest.date),['2026-12-29','2026-12-21','2026-10-02','2026-12-29']);
+  assert.ok(c.every(x=>x.shown.length>=2&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
+  assert.equal(c[0].delta,-0.05);assert.equal(c[1].delta,-1.48);
+  assert.ok(c[2].note.includes('실측 계약일 미확인'));assert.ok(c[3].note.includes('중복'));
+  if(period==='1w')assert.equal(c[2].fallback,true);
+ }
 });
