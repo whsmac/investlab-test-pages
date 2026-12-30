@@ -114,7 +114,7 @@ export async function render(root,market){
   const marks=[];
   const detail=el(graph,'div');
   plot(detail,{'NDX 실제':historical,'전망(추정)':[...Array(actual.length-1),...future]},
-   [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'일')],marks);
+   [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'일')],marks,{reference:actual.length-1});
   if(!Number.isFinite(fx?.close)||fx.close<=0||!Number.isFinite(Date.parse(fx.date))||fx.date>last.date||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
   el(info,'p',fx.date+' '+fx.source+' 보고 · USD/KRW '+fmt(fx.close));
   if(!form.checkValidity())return;

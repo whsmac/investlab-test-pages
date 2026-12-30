@@ -1,3 +1,4 @@
+import {axisTicks,levelScale} from '../phase25/chart-axis.mjs';
 import {linkIndex} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
@@ -12,7 +13,9 @@ const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
 const format = value => value.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const label = point => point.date ?? '+'+point.session+'거래일';
 const kind = point => point.date ? '보고' : '추정';
-let points, boundary, step, marker;
+let points, boundary, step, marker, cursor, left;
+let period=20;
+const buttons=[...document.querySelectorAll('#historyPeriod button')];
 
 function svg(tag,attrs,text='') {
   const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -28,44 +31,50 @@ function inspect(index) {
   const reading = label(point)+' · '+kind(point)+' · '+format(point.close);
   $('#reading').textContent = reading;
   probe.setAttribute('aria-valuetext',reading);
+  cursor.setAttribute('x1',point.x);
+  cursor.setAttribute('x2',point.x);
   marker.setAttribute('cx',points[index].x);
   marker.setAttribute('cy',points[index].y);
   marker.setAttribute('fill',index>boundary?'var(--gold)':'var(--blue)');
 }
 
-const left = 66;
+const ruler=document.createElement('canvas').getContext('2d');
+ruler.font='12px system-ui';
+const measure=text=>ruler.measureText(text).width;
 function draw() {
   if(!points || !chart.clientWidth) return;
   const right = chart.clientWidth-7, bottom = chart.clientHeight-32;
-  step = (right-left)/(points.length-1);
-  const levels = points.map(p=>p.close);
-  const min = Math.min(...levels), max = Math.max(...levels);
-  const pad = Math.max((max-min)*.12,.05);
-  const y = value => 12+(bottom-12)*(max+pad-value)/(max-min+2*pad);
+  const scale=levelScale(points.map(p=>p.close),bottom-12);
+  left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10);
+  step=(right-left)/Math.max(1,points.length-1);
+  const y=value=>12+(bottom-12)*scale.ratio(value);
   points.forEach((p,i)=>{p.x=left+i*step; p.y=y(p.close);});
   chart.replaceChildren();
   const base = points[boundary];
   if(boundary<points.length-1) {
-    svg('rect',{x:base.x,y:12,width:right-base.x,height:bottom-12,fill:'#ffca760a'});
+    svg('rect',{x:base.x,y:12,width:right-base.x,height:bottom-12,fill:'#ffca7612'});
     svg('line',{x1:base.x,x2:base.x,y1:12,y2:bottom,stroke:'#889ab2','stroke-dasharray':'3 4'});
   }
-  for(let i=0;i<=4;i++) {
-    const value = min-pad+(max-min+2*pad)*i/4;
+  for(const tick of axisTicks(points.map(label),i=>points[i].x,left,right,measure,boundary)){
+    const x=points[tick.i].x;
+    svg('line',{x1:x,x2:x,y1:12,y2:bottom,stroke:'#829bbc28'});
+    svg('text',{x:tick.start,y:bottom+22},tick.text);
+  }
+  for(const value of scale.ticks) {
     svg('line',{x1:left,x2:right,y1:y(value),y2:y(value),stroke:'#32435c'});
-    svg('text',{x:left-6,y:y(value)+4,'text-anchor':'end'},format(value));
+    svg('text',{x:left-6,y:y(value)+4,'text-anchor':'end'},scale.format(value));
   }
   function line(path,color,dash) {
     svg('polyline',{points:path.map(p=>[p.x,p.y].join(',')).join(' '),
       stroke:color,'stroke-width':2.6,'stroke-linejoin':'round','stroke-dasharray':dash,fill:'none'});
   }
   line(points.slice(0,boundary+1),'var(--blue)','none');
-  svg('text',{x:left,y:bottom+23},points[0].date.slice(5));
-  const future = boundary<points.length-1;
-  svg('text',{x:base.x,y:bottom+23,'text-anchor':'end'},base.date.slice(5));
-  if(future) {
+  if(boundary<points.length-1){
     line(points.slice(boundary),'var(--gold)','6 4');
-    svg('text',{x:right,y:bottom+23,'text-anchor':'end'},label(points.at(-1)));
+    const end=points.at(-1);
+    svg('circle',{cx:end.x,cy:end.y,r:4,fill:'var(--gold)'});
   }
+  cursor=svg('line',{y1:12,y2:bottom,stroke:'#deecffa8','stroke-width':1});
   svg('circle',{cx:base.x,cy:base.y,r:4,fill:'var(--blue)'});
   marker = svg('circle',{r:5,stroke:'#fff','stroke-width':2});
   inspect(probe.valueAsNumber);
@@ -78,8 +87,29 @@ function show(rows,items,expired=false) {
   const result=forecast(rows,$("#algorithm").value,items);
   const {actual,estimates,matches,coverage} = result;
   const latest = actual.at(-1);
-  points = [...actual,...estimates];
-  boundary = actual.length-1;
+  // Only the displayed history changes. Keep the forecast, evidence and issue date fixed.
+  const history=rows.slice(-120);
+  const start=history.findLastIndex((r,i)=>r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(history[i-1].date)>7*86400000);
+  const available=history.slice(Math.max(0,start));
+  function display(){
+   const visible=available.slice(-period);
+   boundary=visible.length-1;
+   points=[...visible,...estimates].map(p=>({...p}));
+   for(const button of buttons){
+    button.disabled=Number(button.value)>available.length;
+    button.setAttribute('aria-pressed',Number(button.value)===period);
+   }
+   $('tbody').replaceChildren(...points.map(point=>{
+     const row = document.createElement('tr');
+     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
+     return row;
+   }));
+   probe.max=points.length-1;
+   probe.value=boundary;
+   draw();
+  }
+  for(const button of buttons)button.onclick=()=>{period=Number(button.value);display();};
+  if(period>available.length)period=Number(buttons.filter(b=>Number(b.value)<=available.length).at(-1)?.value??20);
   $('#level').textContent = format(latest.close);
   $('#source').textContent = latest.date+' 기준 · Yahoo Finance · 종가(보고)';
   $('#model').hidden = !estimates.length;
@@ -134,26 +164,20 @@ function show(rows,items,expired=false) {
   if(['spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(['quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
   if(['margin','spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
   if(['retail','margin'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 전망 5개와 개인 누적 순매수 추정 1개를 사용했습니다. 누적 종료일은 미확인입니다. 연말 리밸런싱은 첫 거래일에만 반영합니다.';
-  $('tbody').replaceChildren(...points.map(point=>{
-    const row = document.createElement('tr');
-    for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
-    return row;
-  }));
-  probe.max = points.length-1;
-  probe.value = boundary;
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('details').hidden = false;
-  draw();
+  display();
   try { if(!expired)record(ticker.value,rows,new Date(),result); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
 probe.oninput = () => inspect(probe.valueAsNumber);
 function pick(event) {
+  if(!step||!marker)return;
   const index = Math.round((event.clientX-chart.getBoundingClientRect().left-left)/step);
   inspect(Math.max(0,Math.min(points.length-1,index)));
 }
 chart.onpointerdown = pick;
-chart.onpointermove = event => {if(event.buttons) pick(event);};
+chart.onpointermove = event => {if(event.pointerType==='mouse'||event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
 linkIndex(ticker);

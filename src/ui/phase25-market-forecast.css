@@ -55,3 +55,11 @@ main select,main input,main textarea{max-width:100%}
  #algorithm{flex:1;min-width:0}
  #chart{height:clamp(320px,45vh,540px)}
 }
+#historyPeriod{display:flex;align-items:center;gap:4px;margin:6px 0 8px;font-size:13px;color:#c6d4e6}
+#historyPeriod span{margin-right:auto}
+#historyPeriod button{border:1px solid #3c526e;background:#101a2b;color:#c5d9f2;border-radius:8px;font:inherit;min-height:36px;padding:4px 9px;cursor:pointer}
+#historyPeriod button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#081525;font-weight:750}
+#historyPeriod button:disabled{opacity:.4;cursor:default}
+#chart{cursor:crosshair}
+#reading{font-variant-numeric:tabular-nums;font-weight:650}
+@media(max-width:370px){#historyPeriod button{padding-inline:6px}}

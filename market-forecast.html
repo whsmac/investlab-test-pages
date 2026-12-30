@@ -20,6 +20,11 @@
     <strong id="level"></strong>
     <div id="source"></div>
     <div class="legend"><span>실제 흐름</span><span id="model">모델 전망 · 추정 (제안)</span></div>
+    <div id="historyPeriod" role="group" aria-label="실제 흐름 표시 기간">
+      <span>거래일 기준</span>
+      <button type="button" value="5">5일</button><button type="button" value="20" aria-pressed="true">20일</button>
+      <button type="button" value="60">60일</button><button type="button" value="120">120일</button>
+    </div>
     <svg id="chart" role="img"></svg>
     <output id="reading" for="probe"></output>
     <input id="probe" type="range" min="0" aria-label="거래일별 지수값 확인">

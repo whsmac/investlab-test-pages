@@ -48,3 +48,7 @@
  .risk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .outlook-grid:has(article:nth-of-type(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+#app canvas{touch-action:pan-y;cursor:crosshair;display:block}
+#app canvas:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.plot-legend{display:flex;flex-wrap:wrap;gap:3px 15px;font-size:13px;font-weight:650}
+.plot-reading{font-size:13px;text-align:left;padding:8px 10px;background:#0d182a;border-left:3px solid var(--blue);margin:8px 0;font-variant-numeric:tabular-nums}

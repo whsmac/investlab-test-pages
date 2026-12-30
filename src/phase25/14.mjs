@@ -28,7 +28,7 @@ export function render(root,market){
   function draw(){
    body.replaceChildren();
    const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r)).sort((a,b)=>a.date.localeCompare(b.date));
-   if(group.length>1)plot(el(body,'div'),{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date));
+   if(group.length>1)plot(el(body,'div'),{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date),[],{calendar:true,sources:group.map(r=>r.source)});
    for(const r of targets){
     const row=el(body,'article');
     el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));

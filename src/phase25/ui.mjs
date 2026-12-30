@@ -1,3 +1,4 @@
+import {axisTicks,positions,levelScale} from './chart-axis.mjs';
 export function el(parent,tag,text=''){
  const node=document.createElement(tag);
  node.textContent=text;
@@ -28,43 +29,99 @@ export function linkIndex(picker){
  picker.addEventListener('change',()=>sessionStorage.setItem(key,picker.value));
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
-export function plot(root,lines,labels,marks=[]){
- const colors=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
+
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1}={}){
+ const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
+ const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
+ if(!values.length||!labels.length)return;
+ const forecast=names.findIndex(name=>/전망|모델 추정/.test(name));
+ const dash=forecast>=0?forecast:1;
+ const colors=palette.slice();
+ if(forecast>1)[colors[1],colors[forecast]]=[colors[forecast],colors[1]];
  const canvas=el(root,'canvas');
- canvas.setAttribute('role','img');
- canvas.setAttribute('aria-label',Object.keys(lines).join(' · '));
- Object.keys(lines).forEach((name,i)=>el(root,'span','━ '+name+'　').style.color=colors[i]);
- const data=Object.values(lines),values=data.flat().filter(Number.isFinite);
- const lo=Math.min(...values),hi=Math.max(...values);
- const draw=()=>{
+ const legend=el(root,'div');legend.className='plot-legend';
+ const reading=el(root,'output');reading.className='plot-reading';
+ names.forEach((name,i)=>el(legend,'span',(i===dash?'┄ ':'━ ')+name).style.color=colors[i]);
+ const ratios=positions(labels,calendar);
+ const sameDate=calendar&&new Set(labels).size!==labels.length;
+ let selected=reference>=0?reference:labels.length-1,pixels=[];
+ canvas.tabIndex=0;
+ canvas.setAttribute('role','slider');
+ canvas.setAttribute('aria-label',names.join(' · '));
+ canvas.setAttribute('aria-valuemin','0');
+ canvas.setAttribute('aria-valuemax',labels.length-1);
+ function draw(){
   if(!canvas.isConnected){observer.disconnect();return;}
   const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio;
-  canvas.width=w*d;canvas.height=h*d;
-  const c=canvas.getContext('2d');c.scale(d,d);
-  const x=i=>64+(w-74)*i/Math.max(1,labels.length-1);
-  const y=v=>hi===lo?h/2:28+(h-66)*(hi-v)/(hi-lo);
-  c.font='12px sans-serif';c.fillStyle='#bbcee8';c.strokeStyle='#32435c';
-  for(let i=0;i<=4;i++){
-   const v=lo+(hi-lo)*i/4;
-   c.fillText(fmt(v),0,y(v)+4,60);c.fillRect(62,y(v),w-67,.35);
-   if(lo===hi)break;
+  if(!w||!h)return;
+  if(canvas.width!==Math.round(w*d))canvas.width=Math.round(w*d);
+  if(canvas.height!==Math.round(h*d))canvas.height=Math.round(h*d);
+  const c=canvas.getContext('2d');
+  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+  c.font='12px system-ui';c.lineJoin='round';
+  const measure=text=>c.measureText(text).width;
+  const top=marks.length?30:12,bottom=h-30;
+  const scale=levelScale(values,bottom-top);
+  const left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10),right=w-8;
+  pixels=ratios.map(t=>left+(right-left)*t);
+  const x=i=>pixels[i],y=v=>top+(bottom-top)*scale.ratio(v);
+  if(reference>=0&&reference<labels.length-1){
+   c.fillStyle='#ffcb7410';c.fillRect(x(reference),top,right-x(reference),bottom-top);
   }
-  c.fillText(labels[0],61,h-9,(w-74)/2);c.textAlign='right';
-  c.fillText(labels.at(-1),w-5,h-9,(w-74)/2);
+  c.textAlign='right';c.fillStyle='#c2d5eb';
+  for(const v of scale.ticks){
+   c.fillText(scale.format(v),left-7,y(v)+4);
+   c.strokeStyle='#354862';c.lineWidth=1;c.beginPath();c.moveTo(left,y(v));c.lineTo(right,y(v));c.stroke();
+  }
+  c.textAlign='left';
+  for(const tick of axisTicks(labels,x,left,right,measure,reference>=0?reference:marks[0]?.[0])){
+   c.fillStyle='#c2d5eb';c.fillText(tick.text,tick.start,h-8);
+   c.fillStyle='#94a9ca26';c.fillRect(x(tick.i),top,1,bottom-top);
+  }
+  const marked=marks.filter(([i])=>Number.isFinite(x(i)));
+  let edge=0;
+  for(const [i,text] of marked.slice().sort((a,b)=>a[0]-b[0])){
+   c.fillStyle='#a6bad588';c.fillRect(x(i),top,1,bottom-top);
+   const width=measure(text),start=Math.max(0,Math.min(w-width,x(i)-width/2));
+   if(start>=edge){c.fillStyle='#fff';c.fillText(text,start,17,w);edge=start+width+8;}
+  }
+  c.fillStyle='#b3d7ff88';c.fillRect(x(selected),top,1,bottom-top);
+  const details=[labels[selected],...marked.filter(([i])=>i===selected).map(m=>m[1])];
   data.forEach((line,j)=>{
-   c.strokeStyle=c.fillStyle=colors[j];c.lineWidth=2;c.setLineDash(j===1?[6,3]:[]);
+   const color=colors[j];
+   c.strokeStyle=color;c.lineWidth=2.4;c.setLineDash(j===dash?[6,4]:[]);
    c.beginPath();
    line.forEach((v,i)=>{
     if(!Number.isFinite(v))return;
-    if(!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));else c.lineTo(x(i),y(v));
-    if(line.length<15)c.fillRect(x(i)-2,y(v)-2,4,4);
-   });c.stroke();
+    if(sameDate||!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));else c.lineTo(x(i),y(v));
+   });
+   c.stroke();c.setLineDash([]);
+   line.forEach((v,i)=>{
+    if(!Number.isFinite(v))return;
+    const active=calendar?labels[i]===labels[selected]:i===selected;
+    if(!active&&!calendar&&line.length>14&&Number.isFinite(line[i+1])&&Number.isFinite(line[i-1]))return;
+    c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),active?4.5:2.9,0,Math.PI*2);c.fill();
+    if(active){
+     c.strokeStyle='#101b2d';c.lineWidth=1.5;c.stroke();
+     details.push((sources[i]||names[j])+' '+fmt(v));
+    }
+   });
   });
-  c.setLineDash([]);c.textAlign='center';
-  for(const [i,text] of marks){
-   c.fillStyle='#fff';c.fillText(text,Math.min(w-25,Math.max(25,x(i))),16);
-   c.fillRect(x(i),22,1,h-50);
-  }
+  const text=details.join(' · ');
+  if(reading.textContent!==text)reading.textContent=text;
+  canvas.setAttribute('aria-valuenow',selected);
+  canvas.setAttribute('aria-valuetext',text);
+ }
+ function pick(event){
+  const offset=event.clientX-canvas.getBoundingClientRect().left;
+  const index=pixels.reduce((best,x,i)=>Math.abs(x-offset)<Math.abs(pixels[best]-offset)?i:best,0);
+  if(selected!==index){selected=index;draw();}
+ }
+ canvas.onpointerdown=canvas.onpointermove=pick;
+ canvas.onkeydown=e=>{
+  const index={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:labels.length-1}[e.key];
+  if(!Number.isInteger(index))return;
+  e.preventDefault();selected=Math.max(0,Math.min(index,labels.length-1));draw();
  };
  const observer=new ResizeObserver(draw);observer.observe(canvas);
 }
