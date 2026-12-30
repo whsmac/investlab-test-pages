@@ -73,7 +73,7 @@ export function dailyCases(history,forecast,actual,w,used){
  }
  const range=missingRange(history,forecast,inputs,edition.cta);
  if(!range)return null;
- const issues=new Map(w.issues);
+ const issues=new Map([...(w.issues??[]),...(edition.issues??[])]);
  if(!edition.cta)issues.set('algo_buying','시작일 전 28일 내 단일 1개월 전망판 미확인');
  if(!m2)issues.set('m2','해당일에 적용 가능한 연준 H.6 발표판 미확인');
  if(weekly?.remainder==null)issues.set('fed_assets','같은 수요일의 총자산과 국채 잔액 차감 조건 미충족');
@@ -166,6 +166,13 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  if(pending){
   const panel=fold(box,'제안 v280 · '+pending.origin+' 종가 기준 다음 거래일 모의 추정');
   el(panel,'small','1.5 Yahoo Finance 최종 공통 종가 기준 · 사전 저장된 예측이 아니며 성과에서 제외합니다. '+(pending.results[0].daily.withoutCTA?'CTA 판본 미확인 · CTA 제외':'CTA 횡보 / 상승 / 하락 순입니다.'));
+  const inputs=fold(panel,'제안 v294 · 기준일별 연준·물가·연간 전망 입력');
+  el(inputs,'small','H.4.1은 두 주의 발표판이 모두 확인되면 발표 다음 날부터, 그 외에는 최소 14일 전 관측값으로 계산합니다. 물가 최초 발표판은 미확인입니다. Z.1 분기 추정은 대안 자료입니다.');
+  const {rows}=pending.results[0].daily;
+  for(const r of rows){
+   if(!/^(fed_assets|fed_treasuries|bank_reserves|tga|m2|cpi_.+|ppi_.+|pce_.+|margin_debt|retail_buying|pension_buying|institutional_buying|hbm_price|nasdaq100_growth_margin|sp500_growth_margin)$/.test(r.id))continue;
+   el(inputs,'small',[r.label,r.source,'기준 '+r.basis,r.kind,r.published?'발표 '+r.published:'발표일 미확인',r.id==='ppi_core'?'식품·에너지 제외 대안':''].filter(Boolean).join(' · '));
+  }
   for(const {symbol,daily:r} of pending.results){
    const format=m=>m.value.toFixed(2)+' '+['하락','보합','상승'][m.direction+1];
    const risk=conflict(r);

@@ -60,7 +60,7 @@ export function walkWindows(indices,items,chunks,references=[],context){
  const maps=daily.map(([id,source,unit])=>[id,history(items.get(id),source,unit)]);
  if(!context&&maps.some(([,m])=>!m))return null;
  const credit=['cdx_ig','cdx_hy'].map(id=>[id,creditSeries(items,id)]);
- const reader=extensionReader(chunks,items,references,context);
+ const reader=extensionReader(chunks,items,references,context,market.asOf);
  const dates=[...market.prices.keys()],windows=[];
  const skipped={gap:0,daily:0,credit:0};
  const feeds=[...maps,...credit];

@@ -4,12 +4,16 @@ import {validDay} from '../market/phase15-model.mjs';
 
 // Owner-only retrospective sensitivity. A later edition bounds the interval
 // but never supplies a value to a week before its publication.
-export function moneyWindows(item){
+export function moneyWindows(item,through){
  if(!m2Revisions(item))return [];
  const editions=item.editionHistory.editions;
- return editions.slice(0,-1).flatMap((e,i)=>{
+ return editions.flatMap((e,i)=>{
   const [a,b]=e.rows.slice(-2);
-  const until=editions[i+1].releaseDate;
+  // An open edition is usable only through the available market close.
+  // Do not invent a release date or extend the weekly comparison window.
+  const next=editions[i+1]?.releaseDate;
+  if(!next&&(!validDay(through)||through<=e.releaseDate))return [];
+  const until=next??new Date(Math.min(Date.parse(through),Date.parse(e.releaseDate)+42*86400000)).toISOString().slice(0,10);
   if(a.month<'2026-07'||Date.parse(until)-Date.parse(e.releaseDate)>42*86400000)return [];
   return [{date:e.releaseDate,until,url:e.sourceUrl,month:b.month,sign:Math.sign(+b.value- +a.value)}];
  });

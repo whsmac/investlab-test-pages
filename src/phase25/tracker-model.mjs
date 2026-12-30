@@ -3,7 +3,7 @@ import {validDay} from '../market/phase15-model.mjs';
 
 export const trackerDefinitions=INDICATORS.filter(d=>d.tracker);
 const components={range:['lower','upper'],multi:['growth','margin']};
-const ages={'일간':5,'주간':14,'월간':62,'분기':150,'비정기':100};
+export const trackerAges=Object.freeze({'일간':5,'주간':14,'월간':62,'분기':150,'비정기':100});
 const day=86400000;
 
 // Compare the direction of change within each series; never pool raw units.
@@ -22,7 +22,7 @@ function signal(def,item,balanced){
  const primaryFx=balanced&&def.id==='usdkrw'&&item.binding?.route==='portfolio-fx';
  const rows=primaryFx?item.rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS'):item.rows;
  if(primaryFx&&!rows.length)return 'H.10 원천 이력 없음';
- const maxAge=ages[item.cadence]??item.maxAgeDays;
+ const maxAge=trackerAges[item.cadence]??item.maxAgeDays;
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
  const values=[];
  for(const r of rows){

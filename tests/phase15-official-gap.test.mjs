@@ -100,11 +100,11 @@ test('later missing receipt preserves the verified revision prefix; foreign/inva
  const third=revision('fixture-third',104,'2026-10','2027-03-12',second);
  const fixtures=[third,original,second,sa,first],calls=[];
  let current=true;
- function client({omit,foreign,fail,cancel}={}){
+ function client({omit,foreign,invalid,fail,cancel}={}){
   return {from(table){assert.equal(table,'investlab_phase2_documents');let requested=[];
    const q={select(){return q;},eq(k,v){assert.equal(v,k==='user_id'?ownerId:'research_reference');return q;},in(k,keys){assert.equal(k,'document_key');requested=keys;calls.push(keys);return q;},
     async limit(n){assert.equal(n,requested.length+1);if(cancel&&requested.includes(first.k.key)){current=false;return {data:[]};}if(fail&&requested.includes(first.k.key))return {error:'mock'};
-     return {data:fixtures.filter(x=>requested.includes(x.k.key)&&x.k.key!==omit).map(x=>x.k.key===foreign?{...x.d,user_id:'different-owner'}:x.d)};}
+     return {data:fixtures.filter(x=>requested.includes(x.k.key)&&x.k.key!==omit).map(x=>x.k.key===foreign?{...x.d,user_id:'different-owner'}:x.k.key===invalid?{...x.d,revision:2}:x.d)};}
    };return q;}};
  }
  const opts={ownerId,today:new Date('2027-03-15T00:00:00Z'),manifest:fixtures.map(x=>x.k),isCurrent:()=>current};
@@ -114,6 +114,12 @@ test('later missing receipt preserves the verified revision prefix; foreign/inva
  const before=calls.length,restored=await readOfficialReceiptArchive(client(),'cpi_core',{...opts,resume:partial});
  assert.equal(restored.rows[0].value,104);assert.deepEqual(calls.slice(before),[[second.k.key,third.k.key]]);
  await assert.rejects(readOfficialReceiptArchive(client(),'cpi_core',{...opts,ownerId:'other',resume:partial}));
+ for(const bad of [{invalid:second.k.key},{invalid:second.k.key,omit:third.k.key}]){
+  const failed=await readOfficialReceiptArchive(client(bad),'cpi_core',opts);assert.equal(failed.rows[0].value,101);assert.equal(failed.archiveCoverage.officialRestored,3);
+  const beforeRetry=calls.length,complete=await readOfficialReceiptArchive(client(),'cpi_core',{...opts,resume:failed});
+  assert.equal(complete.rows[0].value,104);assert.deepEqual(calls.slice(beforeRetry),[[second.k.key,third.k.key]]);
+ }
+ const firstInvalid=await readOfficialReceiptArchive(client({invalid:first.k.key}),'cpi_core',opts);assert.equal(firstInvalid.rows[0].value,100);assert.equal(firstInvalid.archiveCoverage.officialRestored,2);
 
  for(const opts2 of [{foreign:second.k.key},{fail:true}]){
   const old=await readOfficialReceiptArchive(client(opts2),'cpi_core',opts);assert.equal(old.rows[0].value,100);assert.equal(old.archiveCoverage.officialRestored,2);

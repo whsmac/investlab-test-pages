@@ -28,7 +28,7 @@ function index(rows){
 }
 
 // A fixed edition per ID. Never splice a different vendor into a gap.
-export function extensionReader(chunks,items,references,context){
+export function extensionReader(chunks,items,references,context,through){
  if(!chunks?.length&&!context)return null;
  chunks=chunks??[];
  const editions=context&&editionReader(items,context.reports,context.facts);
@@ -45,14 +45,7 @@ export function extensionReader(chunks,items,references,context){
   sources.push(g.source+' · '+g.edition);
   if(id==='btc_etf')held=new Set(btcTrailingUnconfirmedDates(rows));
  }
- const money=moneyWindows(items.get('m2'));
- // The final H.6 edition has no successor yet. Bound it to the
- // already reviewed December publication, never to a future window.
- const latest=items.get('m2')?.editionHistory?.editions?.at(-1);
- if(money.at(-1)?.until==='2026-12-22'&&latest?.releaseDate==='2026-12-22'){
-  const [a,b]=latest.rows.slice(-2);
-  if(a.month==='2026-10'&&b.month==='2026-11')money.push({date:latest.releaseDate,month:b.month,until:'2026-12-28',sign:Math.sign(+b.value- +a.value)});
- }
+ const money=moneyWindows(items.get('m2'),through);
  const sentiment=items.get('fear_greed');
  const crypto=sentiment?.private&&sentiment.modelEligible===false&&sentiment.estimated===false&&
   sentiment.unit==='포인트'&&sentiment.rows.every(r=>r.source==='Alternative.me')?index(sentiment.rows):null;
@@ -86,8 +79,32 @@ export function extensionReader(chunks,items,references,context){
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
   if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
-  return {published,edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin,rolling),mood,m2};
+  return {published,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
  }};
+}
+
+// Prefer two actual H.4.1 editions to a calendar approximation. Require
+// matching releases for all four series and exclude same-day (after close).
+export function publishedWeek(maps,origin){
+ if(!validDay(origin))return null;
+ const latest=[...(maps.get('fed_assets')?.values()??[])].filter(r=>
+  validDay(r.date)&&r.date<origin&&r.date>=shift(origin,-14)&&validDay(r.sourcePublishedOn)&&r.sourcePublishedOn<origin
+ ).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ if(!latest||new Date(latest.date).getUTCDay()!==3)return null;
+ const end=latest.date,start=shift(end,-7);
+ let previous=null;
+ for(const date of [start,end]){
+  const release=maps.get('fed_assets').get(date)?.sourcePublishedOn;
+  if(!validDay(release)||release<=date||release>=origin||(previous&&previous>=release))return null;
+  const url='https://www.federalreserve.gov/releases/h41/'+release.replaceAll('-','')+'/';
+  if(fed.some(id=>{
+   const row=maps.get(id)?.get(date);
+   return !valid(row)||row.breakBefore||row.sourcePublishedOn!==release||row.sourceUrl!==url;
+  }))return null;
+  previous=release;
+ }
+ const week=weekAt(maps,origin,false,start,end);
+ return week?.remainder!=null?{...week,verified:true}:null;
 }
 
 // Four H.4.1 series share the same two Wednesdays. Lag by at least 14 days
@@ -95,6 +112,10 @@ export function extensionReader(chunks,items,references,context){
 export function weeklyVotes(maps,origin,partial=false){
  const limit=shift(origin,-14);
  const end=shift(limit,-((new Date(limit).getUTCDay()+4)%7)),start=shift(end,-7);
+ return weekAt(maps,origin,partial,start,end);
+}
+
+function weekAt(maps,origin,partial,start,end){
  const votes=[],published={};
  for(const id of fed){
   const rows=[maps.get(id)?.get(start),maps.get(id)?.get(end)];
