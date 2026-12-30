@@ -787,3 +787,25 @@ test('published estimates cannot silently become closes when projected to date a
  observations[5].state='revision';
  await assert.rejects(read,/보고 종가/);
 });
+
+test('long public histories fit spreadsheet cells with ordered dates and recoverable links',()=>{
+ for(const asOf of ['2026-12-29','2026-04-01']){
+  const rows=inputRoutes({used:[],excluded:[]},true,{},asOf);
+  const lines=routeCsv(rows,'NDX',asOf,'v3').trimEnd().split('\r\n');
+  assert.equal(lines.length,48);
+  const cells=lines.slice(1).map(line=>line.slice(1,-1).split('","').map(v=>v.replaceAll('""','"')));
+  assert.ok(cells.every(row=>row.length===26&&row.every(v=>v.length<=32767)));
+  const row=cells.find(r=>r[3]==='cnn_fear_greed'),urls=row[14].split(' ');
+  const ref=rows.find(r=>r.route.id===row[3]).reference;
+  assert.ok(row[25].startsWith(ref.note));
+  let offset=0;
+  for(const {source,detail,url} of ref.comparisons){
+   const index=urls.indexOf(url);
+   assert.ok(index>=0&&row[25].includes(source));
+   const pos=row[25].indexOf(detail+' · ',offset);
+   assert.ok(pos>=offset);
+   offset=pos+detail.length+3;
+   assert.ok(row[25].startsWith(url,offset)||row[25].startsWith('참고 링크 '+(index+1)+'번',offset));
+  }
+ }
+});

@@ -165,6 +165,21 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  return audit.dispose;
 }
 
+// Excel truncates cells beyond 32,767 characters. Preserve short exports
+// verbatim and group consecutive source citations only when necessary.
+function referenceText(note,comparisons,urls){
+ const limit=32767;
+ const render=(group,indexed)=>[note,...comparisons.map(({source,detail,url},i)=>{
+  const prefix=group&&i>0&&source===comparisons[i-1].source?'':source+' · ';
+  const link=indexed&&url?'참고 링크 '+(urls.indexOf(url)+1)+'번':url;
+  return prefix+detail+' · '+link;
+ })].filter(Boolean).join(' / ');
+ const text=render(false,false);
+ if(text.length<=limit)return text;
+ const grouped=render(true,false);
+ return grouped.length<=limit?grouped:render(true,true);
+}
+
 // Export public evidence only. Keep columns explicit so later internal
 // metadata or raw observations cannot accidentally appear in a download.
 export function routeCsv(rows,symbol,asOf,model){
@@ -177,6 +192,7 @@ export function routeCsv(rows,symbol,asOf,model){
  for(const {role,route:r,input:v,window,sessions,reason,reference:ref} of rows){
   const comparisons=ref?.comparisons??[];
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
+  const urls=[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links].filter(Boolean))];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
@@ -184,9 +200,9 @@ export function routeCsv(rows,symbol,asOf,model){
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links].filter(Boolean))].join(' '),check[0],check[1],check[2],
+   r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   [ref?.note,...comparisons.map(c=>c.source+' · '+c.detail+' · '+c.url)].filter(Boolean).join(' / ')]);
+   referenceText(ref?.note,comparisons,urls)]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }
