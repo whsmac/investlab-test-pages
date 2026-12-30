@@ -1,6 +1,7 @@
 import {mountTrackerLayout,trackerJump} from './phase15-tracker-layout.mjs';
 import {evidenceLines} from '../market/phase15-public-evidence.mjs';
 import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
+import {H41_BASIS_REFERENCE as H41} from '../market/phase15-h41-basis-reference.mjs';
 import {supplierReports,closeStory} from '../market/phase15-source-brief.mjs';
 import {quantitySeries,quantityReport} from '../market/phase15-inventory-quantity.mjs';
 import {topics,compareIndices,contractCharts,inventoryReports,pcRelease} from '../market/phase15-mobile.mjs';
@@ -53,7 +54,8 @@ function brief(pair,rate,period,view,news){
  if(policy&&events.indexOf(policy)>1)events.splice(1,0,...events.splice(events.indexOf(policy),1));
  const highLow=[['market',(a.high===b.high?'두 지수 모두':'나스닥100')+' 기간 최고 종가',a.high.slice(0,4)+'년 · 나스닥100 '+fmt(a.max),date(a.high)],
   ['low',(a.low===b.low?'두 지수 모두':'나스닥100')+' 기간 최저 종가',a.low.slice(0,4)+'년 · 나스닥100 '+fmt(a.min),date(a.low)]];
- if(events.some(r=>r.to==='close'))out+=box('<strong>시장 변동 배경</strong><p>'+safe(closeStory.text)+'</p>'+link(closeStory.url,closeStory.source+' · '+closeStory.marketDay));
+ const close=events.find(r=>r.to==='close');
+ if(close)out+=box('<strong>시장 변동 배경</strong><p>'+safe(close.text||closeStory.text)+'</p>'+link(close.url||closeStory.url,close.desc+' · '+close.date));
  const rows=events.map(e=>[e.to,safe(e.title),safe(e.desc),date(e.date,start.slice(0,4)!==end.slice(0,4))]);
  if(period==='1d')rows.push(['market',change(a.change,b.change),'Yahoo Finance · 직전 종가 비교',date(end)]);
  const latest=rate?.view.latest,delta=rate?.view.change;
@@ -120,7 +122,8 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  const updates=releases.filter(r=>r.format==='P15_CONTRACT_RANGE_1');
  const news=inventories.map(r=>({...r,to:'inventory',desc:r.source+' · '+r.text.split(' · ')[0]}));
  for(const r of updates)news.push({date:r.published,to:'chips',title:(r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' 가격 '+r.kind,desc:r.quarter+' · TrendForce · 전분기 대비 '+r.lo+'~'+r.hi+'%'});
- news.push({date:closeStory.marketDay,to:'close',title:closeStory.title,desc:'연합뉴스 · 미국장 마감 보도'});
+ news.push({date:closeStory.marketDay,to:'close',title:closeStory.title,desc:'연합뉴스 · 미국장 마감 보도',url:closeStory.url,text:closeStory.text});
+ news.push({date:'2026-12-29',to:'close',title:'미 국채금리 상승과 대형 기술주 약세',desc:'Associated Press · 미국장 마감 보도',url:'https://apnews.com/article/8073a570b4d5bb0bf674b10c9cfafad6',text:'미국 주식시장의 기술주 약세와 국채금리 상승이 동반됐습니다. 기간 수익률과 별개로 종료일의 변동 배경을 설명하는 보도입니다.'});
  news.push({date:pcRelease.published,to:'inventory',title:'PC 제조사 DRAM 재고 증가',desc:pcRelease.source});
  news.push({date:'2026-12-24',to:'hbm',title:'HBM 3사, 생산능력 확대',desc:'TrendForce · 2027년 시장 전망'});
  for(const r of releases.filter(r=>r.id==='hbm_price'&&r.kind==='보고'&&r.published)){
@@ -142,14 +145,17 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  const read=(id)=>models.get(id),metric=(id)=>{const m=read(id),v=m?.view.latest?.value,d=m?.view.change?.value;return {v,d,date:m?.view.latest?.date};};
  const assets=metric('fed_assets'),reserves=metric('bank_reserves'),tga=metric('tga'),rrp=metric('on_rrp'),sofr=metric('sofr');
  const headline=Number.isFinite(assets.d)?'연준 총자산 '+(assets.d>0?'확대':assets.d<0?'축소':'보합')+(Number.isFinite(reserves.d)?' · 은행 지급준비금 '+(reserves.d>0?'증가':reserves.d<0?'감소':'보합'):''):'유동성 변화 · 확인된 관측값 기준';
+ const rrpNote=Number.isFinite(rrp.v)&&rrp.v<1000?' · ON RRP 10억달러 미만':'';
  const parts=[['총자산',assets],['지급준비금',reserves],['TGA',tga],['ON RRP',rrp],['SOFR',sofr]].filter(([,m])=>Number.isFinite(m.v)).map(([name,m])=>name+' '+(name==='SOFR'?fmt(m.v,3)+'%':fmt(m.v/100,1)+'억달러')+' ('+m.date+')');
- const fedHtml='<div class="mb-lead"><strong>'+safe(headline)+'</strong><p>'+safe(parts.join(' · '))+'</p><small>각 지표 공표일 및 비교 기준 별도</small></div>'+
+ const fedHtml='<div class="mb-lead"><strong>'+safe(headline+rrpNote)+'</strong><p>'+safe(parts.join(' · '))+'</p><small>각 지표 공표일 및 비교 기준 별도</small></div>'+
+  ('<p class="muted">H.4.1 주간 평균(12/23 종료) · 지급준비금 '+fmt(H41.rows.bank_reserves.average/100,1)+'억달러 (전주 '+sign(H41.rows.bank_reserves.averageWeeklyChange/100,1)+'억) · TGA '+fmt(H41.rows.tga.average/100,1)+'억달러 (전주 '+sign(H41.rows.tga.averageWeeklyChange/100,1)+'억) · 수요일 잔액과 별도 · '+link(H41.sourceUrl,'연준 12/28 발표 · 보고')+'</p>')+
   (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?'<p class="tracker-insight">기준금리 '+range(policyLatest.value)+' · '+safe(policyLatest.date)+'</p>':'')+
   (events.length?events.map(r=>'<p>'+safe(r.title)+' · '+safe(r.desc)+' · '+safe(r.date)+' '+link(SEP_REUSE.releaseUrl,'연준 발표')+'</p>').join(''):'<p class="muted">선택 기간 신규 정책 발표 요약 없음 · 최근 정책/공표 근거는 상세에서 확인</p>');
  const qs=['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2'];
  const cell=(r)=>r?Number.isFinite(r.lo)?safe(r.lo+'~'+r.hi+'% · '+(r.kind||'보고')):r.near?'약 '+r.near+'% · '+r.kind:r.direction||'미확보':'—';
  const actual=(arr,q)=>arr.find(r=>r.quarter===q);
- const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고는 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비 · 품목별 정의 분리</p></div><div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map(q=>'<tr><th>'+q.replace('-Q',' Q')+(q.startsWith('2027')?' 전망':'')+'</th><td>'+cell(actual(contracts.server,q)||contracts.dram.find(r=>r.quarter===q&&r.label==='서버 DRAM'))+'</td><td>'+cell(actual(contracts.enterprise,q))+'</td></tr>').join('')+'</tbody></table></div><div class="tracker-contract-graphs">'+box(heading('서버 DRAM', '전분기 대비')+bars(contracts.server))+box(heading('기업용 SSD','전분기 대비')+bars(contracts.enterprise))+'</div><p class="muted">일반 DRAM 및 전체 NAND 전망은 별도 상세 · 보고값과 전망 구분</p>';
+ const productCell=(primary,broader)=>{const has=r=>r&&(Number.isFinite(r.lo)||r.near||r.direction);if(has(primary))return cell(primary);return has(broader)?'<small>'+safe(broader.label)+' (참고)</small> '+cell(broader):'—';};
+ const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고는 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비 · 품목별 정의 분리</p></div><div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map(q=>'<tr><th>'+q.replace('-Q',' Q')+(q.startsWith('2027')?' 전망':'')+'</th><td>'+productCell(actual(contracts.server,q),actual(contracts.dram,q))+'</td><td>'+productCell(actual(contracts.enterprise,q),actual(contracts.nand,q))+'</td></tr>').join('')+'</tbody></table></div><div class="tracker-contract-graphs">'+box(heading('서버 DRAM', '전분기 대비')+bars(contracts.server))+box(heading('기업용 SSD','전분기 대비')+bars(contracts.enterprise))+'</div><p class="muted">일반 DRAM 및 전체 NAND 전망은 별도 상세 · 보고값과 전망 구분</p>';
  mountTrackerLayout(root,chartRows,period,{
   briefHtml:brief(pair,models.get('us10y'),period,'home',news),
   comparisonHtml:pair?brief(pair,models.get('us10y'),period,'market',news)+brief(pair,models.get('us10y'),period,'low',news):'<p>공통 관측일 비교 대기</p>',
