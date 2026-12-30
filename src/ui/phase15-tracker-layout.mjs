@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const ns='http://www.w3.org/2000/svg';
 const num=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
-function pointLine(series,{label,unit,reference=null,referenceLabel='',references=[],domain=null,connect=true,reported=false,compact=false,direction=null,bar=false,gapDays=Infinity}={}){
+function pointLine(series,{label,unit,reference=null,referenceLabel='',references=[],domain=null,connect=true,reported=false,compact=false,direction=null,bar=false,barWidth=25,gapDays=Infinity}={}){
  const wrap=el('div','tracker-series');
  const valid=series.map(s=>({...s,points:s.points.filter(p=>/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.value)).sort((a,b)=>a.date.localeCompare(b.date))}));
  const all=valid.flatMap(s=>s.points);
@@ -25,7 +25,7 @@ function pointLine(series,{label,unit,reference=null,referenceLabel='',reference
  for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:r.color||'#fac47d','stroke-dasharray':'5 4'});add('text',{x:W-R-3,y:Math.max(11,y(r.value)-5),'text-anchor':'end',fill:r.color||'#fac47d','font-size':12},r.label);}
  valid.forEach((s,i)=>{const color=s.color||(direction<0?'#ff899a':direction>0?'#58e4c0':['#58e4c0','#87aeff'][i%2]);let prev=null;
   for(const p of s.points){if(!bar&&connect&&prev&&!p.breakBefore&&(Date.parse(p.date)-Date.parse(prev.date))/86400000<=gapDays)add('line',{x1:x(prev.date),y1:y(prev.value),x2:x(p.date),y2:y(p.value),stroke:color,'stroke-width':2,...(reported||p.forecast?{'stroke-dasharray':'5 3'}:{})});
-   if(bar){const bw=Math.max(5,Math.min(25,290/all.length));add('rect',{x:x(p.date)-bw/2,y:Math.min(y(0),y(p.value)),width:bw,height:Math.max(2,Math.abs(y(0)-y(p.value)),),fill:p.value>0?'#ff796f':p.value<0?'#79adff':'#aabdd1'});}else add('circle',{cx:x(p.date),cy:y(p.value),r:p===s.points.at(-1)?3.8:2.4,fill:color});const mark=svg.lastChild,title=document.createElementNS(ns,'title');title.textContent=p.date+' · '+num(p.value)+' '+unit;mark.append(title);prev=p;}
+   if(bar){const bw=Math.max(5,Math.min(barWidth,290/all.length));add('rect',{x:x(p.date)-bw/2,y:Math.min(y(0),y(p.value)),width:bw,height:Math.max(2,Math.abs(y(0)-y(p.value)),),fill:p.value>0?'#ff796f':p.value<0?'#79adff':'#aabdd1'});}else add('circle',{cx:x(p.date),cy:y(p.value),r:p===s.points.at(-1)?3.8:2.4,fill:color});const mark=svg.lastChild,title=document.createElementNS(ns,'title');title.textContent=p.date+' · '+num(p.value)+' '+unit;mark.append(title);prev=p;}
   const last=s.points.at(-1);if(!compact)wrap.append(el('p','muted',s.label+' · '+(last?num(last.value)+' '+unit+' · '+last.date:'관측 없음')+(s.source?' · '+s.source:'')));
  });
  const ticks=[days[0]];
@@ -151,16 +151,35 @@ function flowComparison(card,id){
   for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도'+(r.basis?' · '+r.basis:''),r.url);
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
+ if(id==='algo_buying'){
+  const r=CTA_PUBLIC_REFERENCE,points=r.points;
+  card.append(el('h4','','미국 주식 CTA · 1주 횡보 전망 (추정)'),
+   el('p','tracker-insight','10~12월 공개 전망에서 매수·매도 방향 반복 전환'),
+   pointLine([{label:'1주 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.weekly}))}],{label:'Goldman CTA · Tickmill 보도일',unit:r.unit,bar:true,compact:true}),
+   el('small','muted','10/13 +5.27 · 11/03 -4.41 · 11/17 +9.86 · 12/01 -3.54십억 USD · 실제 거래 아님'));
+  addSource(card,r.source+' · 12/01 보도',points.at(-1).url);
+  const d=details('보도별 출처 및 1개월 전망');
+  d.append(pointLine([{label:'1개월 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.monthly}))}],{label:'Goldman CTA · 1개월 횡보 전망 보도일',unit:r.unit,bar:true,compact:true}),
+   el('small','muted','추정 · 1주 전망과 별도 · 원모델 기준일 미확인, 12/01 기사의 11/30 종가 참고'));
+  for(const p of points)addSource(d,r.source+' · '+p.date+' 보도',p.url);
+  d.append(el('small','muted','별도 보도: 12/04 금요일 종가 참고 · 1주 횡보 +3.4십억 USD 추정 · 12/09 보도 · 위 Tickmill 시계열과 별도'));addSource(d,r.separate.source,r.separate.url);card.append(d);
+ }
  if(id==='retail_buying'){
   card.append(el('h4','','개인 순매수 · 1~11월 누적 비교 (추정)'),
    pointLine([{label:'Vanda Research 추정',points:RETAIL_REPORT.points}],{label:'1~11월 동일 기간 누적 비교',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','2025년 약 175 → 2026년 약 55십억 USD · 약 69% 감소 · 12/29 보도 · 일평균과 별도 · 원차트 미대조'));
   addSource(card,RETAIL_REPORT.source,RETAIL_REPORT.url);
  }else if(id==='pension_buying'){
-  card.append(el('h4','','연말 매수 전망 · 공개 보도별 비교'),
-   pointLine([{label:'Goldman 전망 보도',points:PENSION_REPORTS.map(r=>({date:r.publishedOn,value:r.value}))}],{label:'연말 전망 보도일 (실제 매매 아님)',unit:'십억 USD',bar:true,compact:true}),
-   el('small','muted','12/18 +63 · 12/23 +32십억 USD · 전망 잔여기간·산식 동일성 미확인, 변동률 미산출'));
-  for(const r of PENSION_REPORTS)addSource(card,r.source,r.url);
+  const q=PENSION_PRIOR_REPORTS.quarter,month=PENSION_PRIOR_REPORTS.month;
+  card.append(el('h4','','분기말 리밸런싱 전망 · 공개 보도별 비교'),
+   el('p','tracker-insight','9월 말 매도 전망 → 12월 말 매수 전망'),
+   pointLine([{label:'Goldman 전망 보도',points:[q,...PENSION_REPORTS].map(r=>({date:r.publishedOn,value:r.value}))}],{label:'분기말 전망 보도일 (실제 매매 아님)',unit:'십억 USD',bar:true,barWidth:12,compact:true}),
+   el('small','muted','9/30 -33 (9/28 전망) · 12/18 +63 · 12/23 +32십억 USD · 추정 · 전망 잔여기간·산식 동일성 미확인'));
+  addSource(card,q.source+' · 9/30 보도',q.url);
+  const prior=details('분기말 전망 출처 · 월말 참고');
+  addSource(prior,q.source+' · 9/30 보도',q.url);addSource(prior,'Reuters · 10/01 동일 전망 재확인',q.corroborationUrl);
+  for(const r of PENSION_REPORTS)addSource(prior,r.source,r.url);
+  prior.append(el('small','muted','5월 말 매도 -14십억 USD 전망 · 5/29 보도 · 월말 추정으로 분기말 그래프와 별도'));addSource(prior,month.source,month.url);card.append(prior);
   const revision=PENSION_REVISION_REFERENCE;
   card.append(el('h4','','연말 리밸런싱 전망 · 별도 보도'),
    el('p','tracker-insight','12/15 +63 → 12/28 +12십억 USD · 추정'),
@@ -224,12 +243,9 @@ function longCard(c,key,releases=[]){
  if(key==='buying'&&!rows.length&&trackerFlowSnapshot[item.id]){
   const r=trackerFlowSnapshot[item.id];
   card.append(el('strong','tracker-big',signed(r.value,2)+' '+r.unit),el('p',r.value>0?'tracker-buy':'tracker-sell',r.note),el('small','muted','기준 '+r.date+' · 형님 트래커 사용자 제공 화면 · 추정/보고 · 원행 미대조'));
-  if(item.id==='algo_buying'){
-   card.append(pointLine([{label:'주간 횡보 조건부 전망',points:[{date:'2026-10-13',value:5.27},{date:'2026-11-17',value:9.86},{date:'2026-12-01',value:-3.54}]}],{label:'Goldman CTA · Tickmill 보도일',unit:'십억 USD',bar:true,compact:true}),el('small','muted','기존 공개 보도 3건 · 원모델 기준일 미확인 · 실거래 아님'));
-   addSource(card,'Tickmill · Goldman Sachs','https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/');
-  }else if(item.id==='institutional_buying'){
+  if(item.id==='institutional_buying'){
    const bar=el('div','tracker-flow-periods');for(const [label,value] of [['직전 주',46.4],['12/21~24',-5.9]]){const row=el('div','');row.append(el('small','',label),el('strong',value>0?'tracker-buy':'tracker-sell',signed(value)+'십억 USD'));const track=el('div','tracker-flow-track');const fill=el('span');fill.style.width=Math.abs(value)/46.4*50+'%';fill.style.left=(value>=0?50:50-Math.abs(value)/46.4*50)+'%';fill.style.background=value>=0?'#ff796f':'#79adff';track.append(fill);row.append(track);bar.append(row);}card.append(bar);
-  }else if(!['retail_buying','pension_buying'].includes(item.id))card.append(el('small','muted','동일 기준 비교 이력 미확보 · 시계열 미산출'));
+  }else if(!['retail_buying','pension_buying','algo_buying'].includes(item.id))card.append(el('small','muted','동일 기준 비교 이력 미확보 · 시계열 미산출'));
   flowComparison(card,item.id);panelDetail(card,c);return card;
  }
  if(key==='buying'&&!rows.length&&m.flowReferences?.length){
