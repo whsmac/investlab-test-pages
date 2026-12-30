@@ -27,6 +27,19 @@ test('session changes and pending cancel prevent late comparison results; invali
  await reader.open(file(json([{...fact,asOf:'2026-12-29'}])));assert.equal(reader.view().result.uncomparable.length,1);
  assert.equal(reader.view().result.counts['same-value'],0);
 });
+test('a late file failure cannot publish into a replaced or unavailable restore snapshot',async()=>{
+ let state={ready:true,epoch:1,items:new Map(),supplemental:[fact]},reject;
+ const reader=createLocalCumulativeCompare({getExisting:()=>state,now});
+ for(const replacement of [{ready:true,epoch:2},{ready:false,epoch:2}]){
+  state={...state,ready:true};
+  const pending=reader.open({size:20,text:()=>new Promise((_,r)=>reject=r)});
+  state={...state,...replacement};reject(Error('fixture'));await pending;
+  assert.equal(reader.view().status,'idle');assert.equal(reader.view().result,null);
+ }
+ state={...state,ready:true};
+ await reader.open({size:20,text:async()=>{throw Error('fixture');}});
+ assert.equal(reader.view().status,'error');
+});
 test('comparison panel is disabled before owner restore, result counts separate from 354, no values or upload control',async()=>{
  const reader=createLocalCumulativeCompare({getExisting:()=>({ready:true,epoch:1,items:new Map(),supplemental:[fact]}),now});
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};

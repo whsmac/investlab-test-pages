@@ -106,5 +106,17 @@ export function compareCumulativeReportFacts(tracker,investlab){
   // still differ. Explicitly report that rather than assuming a match.
   basisGaps.push({...g,trackerCoordinates:tracker.length,investlabCoordinates:investlab.length,dimensions:dimensions.length?dimensions:['combined-basis']});
  }
+ // A literal date shared by opposing unmatched axes is not a shared observation.
+ // Expose the date-basis reason without comparing the values or aligning editions.
+ for(const obs of unmatchedByDay.values()){
+  if(obs.axis!=='observation-reference')continue;
+  const edition=unmatchedByDay.get(JSON.stringify([obs.id,'report-edition',obs.date]));
+  if(!edition)continue;
+  const a=obs.tracker.length&&edition.investlab.length,b=edition.tracker.length&&obs.investlab.length;
+  if(!a&&!b)continue;
+  basisGaps.push({id:obs.id,axis:'mixed-axis',date:obs.date,
+   trackerCoordinates:(a?obs.tracker.length:0)+(b?edition.tracker.length:0),
+   investlabCoordinates:(a?edition.investlab.length:0)+(b?obs.investlab.length:0),dimensions:['date-axis']});
+ }
  return {results,uncomparable,counts,basisGaps,formalResult:null,formalAccepted:0};
 }

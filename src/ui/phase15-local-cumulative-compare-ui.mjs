@@ -5,8 +5,8 @@ import {renderLocalHistoryCompare} from './phase15-local-history-compare-ui.mjs'
 import {renderCumulativeCoverage} from './phase15-cumulative-coverage-ui.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const labels={'same-value':'동일 기준값 일치','different-value':'동일 기준값 차이','same-date-conflict':'동일 날짜 충돌','tracker-only':'트래커만','investlab-only':'InvestLab만'};
-const dimensionLabels={label:'정의/규격',source:'출처',unit:'단위',kind:'보고/추정/전망',target:'대상기간',sourceDate:'공표일',dateKind:'날짜 성격','publication-link':'발표판 원천 링크','combined-basis':'복합 기준'};
-const axisLabels={'observation-reference':'관측 기준일','report-edition':'보도/발표판 날짜'};
+const dimensionLabels={label:'정의/규격',source:'출처',unit:'단위',kind:'보고/추정/전망',target:'대상기간',sourceDate:'공표일',dateKind:'날짜 성격','publication-link':'발표판 원천 링크','combined-basis':'복합 기준','date-axis':'관측일/발표판 날짜 구분'};
+const axisLabels={'observation-reference':'관측 기준일','report-edition':'보도/발표판 날짜','mixed-axis':'같은 달력 날짜(기준 다름)'};
 const reviewView=new WeakMap(),PAGE_SIZE=30;
 function reviewEntries(r){
  const rank={'different-value':0,'same-date-conflict':1,'basis-gap':2,'tracker-only':3,'investlab-only':4,unknown:5};

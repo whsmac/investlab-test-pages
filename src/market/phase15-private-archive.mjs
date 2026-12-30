@@ -138,12 +138,16 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
-const archiveRetry=new WeakMap(),basePartRetry=new WeakMap();
+const archiveRetry=new WeakMap(),basePartRetry=new WeakMap(),revokedArchiveTokens=new WeakSet();
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null,resume=null}={}){
  check(client&&consent&&isCurrent());
- const first=await readIdentity(client,isCurrent),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
- const owner=u.id,prior=resume&&archiveRetry.get(resume);
- if(resume)check(prior&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
+ const prior=resume&&archiveRetry.get(resume),token=prior?.token||{};
+ if(resume)check(prior&&!revokedArchiveTokens.has(token));
+ const first=await readIdentity(client,isCurrent),u=first.data?.user;
+ if(prior&&!first.error&&(!validUser(u)||u.id!==prior.owner))revokedArchiveTokens.add(token);
+ check(!first.error&&validUser(u)&&isCurrent());
+ const owner=u.id;
+ if(resume)check(!revokedArchiveTokens.has(token)&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
  const targets=prior?new Set(prior.targets):null;
  const wanted=id=>!targets||targets.has(id);
  const items=prior?new Map(prior.items):new Map(),baseItems=prior?new Map(prior.baseItems):new Map(),failed=[];
@@ -189,10 +193,12 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }
  }
  const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null})):{facts:[],failed:0};
- const after=await readIdentity(client,isCurrent);check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
+ const after=await readIdentity(client,isCurrent);
+ if(!after.error&&(!validUser(after.data?.user)||after.data.user.id!==owner))revokedArchiveTokens.add(token);
+ check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent()&&!revokedArchiveTokens.has(token));
  const partial=[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id);
  const result={items,failed,supplemental,partial};
- if(failed.length||partial.length||supplemental.failed)archiveRetry.set(result,{owner,includeM2,includeOfficial,publicPolicy,checkedAt:+today,items:new Map(items),baseItems:new Map(baseItems),targets:[...new Set([...failed,...partial])],supplemental});
+ if(failed.length||partial.length||supplemental.failed)archiveRetry.set(result,{owner,token,includeM2,includeOfficial,publicPolicy,checkedAt:+today,items:new Map(items),baseItems:new Map(baseItems),targets:[...new Set([...failed,...partial])],supplemental});
  return result;
 }
 

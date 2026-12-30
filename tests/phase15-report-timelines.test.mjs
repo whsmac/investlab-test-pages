@@ -42,7 +42,8 @@ test('B138 unmatched coordinates on same date identify basis dimension sets only
  const investlab=[{...spot,source:'공급자 B',unit:'KRW',sourceDate:'2026-12-04'},{...forecast,url:'https://example.test/different'},{...next,values:[19]},{...spot,asOf:null,sourceDate:spot.asOf}];
  const r=compareCumulativeReportFacts(tracker,investlab);
  assert.deepEqual(r.counts,{'same-value':0,'different-value':1,'same-date-conflict':0,'tracker-only':2,'investlab-only':3});
- assert.equal(r.basisGaps.length,2);
+ assert.equal(r.basisGaps.length,3);
+ assert.deepEqual(r.basisGaps.find(x=>x.axis==='mixed-axis').dimensions,['date-axis']);
  assert.deepEqual(r.basisGaps.find(x=>x.id===spot.id).dimensions,['source','unit','sourceDate']);
  assert.deepEqual(r.basisGaps.find(x=>x.id==='ssd_nand').dimensions,['publication-link']);
  assert.equal(r.uncomparable[0].id,null);
@@ -55,4 +56,15 @@ test('B138 same metadata sets with different combinations are not treated as equ
  const r=compareCumulativeReportFacts(tracker,investlab);
  assert.deepEqual(r.basisGaps,[{id:spot.id,axis:'observation-reference',date:spot.asOf,trackerCoordinates:2,investlabCoordinates:2,dimensions:['combined-basis']}]);
  assert.equal(r.counts['same-value'],0);assert.equal(r.counts['different-value'],0);
+});
+
+test('unmatched observation vs edition on the same literal date is a diagnostic only',()=>{
+ const edition={...spot,asOf:null,sourceDate:spot.asOf,dateKind:'발표일'};
+ for(const [tracker,investlab] of [[[spot],[edition]],[[edition],[spot]]]){
+  const r=compareCumulativeReportFacts(tracker,investlab);
+  assert.deepEqual(r.basisGaps,[{id:spot.id,axis:'mixed-axis',date:spot.asOf,trackerCoordinates:1,investlabCoordinates:1,dimensions:['date-axis']}]);
+  assert.equal(r.counts['same-value'],0);assert.equal(r.counts['different-value'],0);assert.equal(r.formalAccepted,0);
+ }
+ const different=compareCumulativeReportFacts([spot],[{...edition,sourceDate:'2026-12-02'}]);
+ assert.deepEqual(different.basisGaps,[]);
 });
