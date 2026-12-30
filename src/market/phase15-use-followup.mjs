@@ -36,6 +36,7 @@ export const NASDAQ_NTM=[
  {date:'2026-01-20',published:null,value:24.65,average:22.72,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.16,average:22.75,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
+ {date:'2026-05-20',published:'2026-05-21',value:24.35,average:22.92,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard-april-2026'},
  {date:'2026-06-02',published:null,value:24.96,average:22.94,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:'2026-07-10',published:null,value:24.7,average:null,url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-driving-equity-returns'},
  {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
@@ -49,6 +50,7 @@ export const SOX_NTM=[
  {date:'2026-01-20',published:null,value:25.53,average:21.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.18,average:21.85,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.19,average:21.90,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
+ {date:'2026-05-20',published:'2026-05-21',value:25.22,average:21.93,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard-april-2026'},
  {date:'2026-06-02',published:null,value:28.13,average:21.97,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:'2026-10-28',published:'2026-10-30',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
@@ -59,6 +61,8 @@ export const NDX_GROWTH={
  source:'ChartRow · 현재 구성사 SEC 공시 합산',url:'https://chartrow.com/nasdaq-100/earnings',checked:'2026-12-30',asOf:'2026-12-29',
  years:[[2016,-1.3],[2017,12],[2018,27.2],[2019,7.6],[2020,2.3],[2021,57.8],[2022,-7.7],[2023,14.4],[2024,18.3],[2025,26.7]]
 };
+// Quarterly actuals and per-share LTM figures must not be joined to annual estimates.
+export const NDX_QUARTER_REPORT=Object.freeze({publishedMonth:'2026-04',quarter:'2025-Q4',salesGrowth:13.7,epsGrowth:17.4,ltmAsOf:'2026-03-31',ltmSalesPerShareGrowth:11,ltmEpsGrowth:19,profitMarginReported:19,marginObservationDate:null,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_1Q2026%20Quarterly%20Update_Fundamentals.pdf?kmlId=745c038e-97f0-4f5c-b41e-54f762c465b1&version=2'});
 export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'https://chartinmotion.com/markets/nasdaq-100-pe/',asOf:'2026-12-29',earnings:[[2026,46.5],[2027,24.1]],revenue:[[2026,20.6],[2027,21.3]]};
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
