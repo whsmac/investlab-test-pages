@@ -87,14 +87,18 @@ function flatten(lanes,excluded=[]){
 }
 // Internal caches only. Explicit operator/phase-one input never mixes with
 // this helper. Conflicting local bytes are omitted for a fresh guarded fetch.
-export function mergeInternalRetryInputs(...inputs){
+export function mergeInternalRetryPlan(...inputs){
  const available=inputs.filter(Boolean);
  // Do not resurrect a URL already excluded by one cache when another cache
  // happens to retain one of the competing bodies. Exclusions are internal
  // only; the merged response envelope contains no conflict URLs or bodies.
  const excluded=available.flatMap(x=>x.conflictUrls??[]);
- return bundle(flatten(available.map(x=>({rows:x.responses})),excluded).rows);
+ const {rows,conflict}=flatten(available.map(x=>({rows:x.responses})),excluded);
+ // Only counts enter the runner summary; never serialize excluded URLs or
+ // competing bodies into the merged handoff.
+ return {input:bundle(rows),conflictCount:conflict.size};
 }
+export function mergeInternalRetryInputs(...inputs){return mergeInternalRetryPlan(...inputs).input;}
 async function readState(dir,now){
  if(!dir)return {status:'not-configured',lanes:[],count:0};
  try{

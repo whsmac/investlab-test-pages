@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+import {prepareGapDisposition} from '../src/market/phase15-gap-disposition.mjs';
+import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
+import {guardedLoader,scheduledSourceGate,publicHttpFailure,httpIssueFields} from '../scripts/phase15-source-gate.mjs';
+import {mergeInternalRetryPlan,mergeInternalRetryInputs} from '../scripts/phase15-lane-retry.mjs';
+import {dailyUrl} from '../src/market/phase15-account-daily.mjs';
+const doc=(batch,name)=>JSON.parse(readFileSync('docs/phase15-'+batch+'-'+name+'-20261230.json'));
+const h=doc('b680','public-research-history'),at=h.knownAt,now=new Date(at);
+test('three existing queue URLs now have actual public-definition checks; no extra market observation, paywall bypass or new source task',async()=>{
+ const old=doc('b638','public-research-history'),notes=doc('b680','public-research-notes');
+ assert.equal(notes.items.length,3);assert.ok(notes.items.every(r=>r.origin==='public-check'));
+ assert.equal(notes.items.filter(r=>r.id==='nasdaq100_growth_margin'&&r.outcome==='different-definition').length,2);
+ assert.deepEqual(mergePublicResearchHistory([old,notes],{knownAt:at}),h);assert.equal(h.uniqueReferences,115);
+ const q=preparePublicSourceQueue({knownAt:at,publicHistory:h});
+ assert.deepEqual(q,doc('b680','public-source-queue'));assert.equal(q.uniqueSourceTasks,95);
+ assert.ok(notes.items.every(r=>q.tasks.find(t=>t.sourceUrl===r.sourceUrl).action==='reuse-today-public-evidence-first'));
+ const g=prepareGapDisposition({knownAt:at,publicHistory:h});assert.deepEqual(g,doc('b680','gap-disposition'));
+ assert.equal(g.explicitGapCount,14);assert.equal(g.confirmedUnavailableCount,0);assert.equal(g.sourceOnlyConstraints,10);
+ assert.equal(g.stored,false);assert.equal(g.collectionExecuted,false);
+ const before=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(+now-1).toISOString()})).history;
+ const current=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:at})).history;
+ assert.equal(before.uniqueReferences,112);assert.deepEqual(current,h);
+});
+test('concurrent HTTP return has one actual attempt and exact original timestamp on both consumers; later retry rules unchanged',async()=>{
+ const url=dailyUrl('hy','2026-12-29');let requests=0;
+ const read=guardedLoader(scheduledSourceGate(undefined,{now,mode:'tracker'}),async()=>{requests++;throw publicHttpFailure(403);},{clock:()=>now,reuseTerminalHttpFailures:true});
+ const [a,b]=await Promise.allSettled([read(url,100),read(url,100)]);
+ assert.equal(requests,1);assert.equal(a.status,'rejected');assert.equal(b.status,'rejected');
+ assert.equal(httpIssueFields(a.reason).httpObservedAt,at);assert.equal(httpIssueFields(b.reason).httpObservedAt,at);
+ assert.equal(httpIssueFields(a.reason).reusedHttpFailure,undefined);assert.equal(httpIssueFields(b.reason).reusedHttpFailure,true);
+ await assert.rejects(read(url,100),e=>httpIssueFields(e).reusedHttpFailure===true);
+ assert.equal(read.issues()[0].attempts,1);assert.equal(read.issues()[0].coalesced,1);assert.equal(read.issues()[0].reused,1);assert.equal(requests,1);
+});
+test('daily and non-daily raw-retry conflicts counted privately and never merged into a positive response',()=>{
+ const url=dailyUrl('hy','2026-12-29'),other=dailyUrl('sox','2026-12-29');
+ const r=(url,s)=>{const b=Buffer.from(s);return {url,retrievedAt:at,bodyBase64:b.toString('base64'),sha256:createHash('sha256').update(b).digest('hex')};};
+ const a=r(url,'a'),b=r(url,'b'),c=r(other,'c');
+ const plan=mergeInternalRetryPlan({responses:[a,c]},{responses:[b]});
+ assert.equal(plan.conflictCount,1);assert.deepEqual(plan.input.responses,[c]);
+ assert.equal(plan.input.conflictUrls,undefined);assert.equal(mergeInternalRetryInputs({responses:[a]},{responses:[b]}),undefined);
+ assert.equal(mergeInternalRetryPlan({responses:[a]},{responses:[],conflictUrls:[url]}).input,undefined);
+});

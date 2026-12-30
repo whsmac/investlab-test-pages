@@ -117,7 +117,7 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTe
  function note(url,status,at,reused){
   const {key,...location}=issueKey(url,status),old=issues.get(key);
   issues.set(key,{...location,httpStatus:status,reason:publicHttpFailure(status).message,
-   attempts:(old?.attempts??0)+(reused?0:1),...(reused||old?.reused?{reused:(old?.reused??0)+(reused?1:0)}:{}),
+   attempts:(old?.attempts??0)+(reused?0:1),...(old?.coalesced?{coalesced:old.coalesced}:{}),...(reused||old?.reused?{reused:(old?.reused??0)+(reused?1:0)}:{}),
    ...(at?{lastObservedAt:!old?.lastObservedAt||at>old.lastObservedAt?at:old.lastObservedAt}:{})});
   return key;
  }
@@ -144,7 +144,8 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTe
     await retain(earlier);throw marked(earlier.status,url,earlier.observedAt,true);
    }
   }
-  if(!cache.has(url)){
+  const joined=cache.has(url);
+  if(!joined){
    const pending=Promise.resolve().then(()=>load(url,max)).then(r=>{
     if(r?.url!==url||!Number.isSafeInteger(r.body?.byteLength)||r.body.byteLength>max)throw Error('invalid-source-response');
     return {...r,body:copyBody(r.body)};
@@ -163,7 +164,18 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTe
    cache.set(url,pending);
    pending.catch(()=>{if(cache.get(url)===pending)cache.delete(url);});
   }
-  const r=await cache.get(url);
+  let r;
+  try{r=await cache.get(url);}
+  catch(error){
+   // A concurrent consumer joined the same in-flight response, not a
+   // second HTTP attempt. Preserve the original source/time and distinguish
+   // this count from later terminal-cache reuse.
+   if(joined&&error?.sourceUrl===url&&Number.isInteger(error.httpStatus)&&error.httpObservedAt){
+    const {key}=issueKey(url,error.httpStatus),entry=issues.get(key);
+    if(entry){issues.set(key,{...entry,coalesced:(entry.coalesced??0)+1});throw marked(error.httpStatus,url,error.httpObservedAt,true);}
+   }
+   throw error;
+  }
   if(r.body.byteLength>max)throw Error('invalid-source-response');
   return {...r,body:copyBody(r.body)};
  };

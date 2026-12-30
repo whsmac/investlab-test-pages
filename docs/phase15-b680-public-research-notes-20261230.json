@@ -1,0 +1,39 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-30T01:00:29.093Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://chartrow.com/nasdaq-100/earnings",
+      "asOf": "2026-12-28",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "checkedAt": "2026-12-30T01:00:29.093Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://www.filings.report/indices/nasdaq-100",
+      "asOf": "2026-09",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "checkedAt": "2026-12-30T01:00:29.093Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://historyofmarket.com/semi/semi-fwdpe/",
+      "asOf": "2026-12-28",
+      "kind": "추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "checkedAt": "2026-12-30T01:00:29.093Z",
+      "origin": "public-check"
+    }
+  ]
+}
