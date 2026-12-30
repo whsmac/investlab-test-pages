@@ -118,13 +118,21 @@ export function attachSourceQueueAudit(base,parsed){
 // Compact status for the existing per-indicator update list, not a result.
 const actionLabels={
  'skip-paid-detail':'유료 상세 제외','review-access-failure-no-bypass':'접근 실패 검토','review-rate-limit-existing-attempt':'요청 제한 검토',
- 'review-existing-collector-evidence-first':'수집 진단 우선 대조','reuse-today-public-evidence-first':'당일 공개 근거 우선',
+ 'review-shared-source-for-target':'공용 출처 대상별 대조','review-existing-collector-evidence-first':'수집 진단 우선 대조','reuse-today-public-evidence-first':'당일 공개 근거 우선',
  'reuse-collector-output-first':'기존 수집 경로 우선','review-existing-before-new-check':'기존 자료 우선 대조','review-free-public-reference':'공개 참고 확인'
 };
+// A source-wide reuse action avoids a second request but does not establish
+// evidence for every indicator sharing that URL.
+export function sourceQueueTargetAction(task,target){
+ if(task.action==='reuse-today-public-evidence-first'&&!target.publicToday)return 'review-shared-source-for-target';
+ if(task.action==='review-existing-collector-evidence-first'&&!target.collectorChecks?.length)
+  return target.publicToday?'reuse-today-public-evidence-first':'review-shared-source-for-target';
+ return task.action;
+}
 export function sourceQueueSummary(queue,id){
  const count=new Map();
  for(const task of queue?.tasks??[])if(task.targets.some(t=>t.id===id)){
-  const label=actionLabels[task.action];if(label)count.set(label,(count.get(label)??0)+1);
+  const label=actionLabels[sourceQueueTargetAction(task,task.targets.find(t=>t.id===id))];if(label)count.set(label,(count.get(label)??0)+1);
  }
  if(!count.size)return null;
  return '출처 작업표 · '+[...count].map(([label,n])=>label+' '+n+'개').join(' · ')+' · 신규 수집/정식 판정 아님';

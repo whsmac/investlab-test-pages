@@ -129,6 +129,12 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['nasdaq100_growth_margin','https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-market-in-transition','2026-12-04'],
+ ['hbm_price','https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices','2026-12-02'],
+ ['hbm_price','https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/','2026-12-03'],
+ ['retail_buying','https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html','2026-12-23'],
+ ['pension_buying','https://www.tokenpost.com/news/investing/78680','2026-12-18'],
+ ['institutional_buying','https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html','2026-12-17'],
  ['nasdaq100_growth_margin',SCHWAB_NDX_DEC21,'2026-12-21'],
  ['nasdaq100_forward_pe',SAMSUNG_NDX_DEC14,'2026-12-14'],
  ['nasdaq100_growth_margin',SAMSUNG_NDX_DEC14,'2026-12-14'],

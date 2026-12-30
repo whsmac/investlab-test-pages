@@ -1,0 +1,79 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-30T01:11:11.830Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+      "kind": "전망 추정",
+      "outcome": "access-failed",
+      "reason": "source-error",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-market-in-transition",
+      "kind": "보고/추정",
+      "outcome": "no-public-value",
+      "reason": "same-series-missing",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/Semiconductors",
+      "kind": "보고/추정",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/Semiconductors",
+      "kind": "보고/추정",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices",
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/",
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://memoryindex.io/methodology",
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:11:11.830Z",
+      "origin": "public-check"
+    }
+  ]
+}

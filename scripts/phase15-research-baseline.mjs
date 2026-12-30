@@ -47,6 +47,10 @@ export const PUBLIC_RESEARCH_BASELINES=Object.freeze([PUBLIC_RESEARCH_BASELINE,O
  knownAt:"2026-12-29T23:16:44.018Z",path:new URL('../docs/phase15-b638-public-research-history-20261230.json',import.meta.url)
 }),Object.freeze({
  knownAt:"2026-12-30T01:00:29.093Z",path:new URL('../docs/phase15-b680-public-research-history-20261230.json',import.meta.url)
+ }),Object.freeze({
+ knownAt:"2026-12-30T01:10:02.242Z",path:new URL('../docs/phase15-b685-public-research-history-20261230.json',import.meta.url)
+ }),Object.freeze({
+ knownAt:"2026-12-30T01:11:11.830Z",path:new URL('../docs/phase15-b690-public-research-history-20261230.json',import.meta.url)
 })]);
 export async function addRepositoryPublicHistory(result,{knownAt,baseline}={}){
  baseline=baseline??PUBLIC_RESEARCH_BASELINES.filter(x=>Date.parse(x.knownAt)<=Date.parse(knownAt)).at(-1)??PUBLIC_RESEARCH_BASELINE;

@@ -1,0 +1,89 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-30T01:10:02.242Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "cdx_ig",
+      "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "same-series-missing",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "same-series-missing",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "retail_buying",
+      "sourceUrl": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "pension_buying",
+      "sourceUrl": "https://www.tokenpost.com/news/investing/78680",
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "institutional_buying",
+      "sourceUrl": "https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html",
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://siliconanalysts.com/data/hbm-pricing",
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/research/download/RP160412RH",
+      "kind": "보고",
+      "outcome": "payment-required",
+      "reason": "detail-paywall",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/research/download/RP160412RH",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "asOf": null,
+      "checkedAt": "2026-12-30T01:10:02.242Z",
+      "origin": "public-check"
+    }
+  ]
+}
