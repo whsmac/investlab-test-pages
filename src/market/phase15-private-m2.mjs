@@ -1,4 +1,4 @@
-import {readPage,errorStatus,retryable} from './phase15-account-read.mjs';
+import {readPage,readIdentity,errorStatus,retryable} from './phase15-account-read.mjs';
 // Existing owner-scoped TEST research_reference reader, narrowed to M2's recorded exact document keys.
 // Derived from phase2 src/ui/phase2-stored-release-server-read.mjs @7f086949. No other personal docs or data writes.
 import {buildBoardM2EditionHistory} from './phase15-m2-edition-history.mjs';
@@ -99,9 +99,9 @@ export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCur
 }
 export async function readStoredBoardM2(client,{isCurrent=()=>true,consent=false,today=new Date(),resume=null}={}){
  requireMatch(client&&consent&&isCurrent());
- const first=await client.auth.getUser(),user=first.data?.user;
+ const first=await readIdentity(client,isCurrent),user=first.data?.user;
  requireMatch(!first.error&&validUser(user)&&isCurrent());const owner=user.id;
  const model=await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent,resume});
- const after=await client.auth.getUser();requireMatch(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
+ const after=await readIdentity(client,isCurrent);requireMatch(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return model;
 }

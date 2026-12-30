@@ -91,3 +91,12 @@ test('transient M2 read failure leaves verified edition partial; denied response
  assert.equal(first.sourcePublishedOn,'2026-11-24');assert.equal(c.requested.filter(k=>k===docs[1].document_key).length,2);
  await assert.rejects(readStoredBoardM2(client(403),{consent:true,today:readToday}));
 });
+
+ test('M2 authentication transport and bare status are checked before permissive stored rows',async()=>{
+  const denied=mock();denied.auth.getUser=async()=>({status:403,data:{user:{id:owner}}});
+  await assert.rejects(readStoredBoardM2(denied,{consent:true,today:readToday}));assert.equal(denied.calls.length,0);
+  const recovery=mock();let auth=0;recovery.auth.getUser=async()=>({status:++auth===1?503:200,data:{user:{id:owner}}});
+  const restored=await readStoredBoardM2(recovery,{consent:true,today:readToday});assert.equal(restored.id,'m2');assert.equal(auth,3);
+  const changed=mock();let checked=0;changed.auth.getUser=async()=>({status:++checked===1?200:403,data:{user:{id:owner}}});
+  await assert.rejects(readStoredBoardM2(changed,{consent:true,today:readToday}));
+ });

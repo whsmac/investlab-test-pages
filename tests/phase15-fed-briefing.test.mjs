@@ -52,8 +52,8 @@ test('existing SEP exact edition reuses the same authenticated query, stored med
  }
  const sql=briefSourceHistorySQL({sourceUrl:m.releaseUrl});assert.ok([m.sourceUrl,m.pdfUrl,m.releaseUrl].every(x=>sql.includes(x)));assert.match(sql,/strpos\(d.payload::text,to_jsonb/);
  const plan=prepareBoardBrief(p,h),boardDoc={user_id:uid,module:'research_reference',document_key:plan.receipt.key,revision:1,payload:{...p,version:plan.receipt.version}};
- let docs=[boardDoc,sepDoc],calls=0,eq=[];
- const client={auth:{getUser:async()=>({data:{user:{id:uid}}})},from(table){assert.equal(table,'investlab_phase2_documents');const q={select:()=>q,eq(k,v){eq.push([k,v]);return q;},in(k,keys){assert.equal(k,'document_key');assert.deepEqual(keys,[plan.receipt.key,m.key]);return q;},async limit(n){assert.equal(n,3);calls++;return {data:docs};}};return q;}};
+ let docs=[boardDoc,sepDoc],calls=0,eq=[],cap=Infinity,status=200,authStatus=200;
+ const client={auth:{getUser:async()=>({status:authStatus,data:{user:{id:uid}}})},from(table){assert.equal(table,'investlab_phase2_documents');let requested;const q={select:()=>q,eq(k,v){eq.push([k,v]);return q;},in(k,keys){assert.equal(k,'document_key');assert.ok(keys.every(x=>[plan.receipt.key,m.key].includes(x)));requested=keys;return q;},async limit(n){assert.equal(n,requested.length+1);calls++;return {status,data:docs.filter(x=>requested.includes(x.document_key)).slice(0,cap)};}};return q;}};
  const reader=createBoardBriefReader({getClient:()=>client,manifest:[plan.receipt],sepManifest:m});
  assert.equal(await reader.open(),false);assert.equal(calls,0);assert.equal(await reader.open({consent:true}),true);assert.equal(calls,1);assert.deepEqual(eq,[['user_id',uid],['module','research_reference']]);assert.deepEqual(reader.view().sep,result);
  const {renderBoardBriefing}=await import('../src/ui/phase15-fed-briefing-ui.mjs'),{Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
@@ -71,4 +71,7 @@ test('existing SEP exact edition reuses the same authenticated query, stored med
  docs=[{...boardDoc,payload:{...boardDoc.payload,summary:'합성 변경'}},sepDoc];assert.equal(await reader.open({consent:true}),true);assert.deepEqual(reader.view().sep,result);assert.equal(reader.view().items.length,0);
  docs=[boardDoc,{...sepDoc,user_id:other}];assert.equal(await reader.open({consent:true}),false);assert.equal(reader.view().sep,null);assert.deepEqual(reader.view().items,[]);assert.equal(reader.view().coverage,null);
  docs=[];assert.equal(await reader.open({consent:true}),false);assert.equal(reader.view().status,'inactive');
+ docs=[boardDoc,sepDoc];cap=1;const before=calls;assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().status,'ready');assert.equal(calls-before,2);
+ status=403;assert.equal(await reader.open({consent:true}),false);assert.equal(reader.view().sep,null);assert.deepEqual(reader.view().items,[]);
+ status=200;authStatus=403;const denied=calls;assert.equal(await reader.open({consent:true}),false);assert.equal(calls,denied);
 });

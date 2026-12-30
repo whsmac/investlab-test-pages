@@ -1,3 +1,4 @@
+import {contractReader} from './walk-contracts.mjs';
 import {filterStudy,provenancePanel} from './walk-provenance.mjs';
 import {balanceAdditions,balancePanel} from './walk-impact.mjs';
 // Historical owner research only. A report must predate the origin; never
@@ -53,6 +54,7 @@ export function vixClose(groups,start,end,origin){
 
 export function editionReader(items,reports,facts,now=new Date()){
  const groups=reportTimelines(facts);
+ const contractsAt=contractReader(groups,now);
  const cta=ctaEditions(reports?.ctaHistory,now);
  const history=historyDirections(items);
  const gpu=gpuOffers(reports?.gpu,now);
@@ -69,12 +71,13 @@ export function editionReader(items,reports,facts,now=new Date()){
   }
   const vix=vixClose(groups,start,end,origin);
   if(vix)put('vix',vix.sign,'Zacks · Nasdaq VIX 종가 보고 '+start+' → '+end+' · 보도 '+vix.published.join(' / ')+' · 하락 우호 가정','Zacks · Nasdaq',start+' → '+end,vix.published.slice().sort().at(-1),'보고');
+  const contracts=contractsAt(origin);
+  for(const r of contracts?.current??[]){
+   if(r.signs.length!==1)continue;
+   const basis=r.target+' '+r.label+' 전분기 대비 '+r.low+'~'+r.high+'%';
+   put(r.id,r.signs[0],r.date+' TrendForce '+basis+' 추정',r.source,basis,r.date);
+  }
   if(origin>='2026-10-01'&&origin<='2026-12-31'){
-   for(const [key,id,label] of [['dram','dram_price','일반 DRAM'],['ssd_nand','nand_price','NAND 전체']]){
-    const x=latestSign(groups,origin,r=>r.id===key&&r.kind==='forecast-range'&&r.source==='TrendForce'&&
-     r.target==='2026-Q4'&&r.unit==='% QoQ'&&r.label===label);
-    if(x)put(id,x.sign,x.date+' TrendForce '+label+' 4분기 전분기 대비 범위 추정',x.source,'2026-Q4 '+label+' 전분기 대비',x.date);
-   }
    const hbm=latestSign(groups,origin,r=>r.id==='hbm_price'&&r.kind==='forecast-estimate'&&r.source==='TrendForce'&&
     r.label==='HBM 제품 혼합 평균판매가격(ASP) 전년비 전망'&&r.target==='CY2027'&&r.unit==='% YoY');
    if(hbm)put('hbm_price',hbm.sign,hbm.date+' TrendForce CY2027 HBM 혼합 ASP 전년비 추정',hbm.source,'CY2027 혼합 ASP',hbm.date);
@@ -115,7 +118,7 @@ export function editionReader(items,reports,facts,now=new Date()){
     evidence.set(gpu.id,{source:gpu.source,basis:'2026-10 → 11월 H100 호가',kind:'추정',uncertain:true});
    }
   }
-  return {votes,notes,optional,evidence,cta:priorCTA(cta,origin)};
+  return {votes,notes,optional,evidence,contracts,cta:priorCTA(cta,origin)};
  };
 }
 

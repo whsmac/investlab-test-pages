@@ -48,7 +48,8 @@ async function history(client,current,id,token){
  if(!completeFileBatch(batch.view()))throw new HistoryFormatError();
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
- return {reports:{ctaHistory:{weekly:r.localCtaPriorReader.view(),monthly:r.localCtaMonthlyPriorReader.view(),
+ return {memory:{ddr:r.localServerDdr5Reader.view(),ssd:r.localSsdPostquarterReader.view()},
+  reports:{ctaHistory:{weekly:r.localCtaPriorReader.view(),monthly:r.localCtaMonthlyPriorReader.view(),
    additional:r.localCtaAdditionalReader.view()},fed:r.localFedPeReader.view('3y'),sox:r.localSoxPublicPeReader.view(),gpu:r.localGpuPoetMonthlyReader.view()},
   cta:r.localMusePublicReader.view('algo_buying'),chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
 }
@@ -150,6 +151,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
  const outcomes=archive&&!archive.supplemental.failed?ownerOutcomes(market?.indices,archive.items,archive.supplemental.facts):null;
  const walk=walkWindows(market?.indices,archive?.items,chunks,references,{reports,facts:archive?.supplemental?.failed?[]:archive?.supplemental?.facts??[]});
+ if(walk&&native.value?.memory)walk.memory={...native.value.memory,
+  bands:missing.includes('p15release')?null:rows.filter(r=>r.format==='P15_CONTRACT_RANGE_1')};
  return {walk,outcomes,reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),

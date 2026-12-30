@@ -1,3 +1,4 @@
+import {contractBounds,contractStudy} from './walk-contracts.mjs';
 import {calibrationPanel} from './walk-calibration.mjs';
 import {provenance,evidenceRows} from './walk-provenance.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -67,7 +68,8 @@ export function dailyCases(history,forecast,actual,w,used){
   const dated=directionalEstimate(history,forecast,votes.filter(([id])=>prior.has(id)));
   const all=directionalEstimate(history,forecast,votes);
   if(!dated||!all)return null;
-  cases.push({dated:measure(dated),all:measure(all)});
+  const forward=contractBounds(edition.contracts?.next,votes,list=>directionalEstimate(history,forecast,list));
+  cases.push({dated:measure(dated),all:measure(all),forward});
  }
  const range=missingRange(history,forecast,inputs,edition.cta);
  if(!range)return null;
@@ -75,7 +77,10 @@ export function dailyCases(history,forecast,actual,w,used){
  if(!edition.cta)issues.set('algo_buying','시작일 전 28일 내 단일 1개월 전망판 미확인');
  if(!m2)issues.set('m2','해당일에 적용 가능한 연준 H.6 발표판 미확인');
  if(weekly?.remainder==null)issues.set('fed_assets','같은 수요일의 총자산과 국채 잔액 차감 조건 미충족');
- return {issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ for(const r of edition.contracts?.current??[]){
+  if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
+ }
+ return {contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -100,6 +105,39 @@ export function dailySummary(rows,select){
   if(m.direction!==r.publicOnly.direction)changed++;
  }
  return {error:error/rows.length,hits,changed,up,down};
+}
+
+function contractPanel(box,runs,pending){
+ const section=fold(box,'제안 v289 · 다음 분기 메모리 계약가격 전망 비교');
+ el(section,'small','TrendForce 일반 DRAM·NAND 전체의 전분기 대비 추정입니다. 서버 DRAM·기업용 SSD 단독 가격이나 실계약가와 구분합니다. 두 품목을 함께 교체하고 발표일이 추정 시작일보다 앞선 수치만 씁니다.');
+ if(pending){
+  const r=pending.results[0].daily;
+  for(const x of r.contracts?.next??[]){
+   el(section,'small',x.target+' '+x.label+' · '+x.date+' 발표 · '+x.low+'~'+x.high+'% 추정');
+  }
+  if(!r.cases[0].forward)el(section,'small','다음 분기 두 품목의 비교 가능한 발표판 미확인 · 교체 보류');
+  else for(const {symbol,daily} of pending.results){
+   const low=Math.min(...daily.cases.map(c=>c.forward.low));
+   const high=Math.max(...daily.cases.map(c=>c.forward.high));
+   el(section,'small',pending.origin+' 기준 '+symbol+' · 교체 후 다음 거래일 모의 추정 '+low.toFixed(2)+'~'+high.toFixed(2));
+  }
+ }
+ const grid=el(section,'div');grid.className='risk-grid';
+ for(const symbol of ['NDX','SPX']){
+  const study=contractStudy(runs,symbol);
+  if(!study)continue;
+  const card=el(grid,'article'),{paths,count}=study;
+  const span=(field,digits=5)=>{
+   const values=paths.map(p=>p[field]);
+   const a=Math.min(...values).toFixed(digits),b=Math.max(...values).toFixed(digits);
+   return a===b?a:a+'~'+b;
+  };
+  el(card,'p',symbol+' · 같은 '+count+'일 평균 절대백분율오차');
+  el(card,'small','단순 보유 '+span('hold')+'% · 공개 '+span('publicOnly')+'%');
+  el(card,'small','현재 분기 '+span('current')+'% · 다음 분기 '+span('next')+'%');
+  el(card,'small','다음 분기 적용 시 방향 일치 '+span('hits',0)+' / '+paths[0].eligible+'일');
+ }
+ el(section,'small','CTA 세 조건과 계약가격 범위 양 끝의 방향을 각각 고정한 사후 모의입니다. 실제 예측 성과에서 제외합니다.');
 }
 
 function rangePanel(box,runs,pending){
@@ -143,6 +181,7 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
  calibrationPanel(box,history,runs,pending);
  rangePanel(box,runs,pending);
+ contractPanel(box,runs,pending);
  const absent=r=>r.results[0].daily.withoutCTA;
  const cohorts=[['비교 가능',runs.filter(r=>!absent(r))],['제안 v285 · CTA 제외',runs.filter(absent)],['47개 모두 포함',runs.filter(r=>r.results.every(x=>x.daily.count===47))]];
  for(const [label,subset] of cohorts){
@@ -184,7 +223,8 @@ export function dailyPanel(box,runs,total,pending,history=[]){
     el(row,'small','누락 '+d.range.missing+'개 · 모의 범위 '+d.range.low.toFixed(2)+'~'+d.range.high.toFixed(2)+' · '+(d.robust.direction?direction(d.robust.direction):'판단 보류'));
     el(row,'small',(d.withoutCTA?'CTA 제외':'CTA 횡보 / 상승 / 하락')+' · 발표 확인 '+d.cases.map(c=>direction(c.dated.direction)).join(' / ')+' · 전체 '+d.cases.map(c=>direction(c.all.direction)).join(' / '));
    }
-   const {rows}=r.results[0].daily;
+   const {rows,contracts}=r.results[0].daily;
+   for(const x of contracts?.next??[])el(row,'small','다음 분기 대안 · '+x.source+' · '+x.date+' 발표 · '+x.target+' '+x.label+' '+x.low+'~'+x.high+'% 추정');
    const missing=trackerDefinitions.filter(d=>!rows.some(e=>e.id===d.id));
    if(missing.length){
     const list=fold(row,'제안 v287 · 제외 사유 '+missing.length+'개');
