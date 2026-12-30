@@ -101,3 +101,22 @@ test('scoped personal archive retry reuses already verified indicators and check
  }
  await assert.rejects(readPrivateArchive(mock(),{consent:true,today,resume:{}}));
 });
+
+test('access denial invalidates a personal restore retry despite stale user data, transport failure does not',async()=>{
+ const first=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today});
+ const failing=(status,after=false)=>{
+  const c=mock();let calls=0;
+  c.auth.getUser=async()=>({data:{user:{id:owner}},status:after&&calls++===0?200:status});
+  return c;
+ };
+ await assert.rejects(readPrivateArchive(failing(503),{consent:true,today,resume:first}));
+ const partial=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today,resume:first});
+ await assert.rejects(readPrivateArchive(failing(403,true),{consent:true,today,resume:partial}));
+ for(const resume of [first,partial]){
+  const c=mock();await assert.rejects(readPrivateArchive(c,{consent:true,today,resume}));
+  assert.equal(c.calls.length,0);
+ }
+ const second=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today});
+ await assert.rejects(readPrivateArchive(failing(401),{consent:true,today,resume:second}));
+ await assert.rejects(readPrivateArchive(mock(),{consent:true,today,resume:second}));
+});

@@ -85,6 +85,12 @@ function sourceChecks(a,at,shared){
     reason:'published-precision-two-decimals'},at,shared));
   }
  }
+ if(a.feed==='crypto-fng'&&Array.isArray(a.sourceIssues)){
+  for(const p of a.sourceIssues.slice(0,2)){
+   if(!p||!['shared-response-invalid','source-gate-mismatch'].includes(p.reason))continue;
+   extra.push(entry({feed:a.feed,role:'source-status',status:'shared-response-review',url:p.url,retrievedAt:p.retrievedAt,reason:p.reason},at,shared));
+  }
+ }
  if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
   extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,retrievedAt:a.metadataIssue?.retrievedAt,httpStatus:a.metadataIssue?.httpStatus,httpObservedAt:a.metadataIssue?.httpObservedAt,reusedHttpFailure:a.metadataIssue?.reusedHttpFailure,
    reason:a.metadataIssue?.reason??'metadata-source-or-definition'},at,shared));

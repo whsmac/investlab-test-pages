@@ -41,3 +41,24 @@ test('FNG reload uses only validated public browser session cache, no duplicate 
  for(const k of stored.keys())stored.set(k,'{"checkedAt":9999999999999,"raw":"bad"}');
  assert.equal(createFngPublicReader({clock,fetcher,cache}).status().current.value,12);
 });
+
+test('FNG unpublished daily response allows one delayed manual retry across reload, never a duplicate current-day observation',async()=>{
+ const stored=new Map(),cache={getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)};
+ let now=Date.parse('2026-12-30T00:01:00Z'),calls=0,observed='2026-12-29';
+ const opts={clock:()=>now,cache,fetcher:async()=>{calls++;return {ok:true,json:async()=>payload(observed,observed==='2026-12-29'?'12':'14')};}};
+ await createFngPublicReader(opts).refresh();assert.equal(calls,1);
+ now+=14*60*1000;await createFngPublicReader(opts).refresh();assert.equal(calls,1);
+ now+=60*1000;assert.equal(createFngPublicReader(opts).status('2026-12-30').canRefresh,false);
+ observed='2026-12-30';const reader=createFngPublicReader(opts);await reader.refresh();
+ assert.equal(calls,2);assert.equal(reader.status().current.asOf,observed);
+ now+=60*60*1000;await createFngPublicReader(opts).refresh();assert.equal(calls,2);
+});
+test('FNG two successful stale checks exhaust the UTC daily retry budget',async()=>{
+ const stored=new Map(),cache={getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)};
+ let now=Date.parse('2026-12-30T00:01:00Z'),calls=0;
+ const opts={clock:()=>now,cache,fetcher:async()=>{calls++;return {ok:true,json:async()=>payload('2026-12-29','12')};}};
+ await createFngPublicReader(opts).refresh();now+=15*60*1000;
+ await createFngPublicReader(opts).refresh();now+=15*60*1000;
+ await createFngPublicReader(opts).refresh();assert.equal(calls,2);
+ now+=86400000;assert.equal(createFngPublicReader(opts).status().canRefresh,true);
+});

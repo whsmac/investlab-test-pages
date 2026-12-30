@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {prepareFngIntake,prepareSharedFngIntake} from '../scripts/prepare-phase15-fng-intake.mjs';
+import {prepareFngIntake,prepareSharedFngIntake,dailyFngHandoff} from '../scripts/prepare-phase15-fng-intake.mjs';
 import {trackerRoute} from '../scripts/phase15-tracker-routes.mjs';
 import {FNG_DEFAULT} from '../src/market/phase15-fng-policy.mjs';
 const now=new Date('2026-12-30T11:00:00Z');
@@ -29,4 +29,18 @@ test('B255 shared pipeline reuses original current body, rejects same-day confli
  const conflict=await prepareSharedFngIntake(bundle([r,{...response('2026-12-30','15'),url:same.url}]),{now,knownThrough:'2026-12-29'});
  assert.equal(conflict.status,'same-date-conflict');assert.equal(conflict.writeInput,null);
  assert.equal((await prepareSharedFngIntake(bundle([]),{now})).status,'saved-reference-review');
+});
+
+import {projectIntakeAudit} from '../scripts/phase15-intake-audit.mjs';
+test('failed shared FNG parsing retains exact response coordinate but rejects alternate URL attribution',async()=>{
+ const retrievedAt='2026-12-30T10:00:00.000Z';
+ const run=async actual=>dailyFngHandoff({now,knownThrough:'2026-12-29',authorize:u=>u,
+  cached:u=>u===FNG_DEFAULT?{url:actual,retrievedAt,body:Buffer.from('bad')}:null});
+ for(const [url,time] of [[FNG_DEFAULT,retrievedAt],[FNG_DEFAULT+'?limit=1',null]]){
+  const {audit,pending}=await run(url);assert.equal(pending,null);
+  const checks=projectIntakeAudit([audit],{completedAt:now.toISOString()}).items.find(r=>r.id==='fear_greed').checks;
+  const issue=checks.find(r=>r.reason==='shared-response-invalid');
+  assert.equal(issue.sourceUrl,FNG_DEFAULT);assert.equal(issue.retrievedAt,time);
+  assert.equal(issue.observation,null);assert.equal(issue.stored,false);
+ }
 });

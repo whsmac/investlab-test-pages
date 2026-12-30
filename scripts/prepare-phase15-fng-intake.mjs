@@ -44,14 +44,19 @@ export async function prepareSharedFngIntake(bundle,{now=new Date(),knownThrough
  const shared=cached?null:sharedResponseLoader(bundle,async()=>{throw Error('no-shared-response');},now);
  const found=[],problems=[];
  for(const url of [FNG_DEFAULT,FNG_DEFAULT+'?limit=1']){
+  let retrievedAt=null,reason='shared-response-invalid';
   try{
    const response=await (cached?cached(url,8192):shared.cached(url,8192));
    if(!response)continue;
+   check(response.url===url);
+   if(utc(response.retrievedAt)&&Date.parse(response.retrievedAt)<=+now)retrievedAt=response.retrievedAt;
+   reason='source-gate-mismatch';
    if(authorize&&authorize(url)!==url)throw Error('source-gate-mismatch');
+   reason='shared-response-invalid';
    found.push(prepareFngIntake({schemaVersion:1,url,status:200,free:true,retrievedAt:response.retrievedAt,bodyBase64:response.body.toString('base64'),sha256:digest(response.body)},{now,knownThrough}));
-  }catch(e){if(e.message!=='no-shared-response')problems.push(url);}
+  }catch(e){if(e.message!=='no-shared-response')problems.push({url,reason,...(retrievedAt?{retrievedAt}:{})});}
  }
- if(problems.length)return {feed:'crypto-fng',status:'shared-response-review',stored:false,writeInput:null,sources:problems};
+ if(problems.length)return {feed:'crypto-fng',status:'shared-response-review',stored:false,writeInput:null,sources:problems.map(p=>p.url),sourceIssues:problems};
  if(!found.length)return prepareFngIntake(null,{now,knownThrough});
  if(found.some(p=>p.status==='same-date-conflict')||found.length===2&&found[0].asOf===found[1].asOf&&JSON.stringify(found[0].rows)!==JSON.stringify(found[1].rows))return {feed:'crypto-fng',status:'same-date-conflict',stored:false,writeInput:null,observations:found.map(({source,asOf,rows,retrievedAt})=>({source,asOf,rows,retrievedAt}))};
  found.sort((a,b)=>b.asOf.localeCompare(a.asOf)||a.retrievedAt.localeCompare(b.retrievedAt));
@@ -62,6 +67,7 @@ export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,
  if(reuse.includes(feed))return {audit:{feed,status:'existing-recurring-route-reuse',stored:false},pending:null};
  const r=await prepareSharedFngIntake(undefined,{now,knownThrough,cached,authorize});
  const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse&&r.retrievedAt?{source:r.source,retrievedAt:r.retrievedAt}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
+ if(r.sourceIssues)audit.sourceIssues=r.sourceIssues;
  if(r.status==='same-date-conflict'){
   audit.observations=r.observations;
   const observations=r.observations??[];
