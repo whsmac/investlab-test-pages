@@ -168,7 +168,11 @@ function show(rows,items,inputIssues,expired=false) {
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('details').hidden = false;
   display();
-  try { if(!expired)record(ticker.value,rows,new Date(),result); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
+  try {
+    if(!expired&&record(ticker.value,rows,new Date(),result,inputIssues)==='recalculated'){
+      $('#method').textContent+=' 같은 기준일의 최초 저장 전망과 재계산값이 다릅니다. 12 성과 검증에는 최초 저장 전망을 사용합니다.';
+    }
+  } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
 probe.oninput = () => inspect(probe.valueAsNumber);

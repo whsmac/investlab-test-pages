@@ -32,3 +32,24 @@ test('v3 is the single UI default and compares only issued outcomes against the 
  assert.equal(b.holdError,100*Math.abs(100/101-1));
  assert.deepEqual(bins([rows[0],{...rows[1],breakBefore:true}]),[]);
 });
+
+test('v3 retains first public display evidence across recalculations without storing raw fields',async t=>{
+ const {record,archiveKey}=await import('../src/phase25/records.mjs');
+ const storage=new Map();
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)
+ }});
+ t.after(()=>original?Object.defineProperty(globalThis,'localStorage',original):delete globalThis.localStorage);
+ const input={id:'us10y',fields:[5.064],unit:'%',source:'Yahoo Finance',estimated:false,date:issued.date};
+ const result={model:'consensus',actual:[rows[0]],estimates:rows.slice(1),coverage:{used:[input]}};
+ const save=()=>record('SPX',[rows[0]],new Date(issued.created),result);
+ save();
+ const frozen=storage.get(archiveKey);
+ const [entry]=readIssues(frozen).records;
+ assert.equal(entry.evidence[0].display,'5.064 %');
+ assert.ok(!('fields' in entry.evidence[0]));
+ result.estimates=[{close:102},{close:103}];
+ assert.equal(save(),'recalculated');
+ assert.equal(storage.get(archiveKey),frozen);
+});

@@ -1,3 +1,4 @@
+import {issuedValue} from './public-inputs.mjs';
 import {validStability} from './year-stability.mjs';
 import {dramAvailableAt} from './dram-confirmation.mjs';
 import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
@@ -35,7 +36,7 @@ export function readIssues(raw){
   (r.evidence==null||Array.isArray(r.evidence)&&r.evidence.every(v=>v&&typeof v==='object')));
  return {records,rejected:data.length-records.length};
 }
-export function record(symbol,rows,now=new Date(),result=forecast(rows)){
+export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={}){
  const {actual,estimates}=result;
  if(!estimates.length)return;
  const start=reviewStart(models[result.model]);
@@ -50,11 +51,20 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
     !price(base.close)||!estimates.every(v=>price(v.close))||now.toISOString().slice(0,10)<base.date)return;
  const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
  const model=models[result.model];
- if(records.some(r=>validIssue(r)&&r.model===model&&r.symbol===symbol&&r.date===base.date))return;
- // Freeze the public evidence at issue. Never copy raw series or account rows.
- const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly})=>
-  ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly}));
- records.push({symbol,model,inputSchema:1,evidence,stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ const values=[base.close,...estimates.map(p=>p.close)];
+ const original=records.find(r=>validIssue(r)&&r.model===model&&r.symbol===symbol&&r.date===base.date);
+ if(original){
+  if(original.values.length!==values.length||values.some((v,i)=>v!==original.values[i]))return 'recalculated';
+  return;
+ }
+ // Freeze only the public display value, never the history or account rows.
+ const evidence=result.coverage?.used.map(input=>{
+  const {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly}=input;
+  const display=result.model==='consensus'?issuedValue(input):'';
+  return {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly,...(display?{display}:{})};
+ });
+ const warnings=result.model==='consensus'?[...new Set(Object.values(inputIssues))]:[];
+ records.push({symbol,model,inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

@@ -17,3 +17,12 @@ export function publicValue(input){
  const digits=input.id==='us10y'?3:2;
  return input.fields.map(n=>n.toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits})).join(' / ')+' '+input.unit;
 }
+
+// Freeze only the formatted scalar from the public v3 price routes.
+// Private readers, current-only signals and raw time series stay out.
+const publicIds=new Set(['us10y','usdkrw','wti','nasdaq100','sp500']);
+export function issuedValue(input){
+ if(!publicIds.has(input.id)||input.private||input.estimated!==false||
+    input.fields?.length!==1||typeof input.unit!=='string')return '';
+ return publicValue(input);
+}

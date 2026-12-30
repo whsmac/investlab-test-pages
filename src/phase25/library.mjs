@@ -75,8 +75,20 @@ export function report(market,items,monthly){
  for(const [symbol,series] of market.indices){
   const period=series.filter(r=>r.date>=from&&r.date<=end);
   const base=series.filter(r=>r.date<from).at(-1);
-  if(!period.length||!base)continue;
-  const last=period.at(-1),change=100*(last.close/base.close-1);
+  const last=period.at(-1);
+  if(!last){
+   lines.push(symbol+' · 해당 기간 게시 종가 없음');
+   continue;
+  }
+  // Match the continuity rule used for issued outcomes. A gap is not a daily move.
+  if(!base||period.some((r,i)=>{
+   const prior=i?period[i-1]:base;
+   return r.breakBefore||r.date<=prior.date||Date.parse(r.date)-Date.parse(prior.date)>7*86400000;
+  })){
+   lines.push(symbol+' '+last.date+' '+last.close.toFixed(2)+' · '+(base?'관측 공백':'직전 기준 종가 없음')+' · 기간 등락과 최대 하락폭 계산 보류');
+   continue;
+  }
+  const change=100*(last.close/base.close-1);
   lines.push(symbol+' '+last.date+' '+last.close.toFixed(2)+' ('+change.toFixed(2)+'%)');
   let peak=base.close,drawdown=0,prior=base,up=0,down=0,worst=null;
   for(const r of period){

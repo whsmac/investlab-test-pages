@@ -87,3 +87,12 @@ test('v114–117 count a single strength change and compare only common post-iss
  history[1].breakBefore=true;
  assert.deepEqual(pairedIssues(r,b,history).scores,[]);
 });
+
+test('13 never turns gaps into daily moves, drawdowns or relative performance',()=>{
+ const rows=[{date:'2026-01-02',close:100},{date:'2026-01-05',close:95},{date:'2026-01-06',close:91}];
+ const market={indices:new Map([['NDX',rows],['SPX',[...rows.slice(0,2),{...rows[2],breakBefore:true}]]])};
+ const text=report(market,[],false);
+ assert.match(text,/SPX 2026-01-06 91.00 · 관측 공백/);
+ assert.equal(text.match(/가장 크게 하락한 날/g)?.length,1);
+ assert.doesNotMatch(text,/수익률 차이/);
+});

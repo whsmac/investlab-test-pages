@@ -1,3 +1,4 @@
+import {issuedValue} from './public-inputs.mjs';
 import {publicPair,publicPairText} from './held-scenario.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -16,6 +17,7 @@ export function modelAppendix(market){
   sources.get(row).add(symbol);
  };
  const lines=['제안 v74 · '+models[market.model].replace(/^제안 · /,'')+' · '+day+' 기준','Yahoo Finance 보고 종가와 모델 추정 · 발행 기록 및 실현 성과에서 제외'];
+ if(market.model==='consensus')for(const warning of new Set(Object.values(market.inputIssues??{})))lines.push(warning);
  for(const symbol of ['NDX','SPX']){
   const rows=market.indices.get(symbol);
   if(!day||rows?.at(-1)?.date!==day)return null;
@@ -45,7 +47,8 @@ export function modelAppendix(market){
   if(coverage.cross)lines.push('경로 대조 '+coverage.cross.comparable+' / '+coverage.cross.cases.length+'구간');
   for(const r of direct){
    const basis=r.reportEstimate||r.mix?'보도일':r.scenario?'발표':'기준';
-   add([r.label??names.get(r.id),r.source,basis+' '+r.date,r.confirmation?.pairs?r.description:r.valuationProxy?'선행 배수 가정 · '+r.description:r.mix?'혼합 가정':r.estimated?'추정':'보고'].join(' · '),symbol);
+   const display=market.model==='consensus'?issuedValue(r):'';
+   add([r.label??names.get(r.id),...(display?[display]:[]),r.source,basis+' '+r.date,r.confirmation?.pairs?r.description:r.valuationProxy?'선행 배수 가정 · '+r.description:r.mix?'혼합 가정':r.estimated?'추정':'보고'].join(' · '),symbol);
   }
   for(const session of coverage.events?.sessions??[])for(const e of session.events)
    add(e.ids.map(id=>names.get(id)).join('·')+' · '+e.source+' · '+e.date+' 발표 → '+session.date+' 종가 · 수치 제외',symbol);

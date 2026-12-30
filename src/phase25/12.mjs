@@ -43,6 +43,7 @@ export function render(root,market){
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
+    if(Array.isArray(r.warnings))for(const warning of r.warnings)if(typeof warning==='string')el(evidence,'small','발행 당시 · '+warning);
     crossPanel(evidence,r.cross);
     if([models.yearReview,models.yearFollow].includes(r.model)){
      const check=fold(evidence,'제안 v134 · 발행 당시 연도별 방향 안정성');
@@ -51,7 +52,7 @@ export function render(root,market){
     if(r.events)releasePanel(evidence,r.events.sessions,r.events.factors?.at?.(-1),'',r.events.policy,r.events.other,r.events.omitted,r.events.buffer);
     if(r.rolling)el(evidence,'p',r.rolling==='history'?'발행 당시 게시 이력만 사용':'게시 이력과 해당 검토판 신호 사용');
     if(r.reviewed)el(evidence,'p',r.reviewed+' 검토판 · 현재 신호는 전망 폭 조정에만 사용');
-    for(const v of r.evidence)el(evidence,'p',v.label+' · '+(v.description?v.description+' · ':'')+v.source+' · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date?.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+(v.estimated?'추정':'보고'));
+    for(const v of r.evidence)el(evidence,'p',v.label+' · '+(v.display?v.display+' · ':'')+(v.description?v.description+' · ':'')+v.source+' · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date?.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+(v.estimated?'추정':'보고'));
    }
    if(!base)return el(box,'p','기준일 종가가 게시 이력 범위에 없어 비교를 보류합니다.');
    if(base.close!==r.values[0])return el(box,'p','발행 당시와 현재 게시 기준 종가가 달라 성과 집계에서 제외했습니다.');
