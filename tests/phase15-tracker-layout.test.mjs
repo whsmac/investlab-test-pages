@@ -24,10 +24,10 @@ test('the new continuous dashboard is mounted; private data controls remain orig
 test('confirmed chip specifications have real dated line points and explicit short-window fallback',()=>{
  for(const period of ['1d','1w','1m','6m','1y','3y']){
   const c=chipPriceViews(period);assert.deepEqual(c.map(x=>x.id),['dram_price','nand_price','hbm_price','gpu_price']);
-  assert.deepEqual(c.map(x=>x.latest.value),[49.141,9.236,432,47811]);
+  assert.deepEqual(c.map(x=>x.latest.value),[48.398,9.236,432,47811]);
   assert.deepEqual(c.map(x=>x.latest.date),['2026-12-30','2026-12-21','2026-10-02','2026-12-25']);
   assert.ok(c.every(x=>x.shown.length>=2&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
-  assert.equal(c[0].delta,0);assert.equal(c[1].delta,-1.48);
+  assert.equal(c[0].delta,-1.51);assert.equal(c[1].delta,-1.48);
   assert.ok(c[2].note.includes('실측 계약일 미확인'));assert.ok(c[3].note.includes('중복'));
   if(period==='1w')assert.equal(c[2].fallback,true);
  }
@@ -446,4 +446,18 @@ test('new dated secondary observations preserve distinct units, provisional data
  assert.equal(p.priorBreakdown.monthly+p.priorBreakdown.quarterly,p.prior);assert.equal(p.latestDirection.amounts,null);assert.equal(p.target,'2026-12-31');
  assert.deepEqual([a.latestRange.target,a.latestRange.low,a.latestRange.high],['2027-01-04',13,21]);assert.equal(a.latestRange.reportDate,null);assert.equal(a.points.length,5);
  assert.match(t.kind,/명목금액 가중/);assert.match(readFileSync(new URL('../src/ui/phase15-tracker-layout.mjs',import.meta.url),'utf8'),/동일 12\/31 목표일 전망치 개정/);
+});
+
+test('latest DRAM session, dated NAND public points and reused Goldman forecast keep distinct vintages',async()=>{
+ const {DRAM_LATEST_PUBLIC:d}=await import('../src/ui/phase15-tracker-layout.mjs');
+ const {CTA_CORROBORATED_REFERENCE:a,ctaComparablePoints,PENSION_MID_REVISION:p}=await import('../src/market/phase15-use-followup.mjs');
+ const {GS_FLOW}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual([d.asOf,d.value,d.change,d.prior.value],['2026-12-30T18:10:00+08:00',48.398,-1.51,49.141]);
+ const [dram,nand]=chipPriceViews('3y');assert.equal(dram.points.filter(x=>x.date===d.date).length,1);
+ assert.equal(dram.points.find(x=>x.date==='2026-12-04').value,57.833);
+ assert.deepEqual(nand.points.slice(0,6).map(x=>x.value),[19.883,19.396,18.833,18.592,16.883,16.152]);
+ assert.ok(!nand.points.some(x=>x.date==='2026-11-09'));assert.match(nand.note,/충돌/);
+ assert.equal(ctaComparablePoints().length,6);assert.deepEqual([a.date,a.modelAsOf,a.weekly,a.monthly],['2026-12-22','2026-12-18',GS_FLOW.ctaWeek,GS_FLOW.ctaMonth]);
+ assert.deepEqual([p.date,p.value,p.target,p.alternate.date,p.alternate.value],['2026-12-18',32,'2026-12-31','2026-12-17',83]);
+ assert.match(p.kind,/추정/);assert.match(p.alternate.kind,/추정/);
 });

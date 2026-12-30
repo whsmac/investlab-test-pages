@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,ctaComparablePoints,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -69,8 +69,17 @@ function makeDashboard(root){
 // Publicly reported individual facts, not a licensed daily history. Preserve the
 // owner-confirmed SKUs; the previously collected BOK index is never a price point.
 const DRAM_HISTORY='https://tradebigdata.com/prices/dram-ddr5-16gb';
+const DRAM_SECONDARY='https://iandeeptech.com/en/dram-nand-price-tracker/?lang=en';
+// Official session update replaces only the same day's chart point; earlier session is retained in detail.
+export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
 const DRAM_CHECK='https://www.ebee.com/blog/ddr5-spot-prices-below-50-dram-contract-talks-dec-24-2026/';
 const NAND_REPORTS=[
+ ['2026-09-21',19.883,'https://www.trendforce.com/news/2026/09/23/insights-memory-spot-price-update-dram-spot-prices-hold-cautious-tone-ddr4-2gx8-drops-3-6'],
+ ['2026-09-28',19.396,'https://www.trendforce.com/news/2026/09/30/insights-memory-spot-price-update-dram-market-quiet-amid-holidays-nand-buying-stays-weak/'],
+ ['2026-10-05',18.833,'https://www.trendforce.com/news/2026/10/07/insights-memory-spot-price-update-dram-spot-largely-sideways-as-holidays-month-end-effects-weigh'],
+ ['2026-10-19',18.592,'https://www.trendforce.com/news/2026/10/21/insights-memory-spot-price-update-ddr5-supply-tight-ddr4-trading-subdued-despite-0-84-gain-in-mainstream-prices'],
+ ['2026-10-26',16.883,'https://www.trendforce.com/news/2026/10/28/insights-memory-spot-price-update-nand-spot-price-cuts-accelerate-amid-china-phone-discounts-512gb-tlc-sink-9-19'],
+ ['2026-11-02',16.152,'https://www.trendforce.com/news/2026/11/04/insights-memory-spot-price-update-mainstream-ddr4-prices-dip-0-09-as-spot-premium-keeps-buyers-on-sidelines/'],
  ['2026-11-16',13.786,'https://www.trendforce.com/news/2026/11/25/insights-memory-spot-price-update-ddr4-ddr3-bear-the-brunt-of-weak-consumer-demand-mainstream-ddr4-down-1-61'],
  ['2026-11-30',12.659,'https://www.trendforce.com/news/2026/12/02/insights-memory-spot-price-update-512gb-tlc-wafer-spot-prices-fall-8-18-on-weak-nand-demand-outlook-for-the-coming-quarter/'],
  ['2026-12-07',10.069,'https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/'],
@@ -83,7 +92,7 @@ function spot(id,sku){
 }
 const p=(date,value,url)=>({date,value,url});
 export function chipPriceViews(period,releases=[]){
- const dram=spot('dram_price','DDR5 16Gb (2Gx8) 4800/5600'),dramNew={date:'2026-12-30',value:49.141,change:0},nand=spot('nand_price','512Gb TLC wafer');
+ const dram=spot('dram_price','DDR5 16Gb (2Gx8) 4800/5600'),dramNew=DRAM_LATEST_PUBLIC,nand=spot('nand_price','512Gb TLC wafer');
  const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
  // Already authenticated and validated by the existing account reader. Same
  // reported LTA specification only; no ranges, spot offers, or HBM4 here.
@@ -96,11 +105,11 @@ export function chipPriceViews(period,releases=[]){
   byDay.set(r.asOf,p(r.asOf,r.value,HBM_INDEX));
  }
  const data=[
-  {id:'dram_price',title:'DRAM 가격',spec:'DDR5 16Gb (2Gx8) 4800/5600 현물 평균',unit:'USD/칩',kind:'보고',digits:2,reportedChange:dramNew.change,basis:'세션 대비',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/module_spot',
-   points:[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY),p(dram.date,dram.value,MEMORY_SPOT.url),p(dramNew.date,dramNew.value,'https://www.trendforce.com/price/dram/dram_contract')],
-   note:'동일 규격의 공개 세션 평균 · 12/30 11:00 GMT+8 (12/29 18:10 이후 새 세션) · 일간 원표 전체가 아닌 확인 표본'},
+  {id:'dram_price',title:'DRAM 가격',spec:'DDR5 16Gb (2Gx8) 4800/5600 현물 평균',unit:'USD/칩',kind:'보고',digits:2,reportedChange:dramNew.change,basis:'세션 대비',source:'TrendForce / DRAMeXchange',url:dramNew.url,
+   points:[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-04',57.833,DRAM_SECONDARY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY),p(dram.date,dram.value,MEMORY_SPOT.url),p(dramNew.date,dramNew.value,dramNew.url)],
+   note:'동일 규격 공개 세션 평균 · 12/30 18:10 GMT+8 보고 · 오전 11:00 $49.141(0%)는 이전 세션으로 보존, 같은 날 그래프 좌표 중복 금지 · 12/04는 TrendForce 인용 2차 보도 · 일간 원표 전체가 아닌 확인 표본',priorSession:dramNew.prior},
   {id:'nand_price',title:'NAND 가격',spec:'512Gb TLC 웨이퍼 현물 평균',unit:'USD/wafer 게시 단가',kind:'보고',digits:3,reportedChange:nand.change,basis:'전주 대비',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com.tw/price/flash/wafer_spot',
-   points:[...NAND_REPORTS.map(([d,v,u])=>p(d,v,u)),p(nand.date,nand.value,'https://www.trendforce.com.tw/price/flash/wafer_spot')],note:'주간 공개 호가 표본 · 12/21 14:40 GMT+8 · 칩 및 SSD 계약가격 제외'},
+   points:[...NAND_REPORTS.map(([d,v,u])=>p(d,v,u)),p(nand.date,nand.value,'https://www.trendforce.com.tw/price/flash/wafer_spot')],note:'주간 공개 호가 표본 · 12/21 14:40 GMT+8 · 칩 및 SSD 계약가격 제외 · 11/09 날짜에 14.267(2차)과 14.238(11/18 공식 보도) 충돌로 제외 · 11/16 13.786은 11/25 공식 원문 날짜 유지, 임의 날짜 이동 안 함',conflictSource:'https://www.trendforce.com/news/2026/11/18/insights-memory-spot-price-update-nand-spot-contract-price-gap-exceeds-20-amid-weak-demand/'},
   {id:'hbm_price',title:'HBM 가격',spec:'HBM3E 36GB 12-Hi 스택 계약가격(LTA)',unit:'USD/스택',kind:'추정',digits:0,source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,
    points:[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)),basis:'직전 확인 보도 대비',note:'보도일 기준 계약가격 수준 추정 · 거래 상대 및 조건이 다를 수 있음 · 실측 계약일 미확인'+(conflicts.size?' · 동일 날짜 충돌 제외':'')},
   {id:'gpu_price',title:'GPU 가격',spec:'NVIDIA H100 PCIe 80GB 카드 매물 평균',unit:'USD/카드',kind:'추정',digits:0,source:'Aliteq / GPU Poet',url:'https://aliteq.com/h100-price?v=dec30',
@@ -128,7 +137,7 @@ function chipPriceCard(s){
  card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'확인 이력')+' · '+range+' · '+s.shown.length+'점'));
  
  const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);
- const d=details('관측값·변동 기준 상세');d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}card.append(d);
+ const d=details('관측값·변동 기준 상세');d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}if(s.priorSession)addSource(d,'12/30 오전 세션 기록',s.priorSession.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
  return card;
 }
 const scalarRows=m=>(m?.points||[]).filter(r=>Number.isFinite(r.value));
@@ -172,16 +181,17 @@ function flowComparison(card,id){
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
  if(id==='algo_buying'){
-  const r=CTA_PUBLIC_REFERENCE,points=r.points;
+  const r=CTA_PUBLIC_REFERENCE,points=ctaComparablePoints();
   card.append(el('h4','','미국 주식 CTA · 1주 횡보 전망 (추정)'),
-   el('p','tracker-insight','9~12월 공개 전망에서 매수·매도 방향 반복 전환'),
-   pointLine([{label:'1주 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.weekly}))}],{label:'Goldman CTA · Tickmill 보도일',unit:r.unit,bar:true,compact:true}),
+   el('p','tracker-insight','12/01 매도 전망 → 12/18 모델 매수 전환'),
+   pointLine([{label:'1주 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.weekly}))}],{label:'Goldman CTA · 공개 보도일',unit:r.unit,bar:true,compact:true}),
    el('small','muted',points.map(p=>p.date.slice(5).replace('-','/')+' '+signed(p.weekly,2)).join(' · ')+'십억 USD · 실제 거래 아님'));
-  addSource(card,r.source+' · 12/01 보도',points.at(-1).url);
+  addSource(card,points.at(-1).source+' · 12/22 보도 (12/18 모델)',points.at(-1).url);
   const d=details('보도별 출처 및 1개월 전망');
   d.append(pointLine([{label:'1개월 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.monthly}))}],{label:'Goldman CTA · 1개월 횡보 전망 보도일',unit:r.unit,bar:true,compact:true}),
-   el('small','muted','추정 · 1주 전망과 별도 · 원모델 기준일 미확인, 12/01 기사의 11/30 종가 참고'));
-  for(const p of points)addSource(d,r.source+' · '+p.date+' 보도',p.url);
+   el('small','muted','추정 · 1주 전망과 별도 · 일부 원모델 기준일 미확인 · 12/22 보도는 12/18 모델로 확인'));
+  for(const p of points)addSource(d,p.source+' · '+p.date+' 보도',p.url);
+  addSource(d,CTA_CORROBORATED_REFERENCE.corroboration.source,CTA_CORROBORATED_REFERENCE.corroboration.url);addSource(d,CTA_CORROBORATED_REFERENCE.modelDateSource.source,CTA_CORROBORATED_REFERENCE.modelDateSource.url);
   d.append(el('small','muted','별도 보도: 12/04 금요일 종가 참고 · 1주 횡보 +3.4십억 USD 추정 · 12/09 보도 · 위 Tickmill 시계열과 별도'));addSource(d,r.separate.source,r.separate.url);
   const range=r.latestRange;d.append(el('p','tracker-insight',range.target+'까지 +'+num(range.low)+'~+'+num(range.high)+'십억 USD 매수 전망'),el('small','muted',range.published+' 보도 · '+range.kind+' · '+range.basis));addSource(d,range.source,range.url);card.append(d);
  }
@@ -203,11 +213,14 @@ function flowComparison(card,id){
   const nov=PENSION_NOVEMBER_REPORT;prior.append(el('p','tracker-insight','5월 말 매도 전망 → 11월 말 매수 전망'),pointLine([{label:'월말 리밸런싱 전망',points:[month,nov].map(r=>({date:r.publishedOn,value:r.value}))}],{label:'월말 전망 보도일 · 실제 매매 아님',unit:'십억 USD',bar:true,compact:true}),el('small','muted','5/29 -14 (5월 말) → 11/26 +15.5 (11월 말)십억 USD · 추정 · 분기말과 별도 · 정확한 모델 기준일 미확인'));addSource(prior,month.source,month.url);addSource(prior,nov.source,nov.url);card.append(prior);
   const revision=PENSION_REVISION_REFERENCE;
   card.append(el('h4','','연말 리밸런싱 전망 · 별도 보도'),
-   el('p','tracker-insight','12/15 +63 → 12/28 +12십억 USD · 추정'),
-   pointLine([{label:'연말 잔여 매수 전망',points:[{date:revision.priorDate,value:revision.prior},{date:revision.date,value:revision.value}]}],{label:'동일 12/31 목표일 전망치 개정 (실제 매매 아님)',unit:'십억 USD',bar:true,compact:true}),
-   el('small','muted','12/30 보도 · 동일 연말 목표일 전망 비교 · 실제 매매 아님 · 12/26 별도 보도 +32와 연결하지 않음'),
+   el('p','tracker-insight','12/15 +63 → 12/18 +32 → 12/28 +12십억 USD · 추정'),
+   pointLine([{label:'연말 잔여 매수 전망',points:[{date:revision.priorDate,value:revision.prior},{date:PENSION_MID_REVISION.date,value:PENSION_MID_REVISION.value},{date:revision.date,value:revision.value}]}],{label:'동일 12/31 목표일 전망치 개정 (실제 매매 아님)',unit:'십억 USD',bar:true,compact:true}),
+   el('small','muted','12/19·12/23 및 12/30 보도 · 동일 연말 목표일 전망 개정 · 실제 매매 아님 · 12/26 +32 재보도는 중복 계상 안 함'),
    el('small','muted','초기 월간 +'+num(revision.priorBreakdown.monthly)+' / 분기 +'+num(revision.priorBreakdown.quarterly)+'십억 USD → 최근 월간 '+revision.latestDirection.monthly+'·분기 '+revision.latestDirection.quarterly+' 방향 (금액 미확인)'));
   addSource(card,revision.source,revision.url);addSource(card,revision.priorBreakdown.source+' · '+revision.priorBreakdown.published,revision.priorBreakdown.url);
+  const mid=PENSION_MID_REVISION,d=details('전망 개정 근거 및 기관별 별도 전망');
+  addSource(d,mid.source+' · '+mid.published,mid.url);addSource(d,mid.corroboration.source+' · '+mid.corroboration.published,mid.corroboration.url);addSource(d,mid.modelDateSource.source,mid.modelDateSource.url);
+  d.append(el('small','muted','BofA 별도 모델: 12/17 종가 기준 연말 +'+num(mid.alternate.value)+'십억 USD · 12/20 보도 · 추정 · Goldman과 합산/연결 안 함'));addSource(d,mid.alternate.source,mid.alternate.url);card.append(d);
  }
 }
 function soxComparison(card){
