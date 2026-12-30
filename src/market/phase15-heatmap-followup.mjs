@@ -63,15 +63,15 @@ export function supplementFilingPrices(data,trends){
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
  const sourceCounts=new Map();
  const tiles=data.tiles.map(t=>{
-  if(t.category!=='equity'||t.ticker)return t;
-  const identity=identities.get(t.securityId)||spyIdentity(data,t);if(!identity)return t;
+  if(t.category!=='equity'||Number.isFinite(t.change))return t;
+  const identity=t.ticker?{ticker:t.ticker}:identities.get(t.securityId)||spyIdentity(data,t);if(!identity)return t;
   const tile={...t,...identity};
   if(!validDay(current)||!validDay(baseline)||baseline< data.date||baseline>=current)return tile;
   const sourceRows=trends?.series?.get(identity.ticker);
   // Existing price feed wins; an incomplete primary series does not silently splice.
   const primary=Array.isArray(sourceRows)&&!trends.stale?.has(identity.ticker);
-  const a=primary?sourceRows.find(r=>r.date===baseline)?.close:prices[identity.ticker][dates.indexOf(baseline)];
-  const b=primary?sourceRows.find(r=>r.date===current)?.close:prices[identity.ticker][dates.indexOf(current)];
+  const a=primary?sourceRows.find(r=>r.date===baseline)?.close:prices[identity.ticker]?.[dates.indexOf(baseline)];
+  const b=primary?sourceRows.find(r=>r.date===current)?.close:prices[identity.ticker]?.[dates.indexOf(current)];
   if(!(a>0)||!(b>0))return tile;
   const url=primary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+identity.ticker.toLowerCase()+'/history/';
   sourceCounts.set(url,(sourceCounts.get(url)||0)+1);
