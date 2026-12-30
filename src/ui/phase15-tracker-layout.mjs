@@ -1,6 +1,7 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -280,6 +281,13 @@ function longCard(c,key,releases=[]){
  }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
+  const complete=cdxLatestPublic(item.id);
+  if(ref?.asOf!==CDX_LATEST_PUBLIC.asOf){
+   card.append(el('p','tracker-insight','12/29 완료 세션 공개 집계 · '+num(complete.value)+' '+complete.unit+' · 보고'),el('small','muted','기존 복원 이력과 별도 · '+(ig?'거래 스프레드 중앙값':'거래가격 중앙값 · 등가 스프레드 '+complete.equivalentSpread+'bp 환산 추정(정수 표시)')));
+  }
+  addSource(card,CDX_LATEST_PUBLIC.source+' · 완료 세션',CDX_LATEST_PUBLIC.url);
+  addSource(card,'동일 제공자 홈 · 표시 정밀도 참고',CDX_LATEST_PUBLIC.crosscheck);
+
   card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
   addSource(card,x.source,x.url);
   if(ig){const t=CDX_TERMINALFIN,d=details('다른 공개 거래 집계');d.append(el('p','muted',t.asOf+' · '+num(t.value)+'bp · '+t.trades+'건 · 전일 '+signed(t.dayChange,1)+'bp · 전주 '+signed(t.weekChange,1)+'bp · '+t.kind),el('small','muted','최근 '+t.rangeSessions+'거래일 범위 '+t.rangeLow+'~'+t.rangeHigh+'bp · 위 133건 집계와 표본이 달라 공식 종가나 동일 이력으로 연결하지 않음'));addSource(d,t.source,t.url);card.append(d);}
@@ -313,6 +321,12 @@ function earningsCard(c,releases){
  const stored=(m.ndxMembers||[]).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-40);if(stored.length>=2){const series=[{label:'매출 전년비',color:'#87aeff',points:stored.filter(r=>Number.isFinite(r.value?.growth)).map(r=>({date:r.date,value:r.value.growth}))},{label:'순이익률',color:'#44d5ba',points:stored.filter(r=>Number.isFinite(r.value?.margin)).map(r=>({date:r.date,value:r.value.margin}))}];card.append(el('h4','','현재 구성사 공시 재집계 · 분기 실적'),pointLine(series,{label:'분기 매출 성장률 및 순이익률',unit:'%',compact:true,gapDays:110}),el('small','muted','기존 개인 보관 이력 · '+stored[0].date+' ~ '+stored.at(-1).date+' · 연간 전망과 별도'));}
  const q=NDX_Q3_REFERENCE;card.append(el('h4','','나스닥100 현재 구성사 공시 실적 참고'),el('p','tracker-insight','2026 Q3 · 순이익률 '+q.margin+'% · 매출 성장률 +'+q.revenue+'%'),el('small','muted','12/29 마감 기준 표시 · 순이익률 88/99사, 매출 87/99사 · 보고값 가공 · 연간 전망과 별도'));addSource(card,q.source,q.url);
  const official=NDX_QUARTER_REPORT,quarter=details('Nasdaq 공식 분기 보고 참고 · 2026년 4월~12월');quarter.append(el('p','tracker-insight','2025년 4분기 실적 · 매출 +'+official.salesGrowth+'% · EPS +'+official.epsGrowth+'% (전년비 보고)'),el('p','muted',official.ltmAsOf+' 기준 LTM 주당 매출 +'+official.ltmSalesPerShareGrowth+'% · EPS +'+official.ltmEpsGrowth+'% (전년비 보고)'),el('small','muted','보고서 순이익률 '+official.profitMarginReported+'% · 보고서 내 표제/주석 기준일 불일치로 날짜 좌표 확정 보류 · 연간 전망 또는 구성사 합산 데이터와 연결하지 않음'));addSource(quarter,official.source,official.url);
+ const qIncome=NDX_NET_INCOME_Q_REPORT;
+ const vintage=details('Nasdaq 공식 분기 순이익 성장률 · 2023 Q2~2026 Q1');
+ vintage.append(pointLine([{label:'순이익 전년비',color:'#ff796f',points:qIncome.points}],{label:'Nasdaq-100 분기 순이익 성장률 · 2026-02 보고판',unit:'%',reference:0,referenceLabel:'0%',gapDays:110,compact:true}),
+  el('small','muted','2026-02-11 기준 · 2026년 2월 보고 · 10개 과거 실적 및 2개 당시 추정(점선: 2025 Q4 +16%, 2026 Q1 +20%) · 원표의 정수 표시 · 연간 EPS·매출·순이익률과 다른 지표'),
+  el('small','muted','2025 Q4 발표 진행 중: '+qIncome.reportingCompanies+'개사, 지수 비중 '+qIncome.reportedWeight+'% · 후속 보고값과 합치지 않음'));
+ addSource(vintage,qIncome.source,qIncome.url);quarter.append(vintage);
  const second=NDX_Q2_OFFICIAL;
  quarter.append(el('h4','','2026년 7월 공식 분기 보고'),
   el('p','tracker-insight','2026년 1분기 실적 · 주당 매출 +'+second.salesPerShareGrowth+'% · EPS +'+second.epsGrowth+'% (전년비 보고)'),
