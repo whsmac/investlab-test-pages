@@ -165,7 +165,14 @@ const spyRows=[
  [71,"Airbnb, Inc. Class A (a)",5185144,832993384,"ABNB","100334/000119312526505675/primary_doc.xml"],
  [85,"American Electric Power Co., Inc.",6750526,800882405,"AEP","1515671/000094040026051924/primary_doc.xml"],
  [490,"PACCAR, Inc.",6528961,716945207,"PCAR","1848758/000089418926030661/primary_doc.xml"],
- [282,"Fastenal Co.",14242060,705409232,"FAST","1616668/000089418926036074/primary_doc.xml"]
+ [282,"Fastenal Co.",14242060,705409232,"FAST","1616668/000089418926036074/primary_doc.xml"],
+ [116,"Baker Hughes Co.",12310630,675853587,"BKR","1517936/000094040026050906/primary_doc.xml"],
+ [237,"Diamondback Energy, Inc.",2529054,464865416,"FANG","801444/000089418926033686/primary_doc.xml"],
+ [341,"Honeywell Aerospace, Inc. (a)",3930821,609159330,"HONA","773840/000077384026000084/hon-20260625.htm"],
+ [498,"PayPal Holdings, Inc.",10554185,554411338,"PYPL","1424958/000119312526512743/primary_doc.xml"],
+ [664,"Xcel Energy, Inc.",7745531,545905025,"XEL","899148/000094040026046556/primary_doc.xml"],
+ [111,"Autodesk, Inc. (a)",2619367,547447703,"ADSK","1616668/000089418926036082/primary_doc.xml"],
+ [273,"Exelon Corp.",12771850,515982740,"EXC","1683471/000119312526476322/primary_doc.xml"]
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -251,7 +258,18 @@ const additionalIds=new Map([
  ["CUSIP:009066101","ABNB","https://www.sec.gov/Archives/edgar/data/100334/000119312526505675/primary_doc.xml"],
  ["CUSIP:025537101","AEP","https://www.sec.gov/Archives/edgar/data/1515671/000094040026051924/primary_doc.xml"],
  ["CUSIP:693718108","PCAR","https://www.sec.gov/Archives/edgar/data/1848758/000089418926030661/primary_doc.xml"],
- ["CUSIP:311900104","FAST","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036074/primary_doc.xml"]
+ ["CUSIP:311900104","FAST","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036074/primary_doc.xml"],
+ ["CUSIP:N97284108","NBIS","https://www.sec.gov/Archives/edgar/data/1047112/000119312526475149/primary_doc.xml"],
+ ["CUSIP:594972408","MSTR","https://www.sec.gov/Archives/edgar/data/719608/000119312526439062/primary_doc.xml"],
+ ["CUSIP:05722G100","BKR","https://www.sec.gov/Archives/edgar/data/1517936/000094040026050906/primary_doc.xml"],
+ ["CUSIP:722304102","PDD","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512591/primary_doc.xml"],
+ ["CUSIP:25278X109","FANG","https://www.sec.gov/Archives/edgar/data/801444/000089418926033686/primary_doc.xml"],
+ ["CUSIP:43849R105","HONA","https://www.sec.gov/Archives/edgar/data/773840/000077384026000084/hon-20260625.htm"],
+ ["CUSIP:70450Y103","PYPL","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512743/primary_doc.xml"],
+ ["CUSIP:G25839104","CCEP","https://www.sec.gov/Archives/edgar/data/1047112/000119312526366262/primary_doc.xml"],
+ ["CUSIP:98389B100","XEL","https://www.sec.gov/Archives/edgar/data/899148/000094040026046556/primary_doc.xml"],
+ ["CUSIP:052769106","ADSK","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036082/primary_doc.xml"],
+ ["CUSIP:30161N101","EXC","https://www.sec.gov/Archives/edgar/data/1683471/000119312526476322/primary_doc.xml"]
 ].map(([id,ticker,url])=>[id,{ticker,mappingSourceUrl:url,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 const crossIdentity=(data,t)=>{
  if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
@@ -417,7 +435,7 @@ const quoteFacts={
  SKHY:[[119.5,"https://finance.yahoo.com/quote/SKHY/history/?ltr=1"],[125.34,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[121.48,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[117.32,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"]]
 };
 // Four verified close observations per missing listing; do not create daily series.
-const crossFundCloseFacts={"LOW":[236.46,216.64,219.73,220],"PSX":[242.12,251.31,253.96,261.85],"FCX":[50.77,50.8,51.47,50.77],"EQIX":[984.87,1054.42,1077.65,1072.01],"MCK":[1075.66,1080.21,1098.5,1106.82],"TT":[406.13,392.41,393.79,392.43],"BNY":[149.66,140.63,142.05,141.84],"PWR":[580.6,657.25,669.14,669.21],"SYK":[334.27,291.99,299.24,295.67],"SO":[95.04,92.81,94.43,94.09],"CME":[313.1,317.25,321.86,323.66],"VRT":[178.71,181.71,187.58,183.45],"HWM":[217.41,243.89,249.42,248.17],"CMCSA":[26.08,26.93,27.53,27.51],"REGN":[992.14,1032.19,1040,1048.05],"INTU":[271.94,278.02,279.92,277.85],"DASH":[167.9,174.89,175.22,174.42],"ROST":[224.21,194.58,196.77,197.85],"MDLZ":[67.77,62.66,64.32,64.4],"ORLY":[96.28,88.13,90.63,90.84],"ABNB":[179.16,184.61,182.44,182.12],"AEP":[127.67,124.81,126.9,126.41],"PCAR":[109.97,105.13,107.46,107.91],"FAST":[53.41,51.22,52.52,52.4]};
+const crossFundCloseFacts={"LOW":[236.46,216.64,219.73,220],"PSX":[242.12,251.31,253.96,261.85],"FCX":[50.77,50.8,51.47,50.77],"EQIX":[984.87,1054.42,1077.65,1072.01],"MCK":[1075.66,1080.21,1098.5,1106.82],"TT":[406.13,392.41,393.79,392.43],"BNY":[149.66,140.63,142.05,141.84],"PWR":[580.6,657.25,669.14,669.21],"SYK":[334.27,291.99,299.24,295.67],"SO":[95.04,92.81,94.43,94.09],"CME":[313.1,317.25,321.86,323.66],"VRT":[178.71,181.71,187.58,183.45],"HWM":[217.41,243.89,249.42,248.17],"CMCSA":[26.08,26.93,27.53,27.51],"REGN":[992.14,1032.19,1040,1048.05],"INTU":[271.94,278.02,279.92,277.85],"DASH":[167.9,174.89,175.22,174.42],"ROST":[224.21,194.58,196.77,197.85],"MDLZ":[67.77,62.66,64.32,64.4],"ORLY":[96.28,88.13,90.63,90.84],"ABNB":[179.16,184.61,182.44,182.12],"AEP":[127.67,124.81,126.9,126.41],"PCAR":[109.97,105.13,107.46,107.91],"FAST":[53.41,51.22,52.52,52.4],"NBIS":[89.46,93.03,93.86,91.11],"MSTR":[81.62,61.51,63.6,62.61],"BKR":[47.47,47.75,48.69,49.14],"PDD":[88.43,89.33,89.34,88.15],"FANG":[182.26,173.05,175.01,176.65],"HONA":[167.6,169.71,174.31,172.93],"PYPL":[59.14,55.62,56.81,56.49],"CCEP":[118.06,115.1,116.6,116.91],"XEL":[81.47,78.93,79.64,79.73],"ADSK":[251.88,220.12,216.89,220.18],"EXC":[46.66,43.62,44.16,44.14]};
 for(const [ticker,values] of Object.entries(crossFundCloseFacts)){
  if(!quoteFacts[ticker])quoteFacts[ticker]=values.map(v=>[v,'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/']);
 }
@@ -474,7 +492,7 @@ export function sectorMembers(snapshot,code,filing){
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
  const extras=({XLK:["GLW","ACN","APP","LITE","SNPS",'AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:["PGR","SPGI","COF","CB",'BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:["BMY","MDT","CVS",'ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:["MO","MNST",'KO','PG','PM','PEP'],XLY:["MAR","MELI",'HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:["PH","LMT","CSX","CTAS",'GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:["VLO","MPC",'COP'],XLB:["NEM"],XLU:["CEG"],XLRE:['WELL'],'반도체':["SKHY",'AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
- const more=({"XLK":["INTU"],"XLC":["CMCSA"],"XLF":["BNY","CME"],"XLV":["MCK","SYK","REGN"],"XLP":["MDLZ"],"XLY":["LOW","DASH","ROST","ORLY","ABNB"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST"],"XLE":["PSX"],"XLB":["FCX"],"XLU":["SO","AEP"],"XLRE":["EQIX"]})[k]||[];
+ const more=({"XLK":["INTU","ADSK"],"XLC":["CMCSA"],"XLF":["BNY","CME","PYPL"],"XLV":["MCK","SYK","REGN"],"XLP":["MDLZ","CCEP"],"XLY":["LOW","DASH","ROST","ORLY","ABNB","PDD"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST","HONA"],"XLE":["PSX","BKR","FANG"],"XLB":["FCX"],"XLU":["SO","AEP","XEL","EXC"],"XLRE":["EQIX"]})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras,...more].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
