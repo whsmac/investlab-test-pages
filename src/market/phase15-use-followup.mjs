@@ -55,7 +55,15 @@ export const CTA_CORROBORATED_REFERENCE=Object.freeze({
  corroboration:{published:'2026-12-23',source:'Financial Advisor · Bloomberg / Goldman Sachs',url:'https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html'},
  modelDateSource:{published:'2026-12-27',source:'TheStreet · Goldman Sachs 12/18 전망 인용',url:'https://pro.thestreet.com/market-commentary/the-week-ahead-santas-window-is-open-will-the-next-buyers-please-step-up'}
 });
-export const ctaComparablePoints=()=>[...CTA_PUBLIC_REFERENCE.points.map(r=>({...r,source:CTA_PUBLIC_REFERENCE.source})),CTA_CORROBORATED_REFERENCE];
+// Earlier published US-only Goldman CTA flat-scenario forecasts. Null = unreported; never zero-fill.
+export const CTA_EARLIER_REPORTS=Object.freeze([
+ {date:'2026-04-14',weekly:43.5,monthly:null,approximate:false,basis:'미국 주식 1주 횡보 조건부 전망',path:'institutional-insights-goldman-sachs-positiong-key-levels-update-14426'},
+ {date:'2026-04-21',weekly:20,monthly:null,approximate:true,basis:'미국 주식 1주 모든 시나리오 약 +20; 글로벌 월간 전망 제외',path:'institutional-insights-goldman-sachs-sp500-positioning-key-levels-21426'},
+ {date:'2026-05-27',weekly:0.9,monthly:2.4,approximate:false,basis:'게시일 5/27 기준; 제목 27/6과 불일치(본문은 6/12 이후 전망), 모델 기준일 미확인',path:'institutional-insights-goldman-sachs-sp500-key-levels-positioning-update-27626'},
+ {date:'2026-06-30',weekly:-5.19,monthly:null,approximate:false,basis:'미국 주식 1주 횡보 조건부 전망',path:'institutional-insights-goldman-sachs-sp500-positioning-key-levels-30626'}
+].map(({path,...r})=>({...r,modelAsOf:null,source:CTA_PUBLIC_REFERENCE.source,kind:CTA_PUBLIC_REFERENCE.kind,url:'https://www.tickmill.com/blog/'+path})));
+export const ctaComparablePoints=()=>[...CTA_EARLIER_REPORTS,...CTA_PUBLIC_REFERENCE.points.map(r=>({...r,source:CTA_PUBLIC_REFERENCE.source})),CTA_CORROBORATED_REFERENCE].sort((a,b)=>a.date.localeCompare(b.date));
+export const ctaForecastSeries=(points,horizon)=>points.filter(x=>Number.isFinite(x[horizon])).map(x=>({date:x.date,value:x[horizon]}));
 // Same Goldman US month-end model, already recorded value; now exact vintage corroborated.
 const pension32=PENSION_REPORTS.find(r=>r.publishedOn==='2026-12-23'&&r.value===32);
 export const PENSION_MID_REVISION=Object.freeze({
@@ -239,6 +247,8 @@ export const NDX_SIBLIS_SEPT=Object.freeze({date:'2026-09-30',value:23.26,kind:'
 export const NDX_SIGNAL_FRESCO_PE=Object.freeze({asOf:'2026-11-03',published:'2026-11-23',value:19,peakMonth:'2026-01',peakDate:null,peak:25.3,average:24.2,averageYears:5,percentile:1,kind:'보고/2차 · 원자료 미대조',source:'Signal Fresco · S&P Global/Citadel Securities/GMI 인용',url:'https://signalfresco.com/charts/nasdaq-100-forward-p-e-falls-to-19-0x/',basis:'5년 평균 비교 · AI 보조 공개 분석, 원자료·전망 산식 미확인 · 1월 고점 정확 일자 미확인'});
 export const NDX_BOYCE_PE=Object.freeze({source:'Boyce & Associates · 공개 분석 보고',published:'2026-12-02',reportDate:'2026-11-29',firstDate:'2026-10-06',firstValue:21.9,lastMonth:'2026-11',lastDate:null,lastValue:17.3,url:'https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026'});
 export const NDX_NTM_EARNINGS_FORECAST=Object.freeze({source:'Nasdaq 분석 · Bloomberg 컨센서스',published:'2026-11-26',asOf:null,value:43,priorTenYearAverage:18,kind:'추정 · 향후 12개월 이익 성장률',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'});
+// Historical published consensus comparison; not the current annual forecast or realized EPS.
+export const NDX_KRUNGSRI_EPS=Object.freeze({source:'Krungsri Investment Intelligence · Bloomberg 컨센서스 인용',url:'https://www.krungsri.com/getmedia/320d5f16-1696-4255-bd0e-9c55656b2593/investment-handbook-june2026#page=17',asOf:'2026-05-31',publishedMonth:'2026-06',kind:'추정/공개 보고 인용',points:[{year:2026,value:23.18,estimate:true},{year:2027,value:13.50,estimate:true}],basis:'17쪽 EPS 성장률 그래프 표기; 별도 평가표 수치와 혼합하지 않음'});
 export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
@@ -390,6 +400,8 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
 export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
+// Dated retailer offer for matching H100 PCIe 80GB; not an execution or multi-listing average.
+export const GPU_DIRECT_OFFER=Object.freeze({asOf:'2026-12-30',checked:'2026-12-31',value:20117.67,sku:'PNY NVIDIA H100 PCIe 80GB',mpn:'NVH100TCGPU-KIT',kind:'보고/판매처 제시 호가',condition:null,source:'GPU Hardware Supply · 직접 판매처',url:'https://gpuhardwaresupply.com/product/nvidia-h100-80gb-pcie-tensor-core-gpu-pny/',datedSource:'https://gpuhardwaresupply.com/nvidia-h100-price-pcie-nvl-sxm5/'});
 export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updatedAt:'2026-12-30T04:11:00Z',source:'GPUDojo · 미국 매물 최저 호가 집계',url:'https://gpudojo.com/h100-pcie',kind:'보고/호가 참고',ebayUsed:52000,amazonNew:38744.92,priorDate:'2026-12-25',priorEbay:52000});
 // CCIR rolling executed-price medians, not daily trades or GPU Poet asking prices.
 export const GPU_EXECUTED_ROLLING=Object.freeze({
