@@ -11,9 +11,9 @@ import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
+import {CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {cnnSnapshots,hbmEstimate,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
-import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -69,8 +69,8 @@ function pensionReports(asOf){
  const projection=value=>'미국 연기금 주식 '+(value<0?'매도':'매수')+' 예상 약 '+Math.abs(value)+' 십억 USD';
  // Reuters corroborates the same desk note, not a second observation.
  return [
-  {source:m.source,url:m.url,detail:m.publishedOn+' 보도 · '+m.kind+' · '+m.target+
-   ' 월말 대상 · '+projection(m.value)+' · 원모델 기준일 미확인 · 분기말과 구분'+publicationNote(m.publishedOn,asOf)},
+  ...[m,PENSION_NOVEMBER_REPORT].map(r=>({source:r.source,url:r.url,detail:r.publishedOn+' 보도 · '+r.kind+' · '+r.target+
+   ' 월말 대상 · '+projection(r.value)+' · 원모델 기준일 미확인 · 분기말과 구분'+publicationNote(r.publishedOn,asOf)})),
   {source:q.source,url:q.url,detail:q.memoDate+' 메모 · '+q.publishedOn+' 보도 · '+q.kind+' · '+q.target+
    ' 분기말 대상 · '+projection(q.value)+' · 실거래 미확인'+publicationNote(q.publishedOn,asOf)},
   {source:'Reuters · Goldman Sachs 인용',url:q.corroborationUrl,detail:q.corroborated+
@@ -90,6 +90,7 @@ function cnnReports(asOf){
    detail:p.date+' 마감 '+p.value+'점'+(current?' · 전일 '+latest.prior+'점':'')+
     ' · '+p.published+' 보도 · '+CNN_BENZINGA_HISTORY.kind+' · 공식 종가 미확인'+publicationNote(p.published,asOf)+
     (p.basis?' · '+p.basis:'')+
+    (p.breakBefore?' · 직전 마감과 연결 제외':'')+
     (p.date==='2026-11-10'&&p.published===p.date?' · 23:37 ET 장 마감 후 보도':'')+
     (revision?' · '+latest.published+' 후속 보도 전일값 '+latest.prior+'점과 불일치'+publicationNote(latest.published,asOf):'')+
     (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)':'')};
@@ -115,13 +116,19 @@ function referenceComparisons(id,asOf){
   source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX',
   detail:'2026-12-29 기준 · 기존 표시 27,747.73pt 보고 · 2026-12-31 KST 대조 · 전일 종가 표시 불일치로 일별 확정 표 우선'
  }];
- if(id==='cnn_fear_greed')return [
- ...cnnSnapshots.map(r=>({...r,detail:r.detail+(asOf&&r.date>asOf?' · 전망 기준일 이후 관측':'')})),
- ...cnnReports(asOf),{
-  source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
-  detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
-   CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
- }];
+ if(id==='cnn_fear_greed'){
+  const excluded=CNN_BENZINGA_HISTORY.excluded;
+  return [
+   ...cnnSnapshots.map(r=>({...r,detail:r.detail+(asOf&&r.date>asOf?' · 전망 기준일 이후 관측':'')})),
+   ...cnnReports(asOf),{
+    source:'날짜 대조 · '+CNN_BENZINGA_HISTORY.source,url:excluded.url,
+    detail:excluded.published+' 보도 · '+excluded.date+' 마감 제외 · '+excluded.basis+publicationNote(excluded.published,asOf)
+   },{
+    source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
+    detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
+     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
+  }];
+ }
  if(id==='gpu_price'){
   const trade=GPU_EXECUTED_ROLLING,m=GPU_PUBLIC_MTD,offer=GPU_RETAIL_OFFER_REFERENCE;
   const usd=n=>n.toLocaleString('en-US');
@@ -130,7 +137,10 @@ function referenceComparisons(id,asOf){
     p.sample+'건 · '+(p.published?p.published+' 보도'+publicationNote(p.published,asOf):'발표일 미확인'+(asOf&&p.date>asOf?' · 전망 기준일 이후 관측':''))+
     (p.basis?' · '+p.basis:'')+(p.url===GPU_EXECUTION_LINK.url?' · '+GPU_EXECUTION_LINK.note:'')+' · '+trade.method+' · 일별 가격·호가와 구분'
   }));
-  return [...executions,...chip,
+  const citations=trade.points.filter(p=>p.corroboration).map(({source,corroboration:c})=>({
+   source,url:c.url,detail:c.published+' 보도 · '+c.through+'까지 · '+c.basis+publicationNote(c.published,asOf)
+  }));
+  return [...executions,...citations,...chip,
    {source:offer.source,url:offer.url,
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
@@ -156,6 +166,7 @@ function referenceComparisons(id,asOf){
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf:basis,earnings,revenue}=NDX_CY_ESTIMATE;
   const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
+  const breadth=NDX_Q3_BREADTH;
   const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
   const annual=eps&&sales?[{source,url,detail:basis+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
@@ -172,10 +183,15 @@ function referenceComparisons(id,asOf){
    {source:h.source,url:h.url,detail:h.publishedMonth+' 발간 · '+h.quarter+' 보고 · 주당 매출 전년비 '+h.salesPerShareGrowth+
     '% · EPS 전년비 '+h.epsGrowth+'% · '+h.asOf+' 기준 주당 매출 전년비 '+h.salesPerShareYoY+'% · EPS 전년비 '+h.epsYoY+
     '% · 순이익률 '+h.profitMargin+'% (직전 '+h.priorQuarterEnd+' 약 '+h.priorMarginApprox+'%) · 연간 전망과 구분'},
+   ...NDX_Q2_EARNINGS_RELEASES.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+(r.asOf?r.asOf+' 기준':'기준일 미확인')+
+    ' · '+r.published+' 공개 · '+r.kind+' · 이익 성장률 '+r.growth+'%'+(Number.isFinite(r.consensus)?' (예상 '+r.consensus+'%)':'')+
+    ' · '+r.basis+' · 연간 순이익률 전망과 구분'+publicationNote(r.published,asOf)})),
+   {source:breadth.source,url:breadth.url,detail:breadth.quarter+' · 기준일 미확인 · '+breadth.published+' 공개 · '+breadth.kind+
+    ' · 이익 성장률 '+breadth.earningsGrowth+'% · 적자 구성사 비율 '+breadth.lossMakingShare+'% · 순이익률 아님'+publicationNote(breadth.published,asOf)},
    ...NDX_Q3_OFFICIAL_REPORTS.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+r.asOf+' 기준 · '+r.published+
     ' 발표 · '+r.kind+' · EPS 전년비 '+r.epsGrowth+'% (예상 '+r.epsConsensus+'%)'+
     (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)':
-     ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'})),
+     ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'+publicationNote(r.published,asOf)})),
    {source:income.source,url:income.url,detail:income.asOf+' 기준 · '+income.publishedMonth+' 발간 · 분기 순이익 전년비 · '+
     income.points.map(p=>p.date+' '+p.value+'% '+(p.forecast?'당시 추정':'보고')).join(' / ')+
     ' · 발표 '+income.reportingCompanies+'개사 (비중 '+income.reportedWeight+'%) · EPS·연간 순이익률 전망과 구분'}];
@@ -239,7 +255,8 @@ function referenceComparisons(id,asOf){
   reports.push({source:weekly.source,url:weekly.url,detail:basis(weekly)+amount(weekly)+
    ' · 시장 전체 합산 제외'+publicationNote(weekly.published,asOf)},
    {source:ytd.source,url:ytd.url,detail:ytd.reportDate+' 보고서 기준 · '+ytd.published+' 보도 · '+sample.kind+' · '+
-    label+' 고객 '+amount(ytd)+' · '+ytd.basis+' · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
+    label+' 고객 '+amount(ytd)+' · '+ytd.basis+
+    ' · 주식 '+ytd.breakdown[key].stock+' / ETF '+ytd.breakdown[key].etf+' '+sample.unit+' (보고 합계 유지) · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
    {source:sample.source,url:sample.url,detail:basis(sample)+amount(sample)+
    ' · 시장 전체 합산 제외'+publicationNote(sample.published,asOf)},
    {source:d.source,url:d.url,detail:basis(d)+(d[key]==='sell'?'순매도':'순매수')+

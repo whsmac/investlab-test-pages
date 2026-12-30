@@ -32,6 +32,7 @@ export const PENSION_REPORTS=PUBLIC_FACTS.filter(r=>r.id==='pension_buying').sor
 export const CTA_PUBLIC_REFERENCE=Object.freeze({
  source:'Tickmill · Goldman Sachs 모델 인용',kind:'추정/2차 보도',unit:'십억 USD',
  points:[
+ ['2026-09-29',5.68,3.90,'institutional-insights-goldman-sachs-sp500-positioning-key-levles-29926',null],
  ['2026-10-13',5.27,8.39,'institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',null],
  ['2026-11-03',-4.41,-16,'institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',null],
  ['2026-11-17',9.86,8.01,'institutional-insights-goldman-sachs-us-equity-positioning-levels-171126',null],
@@ -45,6 +46,7 @@ export const PENSION_PRIOR_REPORTS=Object.freeze({
  month:{publishedOn:'2026-05-29',target:'2026-05-31',value:-14,kind:'추정/2차 보도',source:'Tickmill · Goldman Sachs',url:'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-month-end-rebalancing-flows-to-know'}
 });
 // Separate reported vintage, not a canonical estimate or realized flow.
+export const PENSION_NOVEMBER_REPORT=Object.freeze({publishedOn:'2026-11-26',target:'2026-11-30',value:15.5,kind:'추정/2차 보도',source:'Tickmill · Goldman Sachs 모델 인용',url:'https://www.tickmill.com/blog/sp500-daily-action-areas-price-targets-261126',modelAsOf:null,percentile3Y:67,percentileSince2000:84});
 export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664'};
 // Lipper public weekly flow reports: total US equity funds, not institutional direct cash trades.
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
@@ -157,6 +159,12 @@ export const NDX_NET_INCOME_Q_REPORT=Object.freeze({
  ].map(([date,value,forecast=false])=>({date,value,forecast})),
  reportingCompanies:63,reportedWeight:72
 });
+// Q2 earnings-growth reporting snapshots; no exact observation date inferred from publication.
+export const NDX_Q2_EARNINGS_RELEASES=Object.freeze([
+ {quarter:'2026-Q2',asOf:null,published:'2026-08-12',growth:75.1,consensus:28.9,kind:'추정 · 실적+추정 혼합',source:'Nasdaq Index Research · Betashares',url:'https://www.betashares.com.au/insights/nasdaq-100s-growth-streak/',basis:'보고 당시 전년비 이익 성장률 추정 · 정확한 집계 기준일 미확인'},
+ {quarter:'2026-Q2',asOf:'2026-08-31',published:'2026-09-10',growth:78,consensus:null,kind:'보고 · 발표 진행 중',source:'Nasdaq Index Insights',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-august-2026',basis:'지수 수준 이익 성장률 · EPS 전망 상회 85/102개(지수 비중 85%), 최종 확정 실적 또는 순이익률 아님'}
+]);
+export const NDX_Q3_BREADTH=Object.freeze({quarter:'2026-Q3',asOf:null,published:'2026-12-03',earningsGrowth:53,lossMakingShare:4,consecutiveQuarters15Plus:14,kind:'보고 · 지수 집계',source:'Nasdaq Economic Institute',url:'https://www.nasdaq.com/economic-institute/the-print/third-quarter-earnings-defies-index-concentration-story'});
 export const NDX_Q3_OFFICIAL_REPORTS=Object.freeze([
  {quarter:'2026-Q3',asOf:'2026-10-23',published:'2026-11-05',epsGrowth:44.5,epsConsensus:43.2,revenueGrowth:21.1,revenueConsensus:19.4,kind:'보고 · 발표 진행 중',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-october-2026'},
  {quarter:'2026-Q3',asOf:'2026-11-30',published:'2026-12-17',epsGrowth:53.1,epsConsensus:43,revenueGrowth:null,revenueConsensus:null,reportingCompanies:96,reportedWeightApprox:96,kind:'보고 · 실적+추정 혼합',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-november-2026'}
@@ -224,9 +232,43 @@ export const SENTIMENT_PUBLIC={
 // Secondary nightly CNN readings, rounded as published. Not the official series.
 export const CNN_CLOSE_REFERENCE={source:'The Stock Check · CNN 마감 2차 집계',url:'https://www.thestockcheck.com/pulse',checked:'2026-12-31',asOf:'2026-12-29',points:[['12-16',28],['12-17',37],['12-18',45],['12-21',43],['12-22',49],['12-23',52],['12-24',52],['12-28',51],['12-29',49]].map(([date,value])=>({date:'2026-'+date,value}))};
 export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:'2026-12-30',value:49,prior:51,source:'Benzinga · CNN 마감 보도',url:'https://www.benzinga.com/markets/market-summary/26/12/64496843/nasdaq-down-150-points-amid-decline-in-alphabet-shares-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'});
-// Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
+// Dated secondary close reports: as-published precision, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-07-23','2026-07-24',39.7,'26/07/60660103/nasdaq-tumbles-over-2-amid-higher-oil-prices-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-07-24','2026-07-27',39.4,'26/07/60687939/dow-gains-over-200-points-but-records-weekly-loss-investor-sentiment-edges-higher-but-greed-index-remains-in-fear-zone'],
+ ['2026-07-27','2026-07-28',40.1,'26/07/60715901/dow-gains-over-250-points-amid-lower-oil-prices-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-07-28','2026-07-29',38.6,'26/07/60750007/dow-jumps-over-500-points-as-oil-prices-fall-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-07-29','2026-07-30',32.3,'26/07/60787300/dow-records-worst-session-since-april-2025-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-07-30','2026-07-31',39,'26/07/60828427/nasdaq-jumps-over-600-points-as-msft-shares-surge-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-07-31','2026-08-03',42.5,'26/08/60863538/nasdaq-jumps-1-as-amazon-shares-surge-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-08-03','2026-08-04',46,'26/08/60899027/dow-closes-at-record-high-nasdaq-surges-2-but-fear-greed-index-signals-investors-are-still-playing-it-safe?mod=mw_quote_news'],
+ ['2026-08-04','2026-08-05',58.2,'26/08/60938156/dow-jumps-over-900-points-as-crude-oil-falls-investor-sentiment-improves-further-fear-index-moves-to-greed-zone'],
+ ['2026-08-05','2026-08-06',60,'26/08/60982144/dow-hits-new-all-time-high-investor-sentiment-improves-fear-index-in-greed-zone'],
+ ['2026-08-06','2026-08-07',60,'26/08/61030055/dow-tumbles-more-than-450-points-as-oil-prices-rise-fear-index-remains-in-greed-zone'],
+ ['2026-08-07','2026-08-10',63.7,'26/08/61066041/sp-500-surges-to-record-close-following-jobs-data-investor-sentiment-improves-fear-index-remains-in-greed-zone?nid=61235625'],
+ ['2026-08-10','2026-08-11',64.43,'26/08/61099929/dow-falls-over-50-points-ahead-of-inflation-data-fear-index-remains-in-greed-zone'],
+ ['2026-08-11','2026-08-12',60.7,'26/08/61133100/sp-500-falls-for-second-session-ahead-of-inflation-report-investor-sentiment-weakens-fear-greed-index-remains-in-greed-zone'],
+ ['2026-08-12','2026-08-13',62,'26/08/61165920/nasdaq-gains-over-100-points-following-inflation-data-investor-sentiment-edges-higher-fear-index-remains-in-greed-zone'],
+ ['2026-08-13','2026-08-14',66,'26/08/61201145/sp-500-hits-new-record-high-following-ppi-data-investor-sentiment-improves-fear-index-remains-in-greed-zone'],
+ ['2026-08-17','2026-08-18',59.9,'26/08/61265422/dow-tumbles-over-250-points-amid-rising-iran-concerns-investor-sentiment-weakens-but-fear-index-remains-in-greed-zone'],
+ ['2026-08-18','2026-08-19',54.3,'26/08/61293031/nasdaq-tumbles-over-350-points-amid-elevated-bond-yields-investor-sentiment-weakens-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-08-19','2026-08-20',56,'26/08/61321501/dow-gains-over-100-points-investor-sentiment-improves-fear-index-in-greed-zone'],
+ ['2026-08-20','2026-08-21',52.5,'26/08/61349522/dow-tumbles-over-700-points-as-yields-rise-again-investor-sentiment-weakens-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-08-21','2026-08-24',55,'26/08/61374663/dow-jumps-over-500-points-but-records-weekly-loss-investor-sentiment-improves-fear-greed-index-in-neutral-zone'],
+ ['2026-08-24','2026-08-25',55,'26/08/61401099/nasdaq-tumbles-200-points-as-chip-stocks-slide-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-08-25','2026-08-26',58.6,'26/08/61426697/dow-gains-for-third-session-as-treasury-yields-fall-investor-sentiment-improves-fear-index-remains-in-greed-zone'],
+ ['2026-08-26','2026-08-27',55,'26/08/61452979/dow-falls-over-100-points-following-pce-inflation-data-investor-sentiment-weakens-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-08-27','2026-08-28',58,'26/08/61486045/nasdaq-jumps-over-400-points-as-nvidia-shares-surge-investor-sentiment-improves-fear-greed-index-moves-to-greed-zone'],
+ ['2026-08-28','2026-08-31',54.4,'26/08/61514195/nasdaq-falls-over-100-points-following-warshs-remarks-investor-sentiment-weakens-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-08-31','2026-09-01',49.6,'26/09/61539539/dow-falls-over-350-points-but-records-monthly-gain-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-09-01','2026-09-02',44.2,'26/09/61567090/dow-dips-over-400-points-as-crude-oil-surges-investor-sentiment-weakens-further-fear-greed-index-moves-to-fear-zone'],
+ ['2026-09-02','2026-09-03',33,'26/09/61594490/dow-jumps-around-300-points-ahead-of-jobs-report-investor-sentiment-improves-but-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-03','2026-09-04',35,'26/09/61621219/dow-jumps-over-600-points-as-feds-waller-hints-at-rate-hold-investor-sentiment-improves-but-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-04','2026-09-08',41.9,'26/09/61650354/dow-dips-over-250-points-following-jobs-data-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-09-08','2026-09-09',40.5,'26/09/61677277/dow-tumbles-over-600-points-ahead-of-inflation-data-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-09-09','2026-09-10',38.9,'26/09/61705126/dow-dips-over-400-points-as-oil-prices-surge-fear-greed-index-remains-in-fear-zone'],
+ ['2026-09-10','2026-09-11',31,'26/09/61732467/dow-tumbles-over-300-points-amid-surge-in-oil-prices-fear-greed-index-remains-in-fear-zone'],
  ['2026-09-11','2026-09-14',33,'26/09/61756550/dow-surges-over-500-points-as-crude-oil-prices-cool-investor-sentiment-imrpoves-but-greed-index-remains-in-fear-zone','markets/market-summary','9/15 수정된 기사 확인 · 최초 게시판과 동일 값인지 미대조'],
  ['2026-09-14','2026-09-15',31,'26/09/61782760/dow-dips-150-points-as-10-year-yield-tops-5-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
  ['2026-09-15','2026-09-16',28,'26/09/61808531/dow-tumbles-over-300-points-ahead-of-fed-decision-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
@@ -302,10 +344,11 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ['2026-12-23','2026-12-24',49,'26/12/64425944/dow-settles-above-50000-following-inflation-data-fear-greed-index-in-neutral-zone'],
  ['2026-12-24','2026-12-28',54,'26/12/64443793/dow-jumps-over-400-points-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
  ['2026-12-28','2026-12-29',52,'26/12/64470276/nasdaq-falls-amid-china-curbs-cuba-strike-fear-greed-index-remains-in-neutral-zone']
- ].map(([date,published,value,path,category='markets/market-summary',basis])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path,...(basis?{basis}:{})})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
+ ].map(([date,published,value,path,category='markets/market-summary',basis])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path,...(basis?{basis}:{}),...(date==='2026-08-17'?{breakBefore:true}:{})})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:74,sameRounded:16,otherEdition:'FearGreedFlow 12/29 보관판'}
+ excluded:{date:'2026-08-14',published:'2026-08-17',value:65,basis:'금요일 증시 기사에 지수값은 목요일이라고 명시, 날짜 충돌로 그래프 제외',url:'https://www.benzinga.com/markets/market-summary/26/08/61238820/dow-falls-over-100-points-records-weekly-loss-investor-sentiment-weakens-but-fear-index-remains-in-greed-zone'},
+ comparison:{count:108,sameRounded:25,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 // Existing reported LTA range preserved as a range, not a second daily point or inferred mean.
 export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
@@ -320,7 +363,7 @@ export const GPU_EXECUTED_ROLLING=Object.freeze({
   {date:'2026-11-07',published:'2026-11-09',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'11/7 원표 날짜 · 11/2까지 체결 집계',url:'https://taiwu.ltd/insights/2026-11-09-apac-ai-infrastructure/'},
   {date:'2026-11-09',published:'2026-11-16',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'별도 기준일 · 동일 표본 수/중앙값, 신규 체결 아님',url:'https://taiwu.ltd/insights/2026-11-16-apac-ai-infrastructure-weekly/'},
   {date:'2026-11-16',published:'2026-11-23',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'같은 CCIR H100 PCIe 계열 집계 · 기사에서 80GB 표기 생략',url:'https://taiwu.ltd/insights/2026-11-23-apac-ai-infrastructure-weekly/'},
-  {date:'2026-11-29',published:'2026-11-30',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-11-30-apac-ai-infrastructure-weekly/'},
+  {date:'2026-11-29',published:'2026-11-30',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',corroboration:{published:'2026-12-07',through:'2026-11-28',url:'https://taiwu.ltd/insights/2026-12-07-apac-ai-infrastructure-weekly/',basis:'11/29 기존 산출값 재인용 · 신규 집계/체결 관측 아님'},url:'https://taiwu.ltd/insights/2026-11-30-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-13',published:'2026-12-14',value:27999,sample:9,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-12-14-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-20',published:'2026-12-21',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'20일 기준 · 30일 중앙값 미제공',url:'https://taiwu.ltd/insights/2026-12-21-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-27',published:null,value:28500,sample:8,source:'CCIR · 기존 보관 원표',url:'https://ccir.io/hardware'}
@@ -344,7 +387,7 @@ export function gpuDisplayMonths(restored=[]){
 export const BOFA_CLIENT_FLOW=Object.freeze({
  published:'2026-11-11',weekEnding:'2026-11-06',periodInferred:true,kind:'보고/2차 · 고객 표본',unit:'십억 USD',institutional:6.1,retail:-2.1,source:'TheStreet · BofA 고객 수급 보도',url:'https://pro.thestreet.com/stock-market-today/2026-11-11',
  weekly:{weekEnding:'2026-12-11',published:'2026-12-17',periodInferred:true,retail:-5,institutional:-2.1,total:-9.5,source:'Neil Sethi · BofA 고객 수급 공개 2차 보도',url:'https://teapawt.net/neilsethinew/status/2133620179246469387'},
- ytd:{reportDate:'2026-12-22',published:'2026-12-25',retail:-34.06,institutional:-28.12,source:'Unhidea · BofA 12/22 보고서 2차 요약',url:'https://unhidea.com/en/articles/bank-of-america-two-week-outflows-from-u-s-equities-ae890562',basis:'2026년 초~보고서 기준 누적 · 연간 확정값 아님 · 미국 주식 및 주식 ETF 고객 표본'},
+ ytd:{reportDate:'2026-12-22',published:'2026-12-25',retail:-34.06,institutional:-28.12,source:'Unhidea · BofA 12/22 보고서 2차 요약',url:'https://unhidea.com/en/articles/bank-of-america-two-week-outflows-from-u-s-equities-ae890562',basis:'2026년 초~보고서 기준 누적 · 연간 확정값 아님 · 미국 주식 및 주식 ETF 고객 표본',breakdown:{retail:{stock:-78.11,etf:44.06},institutional:{stock:-65.24,etf:37.12}},weeklyTotal:{weekEnding:'2026-12-18',stock:-6.5,etf:-4.5}},
  direction:{published:'2026-12-08',weekEnding:'2026-12-04',periodInferred:true,institutional:'sell',retail:'sell',source:'Investing.com · BofA 고객 수급 보도',url:'https://au.investing.com/news/stock-market-news/bofa-says-hedge-funds-had-biggest-buying-week-since-2008-last-week-93CH-4592113'}
 });
 
