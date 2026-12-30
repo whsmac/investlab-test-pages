@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -149,6 +149,8 @@ function flowComparison(card,id){
   d.append(pointLine([{label:'BofA 고객 표본 주간 순매매',points:[{date:r.weekEnding,value},{date:w.weekEnding,value:w[key]}]}],{label:'BofA 주간 고객 순매매 · 2개 보도',unit:r.unit,bar:true,compact:true}),el('p','tracker-insight',signed(value,1)+' → '+signed(w[key],1)+'십억 USD · '+(inst?'순매수에서 순매도로 전환':'순매도 확대')+' (두 관측 주 비교)'));
   d.append(el('small','muted',w.weekEnding+' 종료 주로 해석 · '+w.published+' 공개 2차 보도 · 고객 표본'));addSource(d,w.source,w.url);
   d.append(el('small','muted','연초 이후 누적 '+signed(y[key],2)+'십억 USD · '+y.reportDate+' 보고서 / '+y.published+' 보도 · '+y.basis));addSource(d,y.source,y.url);
+  const split=y.breakdown[key];d.append(el('small','muted','같은 연초 이후 고객 표본: 개별주 '+signed(split.stock,2)+' · 주식 ETF '+signed(split.etf,2)+'십억 USD (보도된 합계 유지, 반올림 차이 가능)'));
+  if(inst)d.append(el('small','muted',y.weeklyTotal.weekEnding+' 종료 주 전체 BofA 고객: 개별주 '+signed(y.weeklyTotal.stock,1)+' · 주식 ETF '+signed(y.weeklyTotal.etf,1)+'십억 USD · 동일 12/22 보고 · 고객 유형별 금액 아님'));
   d.append(el('p','tracker-insight',(inst?'기관 순매수':'개인 순매도')+' · '+signed(value,1)+'십억 USD'),el('small','muted',r.weekEnding+' 종료 주로 해석 · '+r.published+' 보도 · '+r.kind+' · 미국 주식/ETF 포함, 전체 시장 순매매 아님'));
   addSource(d,r.source,r.url);
   d.append(el('small','muted',r.direction.weekEnding+' 종료 주로 해석 · '+r.direction.published+' 보도 · 기관·개인 모두 순매도 방향만 확인(금액 미확보, 그래프 미연결)'));
@@ -317,8 +319,9 @@ function longCard(c,key,releases=[]){
   card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (기존 2차 집계와 별도 보도 이력)'));addSource(card,corroboration.source,corroboration.url);
   const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · '+b.points[0].date.slice(5)+'~'+b.points.at(-1).date.slice(5));
   older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
-   el('small','muted','보고/2차 정수 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
+   el('small','muted','보고/2차 · 소수점 포함 기사 표시 정밀도 유지 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
   for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도'+(v.basis?' · '+v.basis:''),v.url);
+  const excluded=b.excluded;older.append(el('small','muted',excluded.date+' · '+excluded.basis+' · '+excluded.published+' 보도'));addSource(older,b.source,excluded.url);
   const pending=CNN_PENDING_CLOSE;
   older.append(el('p','muted',pending.asOf+' · '+pending.kind+' · 관측 시각 차이 가능, 기존 마감 이력에 추가하지 않음'));
   for(const x of pending.sources)addSource(older,x.source+' '+num(x.value)+'점 · '+x.basis,x.url);
@@ -383,6 +386,10 @@ function earningsCard(c,releases){
   pointLine([{label:'공식 보고 수익성',points:[{date:second.priorQuarterEnd,value:second.priorMarginApprox},{date:second.asOf,value:second.profitMargin}]}],{label:'Nasdaq 분기 순이익률 보고',unit:'%',reported:true,compact:true}),
   el('small','muted','3/31 약 19% (7월 보고의 직전 분기 설명) → 6/30 '+second.profitMargin+'% (보고) · 연간 전망 및 구성사 합산과 별도'));
  addSource(quarter,second.source,second.url);
+ quarter.append(el('h4','','2026년 2분기 · 실적 발표 진행에 따른 보고판 변화'));
+ for(const r of NDX_Q2_EARNINGS_RELEASES){
+  quarter.append(el('p','tracker-insight',(r.asOf||r.published+' 보도')+' · 이익 성장률 '+signed(r.growth,1)+'%'+(Number.isFinite(r.consensus)?' (예상 '+signed(r.consensus,1)+'%)':'')),el('small','muted',r.published+' 발표 · '+r.kind+' · '+r.basis));addSource(quarter,r.source,r.url);
+ }
  quarter.append(el('h4','','2026년 3분기 · 실적 발표 진행에 따른 보고판 변화'));
  for(const r of NDX_Q3_OFFICIAL_REPORTS){
   quarter.append(el('p','tracker-insight',r.asOf+' · EPS +'+r.epsGrowth+'% (예상 +'+r.epsConsensus+'%)'+(Number.isFinite(r.revenueGrowth)?' · 매출 +'+r.revenueGrowth+'% (예상 +'+r.revenueConsensus+'%)':'')),
