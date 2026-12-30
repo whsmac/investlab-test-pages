@@ -29,7 +29,8 @@ function index(rows){
 
 // A fixed edition per ID. Never splice a different vendor into a gap.
 export function extensionReader(chunks,items,references,context){
- if(!chunks?.length)return null;
+ if(!chunks?.length&&!context)return null;
+ chunks=chunks??[];
  const editions=context&&editionReader(items,context.reports,context.facts);
  const groups=compareLocalHistory([],chunks).groups;
  const maps=new Map(),sources=[];
@@ -62,12 +63,13 @@ export function extensionReader(chunks,items,references,context){
    item.archiveCoverage?.complete===true&&item.rows.every(r=>r.source==='Federal Reserve Board'))
    maps.set(id,index(item.rows));
  }
- return {sources,read({start,end,origin}){
+ return {sources,read({start,end,origin,rolling=false}){
   const market=[],published={};
   for(const [,id] of files){
    const a=maps.get(id)?.get(start),b=maps.get(id)?.get(end);
    if(!valid(b)||b.breakBefore)continue;
    const dates=(id==='btc_etf'?[b]:[a,b]).map(r=>r?.sourcePublishedOn);
+   if(dates.some(d=>d!=null&&(!validDay(d)||d>=origin)))continue;
    if(dates.every(validDay))published[id]=dates.sort().at(-1);
    if(id==='btc_etf'){
     if(b.value&&!held.has(end)&&farsideB174Disposition(end)==='not-flagged')market.push([id,Math.sign(b.value)]);
@@ -84,23 +86,29 @@ export function extensionReader(chunks,items,references,context){
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
   if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
-  return {published,edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin),mood,m2};
+  return {published,edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin,rolling),mood,m2};
  }};
 }
 
 // Four H.4.1 series share the same two Wednesdays. Lag by at least 14 days
 // even when an archive has no publication timestamp. Not vintage-safe.
-export function weeklyVotes(maps,origin){
+export function weeklyVotes(maps,origin,partial=false){
  const limit=shift(origin,-14);
  const end=shift(limit,-((new Date(limit).getUTCDay()+4)%7)),start=shift(end,-7);
  const votes=[],published={};
  for(const id of fed){
   const rows=[maps.get(id)?.get(start),maps.get(id)?.get(end)];
   if(rows.some(r=>!valid(r)||r.breakBefore||r.sourcePublishedOn!=null&&
-    (!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin)))return null;
+    (!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin))){
+   if(partial)continue;
+   return null;
+  }
   if(rows.every(r=>validDay(r.sourcePublishedOn)))published[id]=rows.map(r=>r.sourcePublishedOn).sort().at(-1);
   votes.push([id,Math.sign(rows[1].value-rows[0].value)*(id==='tga'?-1:1)]);
  }
+ // A missing Treasury leg prevents the non-Treasury subtraction only.
+ if(!votes.some(([id])=>id==='fed_assets')||!votes.some(([id])=>id==='fed_treasuries'))
+  return {start,end,votes,published,remainder:null};
  const residual=[start,end].map(date=>{
   const assets=maps.get('fed_assets').get(date).value,bonds=maps.get('fed_treasuries').get(date).value;
   return assets>=bonds&&bonds>=0?assets-bonds:null;

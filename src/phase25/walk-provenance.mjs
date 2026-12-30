@@ -16,7 +16,7 @@ const daily=new Map([
 // public inputs intact so the only difference is the owner vote filter.
 export function provenance(w,used){
  const {weekly,m2,edition}=w.extension;
- if((!w.rolling&&(!weekly||!m2))||!edition||(!edition.cta&&!w.historical)||!used||used.length!==5)return null;
+ if((!w.rolling&&(!weekly||!m2))||!edition||(!edition.cta&&!w.rolling)||!used||used.length!==5)return null;
  const evidence=new Map(edition.evidence);
  for(const [id,source] of daily)evidence.set(id,{source,published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
   kind:id==='cdx_hy'?'추정':'보고'});

@@ -31,15 +31,24 @@ function history(item,source,unit){
  return map;
 }
 
-export function laggedPair(map,start,end,origin,credit=false){
+function pairIssue(map,start,end,origin,credit){
+ if(!map)return '사용 가능한 1.5 보관판 없음';
  const a=map?.get(start),b=map?.get(end);
- if(!a||!b||b.breakBefore||!(start<end&&end<origin))return null;
+ if(!a||!b)return [!a&&start,!b&&end].filter(Boolean).join(' · ')+' 관측값 미확인';
+ if(b.breakBefore||!(start<end&&end<origin))return '연속 관측 구간 미확인';
  for(const r of [a,b]){
   if(!Number.isFinite(r.value)||r.provisional||r.state==='revision'||r.historicalPointInTimeEligible===false||
-     (!credit&&r.estimated)||r.sourcePublishedOn!=null&&(!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin))return null;
+     (!credit&&r.estimated))return '확정 관측값 또는 당시 사용 가능 판본 미확인';
+  if(r.sourcePublishedOn!=null&&(!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin))return '시작일 이전 발표 조건 미충족';
  }
- if(credit&&a.expiration!==b.expiration)return null;
- return Math.sign(b.value-a.value);
+ if(credit&&a.expiration!==b.expiration)return 'CDX 계약 만기 전환';
+ return null;
+}
+
+export function laggedPair(map,start,end,origin,credit=false,issues,id){
+ const reason=pairIssue(map,start,end,origin,credit);
+ if(reason){issues?.set(id,reason);return null;}
+ return Math.sign(map.get(end).value-map.get(start).value);
 }
 
 // Keep only signs, never send private observations into public matching.
@@ -48,25 +57,25 @@ export function walkWindows(indices,items,chunks,references=[],context){
  const market=closingIntervals(indices);
  if(!market||!items)return null;
  const maps=daily.map(([id,source,unit])=>[id,history(items.get(id),source,unit)]);
- if(maps.some(([,m])=>!m))return null;
+ if(!context&&maps.some(([,m])=>!m))return null;
  const credit=['cdx_ig','cdx_hy'].map(id=>[id,creditSeries(items,id)]);
  const reader=extensionReader(chunks,items,references,context);
  const dates=[...market.prices.keys()],windows=[];
  const skipped={gap:0,daily:0,credit:0};
  const feeds=[...maps,...credit];
- const readExtension=(start,end,origin)=>{
-  const x=reader?.read({start,end,origin});
+ const readExtension=(start,end,origin,rolling=false)=>{
+  const x=reader?.read({start,end,origin,rolling});
   if(x)for(const [id,map] of feeds){
-   const dates=[start,end].map(d=>map.get(d)?.sourcePublishedOn);
+   const dates=[start,end].map(d=>map?.get(d)?.sourcePublishedOn);
    if(dates.every(validDay))x.published[id]=dates.sort().at(-1);
   }
   return x;
  };
- const votesAt=(start,end,origin,partial=false)=>{
+ const votesAt=(start,end,origin,issues)=>{
   const votes=[];
   for(const [id,map] of feeds){
-   const sign=laggedPair(map,start,end,origin,id.startsWith('cdx_'));
-   if(sign===null){if(partial)continue;break;}
+   const sign=laggedPair(map,start,end,origin,id.startsWith('cdx_'),issues,id);
+   if(sign===null){if(issues)continue;break;}
    votes.push([id,id==='btc'?sign:-sign]);
   }
   return votes;
@@ -94,8 +103,8 @@ export function walkWindows(indices,items,chunks,references=[],context){
  if(context&&reader)for(let i=Math.max(20,dates.length-61);i<dates.length;i++){
   const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates[i+1];
   if(market.prices.get(dates[i-20]).block!==market.prices.get(last??origin).block)continue;
-  const votes=votesAt(start,end,origin,true);
-  dailyWindows.push({historical:i<dates.length-21,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
+  const issues=new Map(),votes=votesAt(start,end,origin,issues);
+  dailyWindows.push({issues,historical:i<dates.length-21,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin,true)});
  }
  return {dailyWindows,dailyTotal:Math.min(20,Math.max(0,dates.length-21)),windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }

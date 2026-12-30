@@ -25,6 +25,23 @@ export function directionalEstimate(history,forecast,votes){
  return Number.isFinite(value)&&value>0?value:null;
 }
 
+// With fixed positive group weights, setting every missing vote to the
+// same endpoint gives the exact extremes. An observed zero stays zero.
+export function missingRange(history,forecast,inputs,cta){
+ const present=new Set(inputs.map(([id])=>id));
+ if(present.has('algo_buying'))return null;
+ if(cta)present.add('algo_buying');
+ const missing=[...groups.keys()].filter(id=>!present.has(id));
+ const endpoint=sign=>{
+  const votes=[...inputs,...missing.map(id=>[id,sign])];
+  if(cta)votes.push(['algo_buying',sign<0?Math.min(...cta.votes):Math.max(...cta.votes)]);
+  return directionalEstimate(history,forecast,votes);
+ };
+ const low=endpoint(-1),high=endpoint(1),close=history.at(-1);
+ if(low==null||high==null||low>high)return null;
+ return {low,high,missing:missing.length,value:low>close?low:high<close?high:close};
+}
+
 export function dailyCases(history,forecast,actual,w,used){
  if(!w.extension||!Number.isFinite(forecast)||forecast<=0)return null;
  if(w.last?(!Number.isFinite(actual)||actual<=0):actual!==undefined)return null;
@@ -32,9 +49,13 @@ export function dailyCases(history,forecast,actual,w,used){
  const {edition,weekly,m2,mood,market}=w.extension;
  if(!evidence||(edition.cta&&edition.cta.votes.length!==3))return null;
  const inputs=[...w.votes,...market,...edition.votes,...edition.optional];
- if(weekly?.remainder!=null)inputs.push(...weekly.votes.map(([id,v])=>[id,id==='fed_assets'?weekly.remainder:v]));
+ for(const [id,v] of weekly?.votes??[]){
+  if(id==='fed_assets'&&weekly.remainder==null)continue;
+  inputs.push([id,id==='fed_assets'?weekly.remainder:v]);
+ }
  if(m2)inputs.push(['m2',m2.sign]);
  if(mood!=null)inputs.push(['fear_greed',mood]);
+ if(!inputs.length&&!edition.cta)return null;
  const rows=evidenceRows(w.origin,evidence,edition.cta?[...inputs,['algo_buying',0]]:inputs);
  if(!rows)return null;
  const prior=new Set(rows.filter(r=>['발표 보고','발표 추정'].includes(r.status)).map(r=>r.id));
@@ -48,7 +69,13 @@ export function dailyCases(history,forecast,actual,w,used){
   if(!dated||!all)return null;
   cases.push({dated:measure(dated),all:measure(all)});
  }
- return {withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ const range=missingRange(history,forecast,inputs,edition.cta);
+ if(!range)return null;
+ const issues=new Map(w.issues);
+ if(!edition.cta)issues.set('algo_buying','시작일 전 28일 내 단일 1개월 전망판 미확인');
+ if(!m2)issues.set('m2','해당일에 적용 가능한 연준 H.6 발표판 미확인');
+ if(weekly?.remainder==null)issues.set('fed_assets','같은 수요일의 총자산과 국채 잔액 차감 조건 미충족');
+ return {issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -75,10 +102,32 @@ export function dailySummary(rows,select){
  return {error:error/rows.length,hits,changed,up,down};
 }
 
+function rangePanel(box,runs,pending){
+ const section=fold(box,'제안 v286 · 누락 자료에 따른 방향 변화');
+ el(section,'small','전체 자료에서 빠진 지표에 가능한 최저·최고 방향을 가정하고 CTA 조건도 함께 비교합니다. 어느 쪽이든 같은 방향이면 종가에 가까운 추정을 쓰고, 방향이 갈리거나 보합이 가능하면 종가를 유지합니다. 실제 관측값이나 확률 구간으로 기록하지 않습니다.');
+ const grid=el(section,'div');grid.className='risk-grid';
+ for(const {symbol} of (pending??runs[0]).results){
+  const read=r=>r.results.find(x=>x.symbol===symbol).daily;
+  const card=el(grid,'article');el(card,'p',symbol);
+  if(pending){
+   const {range,robust}=read(pending);
+   el(card,'small',pending.origin+' · 누락 '+range.missing+'개 · 모의 범위 '+range.low.toFixed(2)+'~'+range.high.toFixed(2)+' · '+['하락','판단 보류','상승'][robust.direction+1]);
+  }
+  const rows=runs.map(read);
+  if(!rows.length)continue;
+  const n=rows.filter(r=>!r.robust.direction).length;
+  el(card,'small','최근 '+rows.length+'일 · 판단 보류 '+n+'일 · 실제 보합은 방향 비교에서 제외');
+  for(const [key,label] of [['hold','단순 보유'],['publicOnly','공개'],['robust','누락 범위 반영']]){
+   const m=dailySummary(rows,r=>r[key]);
+   el(card,'small',label+' 평균 절대백분율오차 '+m.error.toFixed(5)+'%'+(key==='hold'?'':' · 방향 일치 '+m.hits+'/'+(m.up+m.down)));
+  }
+ }
+}
+
 export function dailyPanel(box,runs,total,pending,history=[]){
  if(pending){
   const panel=fold(box,'제안 v280 · '+pending.origin+' 종가 기준 다음 거래일 모의 추정');
-  el(panel,'small','1.5 Yahoo Finance 최종 공통 종가 기준 · 사전 저장된 예측이 아니며 성과에서 제외합니다. CTA 횡보 / 상승 / 하락 순입니다.');
+  el(panel,'small','1.5 Yahoo Finance 최종 공통 종가 기준 · 사전 저장된 예측이 아니며 성과에서 제외합니다. '+(pending.results[0].daily.withoutCTA?'CTA 판본 미확인 · CTA 제외':'CTA 횡보 / 상승 / 하락 순입니다.'));
   for(const {symbol,daily:r} of pending.results){
    const format=m=>m.value.toFixed(2)+' '+['하락','보합','상승'][m.direction+1];
    const risk=conflict(r);
@@ -93,7 +142,9 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  if(!runs.length&&!pending)return;
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
  calibrationPanel(box,history,runs,pending);
- const cohorts=[['비교 가능',runs],['47개 모두 포함',runs.filter(r=>r.results.every(x=>x.daily.count===47))]];
+ rangePanel(box,runs,pending);
+ const absent=r=>r.results[0].daily.withoutCTA;
+ const cohorts=[['비교 가능',runs.filter(r=>!absent(r))],['제안 v285 · CTA 제외',runs.filter(absent)],['47개 모두 포함',runs.filter(r=>r.results.every(x=>x.daily.count===47))]];
  for(const [label,subset] of cohorts){
   if(!subset.length)continue;
   const section=fold(box,label+' · '+subset.length+'일');
@@ -110,6 +161,11 @@ export function dailyPanel(box,runs,total,pending,history=[]){
     el(card,'small',name+' · 평균 절대백분율오차 '+m.error.toFixed(5)+'%'+(name==='단순 보유'?'':' · 방향 일치 '+m.hits+'/'+(up+down)+' · 공개 대비 방향 변경 '+m.changed+'회'));
    };
    show('단순 보유',r=>r.hold);show('공개',r=>r.publicOnly);
+   if(rows[0].withoutCTA){
+    show('발표 확인 · CTA 제외',r=>r.cases[0].dated);
+    show('전체 · CTA 제외',r=>r.cases[0].all);
+    continue;
+   }
    for(const [j,cta] of ['횡보','상승','하락'].entries()){
     show('발표 확인 · CTA '+cta,r=>r.cases[j].dated);
     show('전체 · CTA '+cta,r=>r.cases[j].all);
@@ -125,11 +181,18 @@ export function dailyPanel(box,runs,total,pending,history=[]){
    for(const {symbol,daily:d} of r.results){
     const direction=x=>['하락','보합','상승'][x+1];
     el(row,'p',symbol+' · '+(conflict(d).differs?'방향 충돌':'방향 일치')+' · 공개 '+direction(d.publicOnly.direction)+(d.actual==null?'':' · 실제 '+direction(d.actual)));
-    el(row,'small','CTA 횡보 / 상승 / 하락 · 발표 확인 '+d.cases.map(c=>direction(c.dated.direction)).join(' / ')+' · 전체 '+d.cases.map(c=>direction(c.all.direction)).join(' / '));
+    el(row,'small','누락 '+d.range.missing+'개 · 모의 범위 '+d.range.low.toFixed(2)+'~'+d.range.high.toFixed(2)+' · '+(d.robust.direction?direction(d.robust.direction):'판단 보류'));
+    el(row,'small',(d.withoutCTA?'CTA 제외':'CTA 횡보 / 상승 / 하락')+' · 발표 확인 '+d.cases.map(c=>direction(c.dated.direction)).join(' / ')+' · 전체 '+d.cases.map(c=>direction(c.all.direction)).join(' / '));
    }
    const {rows}=r.results[0].daily;
    const missing=trackerDefinitions.filter(d=>!rows.some(e=>e.id===d.id));
-   if(missing.length)el(row,'small','제외 · 해당 구간의 관측 쌍 또는 사용 가능한 발표판 미확인 · '+missing.map(d=>d.label).join(', '));
+   if(missing.length){
+    const list=fold(row,'제안 v287 · 제외 사유 '+missing.length+'개');
+    for(const {id,label} of missing){
+     const reason=r.results[0].daily.issues.get(id)??'해당 구간의 관측 쌍 또는 사용 가능한 발표판 미확인';
+     el(list,'small',label+' · '+reason);
+    }
+   }
    for(const e of rows){
     const basis=e.id==='ppi_core'?e.basis+' · 식품·에너지 제외 대안':e.basis;
     el(row,'small',[e.label,e.source,basis,e.kind,e.status,e.published&&'발표·보도 '+e.published].filter(Boolean).join(' · '));

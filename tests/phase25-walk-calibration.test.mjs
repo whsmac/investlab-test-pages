@@ -19,12 +19,15 @@ test('coverage disagreement keeps the close and partial CTA cannot impersonate t
  r.cases=r.cases.slice(0,1);
  assert.equal(commonMove(r),null);
 });
-test('only historical warmup can use one pair without a CTA print',()=>{
+test('rolling windows can use one pair without a CTA print, fixed comparisons cannot',()=>{
  const w={rolling:true,origin:day(5),last:day(6),start:day(2),end:day(3),votes:[['btc',1]],
   extension:{market:[],edition:{votes:[],optional:[],cta:null}}};
  const used=['us10y','usdkrw','wti','sp500','nasdaq100'].map(id=>({id,date:day(5),previousDate:day(4),source:'fixture'}));
  const read=()=>dailyCases(Array(21).fill(100),101,102,w,used);
+ w.rolling=false;
  assert.equal(read(),null);
+ w.rolling=true;
+ assert.equal(read().withoutCTA,true);
  w.historical=true;
  const r=read();
  assert.equal(r.count,6);

@@ -75,7 +75,7 @@ export function comparisonStats(rows,key){
 
 export function calibrationPanel(parent,history,recent,pending){
  const box=fold(parent,'제안 v282 · 이전 오차로 조정한 다음 거래일 전망');
- el(box,'small','1.5 Yahoo Finance 보고 종가 · 최근 최대 60거래일 중 '+(history.length+recent.length)+'일 사용. 발표 확인·전체 자료와 CTA 세 조건이 모두 같은 방향이면 가장 작은 변동폭을 씁니다. 방향이 갈리면 종가를 유지합니다.');
+ el(box,'small','1.5 Yahoo Finance 보고 종가 · 최근 최대 60거래일 중 '+(history.length+recent.length)+'일 사용. 발표 확인·전체 자료와 사용 가능한 CTA 조건이 모두 같은 방향이면 가장 작은 변동폭을 씁니다. 방향이 갈리면 종가를 유지합니다.');
  el(box,'small','직전 20개 비교일에 단순 보유보다 줄인 오차를 최대 감소 가능 폭으로 나눈 비율만 반영합니다(0~100%). 사후 연구이며 화면 12 성과에 포함하지 않습니다.');
  const all=[...history,...recent];
  if(all.length<horizon){el(box,'small','이전 비교일 20개 미만 · 조정 보류');return;}

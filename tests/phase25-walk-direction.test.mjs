@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
+import {missingRange,conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {directionStudy} from '../src/phase25/owner-walk.mjs';
 
@@ -44,4 +44,21 @@ test('scenario disagreements distinguish coverage and CTA conditions',()=>{
  assert.deepEqual(read(),{differs:true,coverage:false,conditional:false});
  cases[2].all=down;
  assert.deepEqual(read(),{differs:true,coverage:true,conditional:true});
+});
+
+test('bounds retain known neutral votes and cover all missing signs and CTA conditions',()=>{
+ const other=votes.filter(([id])=>id!=='algo_buying');
+ const known=other.slice(1).map(([id])=>[id,0]);
+ const missing=other[0][0];
+ const r=missingRange(closes,100,known,{votes:[1,0,-1]});
+ assert.equal(r.missing,1);
+ assert.equal(r.value,100);
+ for(const a of [-1,0,1])for(const b of [-1,0,1]){
+  const x=directionalEstimate(closes,100,[...known,[missing,a],['algo_buying',b]]);
+  assert.ok(x>=r.low&&x<=r.high);
+ }
+ const full=missingRange(closes,100,other,{votes:[1,1,1]});
+ assert.equal(full.low,full.high);
+ assert.ok(full.value>100);
+ assert.equal(missingRange(closes,100,known,null).missing,2);
 });

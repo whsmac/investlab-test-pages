@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {laggedPair,errorSummary,walkStudy,forwardCheck} from '../src/phase25/owner-walk.mjs';
+import {walkWindows,laggedPair,errorSummary,walkStudy,forwardCheck} from '../src/phase25/owner-walk.mjs';
 
 test('lagged observations reject missing, late and broken pairs and expiry switches',()=>{
  const a='2026-12-21',b='2026-12-22',origin='2026-12-24';
@@ -33,4 +33,18 @@ test('sequential choice cannot see its own error, ties use baseline',()=>{
  assert.equal(r.baseline.test,3);
  assert.equal(r.baseline.worse,1);
  assert.equal(r.always.worse,1);
+});
+
+test('rolling input survives a missing daily archive and missing credit maps',()=>{
+ const rows=Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2026,11,i+1)).toISOString().slice(0,10),close:100}));
+ const indices=new Map([['SPX',rows],['NDX',rows]]);
+ const source='Coin Metrics';
+ const items=new Map([['btc',{private:true,estimated:false,modelEligible:false,unit:'USD/BTC',
+  rows:rows.map(({date},i)=>({date,value:100+i,source}))}]]);
+ const s=walkWindows(indices,items,[],[],{facts:[],reports:{}});
+ assert.equal(s.windows.length,0);
+ const w=s.dailyWindows.at(-1);
+ assert.deepEqual(w.votes,[['btc',1]]);
+ assert.match(w.issues.get('cdx_hy'),/보관판/);
+ assert.match(w.issues.get('sofr'),/보관판/);
 });

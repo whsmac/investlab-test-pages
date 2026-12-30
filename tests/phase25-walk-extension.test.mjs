@@ -28,3 +28,16 @@ test('neutral observations remain distinct from missing feeds and duplicate vote
  w.extension.market.push(['btc',-1]);
  assert.equal(run(),null);
 });
+
+test('rolling windows isolate late weekly data and guard Treasury subtraction',()=>{
+ const maps=new Map(['fed_assets','fed_treasuries','bank_reserves','tga'].map((id,i)=>[id,new Map([
+  ['2026-12-02',{value:i?5:20}],['2026-12-09',{value:i?8:21}]
+ ])]));
+ maps.get('tga').get('2026-12-09').sourcePublishedOn='2026-12-28';
+ const read=()=>weeklyVotes(maps,'2026-12-28',true);
+ assert.equal(read().votes.length,3);
+ assert.equal(read().remainder,-1);
+ maps.delete('fed_treasuries');
+ assert.equal(read().remainder,null);
+ assert.equal(weeklyVotes(maps,'2026-12-28'),null);
+});
