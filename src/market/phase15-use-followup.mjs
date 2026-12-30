@@ -28,7 +28,9 @@ export const HBM_GB_REPORTS=[
 ];
 export const RETAIL_REPORT={published:'2026-12-29',source:'HKWDB · Vanda Research 보도 인용',url:'https://www.hkwdb.com/en/news/1308506',points:[{date:'2025-11-30',value:175},{date:'2026-11-30',value:55}]};
 export const PENSION_REPORTS=PUBLIC_FACTS.filter(r=>r.id==='pension_buying').sort((a,b)=>a.publishedOn.localeCompare(b.publishedOn));
-// Nasdaq published the valuation date separately from report edition.
+// Separate reported vintage, not a canonical estimate or realized flow.
+export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664'};
+ // Nasdaq published the valuation date separately from report edition.
 // Do not merge these points with the Dollar Liquidity or XTB estimate series.
 export const NASDAQ_NTM=[
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},

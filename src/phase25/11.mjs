@@ -63,7 +63,11 @@ export async function render(root,market){
   el(item,'p',r.body);
   if(r===focus){item.open=true;requestAnimationFrame(()=>item.scrollIntoView());}
  }
- if(!market)return;
+ if(!market){
+  // Keep public reference evidence accessible without inventing a forecast date.
+  inputRoutePanel(root,{used:[],excluded:[],hold:'게시 지수 확인 불가 · 전망 보류'},false,'','','',{});
+  return;
+ }
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
  const items=market.items;

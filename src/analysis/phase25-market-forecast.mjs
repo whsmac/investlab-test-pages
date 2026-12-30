@@ -131,6 +131,16 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
     path=coverage.used.length<2||(coverage.balanced&&coverage.groups<2)?[]:path.map((_,i)=>weightedMedian(
       result.matches.map(m=>m.futurePathPct[i]),coverage.weights));
   }
+  // A matched observation is not an issued input when the candidate is held.
+  if(model===focusModel&&!path.length){
+    const reason={
+      INSUFFICIENT_HISTORY:'지수 거래 이력 부족',
+      STALE_HISTORY:'지수 거래 이력 지연',
+      MISSING_QUERY_SESSIONS:'최근 비교 구간에 거래일 공백',
+      INSUFFICIENT_MATCHES:'유사 구간 '+result.matchCount+'건 · 최소 20건 필요'
+    }[result.status]??'비교 가능한 지표 '+coverage.used.length+'개 · 독립 비교 축 '+coverage.groups+'개 (최소 2개 축 필요)';
+    coverage.hold='전망 보류 · '+reason;
+  }
   if((model==='consensus'||current)&&path.length){
     coverage.agreement=path.map((_,i)=>agreement(result.matches.map(m=>m.futurePathPct[i]),coverage.weights));
     path=path.map((v,i)=>v*coverage.agreement[i]);

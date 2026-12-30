@@ -1,10 +1,10 @@
-// Phase 1.5 6f5e3bb2, public display evidence only. Never join these snapshots
+// Phase 1.5 d71ca8cc, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
+import {PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -16,7 +16,15 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 // secondary readings describe the discrepancy, never a new daily close.
 export const reviewEdition='2026-12-31 KST 대조판';
 function referenceComparisons(id){
+ // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
+ if(id==='nasdaq100')return [{
+  source:'Nasdaq Global Indexes · NDX 이력',url:'https://beta.indexes.nasdaq.com/Index/History/NDX',
+  detail:'2026-12-31 KST 대조 · 공식 페이지별 전일 종가 표시 불일치 · 동일 시각 원표 확인 전 기존 보고값 유지'
+ }];
  if(id==='cnn_fear_greed')return [{
+  source:'FGScore · CNN 2차 표시',url:'https://fgscore.com/en',
+  detail:'2026-12-29 기준 · 49점 보고 · 동일 날짜 참고용 · 공식 종가 및 연속 이력 미확인'
+ },{
   source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
   detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
  }];
@@ -45,14 +53,23 @@ function referenceComparisons(id){
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
    ' · 선행 추정 · 정확한 관측일과 산식 미확인 · Nasdaq 시계열과 별도'},
    {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
-    detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'}];
+    detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'},
+   {source:'History of Market',url:'https://historyofmarket.com/nasdaq/ndx-forward-pe/',
+    detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'}];
  }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
- return PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
+ const reports=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
   url:f.url,source:f.source,
   detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
    '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')
  }));
+ if(id==='pension_buying'){
+  const r=PENSION_REVISION_REFERENCE;
+  reports.push({source:r.source,url:r.url,
+   detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
+    ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'});
+ }
+ return reports;
 }
 
 const inflation=/^(cpi|ppi|pce)_(headline|core)$/;

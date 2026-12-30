@@ -34,9 +34,10 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
-  const why=inputIssues?.[id]??coverage.hold??excluded.get(id)??'전망 보류';
+  const why=inputIssues?.[id]??excluded.get(id);
+  const hold=!issued?coverage.hold??'전망 보류':null;
   const btc=id==='btc_etf'&&holdSourceReview(id);
-  const reason=[why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,
+  const reason=[hold,why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
   return {route,input,window,sessions,role,reason:input?null:reason,reference:trackerReference(id,input,fx,asOf)};
@@ -46,7 +47,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market){
  const rows=inputRoutes(coverage,issued,market,asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
- el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
+ if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
+ else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
  for(const {route,reference:r} of rows)if(r?.conflict)el(box,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
@@ -89,7 +91,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model)],{type:'text/csv;charset=utf-8'}));
-  a.download='InvestLab-'+symbol+'-'+asOf+'-47.csv';
+  a.download=asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
  const detail=el(box,'div');

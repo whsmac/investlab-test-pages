@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
 import {weigh,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {forecast,readForecast} from '../src/analysis/phase25-market-forecast.mjs';
 
@@ -37,6 +38,14 @@ test('v2 defers on single-axis inputs even when there are many matches',()=>{
  const result=forecast(rows,'balanced',items);
  assert.equal(result.coverage.used.length,2);
  assert.equal(result.estimates.length,0);
+ const held=forecast(rows,'consensus',items);
+ assert.match(held.coverage.hold,/최소 2개 축/);
+ assert.equal(held.estimates.length,0);
+ const routes=inputRoutes(held.coverage,false,{inputIssues:{wti:'시세 파일 미게시'}},date(1249));
+ assert.equal(routes.length,47);
+ assert.ok(routes.every(r=>!r.input&&r.role==='미사용'&&r.reason.includes(held.coverage.hold)));
+ assert.match(routes.find(r=>r.route.id==='wti').reason,/시세 파일 미게시/);
+ assert.match(forecast(rows.slice(0,30),'consensus',items).coverage.hold,/지수 거래 이력 부족/);
  assert.throws(()=>forecast(rows,'invalid'));
 });
 test('withholds multiple unconfirmed futures rows while resolving one response per file',async()=>{
@@ -95,4 +104,17 @@ test('the v3 audit rejects skipped, duplicate or mismatched source observations'
  assert.throws(()=>check({date:date(3),fields:[103]}),/불일치/);
  observations.push(observations[0]);
  assert.throws(()=>check(),/원행/);
+});
+
+test('index outage leaves public references exportable without issuing a dated forecast',()=>{
+ const coverage={used:[],excluded:[],hold:'게시 지수 확인 불가 · 전망 보류'};
+ const routes=inputRoutes(coverage,false);
+ const csv=routeCsv(routes,'','','');
+ const rows=csv.trimEnd().split('\r\n').slice(1);
+ assert.equal(rows.length,47);
+ assert.ok(rows.every(line=>line.startsWith('"","","","')&&line.includes('게시 지수 확인 불가')&&line.split('","')[18]===''));
+ const cpi=routes.find(r=>r.route.id==='cpi_headline');
+ assert.equal(cpi.reference.date,'2026-11');
+ assert.equal(cpi.reference.kind,'보고');
+ assert.equal(routes.find(r=>r.route.id==='usdkrw').reference,null);
 });
