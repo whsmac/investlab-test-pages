@@ -557,8 +557,10 @@ export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reu
  if(reuse.includes(feed))return {documents,audit:[{feed,status:'phase1-reuse'}]};
  const end=now.toISOString().slice(0,10);
  for(const month of dueMonths(end,known)){
+  const url=gpuUrl(month);let sourceAt;
   try{
-   const url=gpuUrl(month),r=await load(url,500000);
+   const r=await load(url,500000);
+   if(r.url===url&&Number.isFinite(Date.parse(r.retrievedAt))&&new Date(r.retrievedAt).toISOString()===r.retrievedAt)sourceAt=r.retrievedAt;
    ensure(r.url===url&&r.body.byteLength<=500000&&r.retrievedAt.slice(0,10)>=end);
    const p={format:'P15_GPU_1',scope:'private-descriptive-only',published:null,url,
     ...parseGpuMonth(month,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),
@@ -568,7 +570,7 @@ export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reu
    if(!known.has(key))documents.push({document_key:key,payload:p});
    const partial=key.includes('_partial_');
    audit.push({feed,month,partial,sourceUrl:r.url,retrievedAt:r.retrievedAt,status:partial&&month<end.slice(0,7)?'stale-retry':'checked',candidates:known.has(key)?0:1});
-  }catch(e){audit.push({feed,month,status:'retry',reason:'gpu-month',...httpIssueFields(e)});}
+  }catch(e){audit.push({feed,month,status:'retry',reason:'gpu-month',sourceUrl:url,...(sourceAt?{retrievedAt:sourceAt}:{}),...httpIssueFields(e)});}
  }
  return {documents,audit};
 }
@@ -582,6 +584,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
  }
  for(const feed of ['bounds',...Object.keys(QUARTERS)]){
   if(reuse.includes(feed)){audit.push({feed,status:'phase1-reuse'});continue;}
+  let quarterCoordinate=feed==='bounds'?{}:{sourceUrl:QUARTERS[feed].url};
   try{
    const base={format:'P15_PAIR_1',scope:'private-descriptive-only',feed,published:null};
    const pending=[],stats={feed,status:'checked',candidates:0};
@@ -605,8 +608,27 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     if(!windows.length)stats.status='account-base-reuse';
     for(const {start,end:through} of windows){
      const offset=pending.length,full=start===RATE_START;
+     const [lowerUrl,upperUrl]=rateUrls(through,start);
+     // Both sources are independently requested already. Await both so the
+     // failure of either cannot discard the companion's exact response.
+     const results=await Promise.allSettled([get(lowerUrl,160000),get(upperUrl,160000)]);
+     if(results.some(r=>r.status==='rejected')){
+      const urls=[lowerUrl,upperUrl],failures=[];
+      for(let i=0;i<2;i++){
+       const r=results[i],peer=results[1-i];
+       if(r.status==='fulfilled')continue;
+       failures.push({...httpIssueFields(r.reason),sourceUrl:urls[i],peerSourceUrl:urls[1-i],
+        ...(peer.status==='fulfilled'?{peerRetrievedAt:peer.value.meta.retrievedAt}:{})});
+      }
+      stats.windows.push({start,end:through,status:'retry',failures});
+      stats.status='retry';stats.reason='pair-source-or-definition';
+      // A full archive cannot use an unverified baseline; no staged rows.
+      if(full)break;
+      continue;
+     }
+     const [l,u]=results.map(r=>r.value);
+     const coordinate={sourceUrl:l.meta.url,retrievedAt:l.meta.retrievedAt,peerSourceUrl:u.meta.url,peerRetrievedAt:u.meta.retrievedAt};
      try{
-      const [l,u]=await Promise.all(rateUrls(through,start).map(url=>get(url,160000)));
       const {rows,pending:lag}=parseBounds(l.text,u.text,through,start);
       const common={...base,...l.meta,end:through,...(full?{}:{start}),upperUrl:u.meta.url,upperReceipt:u.meta.receipt,upperAt:u.meta.retrievedAt};
       if(full){
@@ -617,18 +639,20 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
       for(const row of rows)if(row[0]>RATE_BASE)stage({...common,rows:[row]});
       if(rows.length)stats.latest=rows.at(-1)[0];
       stats.days+=rows.length;
-      stats.windows.push({start,end:through,latest:rows.at(-1)?.[0]??null,status:lag?'stale-retry':'checked',sourceUrl:l.meta.url,retrievedAt:l.meta.retrievedAt,peerSourceUrl:u.meta.url,peerRetrievedAt:u.meta.retrievedAt});
+      stats.windows.push({start,end:through,latest:rows.at(-1)?.[0]??null,status:lag?'stale-retry':'checked',...coordinate});
       if(lag&&stats.status==='checked')stats.status='stale-retry';
      }catch(e){
       pending.length=offset;
-      if(full)throw e;
-      stats.windows.push({start,end:through,status:'retry',...httpIssueFields(e)});
-      stats.status='retry';stats.reason='pair-source-or-definition';
+      const reason=e.message==='revised-baseline'?'revised-baseline':'pair-source-or-definition';
+      stats.windows.push({start,end:through,status:'retry',reason,...coordinate});
+      stats.status='retry';stats.reason=reason;
+      if(full)break;
      }
     }
     if(stats.conflicts.length&&['account-base-reuse','checked'].includes(stats.status))stats.status='revision-review';
    }else{
     const r=await get(QUARTERS[feed].url,14000000);
+    quarterCoordinate={sourceUrl:r.meta.url,retrievedAt:r.meta.retrievedAt};
     const series=parseQuarters(feed,r.text);
     ensure(series.membership<=end);
     stage({...base,...r.meta,...series});
@@ -637,19 +661,21 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     stats.metricSampleDifference=series.coverage[3]!==series.coverage[4];
    }
    documents.push(...pending);stats.candidates=pending.length;audit.push(stats);
-  }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition',...httpIssueFields(e)});}
+  }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition',...quarterCoordinate,...httpIssueFields(e)});}
  }
  return {audit,documents};
 }
 export async function reviewHbm({now=new Date(),load=downloadPublic,reuse=[]}={}){
  const day=now.toISOString().slice(0,10);
  if(reuse.includes('hbm'))return {feed:'hbm',status:'phase1-reuse'};
+ const url=hbmReport(day);let sourceAt;
  try{
-  const url=hbmReport(day),r=await load(url,500000);
+  const r=await load(url,500000);
+  if(r.url===url&&reviewRetrievalInRun(r.retrievedAt,now)&&r.retrievedAt.slice(0,10)===day)sourceAt=r.retrievedAt;
   ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=500000&&
    reviewRetrievalInRun(r.retrievedAt,now)&&r.retrievedAt.slice(0,10)===day);
   return {...hbmFreshness(day,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),retrievedAt:r.retrievedAt};
- }catch(e){return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed',...httpIssueFields(e)};}
+ }catch(e){return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed',sourceUrl:url,...(sourceAt?{retrievedAt:sourceAt}:{}),...httpIssueFields(e)};}
 }
 const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1

@@ -14,7 +14,7 @@ test('B233 independent collectors preserve feed, distinct actual HTTP status and
  for(const [fn,code] of [[collectWeekly,402],[collectFsr,401],[collectGpu,403],[collectPairs,429],[collectAnnual,402],[collectChips,403],[collectInventory,402],[collectResearch,404]]){
   const r=await fn({now,load:async()=>{throw publicHttpFailure(code)}});
   assert.equal(r.documents.length,0,fn.name);
-  const issues=r.audit.filter(a=>a.httpStatus!==undefined);
+  const issues=r.audit.flatMap(a=>[a,...(a.windows??[]).flatMap(w=>(w.failures??[]).map(f=>({...f,feed:a.feed})))]).filter(a=>a.httpStatus!==undefined);
   assert.ok(issues.length,fn.name);
   assert.ok(issues.every(a=>a.feed&&a.httpStatus===code&&a.reason===publicHttpFailure(code).message),fn.name);
  }

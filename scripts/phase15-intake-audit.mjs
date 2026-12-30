@@ -45,7 +45,7 @@ function entry(a,completedAt,shared){
   sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
   omittedWindows:Number.isSafeInteger(a.omittedWindows)&&a.omittedWindows>0?a.omittedWindows:0,
-  observation:date(a.asOf??a.latest??a.month),reportDay:date(a.reportDay??(feed==='hbm'?a.day:null)),sourceThrough:date(status==='retry'?a.sourceThrough:a.through??a.sourceThrough),publishedOn:date(a.published??a.latestReport??(feed==='fsr'?a.edition??a.latestEdition:null)),kind:['보고','추정','전망','보고/추정','보고/환산 추정'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
+  observation:date(a.asOf??a.latest??(feed==='gpu'&&status==='retry'?null:a.month)),reportDay:date(a.reportDay??(feed==='hbm'&&status!=='retry'?a.day:null)),sourceThrough:date(status==='retry'?a.sourceThrough:a.through??a.sourceThrough),publishedOn:date(a.published??a.latestReport??(feed==='fsr'?a.edition??a.latestEdition:null)),kind:['보고','추정','전망','보고/추정','보고/환산 추정'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
   candidates:Number.isSafeInteger(a.candidates)&&a.candidates>=0?a.candidates:null,
   // Do not conflate an actual source response with a reused key or pending review.
   stored:false};
@@ -127,7 +127,10 @@ export function projectIntakeAudit(audit,{completedAt}={}){
    // A paired-rate aggregate can hide failed windows and two actual source reads.
    // Keep each existing window's own metadata alongside the aggregate.
    const windows=a.feed==='bounds'&&Array.isArray(a.windows)?a.windows.slice(0,100):[];
-   return [entry({...a,omittedWindows:a.feed==='bounds'&&Array.isArray(a.windows)?Math.max(0,a.windows.length-windows.length):0},completedAt,shared),...windows.map(w=>entry({...w,feed:a.feed,through:w.end},completedAt,shared)),...sourceChecks(a,completedAt,shared)];
+   return [entry({...a,omittedWindows:a.feed==='bounds'&&Array.isArray(a.windows)?Math.max(0,a.windows.length-windows.length):0},completedAt,shared),...windows.flatMap(w=>{
+    const failures=w.status==='retry'&&Array.isArray(w.failures)?w.failures.slice(0,2):[];
+    return failures.length?failures.map(f=>entry({...f,feed:a.feed,status:'retry'},completedAt,shared)):[entry({...w,feed:a.feed,through:w.end},completedAt,shared)];
+   }),...sourceChecks(a,completedAt,shared)];
   }).filter(Boolean);
   return {id:r.id,label:r.label,mode:r.mode,plannedSource:r.source,checks:related,
    status:related.length?'audit-evidence-only':'no-account-audit',
