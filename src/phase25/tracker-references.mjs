@@ -1,4 +1,4 @@
-// Phase 1.5 a649311b, public display evidence only. Never join these snapshots
+// Phase 1.5 c8ecc178, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -6,11 +6,33 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
-import {DEFINITION_NOTES} from '../market/phase15-public-evidence.mjs';
+import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 
+// The same forecast may be quoted by several publishers. Keep the report
+// and observation dates separate and never sum across populations.
+function flowComparisons(id){
+ if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
+ return PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
+  url:f.url,source:f.source,
+  detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
+   '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')
+ }));
+}
+
+const inflation=/^(cpi|ppi|pce)_(headline|core)$/;
 function comparison(id,r){
+ if(inflation.test(id)&&r.points?.length){
+  const prev=r.points.at(-2);
+  const month=new Date(r.asOf);
+  month.setUTCMonth(month.getUTCMonth()-1);
+  const prior=month.toISOString().slice(0,7);
+  const value=prev?.date.slice(0,7)===prior?prev.value.toFixed(1)+'%':'공표 공백 · 전월 비교 제외';
+  return '전년 동월비 '+r.points.length+'개 관측월 · '+prior+' '+value;
+ }
+ if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 원모델 기준일·정확한 조건 미확인 · 1주 전망과 합산하지 않음';
+ if(id==='institutional_buying')return 'CFTC ES·NQ 포지션 원표 미대조 · 펀드 흐름과 전망은 대체 입력 제외';
  const basis=h41BasisReference(id,r.asOf);
  if(basis)return basis.publication+' 발표 · 같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){
@@ -76,12 +98,14 @@ export function trackerReference(id,input,fx,asOf){
  if(!r)return null;
  const monthly=/^(m2|cpi_.+|ppi_.+|pce_.+)$/.test(id);
  const date=monthly?r.asOf.slice(0,7):r.asOf??(r.note.match(/^\d{4}-\d{2}-\d{2} (발표|보도)/)?.[0]??'관측일 미확인');
- const display=r.display??[r.value,r.unit].join(' ');
+ const value=inflation.test(id)?r.value.toFixed(1):id==='sox'?r.value.toFixed(2):r.value;
+ const display=r.display??[value,r.unit].join(' ');
  const conflict=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
- const note=[r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
+ const note=[afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
+ return {comparisons:flowComparisons(id),comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
 }

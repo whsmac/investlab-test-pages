@@ -393,3 +393,30 @@ test('public comparisons preserve the Wednesday balance and separate quarterly r
  assert.match(growth.note,/2026-09-30.*22.3% \(87\/99개사\).*22.7% \(88\/99개사\)/);
  assert.match(growth.comparisonUrl,/filings\.report/);
 });
+
+test('1.5 c8ecc178 quotes the corrected close and preserves inflation release gaps',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.equal(ref('sox').display,'9634.80 pt');
+ for(const id of ['cpi_headline','cpi_core'])assert.match(ref(id).note,/22개 관측월 · 2026-10 공표 공백/);
+ for(const id of ['ppi_headline','ppi_core','pce_headline','pce_core'])assert.match(ref(id).note,/24개 관측월 · 2026-10 [0-9.]+%/);
+ assert.equal(ref('pce_headline').display,'3.8 %');
+ assert.equal(ref('pce_core').display,'3.4 %');
+ assert.equal(ref('ppi_core').kind,'보고/계산');
+ assert.match(ref('fear_greed').note,/전망 기준일보다 늦음/);
+ assert.doesNotMatch(ref('sox').note,/전망 기준일보다 늦음/);
+});
+
+test('flow references retain separate periods, publication dates and source links without becoming inputs',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true);
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.match(ref('retail_buying').comparisons[1].detail,/1.6 USD 십억.*기준일 2026-11-24 · 보도 2026-12-28/);
+ assert.match(ref('algo_buying').note,/1개월.*16.5.*합산하지 않음/);
+ assert.match(ref('institutional_buying').note,/CFTC ES·NQ/);
+ const csv=routeCsv(rows,'NDX','2026-12-29','v3');
+ for(const id of ['retail_buying','pension_buying','institutional_buying']){
+  const line=csv.split('\r\n').find(l=>l.includes('"'+id+'"'));
+  for(const c of ref(id).comparisons)assert.ok(line.includes(c.url)&&line.includes(c.detail));
+  assert.equal(line.split('","')[18],'');
+ }
+});

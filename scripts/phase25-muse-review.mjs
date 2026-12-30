@@ -39,6 +39,7 @@ export function museReview({results,date},now){
    if(v)evidence.add([v.date,v.values?.join(', '),v.unit,v.classification,v.source].filter(Boolean).join(' '));
    if(!r)continue;
    refs.add(r.date+' · '+r.display+' · '+r.kind+' · ['+r.source+']('+r.url+')');
+   for(const c of r.comparisons??[])notes.add('['+c.source+']('+c.url+') · '+c.detail);
    if(r.note)notes.add(r.note+(r.comparisonUrl?' [대조 원문]('+r.comparisonUrl+')':''));
   }
   rows.push([label,a.role+' / '+b.role,...[evidence,refs,notes].map(set=>[...set].join(' / ')||'—')]

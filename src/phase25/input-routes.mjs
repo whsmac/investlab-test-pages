@@ -112,6 +112,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note)el(section,'small',reference.note);
+    for(const {source,url,detail} of reference.comparisons??[]){
+     const link=el(el(section,'p'),'a',source);
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+     el(section,'small',detail);
+    }
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
@@ -151,6 +156,7 @@ export function routeCsv(rows,symbol,asOf,model){
  const review=disposition();
  const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · 2026-12-30 검토판 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
  for(const {role,route:r,input:v,window,sessions,reason,reference:ref} of rows){
+  const comparisons=ref?.comparisons??[];
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
@@ -159,8 +165,9 @@ export function routeCsv(rows,symbol,asOf,model){
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...links].filter(Boolean))].join(' '),check[0],check[1],check[2],
-   value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,ref?.note]);
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links].filter(Boolean))].join(' '),check[0],check[1],check[2],
+   value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
+   [ref?.note,...comparisons.map(c=>c.source+' · '+c.detail+' · '+c.url)].filter(Boolean).join(' / ')]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

@@ -1,6 +1,6 @@
 // Dated public publication facts, checked 2026-12-30 KST.
 // Display references only: never populate authenticated rows or collector receipts.
-const pts=rows=>rows.map(([date,value])=>({date,value}));
+const pts=rows=>rows.map(([date,value,sourceUrl])=>({date,value,...(sourceUrl?{sourceUrl}:{})}));
 const make=(rows,unit,source,url,note,kind='보고',mode='absolute')=>{
  const points=pts(rows),last=points.at(-1),prior=points.at(-2);
  return {value:last.value,asOf:last.date,unit,source,url,note,kind,points,gapDays:unit==='%'&&rows[0][0].endsWith('-01')?45:undefined,periodNote:'공개 확인 관측점 · 선택 기간 변화 아님',...(prior?{change:mode==='bp'?(last.value-prior.value)*100:last.value-prior.value,changeUnit:mode==='bp'?'bp':' '+unit,changeBasis:'직전 확인 관측 대비'}:{})};
@@ -8,7 +8,18 @@ const make=(rows,unit,source,url,note,kind='보고',mode='absolute')=>{
 const H41='https://www.federalreserve.gov/releases/h41/20261228/';
 const w=(v,delta,note)=>make([['2026-12-16',v-delta],['2026-12-23',v]],'USD 백만','Federal Reserve H.4.1',H41,note+' · 12/28 발표 · 수요일 시점 잔액');
 const bls='https://www.bls.gov/news.release/archives/';
-const pce='https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026';
+// Monthly calendar coordinates include missing months without synthetic values.
+const cpiMonths=values=>values.flatMap((v,i)=>Number.isFinite(v)?[[new Date(Date.UTC(2024,11+i,1)).toISOString().slice(0,10),v]]:[]);
+// BEA PCE indexes, same 12/23 edition; Dec 2023–Nov 2026. Compute YoY from exact published indices.
+const ppiReportUrls=['05132026','06112026','07152026','08132026','09102026','10152026','11132026','12152026'].map(d=>bls+'ppi_'+d+'.htm');
+const ppiMonths=(values,core)=>cpiMonths(values).map(([date,value])=>[date,value,(!core&&date>='2025-11-01')||date>='2026-07-01'?bls+'ppi_12152026.htm':date<'2026-04-01'?'https://www.bls.gov/web/ppi/fdidperch.pdf#page='+(core?116:2):ppiReportUrls[Number(date.slice(5,7))-4]]);
+// Last five FD49104 points use the November NSA index / corresponding finalized 2025 index from the March report.
+const ppiCoreRevised=[154.748,154.925,156.071,156.449,156.654].map((v,i)=>Math.round((v/[148.282,147.912,148.542,149.356,149.275][i]-1)*1000)/10);
+const pceYoY=levels=>cpiMonths(levels.slice(12).map((v,i)=>(v/levels[i]-1)*100));
+const pceLevels=[121.760,122.206,122.613,123.093,123.289,123.369,123.504,123.701,123.891,124.146,124.482,124.666,124.984,125.423,125.770,125.869,126.163,126.408,126.730,126.906,127.229,127.601,127.790,128.045,128.455,128.845,129.293,130.105,130.672,131.241,131.106,131.191,131.635,132.327,132.773,132.847];
+const pceCoreLevels=[120.694,121.201,121.570,122.016,122.252,122.406,122.667,122.872,123.135,123.462,123.816,123.989,124.198,124.609,125.002,125.144,125.524,125.818,126.133,126.363,126.646,126.940,127.165,127.363,127.765,128.270,128.701,129.030,129.395,129.796,129.969,130.153,130.516,130.977,131.387,131.710];
+
+
 export const PUBLIC_GAP_REFS=Object.freeze({
  fed_assets:w(6758063,8384,'총자산'),
  fed_treasuries:w(4613782,7147,'국채 보유'),
@@ -22,12 +33,12 @@ export const PUBLIC_GAP_REFS=Object.freeze({
  btc:{value:48011,unit:'USD/BTC',asOf:'2026-12-29',source:'MarketWatch · 18:02 UTC 보도',url:'https://www.marketwatch.com/livecoverage/stock-market-today-dow-sp500-nasdaq-mixed-cautious-tech-rally-bond-yiields-jump/card/bitcoin-falls-again-and-drags-the-crypto-stocks-down-with-it-IQKaBIhAfxZUlpuqSaSM',note:'장중 보도값 · Coin Metrics UTC 일말 또는 Yahoo 종가와 다른 관측 기준',kind:'보고/참고'},
  nasdaq100_futures:{value:28021.25,unit:'pt',asOf:'2026-12-29',source:'Profitabul · NQ 세션 마감 보도',url:'https://www.profitabul.com/blog/recaps/nq-session-recap-2026-12-29',note:'보도값 · Yahoo NQ=F Close 28,020.75 및 기존 저장판과 차이 · CME 정산 원표 미대조 · 수익률 미산출',kind:'보고/참고'},
  m2:make([['2026-04-01',22728],['2026-05-01',22980.7],['2026-06-01',23077.6],['2026-07-01',23177.3],['2026-08-01',23300.8],['2026-09-01',23414.3],['2026-10-01',23532.1],['2026-11-01',23623.4]],'십억 USD','Federal Reserve H.6','https://www.federalreserve.gov/releases/h6/20261222/','계절조정 M2 · 기준월 · 12/22 발표'),
- cpi_headline:make([['2026-09-01',3.7],['2026-11-01',3.7]],'%','BLS CPI-U','https://www.bls.gov/cpi/news.htm','9월 10/14 발표·11월 12/10 발표 · 전년 대비 · 10월 전년비 공백'),
- cpi_core:make([['2026-09-01',2.6],['2026-11-01',2.9]],'%','BLS CPI-U 식품·에너지 제외','https://www.bls.gov/cpi/news.htm','9월 10/14 발표·11월 12/10 발표 · 전년 대비 · 10월 전년비 공백'),
- ppi_headline:make([['2026-09-01',6.3],['2026-10-01',6.5],['2026-11-01',5.7]],'%','BLS PPI 최종수요',bls+'ppi_12152026.htm','기준월 전년 대비 · 9~11월 각 최초 발표 · 10/15·11/13·12/15 발표 (수정 전 판본)'),
- ppi_core:make([['2026-09-01',5],['2026-10-01',5],['2026-11-01',4.9]],'%','BLS PPI FD49104',bls+'ppi_12152026.htm','식품·에너지 제외 · 9~11월 각 최초 발표 · 10/15·11/13·12/15 발표 (수정 전 판본)'),
- pce_headline:make([['2026-10-01',3.8],['2026-11-01',3.8]],'%','BEA PCE',pce,'10월 최초 발표 / 11월 12/23 발표 · 전년 대비 · 반올림 공개값'),
- pce_core:make([['2026-10-01',3.3],['2026-11-01',3.4]],'%','BEA PCE 식품·에너지 제외',pce,'10월 최초 발표 / 11월 12/23 발표 · 전년 대비 · 반올림 공개값'),
+ cpi_headline:make(cpiMonths([2.9,3,2.8,2.4,2.3,2.4,2.7,2.7,2.9,3,null,2.7,2.7,2.4,2.4,3.3,3.8,4.2,3.5,3.4,3.4,3.7,null,3.7]),'%','BLS CPI-U · 공식 월별 역사표','https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexhistorical_us_table.htm','2024-12~2026-11 전년 대비 · 공식 소수 1자리 · 2025/2026년 10월 공백 · 12/10 발표'),
+ cpi_core:make(cpiMonths([3.2,3.3,3.1,2.8,2.8,2.8,2.9,3.1,3.1,3,null,2.6,2.6,2.5,2.5,2.6,2.8,2.9,2.6,2.5,2.4,2.6,null,2.9]).map(([d,v])=>[d,v,bls+(d<'2025-10-01'?'cpi_10242025.pdf':'cpi_12102026.pdf')+'#page=2']),'%','BLS CPI-U 식품·에너지 제외 · 공식 공개 차트',bls+'cpi_12102026.pdf#page=2','2024-12~2026-11 전년 대비 · 공식 차트 소수 1자리 판독 · 2025-09 발표판 및 2026-11 발표판 · 10월 공백','보고/차트 참고'),
+ ppi_headline:make(ppiMonths([3.5,3.8,3.4,3.2,2.4,2.7,2.4,3.2,2.7,3,2.8,3.1,3.1,3.1,3.4,4.3,5.7,5.9,5.6,4.9,5.5,6.3,6.3,5.7],false),'%','BLS PPI 최종수요',bls+'ppi_12152026.htm','24개월 전년 대비 · 2024-12~2025-10 3월판 12M NSA / 2025-11~2026-11 12/15 발표판 · 10월 기존 6.5%에서 6.3%로 수정'),
+ ppi_core:make(ppiMonths([3.7,3.9,3.7,3.8,3.1,3.2,2.7,3.5,2.9,3,3,3.2,3.5,3.7,3.8,3.8,5.2,4.9,4.7,...ppiCoreRevised],true),'%','BLS PPI FD49104',bls+'ppi_12152026.htm','24개월 전년 대비 · 식품·에너지 제외(무역서비스 포함) · 2024-12~2026-03 3월판 12M NSA / 4~6월 최초 발표 / 7~11월 12/15판 NSA 및 3월판 전년 지수로 산출 · 수정 가능','보고/계산'),
+ pce_headline:make(pceYoY(pceLevels),'%','BEA PCE · FRED PCEPI','https://fred.stlouisfed.org/data/PCEPI','2026-12-23 발표판 · 24개월 전년비 산출 · 10월 최초 3.8% → 최신 발표 3.9%로 수정 · 보고 지수 기반 계산','보고/계산'),
+ pce_core:make(pceYoY(pceCoreLevels),'%','BEA PCE 식품·에너지 제외 · FRED PCEPILFE','https://fred.stlouisfed.org/data/PCEPILFE','2026-12-23 발표판 · 24개월 전년비 산출 · 보고 지수 기반 계산','보고/계산'),
  sp500_forward_pe:{value:18.98,unit:'배',asOf:'2026-10-28',source:'Federal Reserve Financial Stability Report · Fig. 1.4 (LSEG)',url:'https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm',note:'11/13 공개 보고서의 마지막 관측값 · 10년 원표는 기존 개인 자료 복원',kind:'보고'},
  // A single reported ICE level, not a redistribution of its licensed time series.
  hy_spread:{value:3.52,unit:'%',asOf:'2026-12-28',source:'ICE BofA US HY OAS · FRED 공개 표시',url:'https://fred.stlouisfed.org/series/BAMLH0A0HYM2',note:'일별 종가 공개 확인 · 원시 시계열은 개인 자료와 별도',kind:'보고'}
