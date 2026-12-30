@@ -352,3 +352,20 @@ test('v106 and v108 use one first hit, a common recovery day and five full later
  peer[2].breakBefore=true;
  assert.equal(read(),null);
 });
+
+test('tracker CSV keeps reviewed public quotes separate from the selected model',()=>{
+ const used=[{id:'nasdaq100',date:'2026-12-29',source:'Yahoo Finance',fields:[27755.76953125],unit:'pt',estimated:false}];
+ const routes=inputRoutes({used,excluded:[{id:'srf',reason:'이력 없음'}]},true);
+ const csv=routeCsv(routes,'NDX','2026-12-29','v3');
+ const row=id=>csv.split('\r\n').find(line=>line.includes('"'+id+'"')).split('","');
+ assert.equal(row('nasdaq100')[18],'27755.76953125');
+ assert.equal(row('nasdaq100')[20],'27747.73 pt');
+ assert.match(row('nasdaq100')[25],/원표 대조 전/);
+ assert.equal(row('srf')[18],'');
+ assert.equal(row('srf')[20],'0 USD 백만');
+ assert.equal(row('btc_etf')[20],'일별 순유입 미확정');
+ assert.equal(row('fear_greed')[21],'2026-12-30');
+ assert.equal(row('fear_greed')[18],'');
+ assert.equal(row('cpi_core')[21],'2026-11');
+ assert.equal(routes.filter(r=>r.input).length,1);
+});

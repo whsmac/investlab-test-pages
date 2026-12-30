@@ -1,3 +1,5 @@
+import {trackerReference} from './tracker-references.mjs';
+import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
@@ -32,7 +34,10 @@ export function inputRoutes(coverage,issued){
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
   const why=coverage.hold??excluded.get(id)??'전망 보류';
-  const reason=evidence?(why==='이력 없음'?'공개 모델 수치 이력 없음':why)+' · 별도 1.5 보관 기록 (전망 입력 제외) · '+evidence:why;
+  const btc=id==='btc_etf'&&holdSourceReview(id);
+  const reason=[why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,
+   evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
+   btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
   return {route,input,window,sessions,role,reason:input?null:reason};
  });
 }
@@ -41,6 +46,9 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  const rows=inputRoutes(coverage,issued);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
+ const refs=rows.map(({route,input})=>trackerReference(route.id,input)).filter(Boolean);
+ el(box,'small','1.5 공개 참고 · 2026-12-30 검토판 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
+ for(const r of refs)if(r.conflict)el(box,'p','나스닥100 · '+r.date+' · '+r.source+' '+r.display+' · '+r.note);
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const review=disposition();
@@ -97,6 +105,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
    audit.select(r);
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    if(input)el(section,'p',input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+(input.description??'과거 지표 변화 비교'));
+   const reference=trackerReference(r.id,input);
+   if(reference){
+    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+reference.date+' · '+reference.display+' · '+reference.kind+' · ');
+    const link=el(line,'a',reference.source);
+    link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
+    if(reference.note)el(section,'small',reference.note);
+   }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
    el(section,'p','1.5 '+r.modeLabel+' · '+r.source);
@@ -132,16 +147,19 @@ export function routeCsv(rows,symbol,asOf,model){
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
  const review=disposition();
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · 2026-12-30 검토판)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
  for(const {role,route:r,input:v,window,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
   if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
+  const ref=trackerReference(r.id,v);
+  const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,...links].filter(Boolean))].join(' '),...check]);
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,...links].filter(Boolean))].join(' '),check[0],check[1],check[2],
+   value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,ref?.note]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }
