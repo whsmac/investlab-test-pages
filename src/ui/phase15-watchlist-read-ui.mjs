@@ -1,3 +1,4 @@
+import {renderScalarChart} from './phase15-scalar-chart.mjs';
 import {WATCH_QUOTE_CHECK_LABELS} from '../market/phase15-watchlist-quotes.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const num=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
@@ -29,7 +30,10 @@ export function renderWatchlistRead(root,controller,options={}){
   }else value.append(el('div','muted',(x.latest?num(x.latest.value)+' · '+x.latest.date:'가격 미확인')+' · '+(x.change?num(x.change.value)+' '+x.change.unit:'—')+' · '+(!x.latest&&x.quoteCheck?(WATCH_QUOTE_CHECK_LABELS[x.quoteCheck]||x.status):x.status)));
   if(x.baseline)value.append(el('span','muted','비교 '+x.baseline));
   if(x.source){const link=el('a','muted',x.source.label);link.href=x.source.url;link.target='_blank';link.rel='noopener noreferrer';value.append(link);}
-  li.append(value);list.append(li);
+  li.append(value);
+  if(x.source&&x.points?.length>=2)li.append(renderScalarChart({id:x.ticker,label:x.ticker,kind:'price',unit:'USD',references:[],cadence:'일간',binding:{source:x.source.label,sourceUrl:x.source.url}},{points:x.points,latest:x.latest,change:x.change,baseline:x.baseline,status:x.status},{interactive:true}));
+  else li.append(el('p','muted','선택 기간 비교 가능한 종가 이력 부족'));
+  list.append(li);
  }
  root.append(list,button('다시 조회',()=>void controller.open({consent:true})),button('본인 목록 해제',()=>controller.clear()));
 }

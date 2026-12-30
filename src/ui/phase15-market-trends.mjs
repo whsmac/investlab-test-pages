@@ -123,7 +123,7 @@ const localBatch=createLocalFileBatch({readers,onChange:()=>{drawBatch();if(loca
 function drawBatch(){
  const busy=localBatch.view().status==='loading';
  $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;$('phase15LocalBatchNewEditions').disabled=busy;
- $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
+ $('indicatorGrid').inert=busy;const dashboard=$('tracker-dashboard');if(dashboard)dashboard.inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
 }
 let releases=[];
 import {createPrivateRestoreMode,createPublicPolicyRead,createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
@@ -367,7 +367,7 @@ function renderCore(items){
 }
 function renderIndicators(items){
  const root=$('indicatorGrid');
- const open=new Map([...root.querySelectorAll('[data-indicator-id]')].map(card=>[card.dataset.indicatorId,new Set([...card.querySelectorAll('details[open][data-detail-key]')].map(d=>d.dataset.detailKey))]));
+ const open=new Map([...( $('tracker-dashboard')||root ).querySelectorAll('[data-indicator-id]')].map(card=>[card.dataset.indicatorId,new Set([...card.querySelectorAll('details[open][data-detail-key]')].map(d=>d.dataset.detailKey))]));
  root.replaceChildren();
  for(const [group,label] of GROUPS){
   const section=el('section','phase15-group');section.id='group-'+group;
@@ -576,7 +576,7 @@ function renderPeriods(){
  for(const p of PERIODS){
   const b=el('button','',p.label);b.type='button';b.setAttribute('aria-pressed',String(p.id===period));
   b.onclick=()=>{
-   const panels=window.scrollY>0?[...$('indicatorGrid').querySelectorAll('.il-panel')]:[];
+   const panels=window.scrollY>0?[...($('tracker-dashboard')||$('indicatorGrid')).querySelectorAll('.il-panel[id]')]:[];
    const top=root.parentElement?.getBoundingClientRect?.().bottom||0;
    const anchor=panels.find(n=>n.getBoundingClientRect().bottom>top);
    const offset=anchor?.getBoundingClientRect().top;
@@ -599,7 +599,8 @@ function render(){
  const briefing=renderCloseBriefing(close,items);
  const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
  const inventoryRoute=renderTrackerSourceRoute('inventory');if(inventoryRoute)$('inventory').append(inventoryRoute);
- renderBoardBriefing($('fed_briefing'),boardBriefReader,privateItems.get('fed_target_range')||publicPolicyItem);
+ const policyWindow=periodView(items.get('nasdaq100'),items.get('nasdaq100').rows,period);
+ renderBoardBriefing($('fed_briefing'),boardBriefReader,privateItems.get('fed_target_range')||publicPolicyItem,{periodStart:policyWindow.baseline,periodEnd:policyWindow.latest?.date});
  const funding=liquidityBrief(privateItems,releases);
  if(funding.length){
   const panel=el('details','');

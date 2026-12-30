@@ -70,7 +70,7 @@ export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=nu
     }
    }
   }
-  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,source,status:v?.status||'가격 자료 확인 대기'});
+  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,points:v?.points||[],source,status:v?.status||'가격 자료 확인 대기'});
  }
  return items;
 }

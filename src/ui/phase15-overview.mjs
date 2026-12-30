@@ -2,7 +2,7 @@ import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
-import {GROUPS} from '../market/phase15-registry.mjs';
+import {TRACKER_LAYOUT} from '../market/phase15-tracker-layout.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
 const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우존스 산업평균','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물','US10Y'],vix:['변동성 지수','VIX']};
@@ -95,7 +95,8 @@ function draw(c){
  if(!w||!h||points.length<2)return;
  const first=points[0],last=points.at(-1),start=day(first.date),end=day(last.date);
  if(end<=start)return;
- const v=points.map(p=>p.value),lo=Math.min(...v),hi=Math.max(...v);
+ const refs=(m.item.references||[]).filter(r=>Number.isFinite(r.value)&&r.unit===m.unit);
+ const v=points.map(p=>p.value).concat(refs.map(r=>r.value)),lo=Math.min(...v),hi=Math.max(...v);
  const big=panel.classList.contains('il-zoom');
  const l=6,r=w-(big?Math.min(115,Math.max(70,number(hi,m).length*7+16)):7),top=13,bottom=h-32;
  const x=d=>l+(day(d)-start)/(end-start)*(r-l);
@@ -110,10 +111,11 @@ function draw(c){
   markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="var(--il-grid)" stroke-width="1" fill="none"/>';
   if(big&&(hi!==lo||ratio===.5))markup+='<text x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+number(hi-(hi-lo)*ratio,m)+'</text>';
  }
+ for(const ref of refs)markup+='<path d="M'+l+' '+y(ref.value)+'H'+r+'" stroke="#fac47d" stroke-dasharray="4 4" fill="none"/>';
  if(m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
  const groups=[];
  for(const p of points){
-  if(!groups.length||p.breakBefore)groups.push([]);
+  if(!groups.length||p.breakBefore||m.discrete||m.kind==='flow')groups.push([]);
   groups.at(-1).push([x(p.date),y(p.value)]);
  }
  for(const g of groups){
@@ -176,12 +178,17 @@ function build(card,m){
  const refs=m.flowReferences||[],flowIssue=m.flowReferenceIssue;
  const fallback=refs.length?'별도 참고 자료':flowIssue?'참고 확인 대기':original==='—'?'자료 대기':original.length>24?'상세 자료':original;
  const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
+ const provenance=make('p','');provenance.className='tracker-provenance muted';
+ const basis=m.view.latest?.date,source=m.source||m.view.latest?.source||m.item.binding?.source||m.item.binding?.candidate||'원천 확인 대기';
+ const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
+ provenance.textContent=[basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
+ q('.il-numbers').after(provenance);
  const available=m.points.length>1;
  q('.il-plot').hidden=!available;zoom.hidden=!available;
  if(!available){
   const empty=q('.il-empty');empty.hidden=false;
   empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
-  if(['range','multi'].includes(m.kind)&&m.view.points?.length>1){
+  if(['range','multi'].includes(m.kind)&&m.view.points?.length>0){
    const old=m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
    if(m.paired)info.append(make('p',m.note),make('p',m.source));
    if(old){empty.textContent='';empty.append(old)}
@@ -237,11 +244,8 @@ function menu(){
   b.onclick=()=>{dialog.close();mobileJump(node);if(node.tagName==='DETAILS')node.open=true;jump(node)};
   links.append(b);
  }
- for(const section of document.querySelectorAll('.il-tail>.il-section'))link(section.firstElementChild.textContent,section);
- for(const [key,label] of GROUPS){
-  links.append(make('h3',label));
-  for(const c of chartRows)if(c.model.item.group===key)link(c.name,c.panel,c.model.view.latest?.date||'');
- }
+ for(const {key,title} of TRACKER_LAYOUT){const node=document.getElementById('tracker-'+key);if(node)link(title,node);}
+ const extra=document.getElementById('tracker-aux');if(extra)link('보조 지표 및 자료 관리',extra);
 }
 export function mountOverview(root,items,p,chunks,rows,context){
  const original=[...root.querySelectorAll('[data-indicator-id]')];
@@ -263,6 +267,6 @@ export function mountOverview(root,items,p,chunks,rows,context){
  back.onclick=()=>changeDate(axis[axis.indexOf(selected)-1]);next.onclick=()=>changeDate(axis[axis.indexOf(selected)+1]);clear.onclick=()=>changeDate(null);
  observer=new ResizeObserver(entries=>{for(const e of entries){const c=resizeSet.get(e.target);if(c)draw(c)}});
  for(const c of chartRows)if(c.model.points.length>1){resizeSet.set(c.svg,c);observer.observe(c.svg)}
- changeDate(selected);menu();
- mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});
+ changeDate(selected);
+ mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});menu();
 }

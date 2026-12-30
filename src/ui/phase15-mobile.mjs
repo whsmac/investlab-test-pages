@@ -1,3 +1,4 @@
+import {mountTrackerLayout,trackerJump} from './phase15-tracker-layout.mjs';
 import {evidenceLines} from '../market/phase15-public-evidence.mjs';
 import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
 import {supplierReports,closeStory} from '../market/phase15-source-brief.mjs';
@@ -102,11 +103,7 @@ function chips(view,data,inventory,updates,series){
   '<small>밝은 띠는 발표 범위, 점선은 근사치, 화살표는 방향입니다.</small>'+btn('bands','품목별 계약가격 '+count+'개 범위 더 보기')+btn('inventory','재고 현황 보기');
 }
 
-let page='home',stack=[];
-export function mobileJump(node){
- const key=node.dataset.indicatorId;
- document.getElementById('mb-screen')?.dispatchEvent(new CustomEvent('navigate',{detail:key?'id:'+key:node.id}));
-}
+export const mobileJump=trackerJump;
 export function mountMobile(root,chartRows,period,releases,context,reset){
  const $=id=>document.getElementById(id),screen=$('mb-screen'),nav=$('mb-nav');
  if(!screen)return;
@@ -133,83 +130,21 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  news.push({date:SEP_REUSE.releaseDate,to:'fed',title:fedTitle,desc:decision?'FOMC · 목표범위 '+range(current.value):'FOMC · 경제전망 요약(SEP)'});
  const last=contracts.enterprise[2];
  if(last.near)news.push({date:last.source.publishedOn,title:'기업용 SSD 계약가격 상승',desc:'TrendForce · 3분기 약 '+last.near+'% 보고',to:'chips'});
- function navigate(key){
-  if(!key)return;
-  if(key==='back')page=stack.pop()||'home';
-  else{
-   if(controls.some(([k])=>k===key))stack=[];
-   else if(page!==key)stack=[...stack.slice(-8),page];
-   page=key;
-  }
-  reset();paint();window.scrollTo(0,0);
- }
- function paint(){
-  const group=page.startsWith('topic:')?topics[+page.slice(6)]:null;
-  const id=page.startsWith('id:')?page.slice(3):null;
-  const tab=chipTabs.some(([k])=>k===page),tail=page.startsWith('il-');
-  const isMarket=['market','low'].includes(page),home=page==='home';
-  const active=home||page==='close'||page==='fed'||page==='hbm'?'home':isMarket?'market':tab||page==='bands'?'chips':'all';
-  const title=group?.name||models.get(id)?.item.label||(tail?$(page).firstElementChild.textContent.trim():'')||
-    ({home:'시장 동향',market:'시장 흐름',low:'시장 흐름',close:'시장 소식',fed:'연준 브리핑',hbm:'반도체 소식',bands:'분기별 발표 범위',all:'전체 지표',settings:'자료와 설정',more:'추가 정보'})[page]||'반도체';
-  const back=!!stack.length||isMarket;
-  document.querySelector('.il-name h1').textContent=title;
-  $('mb-back').hidden=!back;
-  document.querySelector('.il-name').classList.toggle('mb-inner',!!back);
-  $('indicatorPeriod').hidden=!(home||isMarket||group||id);
-  const tabs=$('mb-tabs');tabs.hidden=!tab;
-  tabs.innerHTML=tab?chipTabs.map(([k,t])=>btn(k,t,'mb-tab')).join(''):'';
-  nav.innerHTML=controls.map(([k,t,path])=>btn(k,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+t,'mb-navbtn')).join('');
-  nav.querySelector('[data-page="'+active+'"]').setAttribute('aria-current','page');
-  if(tab)tabs.querySelector('[data-page="'+page+'"]').setAttribute('aria-current','page');
-  root.hidden=!(group||id);
-  root.classList.toggle("mb-single",!!id);
-  for(const c of chartRows){
-   const k=c.model.item.id;
-   c.panel.hidden=!(id===k||group?.ids.includes(k));
-   c.panel.style.order=group?group.ids.indexOf(k):0;
-  }
-  const area=document.querySelector('.il-tail');
-  area.hidden=!tail;
-  for(const section of area.querySelectorAll('.il-section')){
-   section.hidden=section.id!==page;
-   if(!section.hidden)section.open=true;
-  }
-  let html='';
-  if(home||isMarket)html=brief(pair,models.get('us10y'),period,page,news);
-  else if(tab||page==='bands')html=chips(page,contracts,inventories,updates,quantitySeries(qty));
-  else if(page==='close'){
-   html=heading(closeStory.title,closeStory.marketDay+' 미국장')+
-    box(safe(closeStory.text)+'<p>'+link(closeStory.url,closeStory.source+' · 보도 '+closeStory.publishedKst)+'</p>')+btn('market','시장 흐름 보기');
-  }
-  else if(page==='hbm'){
-   html=heading('HBM 3사, 생산능력 확대','26.12.24')+
-    box('2027년 HBM 매출 전망<p>트렌드포스는 삼성전자와 SK하이닉스, 마이크론이 생산능력을 늘리고 차세대 제품 전환을 앞당기고 있다고 전했습니다. 삼성전자가 2027년 HBM 매출 1위에 오를 가능성을 제시했습니다.</p>'+
-    link('https://www.trendforce.com/presscenter/news/20261224-13372.html','TrendForce · 2026-12-24 전망'))+
-    btn('id:hbm_price','HBM 가격 보기')+btn('chips','분기별 계약가격 보기');
-  }else if(page==='fed'){
-   html=heading(fedTitle,date(SEP_REUSE.releaseDate,true))+
-    (decision?box('연방기금금리 목표범위<div class="mb-pair"><span><small>이전 보관값</small><strong>'+(previous?range(previous.value):'—')+'</strong></span><span><small>12월 10일 효력</small><strong>'+range(current.value)+'</strong></span></div>'+link(current.sourceUrl,'Federal Reserve · 효력일 자료')):'')+
-    box(link(SEP_REUSE.releaseUrl,'FOMC 경제전망 발표')+'<p>참가자 전망과 목표금리 결정을 구분합니다.</p>')+btn('il-brief','시장·연준 브리핑 원문')+btn('market','같은 기간 시장 흐름 보기');
-  }else if(page==='all'){
-   const count=topics.flatMap(t=>t.ids).filter(k=>models.has(k)).length;
-   html=heading('주제별 지표',count+'개')+'<p>필요한 주제를 눌러 세부 항목을 확인하세요.</p>'+
-    list(topics.map(({name,ids},i)=>['topic:'+i,name+'<i>'+ids.filter(k=>models.has(k)).length+'개</i>','',String(i+1).padStart(2,'0')]))+
-    heading('추가 정보')+list([['more','섹터 히트맵과 관심종목','SPY · QQQ · DIA · SOXX'],['settings','자료와 설정','갱신 상태 · 자동 복원 · 용어 풀이']]);
-  }else if(page==='more'){
-   html=list([['il-etfs','구성종목 히트맵'],['il-watch','관심종목'],['il-core','핵심 국면 지표'],['il-groups','축별 변화 히트맵'],['id:gold','금 선물 · 보조 지표'],['il-brief','시장·연준 브리핑']]);
-  }else if(page==='settings'){
-   html=heading('자료 관리')+list([['il-admin','갱신 상태와 출처','자동 수집 · 계정 복원 · 과거 자료 보완'],['il-brief','시장·연준 브리핑']])+
-    heading('근거와 용어')+list([['bands','반도체 계약가격 발표 범위'],['basis','가격과 재고의 기준'],['il-chips','반도체 원자료와 용어 풀이']])+
-    '<p>지표 47개와 별도 항목 12개에 각각 6개 기준을 적용합니다.</p>'+btn('all','전체 지표로 돌아가기');
-  }
-  screen.dataset.page=page;screen.hidden=!html;screen.innerHTML=html;
- }
- screen.addEventListener('navigate',e=>navigate(e.detail),{signal:newNavigationSignal()});
- for(const n of [screen,nav,$('mb-tabs')])n.onclick=e=>navigate(e.target.closest('[data-page]')?.dataset.page);
- $('mb-back').onclick=()=>navigate('back');
- paint();
-}
-let handler;
-function newNavigationSignal(){
- handler?.abort();handler=new AbortController();return handler.signal;
+ const start=pair?.start,end=pair?.end;
+ const events=news.filter(r=>r.to==='fed'&&start&&end&&r.date>start&&r.date<=end);
+ const policyRows=models.get('fed_target_range')?.view.points||[];
+ const policyLatest=models.get('fed_target_range')?.view.latest;
+ const fedHtml=heading('선택 기간 정책 동향',start&&end?date(start,true)+' – '+date(end,true):'기준 구간 확인 중')+
+  (events.length?events.map(r=>box(safe(r.title)+'<p>'+safe(r.desc)+' · '+safe(r.date)+'</p>'+link(SEP_REUSE.releaseUrl,'연준 공식 발표'))).join(''):
+   '<p>선택 기간의 확인된 추가 정책 발표 요약이 없습니다. 아래 관측 및 보관 발표 기준을 확인하세요.</p>')+
+  (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?box('기준금리 목표범위 '+range(policyLatest.value)+'<p>보관 관측 기준 '+safe(policyLatest.date)+' · 선택 기간 확인 관측 '+policyRows.length+'건</p>'):'');
+ mountTrackerLayout(root,chartRows,period,{
+  briefHtml:brief(pair,models.get('us10y'),period,'home',news),
+  comparisonHtml:pair?brief(pair,models.get('us10y'),period,'market',news)+brief(pair,models.get('us10y'),period,'low',news):'<p>공통 관측일 비교 대기</p>',
+  contractHtml:chips('chips',contracts,inventories,updates,quantitySeries(qty)),
+  inventoryMain:heading('재고 변화','보고·추정 및 수량 단위 구분')+box(heading('PC 제조사 DRAM 재고','주수 · 보고')+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+quantitySeries(qty).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+'<p>서버 DRAM 및 기업용 SSD의 동일 정의 재고 수량 미확인 · 다른 모집단·단위를 대체하지 않습니다.</p>',
+  inventoryHtml:chips('inventory',contracts,inventories,updates,quantitySeries(qty)),
+  bandsHtml:chips('bands',contracts,inventories,updates,quantitySeries(qty)),
+  basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml
+ });
 }
