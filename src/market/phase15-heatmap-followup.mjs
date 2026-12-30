@@ -66,7 +66,19 @@ const spyRows=[
  [652,'Wells Fargo & Co.',37396411,2993582701,'WFC','72971/000007297126000302/wfc-20260630.htm'],
  [487,'Oracle Corp.',21383199,2935913223,'ORCL','1341439/000119312526389274/orcl-20260831.htm'],
  [92,'Amgen, Inc.',6689710,2819779662,'AMGN','318154/000031815426000155/R1.htm'],
- [459,'Morgan Stanley',14760561,2776166313,'MS','895421/000089542126000212/ms-20260630.htm']
+ [459,'Morgan Stanley',14760561,2776166313,'MS','895421/000089542126000212/ms-20260630.htm'],
+ [184,'Citigroup, Inc.',20742409,2685727117,'C','831001/000110465926136290/R1.htm'],
+ [106,'Arista Networks, Inc. (a)',12951670,2636830495,'ANET','1596532/000159653226000174/anet-20260804.htm'],
+ [557,'Seagate Technology Holdings PLC',2804178,2586405537,'STX','1137789/000113778926000207/stx-20260908.htm'],
+ [93,'Amphenol Corp. Class A',30490317,2570333723,'APH','820313/000110465926119421/aph-20261028x8k.htm'],
+ [361,'International Business Machines Corp.',11656679,2563653412,'IBM','51143/000005114326000078/ibm-20260630.htm'],
+ [519,'QUALCOMM, Inc.',13214299,2431959588,'QCOM','804328/000080432826000128/qcom-20260927.htm'],
+ [94,'Analog Devices, Inc.',6022353,2389127659,'ADI','6281/000000628126000089/adi-20261031.htm'],
+ [635,'Verizon Communications, Inc.',51372029,2356434970,'VZ','732712/000073271226000052/R1.htm'],
+ [554,'Salesforce, Inc.',10134776,2326640526,'CRM','1108524/000110852426000260/crm-20261031.htm'],
+ [325,'Gilead Sciences, Inc.',15331144,2285107013,'GILD','882095/000088209526000031/gild-20260630.htm'],
+ [646,'Walt Disney Co.',21348522,2239459958,'DIS','1744489/000174448926000066/dis-20261003.htm'],
+ [500,'PepsiCo, Inc.',16875484,2138461332,'PEP','77476/000007747626000019/pep-20260416.htm']
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -137,7 +149,19 @@ const quoteFacts={
  WFC:[[82.28,'https://finance.yahoo.com/quote/WFC/history/'],[78.3,'https://stockanalysis.com/stocks/wfc/history/'],[79.61,'https://stockanalysis.com/stocks/wfc/history/'],[79.33,'https://stockanalysis.com/stocks/wfc/history/']],
  ORCL:[[107.13,'https://finance.yahoo.com/quote/ORCL/history/'],[118.06,'https://finance.yahoo.com/quote/ORCL/history/'],[117.71,'https://finance.yahoo.com/quote/ORCL/history/'],[115.26,'https://stockanalysis.com/stocks/orcl/history/']],
  AMGN:[[474.08,'https://stockanalysis.com/stocks/amgn/history/'],[466.96,'https://stockanalysis.com/stocks/amgn/history/'],[474.83,'https://stockanalysis.com/stocks/amgn/history/'],[476.59,'https://finance.yahoo.com/quote/AMGN/?trk=article-ssr-frontend-pulse_little-text-block']],
- MS:[[170.88,'https://stockanalysis.com/stocks/ms/history/'],[167.29,'https://stockanalysis.com/stocks/ms/history/'],[167.95,'https://stockanalysis.com/stocks/ms/history/'],[166.79,'https://stockanalysis.com/stocks/ms/history/']]
+ MS:[[170.88,'https://stockanalysis.com/stocks/ms/history/'],[167.29,'https://stockanalysis.com/stocks/ms/history/'],[167.95,'https://stockanalysis.com/stocks/ms/history/'],[166.79,'https://stockanalysis.com/stocks/ms/history/']],
+ C:[[115.59,'https://ca.finance.yahoo.com/quote/C/history/'],[110.43,'https://www.stockquote.io/stocks/C/history'],[112.05,'https://www.stockquote.io/stocks/C/history'],[111.68,'https://www.stockquote.io/stocks/C/history']],
+ ANET:[[174.73,'https://ycharts.com/companies/ANET/price'],[226.3,'https://stockanalysis.com/stocks/anet/history/'],[234.69,'https://stockanalysis.com/stocks/anet/history/'],[232.72,'https://stockanalysis.com/stocks/anet/history/']],
+ STX:[[509.66,'https://finance-nimbus-production.finance.yahoo.com/quote/STX/history/'],[588.95,'https://investors.seagate.com/stock-information/stock-data/default.aspx'],[606.51,'https://investors.seagate.com/stock-information/stock-data/default.aspx'],[602.76,'https://investors.seagate.com/stock-information/stock-data/default.aspx']],
+ APH:[[75.14,'https://investors.amphenol.com/stock-information/default.aspx'],[77.5,'https://investors.amphenol.com/stock-information/default.aspx'],[79.0,'https://investors.amphenol.com/stock-information/default.aspx'],[78.38,'https://www.investing.com/equities/amphenol-corp-historical-data']],
+ IBM:[[248.08,'https://finance.yahoo.com/quote/IBM/history/'],[280.76,'https://finance.yahoo.com/quote/IBM/history/'],[281.79,'https://finance.yahoo.com/quote/IBM/history/'],[284.51,'https://finance.yahoo.com/quote/IBM/history/']],
+ QCOM:[[179.27,'https://finance.yahoo.com/quote/QCOM/history/'],[161.79,'https://finance.yahoo.com/quote/QCOM/history/'],[164.41,'https://finance.yahoo.com/quote/QCOM/history/'],[163.08,'https://investor.qualcomm.com/stock-info/quote/']],
+ ADI:[[346,'https://stockanalysis.com/stocks/adi/history/'],[356.59,'https://stockanalysis.com/stocks/adi/history/'],[362.43,'https://stockanalysis.com/stocks/adi/history/'],[358.64,'https://stockanalysis.com/stocks/adi/history/']],
+ VZ:[[47.54,'https://stockanalysis.com/stocks/vz/history/'],[50.41,'https://stockanalysis.com/stocks/vz/history/'],[51.33,'https://stockanalysis.com/stocks/vz/history/'],[51.45,'https://stockanalysis.com/stocks/vz/history/']],
+ CRM:[[198.21,'https://www.morningstar.com/stocks/xnys/crm/historical-data'],[154.69,'https://finance.yahoo.com/quote/CRM/history/'],[156.03,'https://finance.yahoo.com/quote/CRM/history/'],[156.29,'https://finance.yahoo.com/quote/CRM/history/']],
+ GILD:[[177.0,'https://finance-nimbus-production.finance.yahoo.com/quote/GILD/history/'],[161.51,'https://chartexchange.com/symbol/nasdaq-gild/historical'],[165.6,'https://chartexchange.com/symbol/nasdaq-gild/historical'],[165.93,'https://chartexchange.com/symbol/nasdaq-gild/historical']],
+ DIS:[[127.24,'https://ycharts.com/companies/DIS/price'],[132.15,'https://ycharts.com/companies/DIS/price'],[135.3,'https://ycharts.com/companies/DIS/price'],[135.5,'https://ycharts.com/companies/DIS/price']],
+ PEP:[[144.6,'https://ycharts.com/companies/PEP/price'],[139.21,'https://ycharts.com/companies/PEP/price'],[141.34,'https://ycharts.com/companies/PEP/price'],[141.85,'https://ycharts.com/companies/PEP/price']]
 };
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
 export function supplementFilingPrices(data,trends){
@@ -183,7 +207,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL'],XLC:['GOOG','NFLX'],XLF:['BRK.B','MA','V','GS','WFC','MS'],XLV:['ABBV','MRK','UNH','TMO','AMGN'],XLP:['KO','PG','PM'],XLY:['HD'],XLI:['GEV','RTX'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK'],'반도체 장비':['AMAT','LRCX','KLAC']})[k]||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM'],XLC:['GOOG','NFLX','VZ','DIS'],XLF:['BRK.B','MA','V','GS','WFC','MS','C'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD'],XLP:['KO','PG','PM','PEP'],XLY:['HD'],XLI:['GEV','RTX'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI'],'반도체 장비':['AMAT','LRCX','KLAC']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
