@@ -1,4 +1,4 @@
-// Phase 1.5 through aa2085e, public display evidence only. Never join these snapshots
+// Phase 1.5 through 773d66cd, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -15,12 +15,12 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 // 6f5e3bb2 docs/phase15-spy-coverage-followup-20261231.md. Conflicting
 // secondary readings describe the discrepancy, never a new daily close.
 export const reviewEdition='2026-12-31 KST 대조판';
-// aa2085e and 226048ff, Phase 1.5 cross-ETF and Dow coverage notes. Preserve the
-// observation vintage separately from the newer displayed estimates.
+// 773d66cd docs/phase15-spy-adr-coverage-20261231.md. Keep the same
+// citation-only policy as source-notes for product-restricted estimates.
 function valuationComparison(id){
- const [prior,last]=id==='sox_forward_pe'?[13.49,13.23]:[19.21,18.94];
- return {source:'DollarLiquidity · 공개 표시',url:'https://dollarliquidity.com/en/valuation',
-  detail:'선행 P/E 추정 · 2026-12-28 기준 '+prior+'배 · 2026-12-29 기준 '+last+'배 · 동일 산식 장기 이력 미확인 · 다른 원천과 연결 제외'};
+ const slug=id==='sox_forward_pe'?'semiconductor':'nasdaq-100';
+ return {source:'Dollar Liquidity · 공개 표시',url:'https://dollarliquidity.com/en/valuation/'+slug+'-forward-pe',
+  detail:'선행 P/E 추정 · 2026-12-28 및 2026-12-29 기준 · 앱 편입 조건으로 수치 제외 · 동일 산식 장기 이력 미확인'};
 }
 function referenceComparisons(id){
  if(id==='sox_forward_pe')return [valuationComparison(id)];
@@ -42,12 +42,17 @@ function referenceComparisons(id){
  },{
   source:'Finhacker · CNN 2차 표시',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/',
   detail:'2026-12-30 03:40 ET · 49점 보고 · 미국 정규장 종가 미확인'
+ },{
+  source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
+  detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
  }];
  if(id==='gpu_price'){
   const {source,url,note}=GPU_EXECUTION_LINK;
   return [{source,url,detail:'2026-12-27 기준 · 중고 체결가 중앙값 28,500 USD 보고 · '+note+' · 표시 호가와 별도'},
    {source:'GPUDojo · H100 PCIe',url:'https://gpudojo.com/h100-pcie',
-    detail:'2026-12-30 조회 · 판매 호가 보고 · 제품 상태 혼재 · 일별 체결가로 사용하지 않음'}];
+    detail:'2026-12-30 조회 04:11 UTC · 판매 호가 보고 · 제품 상태 혼재 · 일별 체결가로 사용하지 않음'},
+   {source:'GPU Ledger · H100 PCIe',url:'https://gpuledger.dev/gpus/h100-pcie/',
+    detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'}];
  }
  if(id==='hbm_price')return [{
   source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',
@@ -75,7 +80,9 @@ function referenceComparisons(id){
    {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
     detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'},
    {source:'History of Market',url:'https://historyofmarket.com/nasdaq/ndx-forward-pe/',
-    detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id)];
+    detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
+   {source:'ChartRow · Nasdaq-100',url:'https://chartrow.com/nasdaq-100/pe-ratio',
+    detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'}];
  }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  const reports=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({

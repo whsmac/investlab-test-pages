@@ -172,3 +172,14 @@ test('archive pins account, fails on quota errors and keeps personal material of
  await assert.rejects(api.page(0),/계정 변경/);
  await assert.rejects(api.save([item],'personal'),/계정 변경/);
 });
+
+test('all 47 routes respect zoned publication times independently of availability fields',()=>{
+ const items=sample();
+ for(const row of items.get("usdkrw").rows)row.source="Federal Reserve H.10 DEXKOUS";
+ for(const item of items.values())item.rows[26].publishedAt=date(26)+'T20:15:00-05:00';
+ assert.equal(weigh(items,matches,date(26),true).used.length,0);
+ for(const item of items.values())item.rows[26].publishedAt=date(26)+'T18:15:00-05:00';
+ assert.equal(weigh(items,matches,date(26),true).used.length,47);
+ items.get('sofr').rows[26].publishedAt=date(26)+'T18:15:00';
+ assert.equal(weigh(items,matches,date(26),true).used.length,46);
+});

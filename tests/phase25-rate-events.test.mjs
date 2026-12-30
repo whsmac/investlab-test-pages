@@ -488,8 +488,13 @@ test('aa2085e keeps valuation estimates, offers and executed medians out of curr
   assert.equal(r.role,'미사용');
   return r.reference.comparisons.find(c=>c.url.includes(host)).detail;
  };
- assert.match(detail('nasdaq100_forward_pe','dollarliquidity'),/추정.*12-28 기준 19\.21배.*12-29 기준 18\.94배/);
- assert.match(detail('sox_forward_pe','dollarliquidity'),/추정.*12-28 기준 13\.49배.*12-29 기준 13\.23배/);
+ for(const id of ['nasdaq100_forward_pe','sox_forward_pe']){
+  const text=detail(id,'dollarliquidity');
+  assert.match(text,/추정.*12-28.*12-29.*수치 제외/);
+  assert.doesNotMatch(text,/\d+\.\d+배/);
+ }
+ assert.match(detail('nasdaq100_forward_pe','chartrow'),/후행 P\/E 28\.2배 보고/);
+ assert.match(detail('cnn_fear_greed','spxset'),/01:00 UTC.*추가 집계 제외/);
  assert.match(detail('gpu_price','ccir.io'),/28,500 USD 보고.*180일 거래 표본 8건/);
  assert.match(detail('gpu_price','gpudojo'),/12-30 조회.*호가.*체결가로 사용하지 않음/);
  assert.match(detail('cnn_fear_greed','finhacker'),/03:40 ET.*종가 미확인/);

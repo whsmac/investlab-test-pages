@@ -180,3 +180,9 @@ test('funding comparisons require all four reports and contiguous index dates',a
  items.get('srf').rows.splice(1,1);
  assert.equal(run(),null);
 });
+
+test('owner receipt and publication timestamps cross UTC days independently',()=>{
+ const [r]=review([{date:'2026-12-27',publishedAt:'2026-12-27T22:30:00-05:00',collectedAt:'2026-12-29T02:00:00+09:00'}]);
+ assert.equal(r.latest.published,'2026-12-28');
+ assert.equal(r.latest.collectedUtc,'2026-12-28');
+});

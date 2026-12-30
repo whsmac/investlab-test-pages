@@ -1,4 +1,4 @@
-import {pendingReason} from './observation-status.mjs';
+import {pendingReason,timestampDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -31,20 +31,14 @@ function signal(def,item,balanced){
   if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
   const pending=pendingReason(r);
   if(pending)return pending;
-  const verified=r.verifiedAvailableAt;
-  // The matching engine compares UTC days. A timestamp carrying an
-  // offset may already belong to the next UTC day.
-  let verifiedDay;
-  if(verified!=null){
-   if(typeof verified!=='string'||!validDay(verified.slice(0,10))||
-      !/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(verified)||
-      !Number.isFinite(Date.parse(verified)))return '검증 시각 미확인';
-   verifiedDay=new Date(verified).toISOString().slice(0,10);
-  }
+  const verifiedDay=timestampDay(r.verifiedAvailableAt);
+  if(r.verifiedAvailableAt!=null&&!verifiedDay)return '검증 시각 미확인';
+  const publishedDay=timestampDay(r.publishedAt);
+  if(r.publishedAt!=null&&!publishedDay)return '발표 시각 미확인';
   const known=r.availableOn??verifiedDay??(publicClose?r.date:null);
   if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
   // A dated release cannot be known on an earlier observation day.
-  for(const released of [r.sourcePublishedOn,r.releaseDate]){
+  for(const released of [r.sourcePublishedOn,r.releaseDate,publishedDay]){
    if(released!=null&&(!validDay(released)||released>known))return '발표일·이용 가능일 대조 필요';
   }
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];

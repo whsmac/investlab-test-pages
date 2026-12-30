@@ -1,4 +1,4 @@
-import {pendingReason} from './observation-status.mjs';
+import {pendingReason,timestampDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -10,8 +10,8 @@ import {validDay} from '../market/phase15-model.mjs';
 // release dates. In particular a collection timestamp is not a release date.
 function coordinates(row,monthly){
  if(!row||!validDay(row.date))return null;
- const published=row.sourcePublishedOn??row.releaseDate??row.publishedAt?.slice(0,10);
- const collected=row.collectedAt?.slice(0,10);
+ const published=row.sourcePublishedOn??row.releaseDate??timestampDay(row.publishedAt);
+ const collected=timestampDay(row.collectedAt);
  return {period:monthly?row.date.slice(0,7):row.date,
   published:validDay(published)?published:null,
   collectedUtc:validDay(collected)?collected:null,

@@ -166,7 +166,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('aa2085e joins the same listing across ETFs and leaves unmatched USD issues unpriced',async()=>{
+test('773d66cd joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -178,6 +178,19 @@ test('aa2085e joins the same listing across ETFs and leaves unmatched USD issues
  assert.ok(asml.mappingSourceUrl&&asml.baselinePriceSourceUrl&&Number.isFinite(asml.change));
  assert.equal(asml.change,soxx.find(t=>t.ticker==='ASML').change);
  assert.equal(qqq.find(t=>t.ticker==='SPCX').priceClose,154.50);
- assert.equal(soxx.find(t=>t.securityId==='CUSIP:78392B206').ticker,null);
+ const sk=soxx.find(t=>t.securityId==='CUSIP:78392B206');
+ assert.deepEqual([sk.ticker,sk.baselineClose,sk.priceClose],['SKHY',119.50,117.32]);
+ assert.equal(new URL(sk.mappingSourceUrl).hostname,'depositaryreceipts.citi.com');
+ const partial={series:new Map([['SKHY',[{date:'2026-12-29',close:118}]]]),stale:new Set()};
+ const base={...referenceSecPrices(secFilingView('SOXX',{now}),null,'1m',{now}),
+  baseline:'2026-11-27',priceDate:'2026-12-29'};
+ assert.equal(supplementFilingPrices(base,partial).tiles.find(t=>t.ticker==='SKHY').change,null);
+ const spy=tiles('SPY');
+ assert.equal(spy.find(t=>t.ticker==='PGR').priceClose,232.33);
+ for(const ticker of ['MAR','CEG','APP','LITE','CSX','SNPS','MNST','CTAS']){
+  const close=spy.find(t=>t.ticker===ticker).priceClose;
+  assert.ok(close>0);
+  assert.equal(qqq.find(t=>t.ticker===ticker).priceClose,close);
+ }
  assert.ok(!Number.isFinite(soxx.find(t=>t.ticker==='TSM').change));
 });
