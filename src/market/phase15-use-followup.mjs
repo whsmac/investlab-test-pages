@@ -34,17 +34,30 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-10-14',published:'2026-10-16',value:13.01,url:'https://www.reuters.com/business/us-equity-funds-draw-renewed-inflows-treasury-yields-ease-2026-10-16/'},
+ {date:'2026-10-21',published:'2026-10-23',value:5.07,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
+ {date:'2026-10-28',published:'2026-10-30',value:-6.65,url:'https://www.reuters.com/business/investors-pull-money-us-equity-funds-ahead-earnings-reports-ai-hyperscalers-2026-10-30/'},
+ {date:'2026-11-04',published:'2026-11-06',value:14.81,url:'https://www.reuters.com/business/caution-over-midterms-ai-cash-burn-drives-surge-us-money-market-fund-inflows-2026-11-06/'},
+ {date:'2026-11-11',published:'2026-11-13',value:6.6,url:'https://www.reuters.com/business/finance/global-markets-flows-graphic-2026-11-13/'},
  {date:'2026-11-18',published:'2026-11-20',value:45.71,url:'https://www.reuters.com/legal/transactional/us-equity-funds-draw-inflows-third-straight-week-2026-11-20/'},
  {date:'2026-11-25',published:'2026-11-27',value:-30.57,url:'https://www.reuters.com/business/us-equity-funds-post-biggest-outflows-11-weeks-tech-rout-weighs-2026-11-27/'},
  {date:'2026-12-02',published:'2026-12-04',value:.68973,url:'https://new.streetinsider.com/Reuters/Weekly%2Binflows%2Breturn%2Bto%2Bglobal%2Bequity%2Bfunds%2C%2Bled%2Bby%2Bpurchases%2Bin%2BEurope/27436739.html'},
  {date:'2026-12-09',published:'2026-12-11',value:-20.92,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-weekly-outflows-ai-rate-concerns-2026-12-11/'},
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
+ ],otherVintages:[
+ {date:'2026-10-14',published:'2026-10-23',value:13.37,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
+ {date:'2026-10-28',published:'2026-11-06',value:-6.54,url:'https://www.reuters.com/business/caution-over-midterms-ai-cash-burn-drives-surge-us-money-market-fund-inflows-2026-11-06/'}
  ],priorVintage:{date:'2026-12-09',published:'2026-12-18',value:-20.37,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'}
 });
 // A separate public transaction aggregation: not the official closing spread.
 export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
 export const NDX_Q2_OFFICIAL=Object.freeze({publishedMonth:'2026-07',quarter:'2026-Q1',salesPerShareGrowth:18.6,epsGrowth:45.6,asOf:'2026-06-30',salesPerShareYoY:25,epsYoY:22,profitMargin:19.93,priorMarginApprox:19,priorQuarterEnd:'2026-03-31',forwardPE:24.46,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_2Q2026%20Quarterly%20Update_Fundamentals_FINAL.pdf?kmlId=ba6c2fe2-cd00-4f8a-b002-73703e0a0567&version=0'});
+// Same target quarter, separate release vintages; partial results and blended estimates are not interchangeable.
+export const NDX_Q3_OFFICIAL_REPORTS=Object.freeze([
+ {quarter:'2026-Q3',asOf:'2026-10-23',published:'2026-11-05',epsGrowth:44.5,epsConsensus:43.2,revenueGrowth:21.1,revenueConsensus:19.4,kind:'보고 · 발표 진행 중',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-october-2026'},
+ {quarter:'2026-Q3',asOf:'2026-11-30',published:'2026-12-17',epsGrowth:53.1,epsConsensus:43,revenueGrowth:null,revenueConsensus:null,reportingCompanies:96,reportedWeightApprox:96,kind:'보고 · 실적+추정 혼합',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-november-2026'}
+]);
 // Nasdaq published the valuation date separately from report edition.
 // Do not merge these points with the Dollar Liquidity or XTB estimate series.
 export const NASDAQ_NTM=[
