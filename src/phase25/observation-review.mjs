@@ -16,10 +16,17 @@ function coordinates(row,monthly){
   collectedUtc:validDay(collected)?collected:null,
   retrieved:validDay(row.retrievedOn)?row.retrievedOn:null};
 }
+function pendingReason(row){
+ if(row.state==='revision')return '정정 대조 필요';
+ if(row.state==='single')return '단일 원천 확인 대기';
+ if(row.provisional)return '잠정값';
+ if(row.forecast)return '전망값';
+ return null;
+}
 // Only show the direction between consecutive stored readings. Never pass
 // this summary to a forecast, assumption picker or issue record.
 function storedChange(id,item,a,b){
- if(!a||!b||a.provisional||b.provisional||b.breakBefore||(a.estimated??item.estimated)!==(b.estimated??item.estimated)||item.archiveCoverage?.complete===false||
+ if(!a||!b||pendingReason(a)||pendingReason(b)||b.breakBefore||(a.estimated??item.estimated)!==(b.estimated??item.estimated)||item.archiveCoverage?.complete===false||
     id==='nasdaq100_forward_pe'||a.source!==b.source)return null;
  const direction=(x,y)=>!Number.isFinite(x)||!Number.isFinite(y)?null:y>x?'상승':y<x?'하락':'보합';
  if(id!=='fed_target_range')return direction(a.value,b.value);
@@ -64,7 +71,7 @@ export function inflationDirection(id,item){
  const period=raw.at(-1).date;
  const direction=(rows,key,n)=>{
   const sample=rows.slice(-n-2);
-  if(sample.length!==n+2||sample.some((r,i)=>r.source!==raw.at(-1).source||
+  if(sample.length!==n+2||sample.some((r,i)=>r.estimated||pendingReason(r)||r.source!==raw.at(-1).source||
     !validDay(r.date)||i&&r.breakBefore))return null;
   const options={basis:item.valueBasis};
   const old=inflationRates(sample.slice(0,-1),options)?.[key]?.value;
@@ -144,7 +151,9 @@ export function reviewHeld(session,archive,coverage=[]){
    if(previous&&previous.period>=latest.period)issues.push('관측 순서 확인');
    if(recent.breakBefore)issues.push('이력 단절');
    if(selectedV3&&latest.period>coverage[0].date.slice(0,latest.period.length))issues.push('지수 기준일 이후 관측');
-   if(recent.provisional)issues.push('잠정값');
+   const pending=pendingReason(recent);
+   if(pending)issues.push(pending);
+   if(older&&pendingReason(older))issues.push('직전 관측 · '+pendingReason(older));
    if(selectedV3&&latest.published&&latest.published>coverage[0].date)issues.push('지수 기준일 이후 발표');
    if(!latest.published)issues.push('발표일 미확인');
    else if(latest.published.slice(0,latest.period.length)<latest.period)issues.push('발표일과 관측기간 확인');

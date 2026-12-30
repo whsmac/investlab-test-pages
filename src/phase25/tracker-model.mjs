@@ -40,6 +40,10 @@ function signal(def,item,balanced){
   }
   const known=r.availableOn??verifiedDay??(publicClose?r.date:null);
   if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
+  // A dated release cannot be known on an earlier observation day.
+  for(const released of [r.sourcePublishedOn,r.releaseDate]){
+   if(released!=null&&(!validDay(released)||released>known))return '발표일·이용 가능일 대조 필요';
+  }
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
   const estimated=r.estimated??item.estimated;
@@ -89,12 +93,23 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
   const current=read(date);
   if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}
-  const past=matches.map(m=>read(m.end));
-  if(past.filter(Boolean).length<Math.max(10,Math.ceil(matches.length/2))){
-   excluded.push({id:def.id,reason:'비교 이력 부족'});continue;
+  // Each pair must also match the current source and report type.
+  // Other editions stay neutral and do not satisfy the sample minimum.
+  let otherEdition=0;
+  const past=matches.map(m=>{
+   const previous=read(m.end);
+   if(previous&&(previous.source!==current.source||previous.estimated!==current.estimated)){
+    otherEdition++;
+    return null;
+   }
+   return previous;
+  });
+  const comparable=past.filter(Boolean).length;
+  if(comparable<Math.max(10,Math.ceil(matches.length/2))){
+   excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
   }
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
-    comparable:past.filter(Boolean).length,...current});
+    comparable,...current});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);

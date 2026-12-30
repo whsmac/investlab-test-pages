@@ -141,3 +141,27 @@ test('ETF diagnostics stay empty without usable same-period prices',async()=>{
   series:new Map([['AAPL',[{date:'2026-12-29',close:101}]]])};
  assert.deepEqual(etfLines(etfCoverage(trends,null,new Date('2026-12-30'))),[]);
 });
+
+test('v3 counts only historical pairs of the current source and report type',()=>{
+ for(const change of [{source:'separate closing feed'},{estimated:true}]){
+  const item=series('sp500'),items=new Map([[item.id,item]]);
+  for(const row of item.rows.slice(0,5))Object.assign(row,change);
+  const result=weigh(items,matches,date(29),true);
+  assert.equal(result.used[0].comparable,15);
+  assert.deepEqual(result.weights.slice(0,5),Array(5).fill(1));
+  for(const row of item.rows.slice(5,11))Object.assign(row,change);
+  assert.match(weigh(items,matches,date(29),true).excluded.find(v=>v.id===item.id).reason,/동일 출처/);
+ }
+});
+
+test('a release later than the assumed availability day cannot enter historical matches',()=>{
+ const item=series('sp500'),items=new Map([[item.id,item]]);
+ for(const key of ['sourcePublishedOn','releaseDate']){
+  item.rows[0][key]=date(1);
+  assert.equal(weigh(items,matches,date(29),true).used.length,0);
+  item.rows[0].availableOn=date(1);
+  assert.equal(weigh(items,matches,date(29),true).used.length,1);
+  delete item.rows[0][key];
+  delete item.rows[0].availableOn;
+ }
+});
