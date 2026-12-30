@@ -83,3 +83,7 @@ export const SUPPLIER_INVENTORY=Object.freeze([
 
 // Independently published, not a continuation of the irates same-source series.
 export const CDX_NEW_REPORT={date:'2026-12-29',ig:56.45,igTrades:133,hy:105.95,hyTrades:113,maturity:'2031-12-20',source:'Reverse Carry Trade Monitor · DTCC/CFTC 신용 거래 집계',url:'https://reversecarrytrademonitor.com/',kind:'보고/참고',note:'HY는 표시 단위 bp와 기존 가격 포인트가 충돌하여 비교 보류 · 원거래와 공식 지수 호가 미대조'};
+
+// Public clearing settlement references, not market spread observations.
+export const CDX_LCH_REFERENCE=Object.freeze({date:'2026-12-28',published:'2026-12-29',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',ig:1.019253,hy:1.059532,kind:'보고/참고',source:'LSEG / LCH CDSClear · Markit LCH Settlement Price',url:'https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data'});
+export const NDX_SIBLIS_REFERENCE=Object.freeze({month:'2026-11',value:19.97,kind:'보고/참고',source:'Siblis Research · NASDAQ 100 Forward P/E',url:'https://siblisresearch.com/data/nasdaq-100-pe-ratio/'});
