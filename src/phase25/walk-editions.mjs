@@ -95,7 +95,10 @@ export function editionReader(items,reports,facts,now=new Date()){
   }
   if(origin.startsWith('2026-12-')){
    if(origin>'2026-12-02'&&ndx)put('nasdaq100_forward_pe',-Math.sign(ndx.change),'12/02 Boyce · 나스닥100 10/06 → 11월 선행 배수 추정','Boyce','2026-10-06 → 11월','2026-12-02');
-   if(spx)put(spx.id,spx.sign,'연준 11월 FSR · 10/28 S&P 500 선행 배수와 장기 중앙값 비교 추정',spx.source,'2026-10-28 · 11월 FSR');
+   if(spx){
+    put(spx.id,spx.sign,'연준 11월 FSR · 10/28 S&P 500 선행 배수와 장기 중앙값 비교 추정',spx.source,spx.date+' · 11월 FSR');
+    evidence.get(spx.id).received=spx.received;
+   }
    if(sox&&sox.series[0].points.every(p=>p.evidence.every(e=>e.sourceDate==='2026-12-09'&&e.sourceDate<origin)))
     put(sox.id,sox.sign,'12/09 WisdomTree · Bloomberg SOX 선행 배수 추정 2025-12-31 → 2026-11-19',sox.series[0].source,'2025-12-31 → 2026-11-19','2026-12-09');
   }

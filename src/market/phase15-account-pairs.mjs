@@ -107,7 +107,8 @@ export function pairedSeries(packets){
  for(const date of ordered){
   const day=days.get(date);
   if(!day||Date.parse(date)!==Date.parse(RATE_START)+history.length*dayMs)break;
-  history.push({date,value:{lower:day.lower,upper:day.upper},source:'FRED · DFEDTARL / DFEDTARU',sourceUrl:day.p.url,upperUrl:day.p.upperUrl});
+  history.push({date,value:{lower:day.lower,upper:day.upper},source:'FRED · DFEDTARL / DFEDTARU',sourceUrl:day.p.url,upperUrl:day.p.upperUrl,
+   collectedAt:day.p.retrievedAt&&day.p.upperAt?[day.p.retrievedAt,day.p.upperAt].sort().at(-1):null});
  }
  if(history.length){
   const last=history.at(-1),p=days.get(last.date).p;

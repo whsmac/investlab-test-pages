@@ -1,3 +1,4 @@
+import {priorReceipt} from './walk-receipts.mjs';
 import snapshot from './gap-snapshot.mjs';
 import {directionProfile,similarityPanel} from './walk-similarity.mjs';
 import {contractBounds,contractStudy} from './walk-contracts.mjs';
@@ -114,12 +115,16 @@ export function dailyCases(history,forecast,actual,w,used){
  const bounds=missingRange(history,forecast,reports,null);
  if(!bounds||estimate==null)return null;
  const reported={...measure(estimate),count:5+reports.length,bounds,stable:bounds.low>close||bounds.high<close};
- const cases=[];
+ const extra=rows.filter(row=>priorReceipt(row,w.origin)).map(r=>r.id);
+ const available=new Set([...prior,...extra]);
+ const cases=[],received=[];
  for(const sign of edition.cta?.votes??[null]){
   const votes=edition.cta?[...inputs,['algo_buying',sign]]:inputs;
   const dated=directionalEstimate(history,forecast,votes.filter(([id])=>prior.has(id)));
   const all=directionalEstimate(history,forecast,votes);
-  if(!dated||!all)return null;
+  const expanded=extra.length?directionalEstimate(history,forecast,votes.filter(([id])=>available.has(id))):dated;
+  if(!dated||!all||!expanded)return null;
+  received.push(expanded);
   const forward=contractBounds(edition.contracts?.next,votes,list=>directionalEstimate(history,forecast,list));
   cases.push({dated:measure(dated),all:measure(all),forward});
  }
@@ -138,7 +143,13 @@ export function dailyCases(history,forecast,actual,w,used){
   if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
  }
  const sourceCheck=sourceBounds(history,forecast,inputs,prior,measure);
- return {sourceCheck,profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ // Use the closest price to the close inside each CTA scenario interval.
+ const conservative=values=>measure(Math.max(Math.min(...values),Math.min(close,Math.max(...values))));
+ const receiptBounds=missingRange(history,forecast,inputs.filter(([id])=>available.has(id)),
+  available.has('algo_buying')?edition.cta:null);
+ if(!receiptBounds)return null;
+ const receipts={extra,bounds:receiptBounds,dated:conservative(cases.map(c=>c.dated.value)),expanded:conservative(received)};
+ return {receipts,sourceCheck,profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 

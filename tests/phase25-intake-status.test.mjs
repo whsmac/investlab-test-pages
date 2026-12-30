@@ -52,6 +52,13 @@ test('Alternative.me conflicting shared responses retain dates and URLs without 
  checks[0].observation='2026-12-30';
  assert.throws(read);
  checks[0].observation=null;
+ checks[0].status='shared-response-checked-withheld';
+ assert.throws(read);
+ checks[0].reason='paired-source-review';
+ assert.equal(read().items.get('fear_greed')[0].observation,null);
+ checks[0].sourceThrough=null;
+ assert.throws(read);
+ checks[0].sourceThrough='2026-12-30';
  checks[0].sourceUrl='https://fred.stlouisfed.org/series/VIXCLS';
  assert.throws(read);
 });

@@ -116,3 +116,30 @@ test('source revision veto is local to its date and feed and cannot inject priva
  assert.deepEqual(target.rows[1],{date,value:4,state:'revision',breakBefore:true});
  assert.equal(rows[1].state,undefined);
 });
+
+test('only complete pre-origin receipts extend undated evidence',async()=>{
+ const {pairReceipt,priorReceipt}=await import('../src/phase25/walk-receipts.mjs');
+ const a={date:'2026-12-21',collectedAt:'2026-12-23T11:30:00.000Z'};
+ const b={date:'2026-12-22',collectedAt:'2026-12-23T00:30:00.000Z'};
+ assert.equal(pairReceipt(a,b),a.collectedAt);
+ for(const patch of [{collectedAt:null},{state:'revision'},{collectedAt:'2026-12-21'},{collectedAt:'2026-12-23T99:00:00.000Z'}])
+  assert.equal(pairReceipt(a,{...b,...patch}),null);
+ const row={status:'이전 발표일 미확인',received:a.collectedAt};
+ assert.ok(priorReceipt(row,'2026-12-24'));
+ assert.ok(!priorReceipt(row,'2026-12-23'));
+ for(const patch of [{uncertain:true},{published:'2026-12-24'},{received:'2026-12-25'}])
+  assert.ok(!priorReceipt({...row,...patch},'2026-12-24'));
+});
+
+test('New York midnight and complete policy band receipts gate prior availability',async()=>{
+ const {marketDay,policyReceipt}=await import('../src/phase25/walk-receipts.mjs');
+ assert.equal(marketDay('2026-12-29T04:59:59.999Z'),'2026-12-28');
+ assert.equal(marketDay('2026-12-29T05:00:00.000Z'),'2026-12-29');
+ assert.equal(marketDay('2026-07-01T04:00:00.000Z'),'2026-07-01');
+ assert.equal(marketDay('2026-12-29'),'2026-12-29');
+ const receipts=new Map(Array.from({length:29},(_,i)=>['2026-12-'+String(i+1).padStart(2,'0'),'2026-12-29T13:00:00.000Z']));
+ receipts.set('2026-12-13','2026-12-30T05:00:00.000Z');
+ assert.equal(policyReceipt({receipts},'2026-12-29'),receipts.get('2026-12-13'));
+ receipts.delete('2026-12-01');
+ assert.equal(policyReceipt({receipts},'2026-12-29'),null);
+});

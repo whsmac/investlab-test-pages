@@ -1,3 +1,4 @@
+import {marketDay} from './walk-receipts.mjs';
 import {rollingCalibration,comparisonStats} from './walk-calibration.mjs';
 import {disposition} from './source-gaps.mjs';
 import {dailySummary} from './walk-direction.mjs';
@@ -32,7 +33,7 @@ export function lagComparison(w,current,earlier){
  const shifted=preferEarlier(current.rows,earlier.rows);
  const selected=shifted?earlier:current;
  const choice={shifted,start:shifted?e.start:w.start,end:shifted?e.end:w.end,
-  rows:selected.rows,sourceCheck:selected.sourceCheck,datedCount:selected.datedCount,estimate:selected.consensus};
+  rows:selected.rows,receipts:selected.receipts,sourceCheck:selected.sourceCheck,datedCount:selected.datedCount,estimate:selected.consensus};
  return {choice,earlierRows:earlier.rows,start:e.start,middle:w.start,end:w.end,count:earlier.count,prior:earlier.datedCount,extra,
   earlier:earlier.consensus,combined:{low,high,value,direction:Math.sign(value-close),
    error:w.last?100*Math.abs(value/current.settlement-1):null}};
@@ -99,19 +100,47 @@ function selectionPanel(parent,sample,latest){
     el(test,'small',r.range.low.toFixed(2)+'~'+r.range.high.toFixed(2)+' · '+['하락 유지','방향 보류','상승 유지'][r.robust.direction+1]);
    }
   }
+  const proof=fold(box,'제안 v318 · 발표일과 입수일을 구분한 모의 추정');
+  const added=c.receipts.extra;
+  el(proof,'small',latest.origin+' 기준 · 공개 5개 포함 사전 발표 확인 '+c.datedCount+'개 + 사전 입수만 확인 '+added.length+'개 = '+(c.datedCount+added.length)+'개 · 전체 47개 중 제외 '+(47-c.datedCount-added.length)+'개');
+  el(proof,'small','발표일을 모를 때는 1.5 입수 기록이 뉴욕 기준일 전인 자료만 추가합니다. 시각이 없는 입수일은 원문 날짜를 유지합니다. 두 관측값의 변화는 늦게 입수한 날짜로 판단합니다. 당일 입수와 판본 미확인은 제외합니다. CTA 조건별 방향이 갈리면 종가를 유지합니다.');
+  for(const {symbol,daily} of latest.results){
+   const {dated,expanded}=daily.lag.choice.receipts;
+   el(proof,'small',symbol+' · 발표 기준 추정 '+dated.value.toFixed(2)+' → 입수 기록 포함 추정 '+expanded.value.toFixed(2));
+  }
+  for(const r of c.rows)if(added.includes(r.id))el(proof,'small',[r.label,r.source,'기준 '+r.basis,r.kind,'입수 '+r.received,'판정일 '+marketDay(r.received)].join(' · '));
+  const stress=fold(proof,'제안 v320 · 제외 지표의 방향이 바뀌는 경우');
+  el(stress,'small','제외한 자리에 모두 하락 또는 모두 상승을 넣고 CTA 조건도 함께 바꾼 모의 범위입니다. 범위에 종가가 들어가면 방향을 보류합니다. 통계적 신뢰구간은 아닙니다.');
+  for(const {symbol,daily} of latest.results){
+   const {low,high}=daily.lag.choice.receipts.bounds;
+   const close=daily.hold.value;
+   el(stress,'small',symbol+' · '+low.toFixed(2)+' ~ '+high.toFixed(2)+' · '+(low>close?'상승':high<close?'하락':'방향 보류'));
+  }
+  for(const r of c.rows){
+   if(r.fixed||added.includes(r.id)||r.status.startsWith('발표 '))continue;
+   const reason=r.uncertain?'판본 미확인':r.received?'기준일 전 입수 미확인 · '+r.received:r.status;
+   el(stress,'small',[r.label,r.source,r.basis,r.kind,reason].join(' · '));
+  }
   const list=fold(box,'제안 v313 · 선택한 구간의 출처와 기준일');
   const review=disposition();
   const gaps=new Map(review?.items.filter(r=>r.required).map(r=>[r.id,r.required]));
   if(gaps.size)el(list,'small','1.5 B690 · '+review.checkedOn+' 대조 기준 · 동일 정의 미확인 대안 '+c.rows.filter(r=>gaps.has(r.id)).length+'개 포함');
-  for(const r of c.rows)el(list,'small',[r.label,r.source,'기준 '+r.basis,r.kind,r.status,r.published&&'발표·보도 '+r.published,
+  for(const r of c.rows)el(list,'small',[r.label,r.source,'기준 '+r.basis,r.kind,r.status,r.published&&'발표·보도 '+r.published,r.received&&'입수 '+r.received,
    gaps.has(r.id)&&'대안 사용 · 미확인 원자료 '+gaps.get(r.id)].filter(Boolean).join(' · '));
  }
  if(!sample.length)return;
  const detail=fold(box,'제안 v314 · 선택 규칙 적용 전후 '+sample.length+'일 비교');
  const decisions=sample.map(r=>r.results[0].daily.lag.choice);
  el(detail,'small','앞선 구간 선택 '+decisions.filter(c=>c.shifted).length+'일 · 47개 모두 사용 '+decisions.filter(c=>c.rows.length===47).length+'일 · 사후 모의 평균 절대백분율오차');
+ const receipts=fold(box,'제안 v319 · 사전 입수 자료 추가 전후 비교');
+ const changed=decisions.filter(c=>c.receipts.extra.length).length;
+ el(receipts,'small',sample[0].origin+' → '+sample.at(-1).last+' · '+sample.length+'거래일 중 추가 입수 자료를 쓴 날 '+changed+'일 · 평균 절대백분율오차가 발표 기준과 단순 보유보다 모두 낮은지 비교합니다.');
  for(const {symbol} of sample[0].results){
   const rows=sample.map(r=>r.results.find(x=>x.symbol===symbol).daily);
+  el(receipts,'p',symbol);
+  showMetric(receipts,rows,'단순 보유',r=>r.hold);
+  showMetric(receipts,rows,'발표 기준',r=>r.lag.choice.receipts.dated);
+  showMetric(receipts,rows,'사전 입수 포함',r=>r.lag.choice.receipts.expanded);
   el(detail,'p',symbol+' · '+sample[0].origin+' → '+sample.at(-1).last);
   const metrics=[['단순 보유',r=>r.hold],['기존 구간',r=>r.consensus],['선택 후',r=>r.lag.choice.estimate]];
   if(rows.every(r=>r.lag.choice.sourceCheck))metrics.push(['선택 후 대안 제외',r=>r.lag.choice.sourceCheck.neutral],

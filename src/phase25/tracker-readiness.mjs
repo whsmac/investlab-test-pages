@@ -23,7 +23,8 @@ export function pairedHistory(r,verified){
    if(a.lower!==b.lower||a.upper!==b.upper)changes.push({date:rows[i].date,
     lower:direction(a.lower,b.lower),upper:direction(a.upper,b.upper)});
   }
-  return {from:rows[0].date,through:r.asOf,changes};
+  return {from:rows[0].date,through:r.asOf,changes,
+   receipts:new Map(rows.map(r=>[r.date,r.collectedAt]))};
  }
  if(!['nasdaq100_growth_margin','sp500_growth_margin'].includes(r.id)||rows.length<5)return null;
  const last=rows.at(-1),prior=rows.at(-5);

@@ -44,6 +44,7 @@ function parseAudit(raw,now=Date.now()){
    if(role==='source-status'&&c.feed==='crypto-fng'){
     check(fngSourceLimit(sourceUrl)===1);
     if(c.status==='shared-response-conflict')check(reason==='same-date-conflict'&&utc(c.retrievedAt)&&isoDay(c.sourceThrough)&&validAuditDate(c.sourceThrough,c.retrievedAt,{feed:c.feed,source:sourceUrl}));
+    else if(c.status==='shared-response-checked-withheld')check(reason==='paired-source-review'&&utc(c.retrievedAt)&&isoDay(c.sourceThrough)&&validAuditDate(c.sourceThrough,c.retrievedAt,{feed:c.feed,source:sourceUrl}));
     else check(c.status==='shared-response-review'&&['shared-response-invalid','source-gate-mismatch'].includes(reason));
    }
    check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));

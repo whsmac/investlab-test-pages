@@ -1,3 +1,4 @@
+import {pairReceipt} from './walk-receipts.mjs';
 import {lagComparison,lagPanel} from './walk-lag.mjs';
 import {observationPanel} from './walk-observations.mjs';
 import {productPanel} from './walk-products.mjs';
@@ -70,7 +71,9 @@ export function walkWindows(indices,items,chunks,references=[],context){
  const readExtension=(start,end,origin,rolling=false)=>{
   const x=reader?.read({start,end,origin,rolling});
   if(x)for(const [id,map] of feeds){
-   const dates=[start,end].map(d=>map?.get(d)?.sourcePublishedOn);
+   const pair=[map?.get(start),map?.get(end)];
+   x.received[id]=pairReceipt(...pair);
+   const dates=pair.map(r=>r?.sourcePublishedOn);
    if(dates.every(validDay))x.published[id]=dates.sort().at(-1);
   }
   return x;

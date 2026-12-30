@@ -1,3 +1,4 @@
+import {pairReceipt,fileReceipt,policyReceipt} from './walk-receipts.mjs';
 import {provenance} from './walk-provenance.mjs';
 import {editionReader,editionErrors} from './walk-editions.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
@@ -33,7 +34,7 @@ export function extensionReader(chunks,items,references,context,through){
  chunks=chunks??[];
  const editions=context&&editionReader(items,context.reports,context.facts);
  const groups=compareLocalHistory([],chunks).groups;
- const maps=new Map(),sources=[];
+ const maps=new Map(),sources=[],receipts={};
  let held;
  for(const [key,id,proof='exact-receipt'] of files){
   const matches=chunks.filter(c=>c.key===key);
@@ -42,6 +43,7 @@ export function extensionReader(chunks,items,references,context,through){
   const rows=matches[0].rows,map=index(rows);
   if(!map||map.size!==g.sourceRows)continue;
   maps.set(id,map);
+  receipts[id]=fileReceipt(key,rows);
   sources.push(g.source+' · '+g.edition);
   if(id==='btc_etf')held=new Set(btcTrailingUnconfirmedDates(rows));
  }
@@ -81,7 +83,9 @@ export function extensionReader(chunks,items,references,context,through){
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
   if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
-  return {issues,published,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
+  const received={...receipts,fear_greed:pairReceipt(...pair)};
+  if(rate!==null)received.fed_target_range=policyReceipt(policies[0].history,end);
+  return {issues,published,received,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
  }};
 }
 

@@ -12,7 +12,7 @@ export function broadMarket(report,now){
     r?.date!==fed.last||r.sourceUrl!==FED_PE_REPORT_URL||!positive(r.value)||
     !(Date.parse(fed.retrievedAt)<=now))return null;
  return {id:'sp500_forward_pe',source:'Federal Reserve FSR · LSEG IBES',url:FED_PE_REPORT_URL,
-  classification:'선행 배수 추정',previousDate:null,date:fed.dataClose,
+  classification:'선행 배수 추정',previousDate:null,date:fed.dataClose,received:fed.retrievedAt,
   description:'S&P 500 · 1990년 1월~2026년 10월 중앙값보다 낮으면 상승 가정 · 보고서 자료 마감일',
   sign:Math.sign(fed.median-r.value)};
 }

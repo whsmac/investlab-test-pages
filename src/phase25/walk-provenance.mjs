@@ -18,11 +18,11 @@ export function provenance(w,used){
  const {weekly,m2,edition}=w.extension;
  if((!w.rolling&&(!weekly||!m2))||!edition||(!edition.cta&&!w.rolling)||!used||used.length!==5)return null;
  const evidence=new Map(edition.evidence);
- for(const [id,source] of daily)evidence.set(id,{source,published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
+ for(const [id,source] of daily)evidence.set(id,{source,received:w.extension.received?.[id],published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
   kind:id==='cdx_hy'?'추정':'보고'});
  for(const [id] of weekly?.votes??[])evidence.set(id,{source:'Federal Reserve Board H.4.1',
   basis:weekly.start+' → '+weekly.end,kind:id==='fed_assets'?'보고값 차감':'보고',published:weekly.published?.[id]});
- evidence.set('fed_target_range',{source:'연준 목표금리',basis:w.end+'까지 28일 효력 기록',kind:'보고'});
+ evidence.set('fed_target_range',{source:'FRED · DFEDTARL / DFEDTARU',received:w.extension.received?.fed_target_range,basis:w.end+'까지 28일 효력 기록',kind:'보고'});
  if(m2)evidence.set('m2',{source:'연준 H.6',basis:m2.month+' 월간 변화',published:m2.date,kind:'보고'});
  const cta=edition.cta;
  if(cta)evidence.set('algo_buying',{source:cta.source,basis:'보도판 기준 1개월 조건부',published:cta.date,kind:'추정'});
