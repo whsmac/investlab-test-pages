@@ -2,7 +2,7 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {releases} from './release-calendar.mjs';
 import {sameBasisFrom} from './m2-revisions.mjs';
 import {quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
-import {bokMonthOrdinal} from '../market/phase15-bok-memory-policy.mjs';
+import {bokMonthOrdinal,BOK_MEMORY_PROVIDER,BOK_MEMORY_SOURCE} from '../market/phase15-bok-memory-policy.mjs';
 import {IRATES_CDX_KEYS,IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
@@ -28,7 +28,11 @@ export function publicationDay(row){
 
 // Phase 1.5 keeps BLS footnotes on the observation, unlike the ECOS flag.
 export function preliminary(row){
- return !!row.provisional||Array.isArray(row.footnotes)&&row.footnotes.some(f=>f?.code==='P');
+ // The 1.5 archive CSV kept 'reported' but lost the separate provisional flag.
+ // Only the Nov observation in this specific ECOS release is known to be preliminary.
+ const memory=row.source===BOK_MEMORY_PROVIDER&&row.sourceUrl===BOK_MEMORY_SOURCE&&
+  row.date==='2026-11-01'&&publicationDay(row)==='2026-12-22';
+ return memory||!!row.provisional||Array.isArray(row.footnotes)&&row.footnotes.some(f=>f?.code==='P');
 }
 export function pendingReason(row){
  if(row.state==='revision')return '정정 대조 필요';

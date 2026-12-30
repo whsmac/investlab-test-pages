@@ -1,4 +1,5 @@
-import {pendingReason} from './observation-status.mjs';
+import {alternativeEditions} from './alternative-editions.mjs';
+import {adjacentPeriods,isBoardBalance,matchesWeeklyAverage,publicationDay,pendingReason} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // Same-period descriptive counts, never a prediction. A completed month
@@ -24,35 +25,51 @@ export function closingIntervals(indices){
 }
 
 export function heldAlignment(id,item,market){
- const monthly=/^(cpi|ppi|pce)_(headline|core)$/.test(id)||id==='m2';
- const weekly=['fed_assets','fed_treasuries'].includes(id);
- if(!monthly&&!weekly&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
- if(!market||item?.estimated!==false||item.archiveCoverage?.complete===false)return null;
- const inflation=monthly&&id!=='m2';
+ if(!market||!item||item.archiveCoverage?.complete===false)return null;
+ const alternative=item.id===id?alternativeEditions(item):null;
+ const quarterly=alternative?.cadence==='분기';
+ const inflation=/^(cpi|ppi|pce)_(headline|core)$/.test(id);
+ const monthly=inflation||id==='m2'||alternative?.cadence==='월간';
+ const weekly=isBoardBalance(id);
+ if(!monthly&&!weekly&&!quarterly&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
+ if(alternative){
+  // Revisions are retrospective. Never use an edition still unpublished at the index cutoff.
+  if(!alternative.latestRelease||alternative.latestRelease>market.asOf)return null;
+ }else if(item.estimated!==false)return null;
  const rows=inflation?item.seasonallyAdjustedRows:item.rows;
  if(!rows?.length||inflation&&item.valueBasis!=='monthly-index-level')return null;
  const key=d=>monthly?d.slice(0,7):d;
- const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
- const limit=monthly?12:weekly?52:60;
+ const cadence=quarterly?'분기':monthly?'월간':weekly?'주간':'일간';
+ const limit=monthly||quarterly?12:weekly?52:60;
  const selected=rows.filter(r=>validDay(r.date)&&key(r.date)<=key(market.asOf)).slice(-limit-1);
  if(selected.length<2||selected.some((r,i)=>i&&key(r.date)<=key(selected[i-1].date)))return null;
  const source=selected.at(-1).source;
  if(!source)return null;
- const summary={source,unit:monthly?'개월':weekly?'주':'일',inflation,first:null,last:null,count:0,skipped:0,
+ const summary={source,unit:quarterly?'분기':monthly?'개월':weekly?'주':'일',inflation,first:null,last:null,count:0,skipped:0,
   up:{bothUp:0,bothDown:0,other:0},down:{bothUp:0,bothDown:0,other:0},flat:{bothUp:0,bothDown:0,other:0}};
+ if(alternative)summary.edition=[alternative.series,alternative.kind+'값',alternative.latestRelease+' 발표',alternative.note].join(' · ');
+ const eligible=r=>{
+  if(alternative)return publicationDay(r)===alternative.latestRelease;
+  if(r.estimated)return false;
+  if(!weekly)return true;
+  return source==='Federal Reserve Board'&&(r.unit??item.unit)==='USD 백만'&&
+   !r.alternativeDefinition&&!item.alternativeDefinition&&new Date(r.date).getUTCDay()===3&&!matchesWeeklyAverage(id,r);
+ };
  // Reduce the two public index returns locally. Only aggregates leave
  // this function, never individual account observations or dates by sign.
  const declines={up:[],down:[],flat:[]};
  const spreads={up:[],down:[],flat:[]};
- const day=r=>monthly?market.months.get(key(r.date)):r.date;
+ // A quarter ends at the last common close in its final month, including weekend quarter ends.
+ const day=r=>monthly||quarterly?market.months.get(r.date.slice(0,7)):r.date;
  for(let i=1;i<selected.length;i++){
   const x=selected[i-1],y=selected[i],start=day(x),end=day(y);
   const a=market.prices.get(start),b=market.prices.get(end);
   const gap=(Date.parse(y.date)-Date.parse(x.date))/86400000;
   if(!a||!b||a.block!==b.block||y.breakBefore||x.source!==source||y.source!==source||
-     x.estimated||y.estimated||pendingReason(x)||pendingReason(y)||
+     !eligible(x)||!eligible(y)||pendingReason(x)||pendingReason(y)||
      ![x.value,y.value].every(Number.isFinite)||id==='m2'&&x.date<'2026-07-01'||
-     (monthly?month(y.date)-month(x.date)!==1:weekly?gap!==7:b.previous!==start||id==='btc'&&gap!==1)){
+     !adjacentPeriods(cadence,x,y)||
+     (cadence==='일간'&&(b.previous!==start||id==='btc'&&gap!==1))){
    summary.skipped++;continue;
   }
   const key=y.value>x.value?'up':y.value<x.value?'down':'flat';

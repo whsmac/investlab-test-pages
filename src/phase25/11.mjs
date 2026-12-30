@@ -659,7 +659,7 @@ function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,p
    const t=r.alignment;
    const line=fold(panel,r.label+' · '+(r.stress?'목표금리 효력일 전후':t.unit+' 단위'));
    const range=r.stress?r.regimes[0].before.from+' ~ '+r.regimes.at(-1).after.through:t.first+' ~ '+t.last;
-   el(line,'small',[r.source,range,'보고',t?.inflation?'계절조정 지수 수준':'',r.alternative?'대안 정의':'',r.partial?'부분 복원':''].filter(Boolean).join(' · '));
+   el(line,'small',[r.source,range,'보고',t?.inflation?'계절조정 지수 수준':t?.edition,r.alternative?'대안 정의':'',r.partial?'부분 복원':''].filter(Boolean).join(' · '));
    const groups=r.stress?[['변경 전',r.stress.before],['변경 후',r.stress.after]]:['up','down','flat'].map((k,i)=>[['상승','하락','보합'][i],t.drawdowns[k]]);
    for(const [name,g] of groups)el(line,'p',name+' · '+(g?g.count+'구간 · 중앙값 '+fmt(g.median)+'% · 최대 '+fmt(g.worst)+'%':'보류'));
   }
@@ -692,10 +692,10 @@ function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,p
  const available=entries.filter(r=>r.alignment);
  if(available.length){
   const view=fold(box,'제안 v62 · 보관 지표와 두 지수의 동기간 비교 '+available.length+'개');
-  el(view,'small','Yahoo Finance 보고 종가와 보관 보고값의 같은 기간 변화입니다. 두 지수 동반 상승 / 동반 하락 / 엇갈림·보합 순입니다. 월별은 마감이 확인된 월말, 주별은 7일 간격, 일별은 연속 공통 거래일을 비교합니다. 발표 전후 효과나 예측력이 아닙니다.');
+  el(view,'small','Yahoo Finance 보고 종가와 보관 지표의 같은 기간 변화입니다. 두 지수 동반 상승 / 동반 하락 / 엇갈림·보합 순입니다. 월별·분기별은 마감이 확인된 해당 기간의 마지막 거래일, 주별은 7일 간격, 일별은 연속 공통 거래일을 비교합니다. 발표 전후 효과나 예측력이 아닙니다.');
   for(const {alignment:t,label,alternative} of available){
    const section=fold(view,label+' · '+t.count+t.unit+' 대조');
-   el(section,'small',[t.source,t.first+' ~ '+t.last,t.inflation?'계절조정 지수 수준':'보고값',alternative?'대안 정의':'','제외 '+t.skipped+'구간'].filter(Boolean).join(' · '));
+   el(section,'small',[t.source,t.first+' ~ '+t.last,t.inflation?'계절조정 지수 수준':t.edition||'보고값',alternative?'대안 정의':'','제외 '+t.skipped+'구간'].filter(Boolean).join(' · '));
    for(const [name,g] of [['상승',t.up],['하락',t.down],['보합',t.flat]])
     el(section,'p','지표 '+name+' · '+[g.bothUp,g.bothDown,g.other].join(' / '));
    const relative=fold(section,'제안 v68 · 지표 방향별 상대 강세');

@@ -61,3 +61,47 @@ test('v107 measures simultaneous decline from separate running peaks and rejects
  paired.prices.delete(dates[2]);
  assert.equal(jointDrawdown(paired,dates[0],dates[3]),null);
 });
+
+test('ECOS November provisional flag survives a flattened 1.5 archive without affecting later releases',async()=>{
+ const {BOK_MEMORY_PROVIDER:source,BOK_MEMORY_SOURCE:sourceUrl}=await import('../src/market/phase15-bok-memory-policy.mjs');
+ const {pendingReason}=await import('../src/phase25/observation-status.mjs');
+ const rows=['09','10','11'].map((m,i)=>({source,sourceUrl,date:'2026-'+m+'-01',value:110+i,sourcePublishedOn:'2026-12-22'}));
+ const item={id:'dram_price',unit:'지수 (2020=100)',estimated:false,private:true,modelEligible:false,rows};
+ const months=new Map(['09','10','11'].map((m,i)=>['2026-'+m,dates[i]]));
+ const prices={...market,months,asOf:'2026-12-29'};
+ assert.equal(pendingReason(rows[2]),'잠정값');
+ assert.equal(pendingReason({...rows[2],sourcePublishedOn:'2027-01-20'}),null);
+ const result=heldAlignment(item.id,item,prices);
+ assert.equal(result.count,1);
+ assert.equal(result.skipped,1);
+ assert.match(result.edition,/보고값.*2026-12-22/);
+ assert.equal(heldAlignment(item.id,item,{...prices,asOf:'2026-12-21'}),null);
+});
+
+test('quarterly Z.1 estimates require consecutive completed quarters in one edition',async()=>{
+ const {Z1_MARGIN_SOURCE}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const rows=['2026-03-31','2026-06-30','2026-09-30'].map((date,i)=>({
+  date,value:100+i,source:'Federal Reserve Board',sourceUrl:Z1_MARGIN_SOURCE,sourcePublishedOn:'2026-12-10'
+ }));
+ const item={id:'margin_debt',private:true,modelEligible:false,unit:'USD 백만',estimated:true,rows};
+ const months=new Map(['03','06','09'].map((m,i)=>['2026-'+m,dates[i]]));
+ const prices={...market,months,asOf:'2026-12-29'};
+ const read=()=>heldAlignment(item.id,item,prices);
+ assert.equal(read().count,2);
+ assert.match(read().edition,/추정값/);
+ rows[0].sourcePublishedOn='2026-06-01';
+ assert.equal(read().count,1);
+ months.delete('2026-06');
+ assert.equal(read(),null);
+});
+
+test('H.4.1 TGA and reserves require same-weekday balances with common closes',()=>{
+ const prices=['2026-12-16','2026-12-18','2026-12-21','2026-12-23'].map((date,i)=>({date,close:100+i}));
+ const market=closingIntervals(new Map([['NDX',prices],['SPX',prices]]));
+ const rows=[prices[0],prices[3]].map(({date},i)=>({date,value:100+i,source:'Federal Reserve Board'}));
+ const item={rows,estimated:false,unit:'USD 백만'};
+ for(const id of ['bank_reserves','tga']){
+  assert.equal(heldAlignment(id,item,market).count,1);
+  assert.equal(heldAlignment(id,{...item,alternativeDefinition:true},market),null);
+ }
+});
