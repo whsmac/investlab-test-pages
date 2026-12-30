@@ -4,6 +4,7 @@ export const NDX_XTB_REPORT=Object.freeze({
  source:'https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months',
  publisher:'XTB',publishedOn:'2026-12-29',publishedTime:'11:55 (시간대 미표기)',
  checkedAt:'2026-12-29T18:43:41.868Z',kind:'보고/추정',definition:'Nasdaq-100 향후 12개월 예상 이익 기준 P/E',unit:'배',
+ comparison:Object.freeze({startYear:2018,endYear:2026,average:23.5,percentile:7,current:18.9}),
  points:Object.freeze([
   Object.freeze({asOf:'2026-12-15',value:16.8,basis:'12/15 저점 비교'}),
   Object.freeze({asOf:'2026-12-21',value:18.2,basis:'12/21 전망 수정 전후 비교'}),
