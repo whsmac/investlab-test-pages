@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -183,7 +183,7 @@ function ndxComparison(card){
   el('small','muted','FactSet / Bloomberg / Nasdaq 보고 · 원천별 산식 차이로 위 주 그래프와 별도'));
  addSource(card,'Nasdaq · '+n.published+' 공개',n.url);
  const officialSources=details('Nasdaq 공개 보고서 '+NASDAQ_NTM.length+'개 관측 출처');
- for(const r of NASDAQ_NTM)addSource(officialSources,'Nasdaq · '+r.date+' 기준 · '+(r.published?r.published+' 공개':r.publishedMonth?r.publishedMonth+' 월간 보고서':'발표일 미확인'),r.url);
+ for(const r of NASDAQ_NTM)addSource(officialSources,'Nasdaq · '+r.date+' 기준 · '+(r.published?r.published+' 공개':r.publishedMonth?r.publishedMonth+' 월간 보고서':'발표일 미확인')+(r.basis?' · '+r.basis:''),r.url);
  officialSources.append(el('small','muted','2026-06-30 24.46배 · Bloomberg / Nasdaq 2Q 공식 보고 · 2016~2026 원문 그래프는 출처에서 확인 (개별 수치 미공개)'));
  card.append(officialSources);
  card.append(el('h4','','다른 공개 보도 참고 · 발표일 기준'),
@@ -272,6 +272,11 @@ function longCard(c,key,releases=[]){
   addSource(card,r.source,r.url);
   const corroboration=CNN_CLOSE_CORROBORATION;
   card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (중복 관측 미추가)'));addSource(card,corroboration.source,corroboration.url);
+  const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · 11/27~12/15');
+  older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
+   el('small','muted','보고/2차 정수 · 당시 마감 보도값, CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 합치지 않음'));
+  for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도',v.url);
+  card.append(older);
  }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
@@ -343,6 +348,7 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));
      for(const r of HBM_GB_REPORTS)addSource(card,r.source,r.url);card.append(el('small','muted',HBM_PUBLIC_LIMIT.note));addSource(card,HBM_PUBLIC_LIMIT.source,HBM_PUBLIC_LIMIT.url);
+     const method=details('HBM 공개 가격 이력 한계');method.append(el('small','muted',HBM_PUBLIC_METHOD.published+' 보고 · '+HBM_PUBLIC_METHOD.note));addSource(method,HBM_PUBLIC_METHOD.source,HBM_PUBLIC_METHOD.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.excludedNote));addSource(method,'MemoryIndex · 공개 차트 방법',HBM_PUBLIC_METHOD.excludedURL);card.append(method);
     }
     target.append(card);
    }
