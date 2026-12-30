@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -259,6 +259,8 @@ function longCard(c,key,releases=[]){
   const r=CNN_CLOSE_REFERENCE;
   card.append(el('h4','','CNN 마감 2차 집계 · 별도 이력'),pointLine([{label:'CNN 마감 2차 집계',points:r.points}],{...opts,label:'CNN 마감 2차 집계',reported:true}),el('small','muted',r.points[0].date+' ~ '+r.asOf+' · '+r.points.length+'회 · 보고/2차 정수 표시 · 공식 이력과 병합하지 않음'));
   addSource(card,r.source,r.url);
+  const corroboration=CNN_CLOSE_CORROBORATION;
+  card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (중복 관측 미추가)'));addSource(card,corroboration.source,corroboration.url);
  }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
