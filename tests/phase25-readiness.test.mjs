@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {referenceEditions,readiness} from '../src/phase25/tracker-readiness.mjs';
+import {referenceEditions,readiness,archiveWindows} from '../src/phase25/tracker-readiness.mjs';
 import {trackerDefinitions,weigh} from '../src/phase25/tracker-model.mjs';
 
 const date=i=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);
@@ -258,6 +258,7 @@ test('v3 compares owner archive editions only for two active same-day indices',(
  const result=review();
  assert.deepEqual(result.map(r=>[r.id,r.source,r.classification,r.movement]),[['vix','stored','추정','상승']]);
  assert.ok(result[0].issues.includes('지수 기준일 이후 발표'));
+ assert.equal(result[0].issues.filter(s=>/과거 .*구간 중 관측 쌍/.test(s)).length,2);
  assert.equal('value' in result[0].latest,false);
  vix.rows[0].estimated=false;
  assert.equal(review()[0].movement,null);
@@ -269,4 +270,27 @@ test('v3 compares owner archive editions only for two active same-day indices',(
  }
  const fallback=readiness({...market,model:'median'},archive,null,[],null,()=>assert.fail('fallback'));
  assert.deepEqual(reviewHeld([],archive,fallback),[]);
+});
+
+test('owner date checks distinguish late releases from matched dates without reading levels',()=>{
+ const item={estimated:false,private:true,rows:[0,1,2].map(i=>({
+  date:date(i),source:'test',sourcePublishedOn:date(i+1),
+  get value(){throw Error('must not read levels');}
+ }))};
+ const check=()=>archiveWindows(item,'일간',[{end:date(2)},{end:date(1)},{end:date(9)}],date(10));
+ assert.deepEqual(check(),{observed:2,published:1,undated:0,late:1,total:3,minimum:10});
+ item.rows[1].verifiedAvailableAt=date(3)+'T00:00:00Z';
+ assert.equal(check().published,0);
+ delete item.rows[1].verifiedAvailableAt;
+ delete item.rows[1].sourcePublishedOn;
+ item.rows[1].collectedAt=date(1)+'T00:00:00Z';
+ assert.equal(check().published,0);
+ assert.equal(check().undated,2);
+ item.rows[1].estimated=true;
+ assert.equal(check().observed,0);
+ item.rows[1].estimated=false;
+ item.rows[1].breakBefore=true;
+ assert.equal(check().observed,1);
+ item.rows.push(item.rows[0]);
+ assert.equal(check(),null);
 });

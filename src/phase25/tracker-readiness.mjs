@@ -1,7 +1,7 @@
-import {pendingReason} from './observation-status.mjs';
+import {pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
-import {trackerDefinitions} from './tracker-model.mjs';
+import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
 import {pairedOverview} from '../market/phase15-pair-view.mjs';
 import {pairedSeries} from '../market/phase15-account-pairs.mjs';
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
@@ -245,13 +245,59 @@ export function referenceEditions(archive,releases,member,tenYear,indices,basis)
  });
 }
 
+// Owner-only date audit of the actual v3 windows. An observation pair
+// can exist without being published by that close. Never pass owner rows
+// to forecast(), infer a release from receipt time or return levels.
+export function archiveWindows(item,cadence,cases,asOf){
+ const age=trackerAges[cadence],rows=item?.rows;
+ if(!age||!rows?.length||!cases?.length||!validDay(asOf)||
+    rows.some((r,i)=>!validDay(r?.date)||i&&rows[i-1].date>=r.date))return null;
+ const ends=cases.map(c=>c.end).sort();
+ if(ends.some((d,i)=>!validDay(d)||d>=asOf||d===ends[i-1]))return null;
+ const limit=age*86400000;
+ const source=r=>r.source||item.binding?.source;
+ const kind=r=>r.estimated??item.estimated;
+ const released=(r,end)=>{
+  const published=publicationDay(r);
+  if(!published||published<r.date||published>end)return false;
+  if(r.availableOn!=null&&(!validDay(r.availableOn)||r.availableOn<published||r.availableOn>end))return false;
+  if(r.verifiedAvailableAt==null)return true;
+  const verified=timestampDay(r.verifiedAvailableAt);
+  return !!verified&&verified<=(r.availableOn??end);
+ };
+ let i=0,observed=0,published=0,undated=0,late=0;
+ for(const end of ends){
+  while(i<rows.length&&rows[i].date<=end)i++;
+  // A newer observation may still be waiting for release. Look for the
+  // last adjacent pair within the same age limit, without bridging gaps.
+  let found=false,dated=false,confirmed=false;
+  for(let j=i-1;j>0;j--){
+   const a=rows[j-1],b=rows[j];
+   if(Date.parse(end)-Date.parse(b.date)>limit)break;
+   if(b.breakBefore||pendingReason(a)||pendingReason(b)||
+      !source(b)||source(a)!==source(b)||typeof kind(b)!=='boolean'||kind(a)!==kind(b)||
+      Date.parse(b.date)-Date.parse(a.date)>limit)continue;
+   found=true;
+   if(released(a,end)&&released(b,end)){confirmed=true;break;}
+   if([a,b].every(r=>publicationDay(r)>=r.date))dated=true;
+  }
+  if(!found)continue;
+  observed++;
+  if(confirmed)published++;
+  else if(dated)late++;
+  else undated++;
+ }
+ return {observed,published,undated,late,total:ends.length,minimum:minimumComparisons(ends.length)};
+}
+
 // The actual model result decides inclusion separately for each index.
 // An additional observation or successful account read is never an eligibility grant.
 export function readiness(market,archive,comparison,references,onPath,onConsensus){
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
   const useContext=Object.hasOwn(currentVersions,market.model);
-  const f=forecast(rows,useContext?market.model:focusModel,market.items);
+  const inspect=market.model===focusModel&&!!archive?.items?.size;
+  const f=forecast(rows,useContext?market.model:focusModel,market.items,inspect);
   const {used,excluded}=f.coverage;
   if(market.model===focusModel&&f.estimates.length===10)onConsensus?.({symbol,base:rows.at(-1).close,date:rows.at(-1).date,ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
   if(f.estimates.length===10&&f.coverage.events?.other&&
@@ -263,9 +309,11 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
     credit:used.filter(s=>['cdx_ig','cdx_hy'].includes(s.id)),
     sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps','cdx_ig','cdx_hy','bank_reserves','tga'].includes(r.key))});
   const compared=comparison?.find(c=>c.symbol===symbol&&(!c.date||c.date===rows.at(-1).date))?.added??[];
-  const entries=trackerDefinitions.map(({id,label,group})=>{
+  const entries=trackerDefinitions.map(({id,label,group,cadence})=>{
    const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);
    const account=archive?.items.get(id);
+   const windows=inspect&&!model&&account&&f.estimates.length?
+    archiveWindows(account,cadence,f.cases,rows.at(-1).date):null;
    const extra=references.filter(r=>r.id===id);
    const note=[];
    if(model&&!f.estimates.length)note.push(f.coverage.hold??'모델 공통 표본 또는 축 부족');
@@ -292,7 +340,7 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
    return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
     source:ref?.source??latest?.source??account?.binding?.source??null,date:ref?.date??account?.lastAsOf??null,
     classification:!model&&personal&&personal.estimated==null?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
-    comparable:ref?.comparable??null,accountRows:account?.rows.length??null,
+    ...(windows?{windows}:{}),comparable:ref?.comparable??null,accountRows:account?.rows.length??null,
     references:extra.length,reason:note.join(' · ')};
   });
   if(entries.length!==47||new Set(entries.map(e=>e.id)).size!==47)throw Error('트래커 정의 중복 또는 누락');

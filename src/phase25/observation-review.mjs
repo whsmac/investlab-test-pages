@@ -153,6 +153,12 @@ export function reviewHeld(session,archive,coverage=[]){
    else if(latest.published.slice(0,latest.period.length)<latest.period)issues.push('발표일과 관측기간 확인');
    if(!latest.collectedUtc)issues.push('수집 시각 미확인');
   }
+  if(selectedV3)for(const group of coverage){
+   const w=group.entries.find(e=>e.id===id)?.windows;
+   if(w)issues.push([group.symbol+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
+    '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
+    w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
+  }
   if(item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');

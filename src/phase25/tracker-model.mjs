@@ -6,6 +6,7 @@ export const trackerDefinitions=INDICATORS.filter(d=>d.tracker);
 const components={range:['lower','upper'],multi:['growth','margin']};
 export const trackerAges=Object.freeze({'일간':5,'주간':14,'월간':62,'분기':150,'비정기':100});
 const day=86400000;
+export const minimumComparisons=count=>Math.max(10,Math.ceil(count/2));
 
 // Compare the direction of change within each series; never pool raw units.
 // Only verified observation dates can stand in for a public closing quote.
@@ -102,7 +103,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
    return previous;
   });
   const comparable=past.filter(Boolean).length;
-  if(comparable<Math.max(10,Math.ceil(matches.length/2))){
+  if(comparable<minimumComparisons(matches.length)){
    excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
   }
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
@@ -266,6 +267,6 @@ export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=u
   return {start,end,signals,leadership,factor:.75+(factor-.75)*leadership.weight};
  });
  const comparable=cases.filter(c=>c.signals.length>=2&&(!leaders||c.leadership.paired>=12)).length;
- if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
+ if(comparable<minimumComparisons(matches.length))return null;
  return {comparable,cases,...(downside?{downside:true}:{}),...(compareMoves?{compareMoves:true}:{}),...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
 }
