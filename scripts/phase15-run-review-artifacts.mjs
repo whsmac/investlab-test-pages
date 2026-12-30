@@ -1,7 +1,7 @@
 import {addRepositoryPublicHistory} from './phase15-research-baseline.mjs';
 // Local-only handoff files for the already-created collector run folder.
 // No new provider requests, write receipts, account updates, or ledger append.
-import {lstat} from 'node:fs/promises';
+import {recoverPublicHistory} from './phase15-public-history-recovery.mjs';
 import {writePrivateArtifactOnce} from './phase15-private-pending.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {parsePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
@@ -31,24 +31,28 @@ export async function readRunPublicHistory(path,{knownAt}={}){
 async function readPreviousRunPublicHistory(dir,{knownAt}){
  if(!dir)return {status:'not-supplied',history:null};
  try{
-  const d=await lstat(dir);
-  if(!d.isDirectory()||d.isSymbolicLink()||(d.mode&0o077)!==0||(typeof process.getuid==='function'&&d.uid!==process.getuid()))throw Error('invalid-previous-directory');
-  const path=join(dir,'tracker-public-research-history.json');
-  let raw;
-  try{raw=await readCollectorJson(path,2*1024*1024,{privateFile:true});}
-  catch(e){if(e.code==='ENOENT')return {status:'previous-run-no-history',history:null};throw e;}
-  const now=Date.parse(knownAt);
-  if(!Number.isFinite(now))throw Error('invalid-history-time');
-  return {status:'loaded-previous-run',history:parsePublicResearchHistory(raw,now)};
+  const now=new Date(knownAt);
+  if(!Number.isFinite(+now))throw Error('invalid-history-time');
+  // The run-directory-only path uses the same validated recovery as the
+  // persistent checkpoint. It never scans other folders or writes files.
+  const recovered=await recoverPublicHistory({history:null},[dir],{now});
+  if(recovered.status==='no-history')return {status:'previous-run-no-history',history:null};
+  if(recovered.status!=='recovered'||!recovered.history)throw Error('previous-run-history-review');
+  return {status:'loaded-previous-run',history:recovered.history};
  }catch{return {status:'invalid-or-unreadable',history:null};}
 }
 export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,previousRunDir,checkpoint=null}={}){
- let prior=historyPath?await readRunPublicHistory(historyPath,{knownAt}):checkpoint?.history?
-  {status:'loaded-checkpoint',history:checkpoint.history}:checkpoint?.status==='checkpoint-invalid'?
-  {status:'invalid-or-unreadable',history:null}:await readPreviousRunPublicHistory(previousRunDir,{knownAt});
+ // An unresolved registered-run recovery cannot be hidden by a valid older
+ // checkpoint or an explicitly supplied file. Retain the known-good subset
+ // for reading, but do not merge notes/baseline into the incomplete history.
+ const checkpointBlocked=checkpoint?.status==='checkpoint-invalid'||
+  ['public-history-recovery-review-required','prior-invalid-retained'].includes(checkpoint?.recovery?.status);
+ let prior=checkpointBlocked?{status:'invalid-or-unreadable',history:checkpoint?.history??null}:
+  historyPath?await readRunPublicHistory(historyPath,{knownAt}):checkpoint?.history?
+  {status:'loaded-checkpoint',history:checkpoint.history}:await readPreviousRunPublicHistory(previousRunDir,{knownAt});
  // An explicitly supplied valid file may add references, never replace the
  // accumulated checkpoint. Invalid explicit input does not erase valid prior.
- if(historyPath&&checkpoint?.history){
+ if(!checkpointBlocked&&historyPath&&checkpoint?.history){
   if(prior.history){
    try{
     const merged=mergePublicResearchHistory([checkpoint.history,prior.history],{knownAt});

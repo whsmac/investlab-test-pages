@@ -195,7 +195,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    if(auditRecovery.status==='intake-audit-recovery-review-required'||auditRecovery.status==='prior-invalid-retained'||auditRecovery.recovered&&!intakePersisted)return {status:'intake-audit-history-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    if(options?.requireReviewCompletion){
     const intake=await readIntakeCheckpoint(dir,new Date(options.completedAt)),pub=await readPublicCheckpoint(dir,new Date(options.completedAt));
-    const reviewCompletion=await verifyCurrentReviewCompletion(p,{completedAt:options.completedAt,intakeHistory:intake.history,publicHistory:pub.history,publicRequired:options.publicHistoryRequired});
+    const reviewCompletion=await verifyCurrentReviewCompletion(p,{completedAt:options.completedAt,intakeHistory:intake.history,publicHistory:pub.history,publicExpected:options.publicHistoryExpected,publicRequired:options.publicHistoryRequired});
     if(reviewCompletion!=='current-review-retained')return {status:'current-review-pointer-retained',reviewCompletion,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    }
    // An ineligible pointer cannot clear registrations. The original review
@@ -232,7 +232,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   let last=previous;
   const publicInitial=await readPublicCheckpoint(dir,now);
   const publicRecovery=await recoverPublicHistory(publicInitial,previousRecoveryDirs,{now});
-  const publicHistory={...publicInitial,history:publicRecovery.history,...(publicRecovery.recovered?{status:'checkpoint-recovered'}:{})};
+  const publicHistory={...publicInitial,history:publicRecovery.history,recovery:publicHistoryRecoverySummary(publicRecovery),...(publicRecovery.recovered?{status:'checkpoint-recovered'}:{})};
   let publicLast=publicHistory.history,publicPersisted=publicInitial.status==='checkpoint-loaded'&&!publicRecovery.recovered;
   const intakeInitial=await selectIntakeHistory(dir,fallbackDir,now);
   const auditRecovery=await recoverIntakeAuditHistory(intakeInitial,previousRecoveryDirs,{now});
