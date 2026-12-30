@@ -46,6 +46,9 @@ const spyRows=[
  [183,'Cisco Systems, Inc.',48750933,5247062919,'CSCO','858877/000085887726000132/csco-20260725.htm'],
  [640,'Visa, Inc. Class A',21084127,7576159355,'V','1403161/000140316126000134/v-20260930.htm'],
  [63,'AbbVie, Inc.',21857356,5717665756,'ABBV','1551152/000155115226000008/abbv-20251231.htm'],
+ [431,'Merck & Co., Inc.',30514312,4434034677,'MRK','310158/000031015826000248/mrk-20260930.htm'],
+ [189,'Coca-Cola Co.',47891903,4122535010,'KO','21344/000162828026067844/ko-20261002.htm'],
+ [340,'Home Depot, Inc.',12339853,3510564780,'HD','354950/000162828026019436/hd-20260201.htm'],
  [405,'Lam Research Corp.',15481663,5085881112,'LRCX','707549/000070754926000037/lrcx-20260628.htm']
 ];
 const spyIdentity=(data,t)=>{
@@ -75,13 +78,27 @@ const monthStart={
  MRVL:[140.54,'https://celsmar.com/en/news/2026/11/marvell-technology-jumps-7-34-to-close-at-140-54'],
  NXPI:[253.19,'https://ttm.financial/m/news/2686212021'],
  MA:[666.96,'https://investor.mastercard.com/stock-information/stock-data-and-chart/default.aspx/1000/'],
+ V:[429.56,'https://www.marketwatch.com/data-news/visa-inc-cl-a-stock-rises-friday-still-underperforms-market-d282af07-2ae204deeb86'],
+ ABBV:[291.88,'https://www.marketwatch.com/data-news/biogen-inc-stock-rises-friday-still-underperforms-market-0e2b9517-8fc9235a3bc9'],
+ MRK:[141.32,'https://www.marketwatch.com/data-news/novavax-inc-stock-rises-friday-still-underperforms-market-04e2c4c7-345e85b278f0'],
+ HD:[362.15,'https://ebs.publicnow.com/view/774E125A03E5087D4176739AE36E28B1A3B6B847'],
+ KO:[97.40,'https://markets.financialcontent.com/stocks/quote/chart?CSSURL=36.htm%5C&Symbol=NY%3AKO'],
  CSCO:[97.04,'https://www.gurufocus.com/news/9228906/cisco-systems-inc-csco-shares-surge-30-what-gf-score-of-94-tells-investors']
 };
 const addedClose={
  MA:[683.18,'https://investor.mastercard.com/stock-information/stock-data-and-chart/default.aspx/1000/'],
+ V:[446.89,'https://investor.visa.com/stock-information/quote-chart/'],
+ ABBV:[295.04,'https://finance.yahoo.com/quote/ABBV/?p=abbv'],
+ MRK:[138.08,'https://qz.com/quote/mrk'],
+ HD:[330.36,'https://finance.yahoo.com/quote/HD/?p=feny'],
+ KO:[94.70,'https://investors.coca-colacompany.com/stock-info/historical-data'],
  CSCO:[134.95,'https://www.marketwatch.com/data-news/cisco-systems-inc-stock-outperforms-competitors-on-strong-trading-day-f3cbcf64-67420b56203b']
 };
-const issuerMA={source:addedClose.MA[1],values:{'2026-11-27':666.96,'2026-12-22':669.88,'2026-12-28':682.01,'2026-12-29':683.18}};
+const issuerClose={
+ MA:{source:addedClose.MA[1],values:{'2026-11-27':666.96,'2026-12-22':669.88,'2026-12-28':682.01,'2026-12-29':683.18}},
+ V:{source:addedClose.V[1],values:{'2026-12-28':447.08,'2026-12-29':446.89}},
+ KO:{source:addedClose.KO[1],values:{'2026-12-22':93.28,'2026-12-28':94.86,'2026-12-29':94.70}}
+};
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -104,8 +121,8 @@ export function supplementFilingPrices(data,trends){
     [a,baselinePriceSourceUrl]=monthStart[ticker];
     if(addedClose[ticker])[b,url]=addedClose[ticker];
     reportFact=true;
-   }else if(ticker==='MA'&&issuerMA.values[baseline]){
-    a=issuerMA.values[baseline];b=issuerMA.values[current];url=issuerMA.source;baselinePriceSourceUrl=url;reportFact=true;
+   }else if(issuerClose[ticker]?.values[baseline]){
+    const issuer=issuerClose[ticker];a=issuer.values[baseline];b=issuer.values[current];url=issuer.source;baselinePriceSourceUrl=url;reportFact=true;
    }
   }
   if(!(a>0)||!(b>0))return tile;
@@ -121,7 +138,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX'],XLC:['GOOG'],XLF:['BRK.B','MA','V'],XLV:['ABBV'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO'],'반도체 장비':['AMAT','LRCX']})[k]||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX'],XLC:['GOOG'],XLF:['BRK.B','MA','V'],XLV:['ABBV','MRK'],XLP:['KO'],XLY:['HD'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO'],'반도체 장비':['AMAT','LRCX']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
