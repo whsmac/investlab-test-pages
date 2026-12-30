@@ -141,7 +141,31 @@ const spyRows=[
  [224,"CSX Corp.",22887161,1064481858,"CSX","1616668/000089418926036054/primary_doc.xml"],
  [578,"Synopsys, Inc. (a)",2369313,1030508996,"SNPS","1616668/000089418926036076/primary_doc.xml"],
  [443,"Monster Beverage Corp. (a)",17706811,736957474,"MNST","865752/000110465926123503/mnst-20260930x10q.htm"],
- [182,"Cintas Corp.",4258048,830574843,"CTAS","1424958/000119312526512591/primary_doc.xml"]
+ [182,"Cintas Corp.",4258048,830574843,"CTAS","1424958/000119312526512591/primary_doc.xml"],
+ [414,"Lowe's Cos., Inc.",6934685,1277993099,"LOW","60667/000006066726000130/R1.htm"],
+ [504,"Phillips 66 Co.",4931454,1259049521,"PSX","1534701/000153470126000037/R1.htm"],
+ [313,"Freeport-McMoRan, Inc.",17744978,1242148460,"FCX","831259/000083125926000051/fcx-20260930.htm"],
+ [265,"Equinix, Inc. REIT",1222425,1236580681,"EQIX","1101239/000110123926000180/eqix-20260930.htm"],
+ [429,"McKesson Corp.",1440411,1229837316,"MCK","927653/000092765326000281/mck-20260930.htm"],
+ [598,"Trane Technologies PLC",2718393,1228659268,"TT","1466258/000162828026068122/tt-20260930.htm"],
+ [119,"Bank of New York Mellon Corp.",8384425,1212639388,"BNY","1390777/000139077726000086/R1.htm"],
+ [520,"Quanta Services, Inc.",1857705,1193594040,"PWR","1050915/000105091526000041/pwr-20260930.htm"],
+ [574,"Stryker Corp.",4318841,1189365623,"SYK","310764/000031076426000061/syk-20260930.htm"],
+ [567,"Southern Co.",14232924,1179767070,"SO","3153/000009212226000069/so-20260930.htm"],
+ [187,"CME Group, Inc.",4443212,1164032680,"CME","1156375/000115637526000068/cme-20260930.htm"],
+ [637,"Vertiv Holdings Co. Class A",4763496,1149479220,"VRT","1674101/000162828026067893/R1.htm"],
+ [345,"Howmet Aerospace, Inc.",4926826,1114349505,"HWM","4281/000000428126000036/hwm-20260930.htm"],
+ [194,"Comcast Corp. Class A",43720242,951352466,"CMCSA","1329377/000094040026021486/primary_doc.xml"],
+ [541,"Regeneron Pharmaceuticals, Inc.",1211263,918464395,"REGN","1616668/000089418926036014/primary_doc.xml"],
+ [364,"Intuit, Inc.",3379249,931692742,"INTU","315754/000031575426000452/primary_doc.xml"],
+ [243,"DoorDash, Inc. Class A (a)",4655053,854434978,"DASH","4405/000119312526027709/primary_doc.xml"],
+ [550,"Ross Stores, Inc.",3961699,924660547,"ROST","1616668/000089418926036029/primary_doc.xml"],
+ [441,"Mondelez International, Inc. Class A",15766042,911592548,"MDLZ","1424958/000119312526512656/primary_doc.xml"],
+ [488,"O'Reilly Automotive, Inc. (a)",10009204,854886114,"ORLY","315754/000031575426000429/primary_doc.xml"],
+ [71,"Airbnb, Inc. Class A (a)",5185144,832993384,"ABNB","100334/000119312526505675/primary_doc.xml"],
+ [85,"American Electric Power Co., Inc.",6750526,800882405,"AEP","1515671/000094040026051924/primary_doc.xml"],
+ [490,"PACCAR, Inc.",6528961,716945207,"PCAR","1848758/000089418926030661/primary_doc.xml"],
+ [282,"Fastenal Co.",14242060,705409232,"FAST","1616668/000089418926036074/primary_doc.xml"]
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -216,7 +240,18 @@ const additionalIds=new Map([
  ["CUSIP:61174X109","MNST","https://www.wienerborse.at/en/stock-global-market/monster-beverage-corp-US61174X1090/historical-data/"],
  ["CUSIP:172908105","CTAS","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512591/primary_doc.xml"],
  ["CUSIP:58733R102","MELI","https://www.sec.gov/Archives/edgar/data/1318342/000119312526510237/primary_doc.xml"],
- ["CUSIP:78392B206","SKHY","https://depositaryreceipts.citi.com/adr/guides/pgm_d.aspx?cusip=78392B206&pageId=15&subpageid=105"]
+ ["CUSIP:78392B206","SKHY","https://depositaryreceipts.citi.com/adr/guides/pgm_d.aspx?cusip=78392B206&pageId=15&subpageid=105"],
+ ["CUSIP:20030N101","CMCSA","https://www.sec.gov/Archives/edgar/data/1329377/000094040026021486/primary_doc.xml"],
+ ["CUSIP:75886F107","REGN","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036014/primary_doc.xml"],
+ ["CUSIP:461202103","INTU","https://www.sec.gov/Archives/edgar/data/315754/000031575426000452/primary_doc.xml"],
+ ["CUSIP:25809K105","DASH","https://www.sec.gov/Archives/edgar/data/4405/000119312526027709/primary_doc.xml"],
+ ["CUSIP:778296103","ROST","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036029/primary_doc.xml"],
+ ["CUSIP:609207105","MDLZ","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512656/primary_doc.xml"],
+ ["CUSIP:67103H107","ORLY","https://www.sec.gov/Archives/edgar/data/315754/000031575426000429/primary_doc.xml"],
+ ["CUSIP:009066101","ABNB","https://www.sec.gov/Archives/edgar/data/100334/000119312526505675/primary_doc.xml"],
+ ["CUSIP:025537101","AEP","https://www.sec.gov/Archives/edgar/data/1515671/000094040026051924/primary_doc.xml"],
+ ["CUSIP:693718108","PCAR","https://www.sec.gov/Archives/edgar/data/1848758/000089418926030661/primary_doc.xml"],
+ ["CUSIP:311900104","FAST","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036074/primary_doc.xml"]
 ].map(([id,ticker,url])=>[id,{ticker,mappingSourceUrl:url,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 const crossIdentity=(data,t)=>{
  if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
@@ -381,13 +416,26 @@ const quoteFacts={
  MELI:[[1532.92,"https://www.tipranks.com/stocks/meli/historical-prices"],[1508.9,"https://stockanalysis.com/stocks/meli/history/"],[1515.59,"https://stockanalysis.com/stocks/meli/history/"],[1493.68,"https://stockanalysis.com/stocks/meli/history/"]],
  SKHY:[[119.5,"https://finance.yahoo.com/quote/SKHY/history/?ltr=1"],[125.34,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[121.48,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[117.32,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"]]
 };
+// Four verified close observations per missing listing; do not create daily series.
+const crossFundCloseFacts={"LOW":[236.46,216.64,219.73,220],"PSX":[242.12,251.31,253.96,261.85],"FCX":[50.77,50.8,51.47,50.77],"EQIX":[984.87,1054.42,1077.65,1072.01],"MCK":[1075.66,1080.21,1098.5,1106.82],"TT":[406.13,392.41,393.79,392.43],"BNY":[149.66,140.63,142.05,141.84],"PWR":[580.6,657.25,669.14,669.21],"SYK":[334.27,291.99,299.24,295.67],"SO":[95.04,92.81,94.43,94.09],"CME":[313.1,317.25,321.86,323.66],"VRT":[178.71,181.71,187.58,183.45],"HWM":[217.41,243.89,249.42,248.17],"CMCSA":[26.08,26.93,27.53,27.51],"REGN":[992.14,1032.19,1040,1048.05],"INTU":[271.94,278.02,279.92,277.85],"DASH":[167.9,174.89,175.22,174.42],"ROST":[224.21,194.58,196.77,197.85],"MDLZ":[67.77,62.66,64.32,64.4],"ORLY":[96.28,88.13,90.63,90.84],"ABNB":[179.16,184.61,182.44,182.12],"AEP":[127.67,124.81,126.9,126.41],"PCAR":[109.97,105.13,107.46,107.91],"FAST":[53.41,51.22,52.52,52.4]};
+for(const [ticker,values] of Object.entries(crossFundCloseFacts)){
+ if(!quoteFacts[ticker])quoteFacts[ticker]=values.map(v=>[v,'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/']);
+}
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
+const wbdSource='https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-710';
+function inactiveFilingSecurity(data,t){
+ const spy=data.version==='0001193125-26-480231'&&data.date==='2026-09-30'&&data.sourceUrl===sec+'884394/000119312526480231/d149828dn30d.htm'&&data.weightBasis==='calculated-nav'&&t.securityId===null&&t.line===647&&t.name==='Warner Bros Discovery, Inc. (a)'&&t.shares===31063484&&t.value===961414830;
+ const f=SEC_NPORT_FILINGS.find(f=>f.accession===data.version&&f.date===data.date&&f.sourceUrl===data.sourceUrl&&f.acceptedAt===data.acceptedAt);
+ const nport=t.securityId==='CUSIP:934423104'&&f?.rows.some(r=>r.line===t.line&&r.securityId===t.securityId&&r.name===t.name&&r.value===t.value&&r.weight===t.weight&&r.category==='equity');
+ return (spy||nport)&&validDay(data.priceDate)&&data.priceDate>'2026-10-05';
+}
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
  const sourceCounts=new Map();
  const tiles=data.tiles.map(t=>{
   if(t.category!=='equity'||Number.isFinite(t.change))return t;
+  if(inactiveFilingSecurity(data,t))return {...t,priceUnavailableReason:'2026-10-05 거래 종료 · 10/06 합병 완료',priceUnavailableSourceUrl:wbdSource};
   const identity=t.ticker?{ticker:t.ticker}:identities.get(t.securityId)||spyIdentity(data,t)||diaIdentity(data,t)||crossIdentity(data,t);if(!identity)return t;
   const tile={...t,...identity};
   if(!validDay(current)||!validDay(baseline)||baseline< data.date||baseline>=current)return tile;
@@ -426,7 +474,8 @@ export function sectorMembers(snapshot,code,filing){
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
  const extras=({XLK:["GLW","ACN","APP","LITE","SNPS",'AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:["PGR","SPGI","COF","CB",'BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:["BMY","MDT","CVS",'ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:["MO","MNST",'KO','PG','PM','PEP'],XLY:["MAR","MELI",'HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:["PH","LMT","CSX","CTAS",'GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:["VLO","MPC",'COP'],XLB:["NEM"],XLU:["CEG"],XLRE:['WELL'],'반도체':["SKHY",'AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
- return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
+ const more=({"XLK":["INTU"],"XLC":["CMCSA"],"XLF":["BNY","CME"],"XLV":["MCK","SYK","REGN"],"XLP":["MDLZ"],"XLY":["LOW","DASH","ROST","ORLY","ABNB"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST"],"XLE":["PSX"],"XLB":["FCX"],"XLU":["SO","AEP"],"XLRE":["EQIX"]})[k]||[];
+ return filing.tiles.filter(t=>[...base,...extras,...more].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
  SPY:{date:'2026-12-29',total:499,up:205,down:290,flat:null,source:'ChartRow · S&P 500 가격확인 종목',url:'https://chartrow.com/sp500/market-breadth'},
