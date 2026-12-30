@@ -160,7 +160,7 @@ function flowComparison(card,id){
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
    el('small','muted','판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값'));
-  const revisions=details('후속 보도판의 수정값');
+  const revisions=details('후속 보도판의 비교값');
   for(const r of [...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage]){
    const original=rows.find(x=>x.date===r.date);
    revisions.append(el('small','muted',r.date+' · '+signed(original?.value,2)+' → '+signed(r.value,2)+'십억 USD · '+r.published+' 후속 보도'));addSource(revisions,LIPPER_US_EQUITY.source,r.url);
@@ -318,7 +318,7 @@ function longCard(c,key,releases=[]){
   const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · '+b.points[0].date.slice(5)+'~'+b.points.at(-1).date.slice(5));
   older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
    el('small','muted','보고/2차 정수 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
-  for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도',v.url);
+  for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도'+(v.basis?' · '+v.basis:''),v.url);
   const pending=CNN_PENDING_CLOSE;
   older.append(el('p','muted',pending.asOf+' · '+pending.kind+' · 관측 시각 차이 가능, 기존 마감 이력에 추가하지 않음'));
   for(const x of pending.sources)addSource(older,x.source+' '+num(x.value)+'점 · '+x.basis,x.url);
