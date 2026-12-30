@@ -1,8 +1,8 @@
 import {followReview} from './rate-events.mjs';
 import {el,fold,fmt} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
-import {h6Calendar} from './receipt-calendar.mjs';
-import {extendedCalendar,upcoming} from './release-calendar.mjs';
+import {h6Calendar,reportingCalendar} from './receipt-calendar.mjs';
+import {upcoming} from './release-calendar.mjs';
 
 const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
 export function releasePanel(parent,sessions,factor,title='',policy,other,omitted,buffer){
@@ -80,7 +80,7 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
 export function calendarPanel(parent,close){
  const day=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
  const next=upcoming(day);
- const pending=extendedCalendar.filter(r=>r[5]&&r[2]===close);
+ const pending=reportingCalendar.filter(r=>r[5]&&r[2]===close);
  if(!next.length&&!pending.length)return;
  const box=fold(parent,'경제지표 발표 일정 · 미국 동부 기준');
  el(box,'small',day+' 기준 · 1.5에서 확인한 일정만 표시합니다. 예정일은 전망에 반영하지 않습니다.');

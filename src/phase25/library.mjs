@@ -1,7 +1,8 @@
 import {HBM_ASP_REFERENCE as asp} from '../market/phase15-hbm-asp-reference.mjs';
 import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
-import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
+import {releaseSessions} from './release-calendar.mjs';
+import {reportingCalendar} from './receipt-calendar.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {publicReports} from './public-news.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -102,7 +103,7 @@ export function report(market,items,monthly){
   lines.push('직전 기준 '+base.date+' · 상승 '+up+'일 / 하락 '+down+'일 / 보합 '+(period.length-up-down)+'일 · 최대 하락폭 '+Math.abs(drawdown).toFixed(2)+'%');
   if(worst.daily<0)lines.push('가장 크게 하락한 날 '+worst.date+' ('+worst.daily.toFixed(2)+'%)');
   changes.set(symbol,{from:base.date,to:last.date,change});
-  for(const day of releaseSessions(series.filter(r=>r.date<=end),Infinity,extendedCalendar)){
+  for(const day of releaseSessions(series.filter(r=>r.date<=end),Infinity,reportingCalendar)){
    if(day.date<from)continue;
    for(const event of day.events){
     const names=event.ids.map(id=>trackerDefinitions.find(v=>v.id===id).label);

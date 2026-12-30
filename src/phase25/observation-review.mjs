@@ -1,7 +1,7 @@
 import {alternativeEditions} from './alternative-editions.mjs';
 import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
-import {announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -25,6 +25,7 @@ function coordinates(row,monthly){
 function storedChange(id,item,a,b){
  if(!a||!b||pendingReason(a)||pendingReason(b)||b.breakBefore||(a.estimated??item.estimated)!==(b.estimated??item.estimated)||item.archiveCoverage?.complete===false||
     id==='nasdaq100_forward_pe'||a.source!==b.source)return null;
+ if(isBoardBalance(id)&&(matchesWeeklyAverage(id,a)||matchesWeeklyAverage(id,b)))return null;
  const direction=(x,y)=>!Number.isFinite(x)||!Number.isFinite(y)?null:y>x?'상승':y<x?'하락':'보합';
  if(id!=='fed_target_range')return direction(a.value,b.value);
  const low=direction(a.value?.lower,b.value?.lower),high=direction(a.value?.upper,b.value?.upper);
@@ -33,27 +34,33 @@ function storedChange(id,item,a,b){
 
 // Owner-only descriptive view. Never return raw numbers, feed the
 // direction into the forecast or turn a missing month into a prior period.
-export function storedTrend(id,item){
- const monthly=/^(cpi|ppi|pce)_(headline|core)$/.test(id)||id==='m2';
- const weekly=['fed_assets','fed_treasuries'].includes(id);
- if(!monthly&&!weekly&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
- const step=monthly?3:weekly?4:20;
+export function storedTrend(id,item,alternative=alternativeEditions(item)){
+ const monthly=/^(cpi|ppi|pce)_(headline|core)$/.test(id)||id==='m2'||alternative?.cadence==='월간';
+ const quarterly=alternative?.cadence==='분기';
+ const weekly=isBoardBalance(id);
+ if(!monthly&&!quarterly&&!weekly&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
+ const step=monthly?3:weekly||quarterly?4:20;
  const rows=item?.rows?.slice(-step-1);
  if(rows?.length!==step+1||rows.some(r=>!validDay(r.date)||!r.source||!Number.isFinite(r.value)))return null;
- const month=d=>12*Number(d.slice(0,4))+Number(d.slice(5,7));
+ // Do not combine revised tables, backdate a release, or treat weekly
+ // averages as Wednesday balances. This window is descriptive only.
+ if(alternative&&(!alternative.latestRelease||rows.some(r=>publicationDay(r)!==alternative.latestRelease)))return null;
+ if(weekly&&rows.some(r=>new Date(r.date).getUTCDay()!==3||r.source!=='Federal Reserve Board'||
+    (r.unit??item.unit)!=='USD 백만'||(r.estimated??item.estimated)!==false||r.alternativeDefinition||item.alternativeDefinition))return null;
+ const cadence=monthly?'월간':quarterly?'분기':weekly?'주간':'일간';
  const changes=[];
  for(let i=1;i<rows.length;i++){
   const a=rows[i-1],b=rows[i],gap=(Date.parse(b.date)-Date.parse(a.date))/86400000;
   const move=storedChange(id,item,a,b);
-  if(!move||gap<=0||(monthly?month(b.date)-month(a.date)!==1:
-     weekly?gap!==7:id==='btc'?gap!==1:gap>4))return null;
+  if(!move||gap<=0||!consecutiveEdition(id,cadence,a,b)||
+     (cadence==='일간'&&(id==='btc'?gap!==1:gap>4)))return null;
   changes.push(move);
  }
  if(id==='m2'&&rows[0].date<'2026-07-01')return null;
  const first=rows[0],last=rows.at(-1);
  const period=d=>monthly?d.slice(0,7):d;
  return {from:period(first.date),through:period(last.date),direction:storedChange(id,item,first,last),
-  unit:monthly?'개월':weekly?'주':'관측일',step,
+  unit:monthly?'개월':quarterly?'분기':weekly?'주':'관측일',step,
   up:changes.filter(v=>v==='상승').length,down:changes.filter(v=>v==='하락').length,
   flat:changes.filter(v=>v==='보합').length};
 }
@@ -199,7 +206,7 @@ export function reviewHeld(session,archive,coverage=[]){
   }
   const credit=creditEditionSummary(item);
   if(credit)issues.push(credit);
-  if(item?.alternativeDefinition)issues.push('대안 정의');
+  if(alt||item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
   const mixed=older&&recent&&(older.estimated??item.estimated)!==(recent.estimated??item.estimated);
@@ -209,7 +216,7 @@ export function reviewHeld(session,archive,coverage=[]){
   if(ordered&&!comparable)issues.push('직전 관측과 기간·단위·계약 기준 대조 필요');
   const movement=comparable?storedChange(id,item,older,recent):null;
   const inflation=inflationDirection(id,item);
-  return {id,label,source,classification,...(prices?.evidence.length?{editionLinks:prices.evidence}:{}),inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
+  return {id,label,source,classification,...(prices?.evidence.length?{editionLinks:prices.evidence}:{}),inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item,alt),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
 }
 

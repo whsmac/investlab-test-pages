@@ -70,6 +70,6 @@ export function alternativeEditions(item){
   priorRelease=release;
  }
  const period=r=>monthly?r.date.slice(0,7):r.date;
- return {series,source,url,kind:monthly?'보고':'추정',first:period(rows[0]),last:period(previous),
+ return {series,source,url,cadence:monthly?'월간':'분기',kind:monthly?'보고':'추정',first:period(rows[0]),last:period(previous),
   observations:rows.length,pairs,editions:releases.size,undated,latestRelease:[...releases].sort().at(-1),note};
 }

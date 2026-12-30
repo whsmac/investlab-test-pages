@@ -1,6 +1,7 @@
 import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
 import {sourceNotes} from './source-notes.mjs';
-import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
+import {releaseSessions} from './release-calendar.mjs';
+import {reportingCalendar} from './receipt-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {epsReferences} from './reference-evidence.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
@@ -69,7 +70,7 @@ export function render(root,market){
  if(market?.briefing.current)el(root,'p',market.briefing.current+' · Yahoo Finance 종가 보고 · '+market.briefing.direction);
  calendarPanel(root,market?.indices.get('NDX')?.at(-1)?.date);
  if(market)for(const [symbol,rows] of market.indices){
-  const days=releaseSessions(rows,20,extendedCalendar);
+  const days=releaseSessions(rows,20,reportingCalendar);
   if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
  }
  const day=input(root,'뉴스 기준일','date',focus?.kind==='news'?focus.date:news[0]?.date||researchDay());

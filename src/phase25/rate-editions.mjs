@@ -1,8 +1,7 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
-import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {SOFR_SOURCE} from '../market/phase15-nyfed-sofr-policy.mjs';
-import {boardEdition,pendingReason,publicationDay} from './observation-status.mjs';
+import {isBoardBalance,matchesWeeklyAverage,boardEdition,pendingReason,publicationDay} from './observation-status.mjs';
 
 export const operationBasis=Object.freeze({
  on_rrp:'국채 역레포 낙찰 합계 · 시험 거래 포함 · 잔액과 구분',
@@ -13,7 +12,7 @@ export const operationBasis=Object.freeze({
 // public match, or export the owner's values to any shared output.
 export function rateEditions(item){
  const id=item?.id;
- const weekly=['fed_assets','fed_treasuries','bank_reserves','tga'].includes(id),money=id==='m2';
+ const weekly=isBoardBalance(id),money=id==='m2';
  if((!weekly&&!money&&!['on_rrp','srf','sofr','us2y'].includes(id))||item.private!==true||item.modelEligible!==false||
     item.estimated!==false||!item.rows?.length)return null;
  const ref=PUBLIC_GAP_REFS[id];
@@ -43,8 +42,7 @@ export function rateEditions(item){
       (money&&edition.url!=='https://www.federalreserve.gov/releases/h6/'+edition.date.replaceAll('-','')+'/')){
     result.held.push(p.date);continue;
    }
-   const basis=weekly&&h41BasisReference(id,p.date);
-   if(basis&&row.value===basis.average&&basis.average!==basis.wednesday)result.averageDates.push(p.date);
+   if(weekly&&matchesWeeklyAverage(id,row))result.averageDates.push(p.date);
   }
   result.overlap++;
   if(!publicationDay(row))result.undated++;

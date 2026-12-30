@@ -1,5 +1,5 @@
 import {alternativeInput} from './alternative-editions.mjs';
-import {announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -68,6 +68,7 @@ function signal(def,item,balanced,asOf){
    if(validDay(known)&&known<r.date)known=r.date;
   }
   const board=boardEdition(def.id,source,r.date);
+  if(board&&matchesWeeklyAverage(def.id,r))return '수요일 잔액 대신 주간 평균 일치 · 기준 확인 필요';
   if(board&&publishedDay!==undefined&&publishedDay!==board.date)return '공식 발표일 불일치';
   const estimated=r.estimated??item.estimated;
   if(!validDay(known)||!validDay(r.date)||known<r.date||!fields.every(Number.isFinite)||

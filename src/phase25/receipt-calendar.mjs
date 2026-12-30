@@ -1,7 +1,20 @@
 import {BOARD_M2_RECEIPTS} from '../market/phase15-m2-receipts.mjs';
 import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+import {boardEdition} from './observation-status.mjs';
 import {extendedCalendar} from './release-calendar.mjs';
+
+// The same Board release covers four balances. Enrich the briefing only,
+// never add model sessions or duplicate the index movement for each series.
+export const reportingCalendar=extendedCalendar.map(entry=>{
+ const [ids,period,date,source,url,afterClose]=entry;
+ if(!afterClose||!ids.includes('fed_assets'))return entry;
+ const extra=['bank_reserves','tga'].filter(id=>{
+  const receipt=boardEdition(id,source,period);
+  return !ids.includes(id)&&receipt?.date===date&&receipt.url===url;
+ });
+ return [[...ids,...extra],period,date,source,url,afterClose];
+});
 
 // Only metadata from the reviewed 1.5 manifest, never an uploaded draft,
 // private observation, inferred weekday, or scheduled publication.

@@ -1,3 +1,4 @@
+import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {releases} from './release-calendar.mjs';
 import {sameBasisFrom} from './m2-revisions.mjs';
 import {quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
@@ -52,6 +53,11 @@ const h41Series={
  fed_assets:'RESPPMA_N.WW',fed_treasuries:'RESPPALGUO_N.WW',
  bank_reserves:'RESH4R_N.WW',tga:'RESPPLLDT_N.WW'
 };
+export const isBoardBalance=id=>Object.hasOwn(h41Series,id);
+export function matchesWeeklyAverage(id,row){
+ const basis=h41BasisReference(id,row.date);
+ return !!basis&&basis.average!==basis.wednesday&&row.value===basis.average;
+}
 const h41Editions=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(r=>
  Object.hasOwn(h41Series,r.id)&&r.series==='H41/H41/'+h41Series[r.id]&&r.variant==='primary'&&
  validDay(r.last)&&validDay(r.publishedOn)&&r.last<r.publishedOn&&

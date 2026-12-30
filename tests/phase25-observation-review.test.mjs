@@ -290,3 +290,50 @@ test('FOMC endpoint checks both bounds, not just the upper limit',async()=>{
  assert.match(endpointReview(item),/불일치/);
  assert.equal(endpointReview({...item,private:false}),null);
 });
+
+test('H.4.1 reporting adds balances without new sessions or changes to forecast ids',async()=>{
+ const {reportingCalendar}=await import('../src/phase25/receipt-calendar.mjs');
+ const {extendedCalendar,releaseSessions}=await import('../src/phase25/release-calendar.mjs');
+ const rows=['2026-12-28','2026-12-29'].map((date,i)=>({date,close:100+i}));
+ const sessions=releaseSessions(rows,20,reportingCalendar);
+ const events=sessions.find(s=>s.date==='2026-12-29').events;
+ assert.equal(events.length,1);
+ assert.deepEqual(events[0].ids,['fed_assets','fed_treasuries','bank_reserves','tga']);
+ assert.equal(events[0].period,'2026-12-23');
+ assert.deepEqual(releaseSessions(rows,20,extendedCalendar).at(-1).events[0].ids,['fed_assets','fed_treasuries']);
+});
+
+test('weekly balances reject averages, changed units and missing weeks without disclosing levels',async()=>{
+ const {storedTrend}=await import('../src/phase25/observation-review.mjs');
+ const id='tga',rows=['11-25','12-02','12-09','12-16','12-23'].map((date,i)=>({
+  date:'2026-'+date,source:'Federal Reserve Board',unit:'USD 백만',value:872521+i
+ }));
+ const item={id,rows,private:true,modelEligible:false,estimated:false,cadence:'주간'};
+ const trend=storedTrend(id,item);
+ assert.deepEqual(trend,{from:'2026-11-25',through:'2026-12-23',direction:'상승',unit:'주',step:4,up:4,down:0,flat:0});
+ rows[4].value=900374;
+ const [r]=reviewHeld([{entries:[{...entry,id}]}],{items:new Map([[id,item]])});
+ assert.equal(r.trend,null);
+ assert.equal(r.movement,null);
+ rows[4].value=872525;
+ rows[1].unit='USD';
+ assert.equal(storedTrend(id,item),null);
+ rows[1].unit='USD 백만';
+ rows[0].date='2026-11-18';
+ assert.equal(storedTrend(id,item),null);
+});
+
+test('Z.1 trend requires four consecutive quarters from a single published edition',async()=>{
+ const {storedTrend}=await import('../src/phase25/observation-review.mjs');
+ const {Z1_MARGIN_SOURCE}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const rows=['2025-09-30','2025-12-31','2026-03-31','2026-06-30','2026-09-30'].map((date,i)=>({
+  date,value:100+i,source:'Federal Reserve Board',sourceUrl:Z1_MARGIN_SOURCE,sourcePublishedOn:'2026-12-10'
+ }));
+ const item={id:'margin_debt',private:true,modelEligible:false,unit:'USD 백만',estimated:true,rows};
+ assert.equal(storedTrend(item.id,item).unit,'분기');
+ rows[0].sourcePublishedOn='2025-12-10';
+ assert.equal(storedTrend(item.id,item),null);
+ rows[0].sourcePublishedOn='2026-12-10';
+ rows[2].provisional=true;
+ assert.equal(storedTrend(item.id,item),null);
+});
