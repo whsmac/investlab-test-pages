@@ -95,12 +95,15 @@ test('the v3 audit rejects skipped, duplicate or mismatched source observations'
  const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
  const observations=[1,2].map(i=>({ticker:'NDX',date:date(i),close:String(100+i)}));
  const files=new Map([['market-index-benchmarks',{observations}]]);
- const row={id:'nasdaq100',date:date(2),previousDate:date(1),source:'Yahoo Finance',estimated:false,fields:[102],signs:[1]};
+ const row={id:'nasdaq100',date:date(2),previousDate:date(1),source:trackerDefinitions.find(d=>d.id==='nasdaq100').binding.source,estimated:false,fields:[102],signs:[1]};
  const check=changes=>verifyPublishedPair({...row,...changes},files,date(3));
  assert.equal(check().previousValue,101);
  assert.throws(()=>check({fields:[103]}),/불일치/);
  assert.throws(()=>check({signs:[-1]}),/불일치/);
+ assert.throws(()=>check({source:'Other'}),/불일치/);
  observations.push({ticker:'NDX',date:date(3),close:'103'});
+ assert.throws(()=>check(),/불일치/);
+ assert.equal(verifyPublishedPair(row,files,date(2)).previousValue,101);
  assert.throws(()=>check({date:date(3),fields:[103]}),/불일치/);
  observations.push(observations[0]);
  assert.throws(()=>check(),/원행/);
@@ -166,7 +169,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('48287cf5 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('a70c6162 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -199,7 +202,10 @@ test('48287cf5 joins exact ETF listings including the SKHY ADR without filling m
   assert.ok(close>0);
   assert.equal(qqq.find(t=>t.ticker===ticker).priceClose,close);
  }
- assert.ok(!Number.isFinite(soxx.find(t=>t.ticker==='TSM').change));
+ for(const [fund,ticker,a,b] of [[soxx,'TSM',353.34,342.59],[spy,'HOOD',67.92,72.07],[qqq,'RKLB',50.88,53.67]]){
+  const t=fund.find(t=>t.ticker===ticker);
+  assert.deepEqual([t.baselineClose,t.priceClose],[a,b]);
+ }
 });
 
 test('v3 retains verified H.10 history if only the optional Yahoo overlap is unavailable',async()=>{
@@ -220,5 +226,32 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
  for(const patch of [{date:date(28)},{date:date(31)},{close:null},{close:0},{close:Infinity}]){
   const invalid={...fx,rows:[...rows.slice(0,-1),{...rows.at(-1),...patch}]};
   assert.equal(forecastFx(invalid,date(30)),null);
+ }
+});
+
+test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
+ const routes=inputRoutes({used:[],excluded:[]},false);
+ for(const [id,count,jan] of [['sox_forward_pe',4,'25.53'],['nasdaq100_forward_pe',3,'24.65']]){
+  const row=routes.find(r=>r.route.id===id);
+  assert.ok(!row.input);
+  const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
+  assert.equal(editions.length,count);
+  assert.match(editions.at(-1).detail,/2026-01-20 기준 · 발표일 미확인/);
+  assert.ok(editions.at(-1).detail.includes('추정 '+jan+'배'));
+  if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,3);
+ }
+});
+
+test('an eligibility flag cannot assign another published security to a tracker series',()=>{
+ const item=series('sp500');
+ item.modelEligible=true;
+ item.rows.forEach(r=>r.availableOn=r.date);
+ const items=new Map([[item.id,item]]);
+ assert.equal(weigh(items,matches,date(29),true).used.length,1);
+ for(const binding of [{symbol:'NDX'},{route:'market-trends'}]){
+  items.set(item.id,{...item,binding:{...item.binding,...binding}});
+  const result=weigh(items,matches,date(29),true);
+  assert.equal(result.used.length,0);
+  assert.equal(result.excluded.find(x=>x.id===item.id).reason,'게시 경로·종목 불일치');
  }
 });

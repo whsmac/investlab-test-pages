@@ -50,10 +50,18 @@ export function verifyPublishedPair(row,files,asOf){
   return Number(raw);
  };
  const prior=close(row.previousDate),current=close(row.date);
- const skipped=values.some(r=>row.previousDate<(r.trading_date??r.date)&&(r.trading_date??r.date)<row.date);
+ // A consecutive pair can still be obsolete. Ignore later sessions
+ // outside the forecast and unconfirmed futures on the publication day.
+ const skipped=values.some(r=>{
+  const date=r.trading_date??r.date;
+  return date>row.previousDate&&date!==row.date&&date<=asOf&&
+   !(row.id==='wti'&&date>=data.generated_on);
+ });
+ const sourceOK=row.id==='usdkrw'?row.source==='Federal Reserve H.10 DEXKOUS':
+  row.source===trackerDefinitions.find(d=>d.id===row.id)?.binding.source;
  if(skipped||!(row.previousDate<row.date&&row.date<=asOf)||row.estimated!==false||!row.source||
     row.fields?.length!==1||current!==row.fields[0]||Math.sign(current-prior)!==row.signs?.[0]||
-    (row.id==='usdkrw'&&row.source!=='Federal Reserve H.10 DEXKOUS'))
+    !sourceOK||(row.id==='wti'&&row.date>=data.generated_on))
   throw Error(row.id+' 게시값·기준일·방향 불일치');
  return {file:file+'.json',ticker,previousValue:prior,direction:Math.sign(current-prior)};
 }

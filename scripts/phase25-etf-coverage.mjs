@@ -1,4 +1,4 @@
-// Reuse the Phase 1.5 price join (48287cf5) on the same public snapshot.
+// Reuse the Phase 1.5 price join (a70c6162) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';

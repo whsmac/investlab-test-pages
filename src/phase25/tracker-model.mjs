@@ -11,10 +11,13 @@ const day=86400000;
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
 function signal(def,item,balanced){
- const publicClose=['market-indices','market-trends','portfolio-fx'].includes(def.binding.route)&&
+ const boundClose=['market-indices','market-trends','portfolio-fx'].includes(item?.binding?.route);
+ const publicClose=boundClose&&
   item?.binding?.route===def.binding.route&&item.binding.symbol===def.binding.symbol;
  if(!item||!item.rows?.length)return '이력 없음';
  if(item.id!==def.id)return '지표 불일치';
+ // An eligibility flag cannot override a mismatched published ticker or route.
+ if(boundClose&&!publicClose)return '게시 경로·종목 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
  if(item.status!=='정상')return '부분·지연 자료';

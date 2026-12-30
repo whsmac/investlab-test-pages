@@ -172,7 +172,29 @@ const spyRows=[
  [498,"PayPal Holdings, Inc.",10554185,554411338,"PYPL","1424958/000119312526512743/primary_doc.xml"],
  [664,"Xcel Energy, Inc.",7745531,545905025,"XEL","899148/000094040026046556/primary_doc.xml"],
  [111,"Autodesk, Inc. (a)",2619367,547447703,"ADSK","1616668/000089418926036082/primary_doc.xml"],
- [273,"Exelon Corp.",12771850,515982740,"EXC","1683471/000119312526476322/primary_doc.xml"]
+ [273,"Exelon Corp.",12771850,515982740,"EXC","1683471/000119312526476322/primary_doc.xml"],
+ [115,"Axon Enterprise, Inc. (a)",1005153,424697246,"AXON","911415/000094040026052143/primary_doc.xml"],
+ [127,"Blackstone, Inc.",9287208,1041003145,"BX","1393818/000119312526443854/d377521d8k.htm"],
+ [129,"Bloom Energy Corp. Class A (a)",3643880,1009281882,"BE","1664703/000162828026050247/be-20260630.htm"],
+ [201,"Copart, Inc. (a)",10370892,282917934,"CPRT","1558372/000089418926021652/primary_doc.xml"],
+ [236,"Dexcom, Inc. (a)",4650974,401332546,"DXCM","1710607/000119312526024663/primary_doc.xml"],
+ [257,"Elevance Health, Inc.",2679142,1041703992,"ELV","1156039/000115603926000006/elv-20260128.htm"],
+ [260,"Emerson Electric Co.",6890444,1068707864,"EMR","32604/000003260426000042/R1.htm"],
+ [316,"GE HealthCare Technologies, Inc.",5588387,365312858,"GEHC","933691/000119312526368357/primary_doc.xml"],
+ [320,"General Dynamics Corp.",3149120,1044972490,"GD","40533/000004053326000038/R1.htm"],
+ [338,"Hewlett Packard Enterprise Co.",16357707,1045093900,"HPE","1645590/000164559026000078/R1.htm"],
+ [352,"IDEXX Laboratories, Inc. (a)",979029,511239154,"IDXX","1503123/000094040026041775/primary_doc.xml"],
+ [360,"Intercontinental Exchange, Inc. (b)",6945394,1055908250,"ICE","1571949/000119312526502195/R1.htm"],
+ [390,"Johnson Controls International PLC",7483350,1112399977,"JCI","833444/000083344426000098/jci-20260925.htm"],
+ [483,"Old Dominion Freight Line, Inc.",2309110,401415682,"ODFL","30126/000119312526234226/primary_doc.xml"],
+ [497,"Paychex, Inc.",3947168,388796048,"PAYX","1848758/000089418926030661/primary_doc.xml"],
+ [506,"PNC Financial Services Group, Inc.",4936276,1097136704,"PNC","713676/000162828026065936/pnc-20261015.htm"],
+ [546,"Robinhood Markets, Inc. Class A (a)",9792476,1101653550,"HOOD","1783879/000178387926000167/hood-20260930.htm"],
+ [549,"Roper Technologies, Inc.",1223531,427513967,"ROP","916053/000139834419021235/primary_doc.xml"],
+ [581,"Take-Two Interactive Software, Inc. (a)",2174915,451294862,"TTWO","1039001/000094040026049354/primary_doc.xml"],
+ [605,"U.S. Bancorp",19277131,1113447087,"USB","36104/000003610426000044/usb-20260630.htm"],
+ [658,"Williams Cos., Inc.",15147474,1029573808,"WMB","99250/000010726326000036/wmb-20260930.htm"],
+ [661,"Workday, Inc. Class A (a)",2478895,472130342,"WDAY","933691/000119312526244943/primary_doc.xml"]
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -269,7 +291,23 @@ const additionalIds=new Map([
  ["CUSIP:G25839104","CCEP","https://www.sec.gov/Archives/edgar/data/1047112/000119312526366262/primary_doc.xml"],
  ["CUSIP:98389B100","XEL","https://www.sec.gov/Archives/edgar/data/899148/000094040026046556/primary_doc.xml"],
  ["CUSIP:052769106","ADSK","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036082/primary_doc.xml"],
- ["CUSIP:30161N101","EXC","https://www.sec.gov/Archives/edgar/data/1683471/000119312526476322/primary_doc.xml"]
+ ["CUSIP:30161N101","EXC","https://www.sec.gov/Archives/edgar/data/1683471/000119312526476322/primary_doc.xml"],
+ ["CUSIP:773121108","RKLB","https://www.sec.gov/Archives/edgar/data/1383496/000094040026011353/xslFormNPORT-P_X01/primary_doc.xml"],
+ ["CUSIP:49271V100","KDP","https://www.sec.gov/Archives/edgar/data/1848758/000089418926023151/primary_doc.xml"],
+ ["CUSIP:45168D104","IDXX","https://www.sec.gov/Archives/edgar/data/1503123/000094040026041775/primary_doc.xml"],
+ ["CUSIP:21873S108","CRWV","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036066/primary_doc.xml"],
+ ["CUSIP:N3168P101","FER","https://www.sec.gov/Archives/edgar/data/778206/000200032426006012/primary_doc.xml"],
+ ["CUSIP:874054109","TTWO","https://www.sec.gov/Archives/edgar/data/1039001/000094040026049354/primary_doc.xml"],
+ ["CUSIP:98138H101","WDAY","https://www.sec.gov/Archives/edgar/data/933691/000119312526244943/primary_doc.xml"],
+ ["CUSIP:884903881","TRI","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036059/primary_doc.xml"],
+ ["CUSIP:679580100","ODFL","https://www.sec.gov/Archives/edgar/data/30126/000119312526234226/primary_doc.xml"],
+ ["CUSIP:704326107","PAYX","https://www.sec.gov/Archives/edgar/data/1848758/000089418926030661/primary_doc.xml"],
+ ["CUSIP:776696106","ROP","https://www.sec.gov/Archives/edgar/data/916053/000139834419021235/primary_doc.xml"],
+ ["CUSIP:05464C101","AXON","https://www.sec.gov/Archives/edgar/data/911415/000094040026052143/primary_doc.xml"],
+ ["CUSIP:02043Q107","ALNY","https://www.sec.gov/Archives/edgar/data/67160/000139834419021336/primary_doc.xml"],
+ ["CUSIP:252131107","DXCM","https://www.sec.gov/Archives/edgar/data/1710607/000119312526024663/primary_doc.xml"],
+ ["CUSIP:36266G107","GEHC","https://www.sec.gov/Archives/edgar/data/933691/000119312526368357/primary_doc.xml"],
+ ["CUSIP:217204106","CPRT","https://www.sec.gov/Archives/edgar/data/1558372/000089418926021652/primary_doc.xml"]
 ].map(([id,ticker,url])=>[id,{ticker,mappingSourceUrl:url,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 const crossIdentity=(data,t)=>{
  if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
@@ -295,6 +333,7 @@ const prices={
 // Isolated price facts from cited public reports/issuer IR, not a bulk history feed.
 // Existing 12/29 primary/reference observations are reused; do not reacquire them.
 const monthStart={
+ TSM:[353.34,'https://stockanalysis.com/stocks/tsm/history/'],
  AMD:[424.54,'https://www.59mi.com/story/stock-market-today-nov-27-chip-stocks-rebound-sharply-on-broad-ai-enthusiasm/'],
  MU:[646.95,'https://www.tokenpost.com/news/investing/64964'],
  INTC:[57.40,'https://www.59mi.com/story/stock-market-today-nov-27-chip-stocks-rebound-sharply-on-broad-ai-enthusiasm/'],
@@ -435,7 +474,7 @@ const quoteFacts={
  SKHY:[[119.5,"https://finance.yahoo.com/quote/SKHY/history/?ltr=1"],[125.34,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[121.48,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[117.32,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"]]
 };
 // Four verified close observations per missing listing; do not create daily series.
-const crossFundCloseFacts={"LOW":[236.46,216.64,219.73,220],"PSX":[242.12,251.31,253.96,261.85],"FCX":[50.77,50.8,51.47,50.77],"EQIX":[984.87,1054.42,1077.65,1072.01],"MCK":[1075.66,1080.21,1098.5,1106.82],"TT":[406.13,392.41,393.79,392.43],"BNY":[149.66,140.63,142.05,141.84],"PWR":[580.6,657.25,669.14,669.21],"SYK":[334.27,291.99,299.24,295.67],"SO":[95.04,92.81,94.43,94.09],"CME":[313.1,317.25,321.86,323.66],"VRT":[178.71,181.71,187.58,183.45],"HWM":[217.41,243.89,249.42,248.17],"CMCSA":[26.08,26.93,27.53,27.51],"REGN":[992.14,1032.19,1040,1048.05],"INTU":[271.94,278.02,279.92,277.85],"DASH":[167.9,174.89,175.22,174.42],"ROST":[224.21,194.58,196.77,197.85],"MDLZ":[67.77,62.66,64.32,64.4],"ORLY":[96.28,88.13,90.63,90.84],"ABNB":[179.16,184.61,182.44,182.12],"AEP":[127.67,124.81,126.9,126.41],"PCAR":[109.97,105.13,107.46,107.91],"FAST":[53.41,51.22,52.52,52.4],"NBIS":[89.46,93.03,93.86,91.11],"MSTR":[81.62,61.51,63.6,62.61],"BKR":[47.47,47.75,48.69,49.14],"PDD":[88.43,89.33,89.34,88.15],"FANG":[182.26,173.05,175.01,176.65],"HONA":[167.6,169.71,174.31,172.93],"PYPL":[59.14,55.62,56.81,56.49],"CCEP":[118.06,115.1,116.6,116.91],"XEL":[81.47,78.93,79.64,79.73],"ADSK":[251.88,220.12,216.89,220.18],"EXC":[46.66,43.62,44.16,44.14]};
+const crossFundCloseFacts={"LOW":[236.46,216.64,219.73,220],"PSX":[242.12,251.31,253.96,261.85],"FCX":[50.77,50.8,51.47,50.77],"EQIX":[984.87,1054.42,1077.65,1072.01],"MCK":[1075.66,1080.21,1098.5,1106.82],"TT":[406.13,392.41,393.79,392.43],"BNY":[149.66,140.63,142.05,141.84],"PWR":[580.6,657.25,669.14,669.21],"SYK":[334.27,291.99,299.24,295.67],"SO":[95.04,92.81,94.43,94.09],"CME":[313.1,317.25,321.86,323.66],"VRT":[178.71,181.71,187.58,183.45],"HWM":[217.41,243.89,249.42,248.17],"CMCSA":[26.08,26.93,27.53,27.51],"REGN":[992.14,1032.19,1040,1048.05],"INTU":[271.94,278.02,279.92,277.85],"DASH":[167.9,174.89,175.22,174.42],"ROST":[224.21,194.58,196.77,197.85],"MDLZ":[67.77,62.66,64.32,64.4],"ORLY":[96.28,88.13,90.63,90.84],"ABNB":[179.16,184.61,182.44,182.12],"AEP":[127.67,124.81,126.9,126.41],"PCAR":[109.97,105.13,107.46,107.91],"FAST":[53.41,51.22,52.52,52.4],"NBIS":[89.46,93.03,93.86,91.11],"MSTR":[81.62,61.51,63.6,62.61],"BKR":[47.47,47.75,48.69,49.14],"PDD":[88.43,89.33,89.34,88.15],"FANG":[182.26,173.05,175.01,176.65],"HONA":[167.6,169.71,174.31,172.93],"PYPL":[59.14,55.62,56.81,56.49],"CCEP":[118.06,115.1,116.6,116.91],"XEL":[81.47,78.93,79.64,79.73],"ADSK":[251.88,220.12,216.89,220.18],"EXC":[46.66,43.62,44.16,44.14],"RKLB":[50.88,56.24,54.21,53.67],"KDP":[35.45,32.81,33.35,33.5],"IDXX":[719.23,724.95,730.1,729.25],"CRWV":[44.15,52.27,57.79,56.46],"FER":[60.25,61.41,62.53,61.87],"TTWO":[230.22,212.19,210.2,208.82],"WDAY":[181.93,165.3,166.35,167.72],"TRI":[111.72,100.67,102.2,102.17],"ODFL":[176.01,169.64,172.61,172.58],"PAYX":[118.13,109.5,113.92,114.23],"ROP":[484.45,452.82,454.75,458.84],"AXON":[363.48,431.99,432,429.63],"ALNY":[162.7,171.62,174,172.14],"DXCM":[85.15,80.34,81.76,82.13],"GEHC":[84.62,78.54,80.4,79.96],"CPRT":[33.2,33.58,33.96,34.09],"USB":[59.29,52.72,53.47,53.32],"JCI":[137.16,140.85,142.03,141.5],"HOOD":[67.92,75.31,73.83,72.07],"PNC":[222.7,200.08,203.13,203.3],"EMR":[162.29,161.89,164.77,164.95],"ICE":[178.49,178.85,182.04,182.3],"HPE":[42.76,48.53,49.92,49.1],"GD":[363.36,378.31,380.61,380.47],"ELV":[393.22,380.95,390.14,394.92],"BX":[121.96,114.26,115.25,115.26],"WMB":[67.13,73.57,74.21,74.47],"BE":[163.02,207.01,214.14,208.51]};
 for(const [ticker,values] of Object.entries(crossFundCloseFacts)){
  if(!quoteFacts[ticker])quoteFacts[ticker]=values.map(v=>[v,'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/']);
 }
@@ -492,7 +531,7 @@ export function sectorMembers(snapshot,code,filing){
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
  const extras=({XLK:["GLW","ACN","APP","LITE","SNPS",'AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:["PGR","SPGI","COF","CB",'BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:["BMY","MDT","CVS",'ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:["MO","MNST",'KO','PG','PM','PEP'],XLY:["MAR","MELI",'HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:["PH","LMT","CSX","CTAS",'GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:["VLO","MPC",'COP'],XLB:["NEM"],XLU:["CEG"],XLRE:['WELL'],'반도체':["SKHY",'AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
- const more=({"XLK":["INTU","ADSK"],"XLC":["CMCSA"],"XLF":["BNY","CME","PYPL"],"XLV":["MCK","SYK","REGN"],"XLP":["MDLZ","CCEP"],"XLY":["LOW","DASH","ROST","ORLY","ABNB","PDD"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST","HONA"],"XLE":["PSX","BKR","FANG"],"XLB":["FCX"],"XLU":["SO","AEP","XEL","EXC"],"XLRE":["EQIX"]})[k]||[];
+ const more=({"XLK":["INTU","ADSK","WDAY","HPE","CRWV","ROP"],"XLC":["CMCSA","TTWO"],"XLF":["BNY","CME","PYPL","USB","PNC","HOOD","ICE","BX"],"XLV":["MCK","SYK","REGN","IDXX","ALNY","DXCM","GEHC","ELV"],"XLP":["MDLZ","CCEP","KDP"],"XLY":["LOW","DASH","ROST","ORLY","ABNB","PDD"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST","HONA","RKLB","FER","ODFL","PAYX","AXON","CPRT","GD","JCI","EMR","BE"],"XLE":["PSX","BKR","FANG","WMB"],"XLB":["FCX"],"XLU":["SO","AEP","XEL","EXC"],"XLRE":["EQIX"]})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras,...more].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={

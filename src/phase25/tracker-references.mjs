@@ -4,7 +4,7 @@ import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
+import {PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -22,8 +22,17 @@ function valuationComparison(id){
  return {source:'Dollar Liquidity · 공개 표시',url:'https://dollarliquidity.com/en/valuation/'+slug+'-forward-pe',
   detail:'선행 P/E 추정 · 2026-12-28 및 2026-12-29 기준 · 앱 편입 조건으로 수치 제외 · 동일 산식 장기 이력 미확인'};
 }
+// Editions are dated references only. Repeated SOX estimates do not
+// establish a daily history, and an unknown release must stay unknown.
+function ntmEditions(rows,index){
+ return rows.slice().reverse().map(r=>({
+  source:'Nasdaq Global Markets Dashboard · '+index,url:r.url,
+  detail:r.date+' 기준 · '+(r.published?r.published+' 발표':'발표일 미확인')+
+   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · 10년 평균 '+r.average.toFixed(2)+'배 · 일별 이력 제외'
+ }));
+}
 function referenceComparisons(id){
- if(id==='sox_forward_pe')return [valuationComparison(id)];
+ if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX')];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
@@ -82,7 +91,8 @@ function referenceComparisons(id){
    {source:'History of Market',url:'https://historyofmarket.com/nasdaq/ndx-forward-pe/',
     detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
    {source:'ChartRow · Nasdaq-100',url:'https://chartrow.com/nasdaq-100/pe-ratio',
-    detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'}];
+    detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
+   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX')];
  }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  const reports=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
