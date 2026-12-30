@@ -1,4 +1,4 @@
-import {readExactDocuments,readIdentity,errorStatus} from './phase15-account-read.mjs';
+import {readExactDocuments,readIdentity,errorStatus,DocumentIdentityError} from './phase15-account-read.mjs';
 import {readDailyReportFacts} from './phase15-daily-report-facts.mjs';
 import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
@@ -131,7 +131,8 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
    if(gap>=0)throw fail();
   }
   return remember(item);
- }catch{
+ }catch(error){
+  if(error instanceof DocumentIdentityError)throw error;
   check(isCurrent());const fallback=item||base;check(fallback);
   return remember(inheritCuratedEvidence(fallback,inheritTrackerFact(fallback,{...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}})));
  }
@@ -145,6 +146,8 @@ const lostIdentity=(r,owner)=>r.error?[401,403].includes(errorStatus(r)):!validU
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null,resume=null}={}){
  check(client&&consent&&isCurrent());
  const prior=resume&&archiveRetry.get(resume),token=prior?.token||{};
+ const active=isCurrent;isCurrent=()=>active()&&!revokedArchiveTokens.has(token);
+ const rethrowScope=error=>{if(error instanceof DocumentIdentityError){revokedArchiveTokens.add(token);throw error;}};
  if(resume)check(prior&&!revokedArchiveTokens.has(token));
  const first=await readIdentity(client,isCurrent),u=first.data?.user;
  if(prior&&lostIdentity(first,prior.owner))revokedArchiveTokens.add(token);
@@ -155,7 +158,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  const wanted=id=>!targets||targets.has(id);
  const items=prior?new Map(prior.items):new Map(),baseItems=prior?new Map(prior.baseItems):new Map(),failed=[];
  if(targets)for(const id of targets)items.delete(id);
- if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent,resume:prior?.items.get('m2')??null}));}catch{check(isCurrent());failed.push('m2');}}
+ if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent,resume:prior?.items.get('m2')??null}));}catch(error){rethrowScope(error);check(isCurrent());failed.push('m2');}}
  for(const id of PRIVATE_ARCHIVE_IDS.filter(wanted)){
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
@@ -171,7 +174,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    const data=[...known,...await readExactDocuments(client,owner,requested,isCurrent)];
    const base=projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true});items.set(id,base);baseItems.set(id,base);
    if(!base.archiveCoverage.complete)basePartRetry.set(base,{owner,id,checkedAt:+today,docs:data});
-  }catch{check(isCurrent());failed.push(id);if(cached){items.set(id,existingBase);baseItems.set(id,existingBase);}}
+  }catch(error){rethrowScope(error);check(isCurrent());failed.push(id);if(cached){items.set(id,existingBase);baseItems.set(id,existingBase);}}
  }
  if(includeOfficial){
   // Each indicator retains its own ordered revision chain. Commit the results
@@ -185,7 +188,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
      const previousItem=prior?.items.get(id);
      const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest,resume:officialRetry.has(previousItem)?previousItem:null});
      return {id,item};
-    }catch{check(isCurrent());return {id};}
+    }catch(error){rethrowScope(error);check(isCurrent());return {id};}
    }));
    check(isCurrent());
    for(const {id,item} of batch){
@@ -195,7 +198,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    }
   }
  }
- const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null})):{facts:[],failed:0};
+ const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null}).catch(error=>{rethrowScope(error);throw error;})):{facts:[],failed:0};
  const after=await readIdentity(client,isCurrent);
  if(lostIdentity(after,owner))revokedArchiveTokens.add(token);
  check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent()&&!revokedArchiveTokens.has(token));

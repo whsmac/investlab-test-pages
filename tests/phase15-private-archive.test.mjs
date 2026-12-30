@@ -120,3 +120,29 @@ test('access denial invalidates a personal restore retry despite stale user data
  await assert.rejects(readPrivateArchive(failing(401),{consent:true,today,resume:second}));
  await assert.rejects(readPrivateArchive(mock(),{consent:true,today,resume:second}));
 });
+
+test('foreign document or module revokes every retry alias, while a fresh verified read remains possible',async()=>{
+ for(const patch of [{user_id:'foreign'},{module:'other-module'}]){
+  const first=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today});
+  const alias=await readPrivateArchive(mock({badId:'tga'}),{consent:true,today,resume:first});
+  const c=mock(),originalFrom=c.from;
+  c.from=table=>{
+   const q=originalFrom(table),limit=q.limit;
+   q.limit=async n=>{const r=await limit.call(q,n);return {...r,data:r.data.map(d=>({...d,...patch}))};};
+   return q;
+  };
+  await assert.rejects(readPrivateArchive(c,{consent:true,today,resume:alias}),/소유자 또는 모듈/);
+  for(const resume of [first,alias]){
+   const fresh=mock();await assert.rejects(readPrivateArchive(fresh,{consent:true,today,resume}));
+   assert.equal(fresh.calls.length,0);
+  }
+  assert.equal((await readPrivateArchive(mock(),{consent:true,today})).items.size,4);
+ }
+});
+test('foreign M2 document aborts the combined archive before other indicators are queried',async()=>{
+ const plans=m2ReceiptPlan(),readToday=new Date(Math.max(+today,Date.parse(plans.at(-1).releaseDate+'T12:00:00Z')));
+ const c=mock(),originalFrom=c.from;
+ c.from=table=>{const q=originalFrom(table);q.limit=async()=>({data:[{user_id:'foreign',module:'research_reference',document_key:plans[0].exact}]});return q;};
+ await assert.rejects(readPrivateArchive(c,{consent:true,includeM2:true,today:readToday}),/소유자 또는 모듈/);
+ assert.equal(c.calls.filter(a=>a[0]==='select').length,1);
+});

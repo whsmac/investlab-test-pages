@@ -13,6 +13,12 @@ export function errorStatus(r){
   (r instanceof TypeError||r?.error instanceof TypeError?0:undefined)??codes.find(c=>c!=null);
 }
 export class IdentityTransportError extends Error{}
+// A returned foreign document is not a missing or corrupt same-owner edition.
+// Consumers that retain validated partial slices must invalidate that session.
+export class DocumentIdentityError extends Error{constructor(){super('계정 자료 소유자 또는 모듈 확인 실패');}}
+export function checkDocumentScope(row,owner){
+ if(row?.user_id!==owner||row?.module!=='research_reference')throw new DocumentIdentityError();
+}
 export async function readIdentity(client,current){
  const r=await readPage(()=>client.auth.getUser(),current).catch(error=>{
   if(current()&&error instanceof TypeError&&retryable(errorStatus(error)??0))throw new IdentityTransportError();
@@ -62,7 +68,9 @@ export async function readExactDocuments(client,owner,keys,current){
    .select('user_id,module,document_key,revision,payload',{count:'exact'})
    .eq('user_id',owner).eq('module','research_reference')
    .in('document_key',requested).limit(requested.length+1),current);
-  check(!error&&current()&&Array.isArray(data)&&data.length<=requested.length);
+  check(!error&&current()&&Array.isArray(data));
+  for(const r of data)checkDocumentScope(r,owner);
+  check(data.length<=requested.length);
   if(count==null)unknownTotal=true;
   if(count!=null){
    check(Number.isSafeInteger(count)&&count>=data.length&&count<=requested.length&&
@@ -70,7 +78,7 @@ export async function readExactDocuments(client,owner,keys,current){
    remaining=count;
   }
   for(const r of data){
-   check(r?.user_id===owner&&r.module==='research_reference'&&missing.delete(r.document_key));
+   check(missing.delete(r.document_key));
    rows.push(r);
   }
   if(remaining===undefined){
