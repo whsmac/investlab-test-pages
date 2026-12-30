@@ -113,7 +113,8 @@ export function renderSecFiling(root,data){
   if(t.filingQuote){const q=t.filingQuote;li.append(el('span','',' · 공시일 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+ (q.generatedOn||'미확인')+' '),link('공시일 종가 원천',q.sourceUrl));}
   if(t.filingPriorQuote){const q=t.filingPriorQuote;li.append(el('span','',' · 별도 날짜 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · 공시 평가일 '+q.reportDate+' 기준일과 다름 · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+ (q.generatedOn||'미확인')+' '),link('별도 날짜 종가 원천',q.sourceUrl));}
   if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
-  if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
+  if(t.baselinePriceSourceUrl)li.append(el('span','',' · '),link('기준일 보도/공시',t.baselinePriceSourceUrl));
+  if(t.priceSourceUrl)li.append(el('span','',' · '),link(t.priceEvidence?'종료일 종가 보고':'참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
  }
  details.append(list);root.append(details);
@@ -166,7 +167,7 @@ function compactHeatmap(root,data,id,trends,period){
  const actual=data.tiles.filter(t=>Number.isFinite(t.change)),n=actual.length,total=data.tiles.length;
  const values=[['상승',actual.filter(t=>t.change>.1).length,'#29b46b'],['보합',actual.filter(t=>Math.abs(t.change)<=.1).length,'#94a3b8'],['하락',actual.filter(t=>t.change<-.1).length,'#ef646d']];
  const weight=actual.reduce((s,t)=>s+t.weight,0);
- const note=el('p','muted',(data.priceDate||'가격일 미확인')+' · '+n+'/'+total+'종목 가격 확인 ('+num(weight)+'% 비중)'+(data.compositionScope==='top'?' · 상위 구성':'')+(data.totalMembers>total?' / 전체 '+data.totalMembers:''));
+ const note=el('p','muted',(data.priceDate||'가격일 미확인')+' · '+n+'/'+total+'종목 가격 확인 ('+num(weight)+'% 비중 · '+num(100*n/Math.max(1,total))+'% 종목)'+(data.compositionScope==='top'?' · 상위 구성':'')+(data.totalMembers>total?' / 전체 '+data.totalMembers:''));
  const strip=el('div','tracker-breadth-strip'),legend=el('div','tracker-breadth-legend');
  for(const [name,count,color] of values){const bit=el('span');bit.style.background=color;bit.style.width=(n?count/n*100:0)+'%';strip.append(bit);const item=el('span','',name+' '+(n?Math.round(count/n*100)+'%':'—')+' ('+count+'종목)');item.style.color=color;legend.append(item);}
  const detail=el('details','tracker-details');detail.append(el('summary','','구성·비교 기준 및 출처'));
@@ -197,9 +198,9 @@ function compactHeatmap(root,data,id,trends,period){
  }
  root.prepend(head,map,selection);stockDetails.before(all);
  const breadth=INDEX_BREADTH[id];
- if(breadth&&period==='1d'){
+ if(breadth){
   const b=el('div','tracker-index-breadth');
-  b.append(el('strong','','지수 전체 공개 일간 참여도 · '+breadth.date),el('p','muted','상승 '+breadth.up+' ('+num(100*breadth.up/breadth.total)+'%) · 하락 '+breadth.down+' ('+num(100*breadth.down/breadth.total)+'%) · '+(breadth.flat===null?'기타 '+(breadth.total-breadth.up-breadth.down)+' (보합 미확인)':'보합 '+breadth.flat)+' · 가격 확인 '+breadth.total+'개'),el('small','muted','공개 지수 표본 · ±0.1% 보합 기준의 ETF 공시 표본과 별도'),link(breadth.source,breadth.url));stockDetails.before(b);
+  b.append(el('strong','','최근 공개 일간 참여도 · '+breadth.date),el('p','muted','상승 '+breadth.up+' ('+num(100*breadth.up/breadth.total)+'%) · 하락 '+breadth.down+' ('+num(100*breadth.down/breadth.total)+'%) · '+(breadth.flat===null?'기타 '+(breadth.total-breadth.up-breadth.down)+' (보합 미확인)':'보합 '+breadth.flat)+' · 가격 확인 '+breadth.total+'개'),el('small','muted','최근 1거래일 공개 지수 표본 · 선택 기간·ETF 공시 구성 및 ±0.1% 보합 기준과 별도'),link(breadth.source,breadth.url));stockDetails.before(b);
  }
  select(snapshot.rows.reduce((a,b)=>a.weight>b.weight?a:b));
 }
