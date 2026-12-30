@@ -219,6 +219,13 @@ function compactHeatmap(root,data,id,trends,period){
   stockDetails.before(d);
  }
  if(id==='SPY'){
+  if(ref&&Number.isFinite(ref.topTenWeight)){
+   const current=el('details','tracker-details');
+   current.append(el('summary','','최신 SPY 보유 확인 · '+ref.date+' · 상위 10종목 '+num(ref.topTenWeight)+'%'),
+    el('p','muted',ref.topTenKind+' · 반올림된 운용사 공개 비중 합계 · 최신 전체 원표 다운로드 미확보, 개별 구성·가격 확보율은 아래 기존 공시 기준과 별도'),
+    link(ref.source+' · 최신 보유내역 (보고)',ref.url),link('전체 보유내역 원표 (운용사 XLSX)',ref.downloadURL));
+   stockDetails.before(current);
+  }
   const rows=spyIndexAdditionPrices(trends,data.baseline,data.priceDate,data.date);
   if(rows.length){
    const confirmed=rows.filter(r=>Number.isFinite(r.change)).length,d=el('details','tracker-details');
