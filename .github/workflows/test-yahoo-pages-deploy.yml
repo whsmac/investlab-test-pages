@@ -72,6 +72,9 @@ on:
     - cron: '17 22 * * 1-5'
     - cron: '17 1 * * 2-6'
 
+env:
+  PHASE15_RELEASE_SHA: 0639cc67c8ad860f39a42d6b32c7ce4883385689
+
 permissions:
   contents: read
   pages: write
@@ -83,7 +86,7 @@ concurrency:
 
 jobs:
   publish-validated-test-site:
-    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main'
+    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main' && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -376,6 +379,71 @@ jobs:
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/investlab-test-pages-site
         run: INVESTLAB_REQUIRE_INDEX_FORWARD=1 INVESTLAB_REQUIRE_INDEX_OPS=1 node --test tests/phase2-release-browser.test.mjs
+      - name: Checkout immutable Phase 1.5 release (no merge)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PHASE15_RELEASE_SHA }}
+          path: .phase15-release
+          persist-credentials: false
+      - name: Overlay only the Phase 1.5 browser runtime
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, posixpath, re, shutil, subprocess
+          src = Path('.phase15-release').resolve()
+          site = Path(os.environ['RUNNER_TEMP']) / 'investlab-test-pages-site'
+          pin = os.environ['PHASE15_RELEASE_SHA']
+          assert subprocess.check_output(['git', '-C', str(src), 'rev-parse', 'HEAD'], text=True).strip() == pin
+          assert all((site / r).is_file() for r in ('index.html', 'investment-strategy-tracker.html', 'data/yahoo-public-review.json', 'src/ui/pilot-navigation.css'))
+          # Runtime import closure only; no research files, tests, source archives,
+          # raw data, account files, collectors, credentials, or notification jobs.
+          shared = {
+              'src/market/board-m2-release-review.mjs',
+              'src/market/load-existing-fomc-samples.mjs',
+              'src/market/load-published-market-indices.mjs',
+              'src/market/load-published-market-trends.mjs',
+              'src/market/load-published-portfolio-history.mjs',
+              'src/market/market-index-validation.mjs',
+              'src/market/market-trends-model.mjs',
+              'src/market/pilot-personal-current-quotes.mjs',
+              'src/market/pilot-quote-request.mjs',
+              'src/market/pilot-yahoo-session-quotes.mjs',
+              'src/ui/pilot-tradingview-chart.mjs',
+          }
+          # The index loader preserves its original default Map API; only the
+          # Phase 1.5 optional metadata flag changes. Other shared modules must
+          # remain identical if already present in the previously staged site.
+          shared_update = {'src/market/load-published-market-indices.mjs'}
+          runtime = {'market-trends.html', 'src/ui/phase15-overview.css', 'src/ui/phase15-mobile.css'}
+          pending = ['src/ui/phase15-market-trends.mjs']
+          while pending:
+              rel = pending.pop()
+              if rel in runtime:
+                  continue
+              assert rel in shared or re.fullmatch(r'src/(?:market|ui)/phase15-[A-Za-z0-9-]+\.mjs', rel), rel
+              path = src / rel
+              assert path.is_file() and not path.is_symlink(), rel
+              runtime.add(rel)
+              for dep in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+\.(?:mjs|js))['"]""", path.read_text()):
+                  pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), dep)))
+          before = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
+          for rel in sorted(runtime):
+              source, target = src / rel, site / rel
+              assert source.is_file() and not source.is_symlink(), rel
+              if rel in shared - shared_update and target.exists():
+                  assert target.read_bytes() == source.read_bytes(), f'Unrelated shared runtime differs: {rel}'
+                  continue
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+          (site / 'phase15-release.json').write_text(json.dumps({'commit':pin,'entry':'market-trends.html'}, indent=2)+'\n')
+          after = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
+          changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+          assert changed <= runtime | {'phase15-release.json'}, changed - runtime
+          assert all(after[r] == hashlib.sha256((src / r).read_bytes()).hexdigest() for r in runtime)
+          assert not any(k.startswith(('data/', 'research/')) for k in changed)
+          print('Verified Phase 1.5 runtime:', len(runtime), 'files; release', pin, '; no existing data replaced.')
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload complete validated site to GitHub Pages
@@ -401,3 +469,131 @@ jobs:
             data/sec-financial-review-20261124.txt
           if-no-files-found: warn
           retention-days: 7
+
+  publish-phase15-on-release-push:
+    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Select latest successfully published TEST artifact (no recollection)
+        id: prior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/421200486/runs" -f status=success -f branch=main -f per_page=1 --jq '.workflow_runs[0].id')"
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -e --argjson id "$run_id" '.id == $id and .workflow_id == 421200486 and .head_branch == "main" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?per_page=100" | jq -e --argjson id "$run_id" '[.artifacts[] | select(.name == "github-pages" and .expired == false and .workflow_run.id == $id)] | length == 1'
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - name: Download the existing published snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          repository: whsmac/investlab-test-pages
+          run-id: ${{ steps.prior.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/phase15-prior-pages
+      - name: Restore the complete existing site unchanged
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import os, tarfile
+          tmp = Path(os.environ['RUNNER_TEMP'])
+          archive = tmp / 'phase15-prior-pages' / 'artifact.tar'
+          site = tmp / 'investlab-test-pages-site'
+          assert archive.is_file() and not site.exists()
+          site.mkdir()
+          with tarfile.open(archive, 'r:*') as tar:
+              for member in tar.getmembers():
+                  p = PurePosixPath(member.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (member.isfile() or member.isdir()), member.name
+              tar.extractall(site, filter='data')
+          assert (site / 'index.html').is_file() and (site / 'data/yahoo-public-review.json').is_file()
+          PY
+      - name: Checkout immutable Phase 1.5 release (no merge)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PHASE15_RELEASE_SHA }}
+          path: .phase15-release
+          persist-credentials: false
+      - name: Overlay only the Phase 1.5 browser runtime
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, posixpath, re, shutil, subprocess
+          src = Path('.phase15-release').resolve()
+          site = Path(os.environ['RUNNER_TEMP']) / 'investlab-test-pages-site'
+          pin = os.environ['PHASE15_RELEASE_SHA']
+          assert subprocess.check_output(['git', '-C', str(src), 'rev-parse', 'HEAD'], text=True).strip() == pin
+          assert all((site / r).is_file() for r in ('index.html', 'investment-strategy-tracker.html', 'data/yahoo-public-review.json', 'src/ui/pilot-navigation.css'))
+          # Runtime import closure only; no research files, tests, source archives,
+          # raw data, account files, collectors, credentials, or notification jobs.
+          shared = {
+              'src/market/board-m2-release-review.mjs',
+              'src/market/load-existing-fomc-samples.mjs',
+              'src/market/load-published-market-indices.mjs',
+              'src/market/load-published-market-trends.mjs',
+              'src/market/load-published-portfolio-history.mjs',
+              'src/market/market-index-validation.mjs',
+              'src/market/market-trends-model.mjs',
+              'src/market/pilot-personal-current-quotes.mjs',
+              'src/market/pilot-quote-request.mjs',
+              'src/market/pilot-yahoo-session-quotes.mjs',
+              'src/ui/pilot-tradingview-chart.mjs',
+          }
+          # The index loader preserves its original default Map API; only the
+          # Phase 1.5 optional metadata flag changes. Other shared modules must
+          # remain identical if already present in the previously staged site.
+          shared_update = {'src/market/load-published-market-indices.mjs'}
+          runtime = {'market-trends.html', 'src/ui/phase15-overview.css', 'src/ui/phase15-mobile.css'}
+          pending = ['src/ui/phase15-market-trends.mjs']
+          while pending:
+              rel = pending.pop()
+              if rel in runtime:
+                  continue
+              assert rel in shared or re.fullmatch(r'src/(?:market|ui)/phase15-[A-Za-z0-9-]+\.mjs', rel), rel
+              path = src / rel
+              assert path.is_file() and not path.is_symlink(), rel
+              runtime.add(rel)
+              for dep in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+\.(?:mjs|js))['"]""", path.read_text()):
+                  pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), dep)))
+          before = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
+          for rel in sorted(runtime):
+              source, target = src / rel, site / rel
+              assert source.is_file() and not source.is_symlink(), rel
+              if rel in shared - shared_update and target.exists():
+                  assert target.read_bytes() == source.read_bytes(), f'Unrelated shared runtime differs: {rel}'
+                  continue
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+          (site / 'phase15-release.json').write_text(json.dumps({'commit':pin,'entry':'market-trends.html'}, indent=2)+'\n')
+          after = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
+          changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+          assert changed <= runtime | {'phase15-release.json'}, changed - runtime
+          assert all(after[r] == hashlib.sha256((src / r).read_bytes()).hexdigest() for r in runtime)
+          assert not any(k.startswith(('data/', 'research/')) for k in changed)
+          print('Verified Phase 1.5 runtime:', len(runtime), 'files; release', pin, '; no existing data replaced.')
+          PY
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload complete existing site with Phase 1.5 only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/investlab-test-pages-site
+      - name: Allow uploaded TEST Pages artifact to become discoverable
+        run: sleep 18
+      - name: Deploy TEST Phase 1.5
+        id: deployment
+        uses: actions/deploy-pages@v4
