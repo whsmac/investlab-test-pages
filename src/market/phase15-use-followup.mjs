@@ -67,6 +67,7 @@ export const SENTIMENT_PUBLIC={
 
 // Secondary nightly CNN readings, rounded as published. Not the official series.
 export const CNN_CLOSE_REFERENCE={source:'The Stock Check · CNN 마감 2차 집계',url:'https://www.thestockcheck.com/pulse',checked:'2026-12-31',asOf:'2026-12-29',points:[['12-16',28],['12-17',37],['12-18',45],['12-21',43],['12-22',49],['12-23',52],['12-24',52],['12-28',51],['12-29',49]].map(([date,value])=>({date:'2026-'+date,value}))};
+export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:'2026-12-30',value:49,prior:51,source:'Benzinga · CNN 마감 보도',url:'https://www.benzinga.com/markets/market-summary/26/12/64496843/nasdaq-down-150-points-amid-decline-in-alphabet-shares-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.
