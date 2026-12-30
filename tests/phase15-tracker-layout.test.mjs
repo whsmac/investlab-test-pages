@@ -256,3 +256,22 @@ test('remaining SPY close samples preserve exact filing rows and explicit noncom
  const invalid={...f,tiles:f.tiles.map(t=>t.line===125?{...t,value:t.value+1}:t)};
  assert.ok(!supplementFilingPrices(invalid).tiles.find(t=>t.line===125).priceUnavailableReason);
 });
+
+test('sector coverage uses existing same-window SEC closes, identifies distinct classification and never fills absent prices with zero',async()=>{
+ const {sectorPriceCoverage,sectorSnapshot,sectorMembers}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const tiles=[{ticker:'MSTR',category:'equity',weight:3,change:10,baselineClose:100,priceClose:110},{ticker:'NBIS',category:'equity',weight:1,change:-5,baselineClose:100,priceClose:95},{ticker:'TRI',category:'equity',weight:2,change:2,baselineClose:100,priceClose:102},{ticker:'PYPL',category:'equity',weight:1,change:4,baselineClose:100,priceClose:104}];
+ const data={compositionScope:'sec-filing',priceMode:'latest-common',date:'2026-09-30',baseline:'2026-11-27',priceDate:'2026-12-29',tiles};
+ const snap=sectorSnapshot('QQQ',null,'1m',data.priceDate,data.baseline);
+ const result=sectorPriceCoverage(snap,data);
+ assert.equal(result.rows.find(r=>r.code==='기술').estimate,10);
+ assert.equal(result.rows.find(r=>r.code==='통신').estimate,-5);
+ assert.equal(result.rows.find(r=>r.code==='산업재').estimate,2);
+ assert.deepEqual(result.unassigned.map(t=>t.ticker),['PYPL']);
+ assert.equal(result.ambiguous.length,0);
+ const partial=sectorPriceCoverage(snap,{...data,tiles:[...tiles,{ticker:'AAPL',category:'equity',weight:1,change:null}]});
+ assert.equal(partial.rows.find(r=>r.code==='기술').estimate,null);
+ assert.equal(partial.rows.find(r=>r.code==='기술').known,1);
+ assert.equal(sectorPriceCoverage(snap,{...data,baseline:'2026-09-29'}).rows.find(r=>r.code==='기술').estimate,null);
+ assert.equal(sectorPriceCoverage({...snap,rows:snap.rows.map(r=>r.code==='기술'?{...r,change:0}:r)},data).rows.find(r=>r.code==='기술').displayChange,0);
+ assert.equal(sectorMembers(snap,'통신',data)[0].ticker,'NBIS');
+});
