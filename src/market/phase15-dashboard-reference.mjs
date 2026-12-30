@@ -23,10 +23,10 @@ export function dashboardReference(item,period){
    points,periodNote:periodResult.points.length>=2?'선택 기간 월별 관측':'최근 6개월 참고 · 선택 기간 변화 아님',
    change:(F.rows[0][1]/F.rows[1][1]-1)*100,changeBasis:'전월 대비'};
  }
+ if((id==='dow'||id==='nasdaq')&&!item.rows?.some(r=>r.date>='2026-12-29'))return quote(id==='dow'?50455.94:24936.33,'pt','2026-12-29','Associated Press · 마감 보도','https://apnews.com/article/a258be904578b15928e8122c9aebd531','공개 마감 보도 · 공식 일별 원표와 별도');
  // Never supplant a restored exact value with an older public report.
  if(item.rows?.length)return null;
  if(PUBLIC_GAP_REFS[id])return PUBLIC_GAP_REFS[id];
- if(id==='dow')return quote(50455.94,'pt','2026-12-29','Associated Press · 마감 보도','https://apnews.com/article/8073a570b4d5bb0bf674b10c9cfafad6','공개 마감 보도 · 공식 일별 원표와 별도');
  if(id==='nasdaq100')return quote(27747.73,'pt','2026-12-29','Nasdaq Global Indexes · 표시값','https://indexes.nasdaq.com/Index/Overview/NDX','공개 기준일 표시값 · 일별 원표 대조 전');
  if(id==='sox')return quote(9718.06,'pt','2026-12-29','Nasdaq Global Indexes · 표시값','https://indexes.nasdaqomx.com/Index/Overview/sox','공개 기준일 표시값 · 일별 원표 대조 전');
  if(id==='sp500_growth_margin')return {...quote(16.4,'%','CY2027','FactSet Earnings Insight','https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf?mod=article_inline','2026-12-18 발표 · CY2027 순이익률 전망 · 매출 성장률 전망 9.9% · 실적 아님','추정/전망'),display:'순이익률 16.4%',asOf:null};
