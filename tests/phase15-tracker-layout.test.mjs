@@ -39,7 +39,9 @@ test('public evidence is visible as a separate read-only reference, never overri
  const f=dashboardReference(item('margin_debt'),'1d');
  assert.equal(f.value,1360714);assert.equal(f.points.length,6);assert.match(f.periodNote,/선택 기간 변화 아님/);
  const c=dashboardReference(item('cdx_hy'),'1w');
- assert.equal(c.value,105.96);assert.equal(c.unit,'가격 포인트');assert.match(c.note,/346.7bp/);
+ assert.equal(c.value,105.94);assert.equal(c.unit,'가격 포인트');assert.match(c.note,/347bp/);assert.deepEqual(c.points.map(r=>r.value),[105.98,105.96,105.94]);
+ const ig=dashboardReference(item('cdx_ig'),'1w');assert.equal(ig.value,56.4);assert.deepEqual(ig.points.map(r=>r.value),[56.1,56.1,56.4]);
+ const ndx=dashboardReference(item('nasdaq100'),'1m');assert.equal(ndx.value,27755.77);assert.match(ndx.note,/27,747.73/);assert.equal(dashboardReference({...item('nasdaq100'),rows:[{date:'2026-12-29',value:27755.77}]},'1m'),null);
  assert.equal(dashboardReference({...item('cdx_hy'),rows:[{date:'2026-12-29',value:345}]},'1w'),null);
  const p=dashboardReference(item('nasdaq100_forward_pe'),'1w');
  assert.equal(p.value,18.9);assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
@@ -77,6 +79,11 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-03-05').value,24.46);
  assert.equal(SOX_NTM.find(r=>r.date==='2026-03-05').value,24.19);
  assert.equal(NDX_GROWTH.years.length,10);
+ const {NDX_NET_INCOME_Q_REPORT:qIncome}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(qIncome.asOf,'2026-02-11');assert.equal(qIncome.points.length,12);assert.equal(qIncome.points.filter(r=>!r.forecast).length,10);
+ assert.deepEqual(qIncome.points.filter(r=>r.forecast).map(r=>[r.date,r.value]),[['2025-12-31',16],['2026-03-31',20]]);
+ assert.equal(qIncome.points.find(r=>r.date==='2025-06-30').value,36);assert.equal(qIncome.reportedWeight,72);
+
  assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-02-04').value,24.16);assert.equal(SOX_NTM.find(r=>r.date==='2026-02-04').value,24.18);assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-07-10').value,24.7);
  const filing=spyAnnualView({now:new Date('2026-12-30')});
  const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
