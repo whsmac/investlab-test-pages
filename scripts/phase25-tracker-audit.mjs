@@ -28,7 +28,9 @@ import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
-import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
+import {validDay} from '../src/market/phase15-model.mjs';
+import {trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 
@@ -39,6 +41,18 @@ const publicSeries={
  us10y:['market-trends-public-review','^TNX'],wti:['market-trends-public-review','CL=F'],
  usdkrw:['portfolio-public-history','USDKRW']
 };
+const dayMs=86400000;
+function freshPair(a,b,end,maxAge){
+ return validDay(a)&&validDay(b)&&validDay(end)&&a<b&&b<=end&&
+  Date.parse(b)-Date.parse(a)<=maxAge&&Date.parse(end)-Date.parse(b)<=maxAge;
+}
+function closeNumber(r){
+ const value=r?.close_price??r?.close;
+ return typeof value==='number'||(typeof value==='string'&&value.trim())?Number(value):NaN;
+}
+function eligibleClose(id,r){
+ return reportedClose(r)&&(id!=='usdkrw'||fxSourceMatches(r));
+}
 export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const [file,ticker]=publicSeries[row.id]??[];
  const data=files.get(file);
@@ -46,11 +60,11 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const values=(data?.observations??data?.rows??[]).filter(r=>r.ticker===ticker);
  const close=date=>{
   const matches=values.filter(r=>(r.trading_date??r.date)===date);
-  const raw=matches[0]?.close_price??matches[0]?.close;
-  if(matches.length!==1||raw==null||String(raw).trim()===''||!Number.isFinite(Number(raw)))
+  const raw=closeNumber(matches[0]);
+  if(matches.length!==1||!Number.isFinite(raw))
    throw Error(row.id+' 게시 원행 확인 필요 '+date);
-  if(!reportedClose(data)||!reportedClose(matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
-  return Number(raw);
+  if(!reportedClose(data)||!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
+  return raw;
  };
  const prior=close(row.previousDate),current=close(row.date);
  // A consecutive pair can still be obsolete. Ignore later sessions
@@ -62,11 +76,46 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
  });
  const sourceOK=row.id==='usdkrw'?row.source==='Federal Reserve H.10 DEXKOUS':
   row.source===trackerDefinitions.find(d=>d.id===row.id)?.binding.source;
- if(skipped||!(row.previousDate<row.date&&row.date<=asOf)||row.estimated!==false||!row.source||
+ if(skipped||!freshPair(row.previousDate,row.date,asOf,trackerAges['일간']*dayMs)||row.estimated!==false||!row.source||
     row.fields?.length!==1||current!==row.fields[0]||Math.sign(current-prior)!==row.signs?.[0]||
     !sourceOK||(row.id==='wti'&&row.date>=data.generated_on))
   throw Error(row.id+' 게시값·기준일·방향 불일치');
  return {file:file+'.json',ticker,previousValue:prior,direction:Math.sign(current-prior)};
+}
+
+// Reconcile historical windows against the same raw files, independently
+// of adapter projections. Missing pairs stay neutral in the original group.
+export function verifyConsensusWindows({cases,coverage},files){
+ const {weights,used}=coverage;
+ const groups=new Map();
+ for(const {group} of used)groups.set(group,(groups.get(group)??0)+1);
+ if(weights.length!==cases.length||groups.size!==coverage.groups)throw Error('비교 구간·축 불일치');
+ const expected=cases.map(()=>1);
+ const age=trackerAges['일간']*dayMs;
+ for(const input of used){
+  const [file,ticker]=publicSeries[input.id];
+  const data=files.get(file);
+  const rows=(data.observations??data.rows).filter(r=>r.ticker===ticker)
+   .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),eligible:eligibleClose(input.id,r)}))
+   .filter(r=>input.id!=='wti'||r.date<data.generated_on)
+   .sort((a,b)=>a.date.localeCompare(b.date));
+  let count=0;
+  for(const [i,{end}] of cases.entries()){
+   const j=rows.findLastIndex(r=>r.date<=end);
+   if(j<1)continue;
+   const a=rows[j-1],b=rows[j];
+   if(a.date===b.date||rows[j-2]?.date===a.date)throw Error(input.id+' 과거 비교 원행 중복 '+end);
+   if(!freshPair(a.date,b.date,end,age))continue;
+   if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
+    throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
+   count++;
+   expected[i]+=0.5*input.signs[0]*Math.sign(b.value-a.value)/groups.get(input.group)/groups.size;
+  }
+  if(count!==input.comparable)throw Error(input.id+' 과거 비교 가능 구간 불일치');
+ }
+ if(expected.some((v,i)=>!Number.isFinite(weights[i])||Math.abs(v-weights[i])>1e-12))
+  throw Error('과거 비교 가중치 불일치');
+ return cases.length;
 }
 
 export async function publishedSnapshot(dir,today=new Date(),filesRead){
@@ -99,6 +148,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   const forecasts=(compareArchived?Object.keys(models):[focusModel]).map(key=>forecast(rows,key,items,true));
   const selected=forecasts.find(f=>f.model===focusModel);
   const issued=selected.estimates.length>0;
+  const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead):null;
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
@@ -135,7 +185,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    if(!changes)continue;
    contrasts.push({a,b,decline:declineContrast(x.coverage.cross,y.coverage.cross),labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
   }
-  results[symbol]={contrasts,contract:contractComparison(coverage,selected.estimates,today),stability:coverage.stability,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={verifiedWindows,contrasts,contract:contractComparison(coverage,selected.estimates,today),stability:coverage.stability,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};

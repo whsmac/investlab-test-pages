@@ -69,17 +69,23 @@ export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10))
  return [...rows,...extra];
 }
 
+// Legacy rows inherit the provider from the file. Never overwrite a
+// conflicting explicit provider when validating forecast inputs.
+export function fxSourceMatches(row,recent=false){
+ return row.source===undefined||row.source===(recent?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS');
+}
+
 // Return FX only; preserve row-level source. No extra acquisition or persisted copy.
 export async function loadExistingFx({origin,fetcher=fetch,today=new Date(),acceptClose}={}){
  const page=new URL(origin);if(page.protocol!=='https:'||page.hostname!=='whsmac.github.io'||!page.pathname.startsWith('/investlab-test-pages/')||page.username||page.password)throw Error('허용되지 않은 TEST FX 페이지');
  const read=(rel,options)=>{const url=new URL(rel,page);if(url.origin!==page.origin||!['/investlab-test-pages/data/portfolio-public-history.json','/investlab-test-pages/data/recent-usdkrw-history.json'].includes(url.pathname)||url.search||url.hash)throw Error('허용되지 않은 FX 자료 경로');return fetcher(url.href,options);};
  const [primary,fallback]=await Promise.allSettled([loadPublishedPortfolioRows({fetcher:read,acceptClose}),loadPublishedRecentFx({fetcher:read})]);
  const published=primary.status==='fulfilled'?primary.value:[];
- const rejected=new Set(acceptClose?published.filter(r=>!acceptClose(r)).map(r=>r.ticker):[]);
+ const rejected=new Set(acceptClose?published.filter(r=>!acceptClose(r)||(r.ticker==='USDKRW'&&!fxSourceMatches(r))).map(r=>r.ticker):[]);
  const accepted=published.filter(r=>!rejected.has(r.ticker));
  const raw=accepted.filter(r=>r.ticker==='USDKRW');
  let rows=raw, fallbackFailed=fallback.status!=='fulfilled';
- if(!fallbackFailed&&acceptClose&&(!acceptClose(fallback.value)||!Array.isArray(fallback.value.rows)||!fallback.value.rows.every(acceptClose)))fallbackFailed=true;
+ if(!fallbackFailed&&acceptClose&&(!acceptClose(fallback.value)||!Array.isArray(fallback.value.rows)||!fallback.value.rows.every(r=>acceptClose(r)&&fxSourceMatches(r,true))))fallbackFailed=true;
  if(!fallbackFailed){try{rows=mergeRecentFx(raw,fallback.value,today.toISOString().slice(0,10));}catch{fallbackFailed=true;}}
  // Map existing observations, keeping H.10 and later Yahoo fallback separate.
  return {rows:rows.map(r=>({date:r.date,close:r.close,source:r.source==='Yahoo Finance KRW=X'?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS'})).sort((a,b)=>a.date.localeCompare(b.date)),
