@@ -38,7 +38,8 @@ export const CTA_PUBLIC_REFERENCE=Object.freeze({
  ['2026-11-17',9.86,8.01,'institutional-insights-goldman-sachs-us-equity-positioning-levels-171126',null],
  ['2026-12-01',-3.54,4.63,'institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/','2026-11-30']
  ].map(([date,weekly,monthly,path,referenceDate])=>({date,weekly,monthly,referenceDate,modelAsOf:null,url:'https://www.tickmill.com/blog/'+path})),
- separate:{published:'2026-12-09',referenceDate:'2026-12-04',value:3.4,source:'BTCC / Wall Street CN · Goldman 모델 보도',url:'https://www.btcc.com/en-CA/news/deep-article/15983'}
+ separate:{published:'2026-12-09',referenceDate:'2026-12-04',value:3.4,source:'BTCC / Wall Street CN · Goldman 모델 보도',url:'https://www.btcc.com/en-CA/news/deep-article/15983'},
+ latestRange:{published:'2026-12-30',reportDate:null,target:'2027-01-04',low:13,high:21,kind:'추정/2차 보도',basis:'단기 조건부 매수 범위 · 세부 시나리오 및 지역 합계 미확인 · 1주 횡보 미국 주식 전망과 별도',source:'HKWDB · Goldman Sachs 모델 보도',url:'https://www.hkwdb.com/en/news/1308664'}
 });
 // US pension equity rebalancing projections, not observed transactions.
 export const PENSION_PRIOR_REPORTS=Object.freeze({
@@ -47,7 +48,7 @@ export const PENSION_PRIOR_REPORTS=Object.freeze({
 });
 // Separate reported vintage, not a canonical estimate or realized flow.
 export const PENSION_NOVEMBER_REPORT=Object.freeze({publishedOn:'2026-11-26',target:'2026-11-30',value:15.5,kind:'추정/2차 보도',source:'Tickmill · Goldman Sachs 모델 인용',url:'https://www.tickmill.com/blog/sp500-daily-action-areas-price-targets-261126',modelAsOf:null,percentile3Y:67,percentileSince2000:84});
-export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664'};
+export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664',target:'2026-12-31',priorBreakdown:{monthly:21,quarterly:42,published:'2026-12-18',source:'TokenPost · Goldman Sachs 2차 보도',url:'https://www.tokenpost.com/news/investing/78680'},latestDirection:{monthly:'매도',quarterly:'매수',amounts:null}};
 // Lipper public weekly flow reports: total US equity funds, not institutional direct cash trades.
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
@@ -144,7 +145,7 @@ export const CDX_MATTERFACT_HISTORY=Object.freeze({
  ]}
 });
 // A separate public transaction aggregation: not the official closing spread.
-export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
+export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 · 5Y 명목금액 가중',methodUrl:'https://terminalfin.com/derivatives/credit/indices?hl=id',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
 export const NDX_Q2_OFFICIAL=Object.freeze({publishedMonth:'2026-07',quarter:'2026-Q1',salesPerShareGrowth:18.6,epsGrowth:45.6,asOf:'2026-06-30',salesPerShareYoY:25,epsYoY:22,profitMargin:19.93,priorMarginApprox:19,priorQuarterEnd:'2026-03-31',forwardPE:24.46,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_2Q2026%20Quarterly%20Update_Fundamentals_FINAL.pdf?kmlId=ba6c2fe2-cd00-4f8a-b002-73703e0a0567&version=0'});
 // Same target quarter, separate release vintages; partial results and blended estimates are not interchangeable.
 // Nasdaq / FactSet published quarterly net income YoY, distinct from annual EPS and net margin.
@@ -235,6 +236,24 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports: as-published precision, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-06-26','2026-06-29',24.8,'26/06/60148636/nasdaq-falls-for-fifth-session-amid-decline-in-chip-shares-fear-greed-index-in-extreme-fear-zone'],
+ ['2026-06-29','2026-06-30',26.5,'26/06/60177378/nasdaq-jumps-over-500-points-dow-settles-above-52000-investor-sentiment-improves-greed-index-in-fear-zone'],
+ ['2026-06-30','2026-07-01',31.3,'26/07/60208401/nasdaq-jumps-1-5-records-sharp-quarterly-gains-investor-sentiment-improves-greed-index-in-fear-zone'],
+ ['2026-07-01','2026-07-02',32,'26/07/60237500/nasdaq-falls-over-150-points-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-07-02','2026-07-06',31.9,'26/07/60271204/dow-hits-record-close-but-nasdaq-settles-lower-investor-sentiment-edges-lower-fear-greed-index-remains-in-fear-zone'],
+ ['2026-07-06','2026-07-07',45,'26/07/60296784/dow-settles-above-53000-investor-sentiment-improves-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-07-07','2026-07-08',43.5,'26/07/60323845/nasdaq-dips-over-300-points-as-chip-stocks-fall-investor-sentiment-weakens-greed-index-in-fear-zone'],
+ ['2026-07-08','2026-07-09',42.3,'26/07/60349569/dow-dips-over-1-as-iran-ceasefire-sinks-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
+ ['2026-07-09','2026-07-10',47.3,'26/07/60376565/nasdaq-jumps-over-300-points-as-semiconductor-stocks-gain-investor-sentiment-improves-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-07-10','2026-07-13',49.5,'26/07/60406946/dow-gains-150-points-but-records-weekly-loss-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-07-13','2026-07-14',44,'26/07/60433144/nasdaq-dips-over-400-points-amid-renewed-us-iran-tensions-greed-index-remains-in-fear-zone'],
+ ['2026-07-14','2026-07-15',43.3,'26/07/60460896/nasdaq-gains-over-200-points-following-inflation-report-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-07-15','2026-07-16',46.3,'26/07/60488754/dow-jumps-150-points-following-producer-inflation-data-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-07-16','2026-07-17',41.8,'26/07/60516921/nasdaq-tumbles-1-5-amid-selloff-in-chip-stocks-investor-sentiment-weakens-greed-index-moves-to-fear-zone'],
+ ['2026-07-17','2026-07-20',37.1,'26/07/60544009/dow-tumbles-over-400-points-records-weekly-loss-investor-sentiment-declines-greed-index-in-fear-zone'],
+ ['2026-07-20','2026-07-21',37.6,'26/07/60569657/dow-dips-over-300-points-as-oil-prices-rise-greed-index-remains-in-fear-zone'],
+ ['2026-07-21','2026-07-22',41.1,'26/07/60599496/nasdaq-jumps-over-1-amid-gain-in-chip-stocks-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-07-22','2026-07-23',43,'26/07/60629250/nasdaq-falls-over-100-points-as-oil-prices-surge-investor-sentiment-edges-lower-greed-index-remains-in-fear-zone'],
  ['2026-07-23','2026-07-24',39.7,'26/07/60660103/nasdaq-tumbles-over-2-amid-higher-oil-prices-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
  ['2026-07-24','2026-07-27',39.4,'26/07/60687939/dow-gains-over-200-points-but-records-weekly-loss-investor-sentiment-edges-higher-but-greed-index-remains-in-fear-zone'],
  ['2026-07-27','2026-07-28',40.1,'26/07/60715901/dow-gains-over-250-points-amid-lower-oil-prices-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
@@ -348,7 +367,7 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
  excluded:{date:'2026-08-14',published:'2026-08-17',value:65,basis:'금요일 증시 기사에 지수값은 목요일이라고 명시, 날짜 충돌로 그래프 제외',url:'https://www.benzinga.com/markets/market-summary/26/08/61238820/dow-falls-over-100-points-records-weekly-loss-investor-sentiment-weakens-but-fear-index-remains-in-greed-zone'},
- comparison:{count:108,sameRounded:25,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:126,sameRounded:30,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 // Existing reported LTA range preserved as a range, not a second daily point or inferred mean.
 export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
@@ -367,7 +386,8 @@ export const GPU_EXECUTED_ROLLING=Object.freeze({
   {date:'2026-12-13',published:'2026-12-14',value:27999,sample:9,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-12-14-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-20',published:'2026-12-21',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'20일 기준 · 30일 중앙값 미제공',url:'https://taiwu.ltd/insights/2026-12-21-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-27',published:null,value:28500,sample:8,source:'CCIR · 기존 보관 원표',url:'https://ccir.io/hardware'}
- ]
+ ],
+ askComparison:{asOf:'2026-12-23',published:'2026-12-25',value:53500,executedMedian:28500,sample:null,source:'Taiwu Insights · CCIR 2차 인용',url:'https://taiwu.ltd/insights/global-gpu-compute-token-market-weekly-2026-12-25/',basis:'H100 PCIe · 80GB 원표 재대조 미완료 · 이동 집계 중앙값 재인용 · 개별 신규 체결 아님',later:{asOf:'2026-12-27',value:52000,sample:10,source:'CCIR · 원표',url:'https://ccir.io/hardware'}}
 });
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
@@ -402,5 +422,6 @@ export const CNN_PENDING_CLOSE=Object.freeze({asOf:'2026-12-30',kind:'보고/2�
  {source:'The Stock Check',value:49,basis:'마감 표기 · 야간 갱신 시각 미대조',url:'https://www.thestockcheck.com/pulse'},
  {source:'MacroMicro',value:49.14,basis:'일별 최신 표시 · 정확 시각 미확인',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed'},
  {source:'Finhacker',value:46,observedAt:'2026-12-30T11:24:00-05:00',basis:'12/30 11:24 ET 장중 관측 · 마감값 아님',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/'},
- {source:'FearGreedFlow',value:44.4,basis:'12/30 일별 표 재조회값 · 검색 표시 45.9와 불일치 · 정확 최종 시각 미확인',url:'https://feargreedflow.com/fear-and-greed-index-today'}
+ {source:'FearGreedFlow',value:44.4,basis:'12/30 일별 표 재조회값 · 검색 표시 45.9와 불일치 · 정확 최종 시각 미확인',url:'https://feargreedflow.com/fear-and-greed-index-today'},
+ {source:'FGScore',value:44,marketTimestamp:'2026-12-30T16:56:00-05:00',basis:'12/30 16:56 ET 세부 지표 갱신 표시 · 종합값 정확 확정 시각 미확인 · 공식 마감값 아님',url:'https://fgscore.com/en/markets/sp500'}
 ]});

@@ -182,7 +182,8 @@ function flowComparison(card,id){
   d.append(pointLine([{label:'1개월 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.monthly}))}],{label:'Goldman CTA · 1개월 횡보 전망 보도일',unit:r.unit,bar:true,compact:true}),
    el('small','muted','추정 · 1주 전망과 별도 · 원모델 기준일 미확인, 12/01 기사의 11/30 종가 참고'));
   for(const p of points)addSource(d,r.source+' · '+p.date+' 보도',p.url);
-  d.append(el('small','muted','별도 보도: 12/04 금요일 종가 참고 · 1주 횡보 +3.4십억 USD 추정 · 12/09 보도 · 위 Tickmill 시계열과 별도'));addSource(d,r.separate.source,r.separate.url);card.append(d);
+  d.append(el('small','muted','별도 보도: 12/04 금요일 종가 참고 · 1주 횡보 +3.4십억 USD 추정 · 12/09 보도 · 위 Tickmill 시계열과 별도'));addSource(d,r.separate.source,r.separate.url);
+  const range=r.latestRange;d.append(el('p','tracker-insight',range.target+'까지 +'+num(range.low)+'~+'+num(range.high)+'십억 USD 매수 전망'),el('small','muted',range.published+' 보도 · '+range.kind+' · '+range.basis));addSource(d,range.source,range.url);card.append(d);
  }
  if(id==='retail_buying'){
   card.append(el('h4','','개인 순매수 · 1~11월 누적 비교 (추정)'),
@@ -203,8 +204,10 @@ function flowComparison(card,id){
   const revision=PENSION_REVISION_REFERENCE;
   card.append(el('h4','','연말 리밸런싱 전망 · 별도 보도'),
    el('p','tracker-insight','12/15 +63 → 12/28 +12십억 USD · 추정'),
-   el('small','muted','12/30 보도 · 12/26 +32십억 USD 전망과 원문·산식 동일성 미확인 · 실제 매수 및 기존 시계열과 별도'));
-  addSource(card,revision.source,revision.url);
+   pointLine([{label:'연말 잔여 매수 전망',points:[{date:revision.priorDate,value:revision.prior},{date:revision.date,value:revision.value}]}],{label:'동일 12/31 목표일 전망치 개정 (실제 매매 아님)',unit:'십억 USD',bar:true,compact:true}),
+   el('small','muted','12/30 보도 · 동일 연말 목표일 전망 비교 · 실제 매매 아님 · 12/26 별도 보도 +32와 연결하지 않음'),
+   el('small','muted','초기 월간 +'+num(revision.priorBreakdown.monthly)+' / 분기 +'+num(revision.priorBreakdown.quarterly)+'십억 USD → 최근 월간 '+revision.latestDirection.monthly+'·분기 '+revision.latestDirection.quarterly+' 방향 (금액 미확인)'));
+  addSource(card,revision.source,revision.url);addSource(card,revision.priorBreakdown.source+' · '+revision.priorBreakdown.published,revision.priorBreakdown.url);
  }
 }
 function soxComparison(card){
@@ -338,7 +341,7 @@ function longCard(c,key,releases=[]){
 
   card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
   addSource(card,x.source,x.url);
-  if(ig){const t=CDX_TERMINALFIN,d=details('다른 공개 거래 집계');d.append(el('p','muted',t.asOf+' · '+num(t.value)+'bp · '+t.trades+'건 · 전일 '+signed(t.dayChange,1)+'bp · 전주 '+signed(t.weekChange,1)+'bp · '+t.kind),el('small','muted','최근 '+t.rangeSessions+'거래일 범위 '+t.rangeLow+'~'+t.rangeHigh+'bp · 위 133건 집계와 표본이 달라 공식 종가나 동일 이력으로 연결하지 않음'));addSource(d,t.source,t.url);card.append(d);}
+  if(ig){const t=CDX_TERMINALFIN,d=details('다른 공개 거래 집계');d.append(el('p','muted',t.asOf+' · '+num(t.value)+'bp · '+t.trades+'건 · 전일 '+signed(t.dayChange,1)+'bp · 전주 '+signed(t.weekChange,1)+'bp · '+t.kind),el('small','muted','최근 '+t.rangeSessions+'거래일 범위 '+t.rangeLow+'~'+t.rangeHigh+'bp · 명목금액 가중 집계 · 다른 출처의 거래 중앙값과 표본·산식이 달라 공식 종가나 동일 이력으로 연결하지 않음'));addSource(d,t.source,t.url);addSource(d,'거래 집계 방법 (명목금액 가중)',t.methodUrl);card.append(d);}
   const h=CDX_MATTERFACT_HISTORY,m=ig?h.ig:h.hy,latest=m.series.at(-1),dHist=details('만기별 공개 거래 중앙값 · '+m.series.reduce((n,s)=>n+s.points.length,0)+'개 관측');
   dHist.append(el('p','tracker-insight','2031년 12월 만기 · '+num(latest.points[0].value)+' → '+num(latest.points.at(-1).value)+' '+m.unit+' · '+(ig?'스프레드 확대':'거래가격 하락')));
   dHist.append(pointLine(m.series.map((s,i)=>({label:s.maturity+' 만기',color:['#87aeff','#c2a0f4','#44d5ba'][i],points:s.points})),{label:'CDX 만기별 거래 중앙값',unit:m.unit,gapDays:14,compact:true,reported:true}),el('small','muted',h.published+' 공개 · '+h.kind+' · '+h.basis+' · 최신 12/29 집계와 병합하지 않음'));
@@ -424,6 +427,7 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
       pointLine([{label:trade.kind,points:trade.points}],{label:'공개 이동 집계 관측점',unit:trade.unit,connect:false,compact:true}),
       el('small','muted',trade.method+' · 호가 및 일별 체결가와 별도'));
      for(const r of trade.points){addSource(tradeDetail,r.date+' · $'+num(r.value)+' · '+r.sample+'건 · '+r.source+(r.published?' · '+r.published+' 보도':'')+(r.basis?' · '+r.basis:''),r.url);if(r.corroboration)addSource(tradeDetail,r.corroboration.published+' 재인용 · '+r.corroboration.basis+' · '+r.corroboration.through+'까지 체결',r.corroboration.url);}
+     const ask=trade.askComparison;tradeDetail.append(el('small','muted',ask.asOf+' 호가 $'+num(ask.value)+' · 이동 체결 중앙값 $'+num(ask.executedMedian)+' · '+ask.published+' 보도 · '+ask.basis),el('small','muted',ask.later.asOf+' 원표 호가 $'+num(ask.later.value)+' · '+ask.later.sample+'개 매물 · 집계 표본 차이 가능, 일별 체결 그래프에 추가하지 않음'));addSource(tradeDetail,ask.source,ask.url);addSource(tradeDetail,ask.later.source,ask.later.url);
      tradeDetail.append(el('small','muted',GPU_EXECUTION_LINK.note));card.append(tradeDetail);
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));
