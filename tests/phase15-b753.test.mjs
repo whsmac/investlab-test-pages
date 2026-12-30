@@ -39,3 +39,24 @@ test('inventory research keeps report and source times for already known estimat
  const rejectedRow=projected(rejected.audit).find(x=>x.status==='scope-review');
  assert.deepEqual([rejectedRow.sourceUrl,rejectedRow.retrievedAt,rejectedRow.observation,rejectedRow.publishedOn],[researchArticle,articleAt,null,null]);
 });
+
+import {collectChips,CHIP_INDEX,HBM_INDEX} from '../scripts/phase15-chip-intake.mjs';
+test('HBM and contract discovery preserve failed response source and distinguish the checked index from the article',async()=>{
+ const article='https://www.trendforce.com/presscenter/news/20261230-20001.html';
+ const index='<a class="title-link" href="'+new URL(article).pathname+'"><strong>DRAM SSD</strong></a>';
+ const calls=[];
+ const r=await collectChips({now,load:async url=>{
+  calls.push(url);return {url,body:Buffer.from(url===CHIP_INDEX?index:'malformed'),retrievedAt:url===article?articleAt:indexAt};
+ }});
+ assert.deepEqual(calls,[HBM_INDEX,CHIP_INDEX,article]);assert.equal(r.documents.length,0);
+ const audit=parseIntakeAuditPreview(projectIntakeAudit(r.audit,{completedAt}),Date.parse(completedAt));
+ const hbm=audit.items.get('hbm_price').find(r=>r.feed==='lta'),contract=audit.sectionChecks.get('contracts_table');
+ assert.deepEqual([hbm.status,hbm.sourceUrl,hbm.retrievedAt,hbm.observation],['retry',HBM_INDEX,indexAt,null]);
+ assert.deepEqual(contract.map(x=>[x.status,x.sourceUrl,x.retrievedAt,x.observation]),[
+  ['partial-retry',CHIP_INDEX,indexAt,null],['retry',article,articleAt,null]
+ ]);
+ const invalid=await collectChips({now,reuse:['hbm'],load:async url=>({url,body:Buffer.from('invalid'),retrievedAt:indexAt})});
+ assert.equal(invalid.documents.length,0);
+ const bad=parseIntakeAuditPreview(projectIntakeAudit(invalid.audit,{completedAt}),Date.parse(completedAt)).sectionChecks.get('contracts_table')[0];
+ assert.deepEqual([bad.status,bad.sourceUrl,bad.retrievedAt],['retry',CHIP_INDEX,indexAt]);
+});

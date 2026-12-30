@@ -54,9 +54,10 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=900000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt&&r.retrievedAt.slice(0,10)>=through);
   return {body:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
  }
+ let ltaAt;
  if(reuse.includes('hbm'))audit.push({feed:'lta',status:'phase1-reuse'});
  else try{
-  const {body,receipt,retrievedAt}=await get(HBM_INDEX);
+  const {body,receipt,retrievedAt}=await get(HBM_INDEX);ltaAt=retrievedAt;
   const {points,review}=parseLta(body,through),pending=[],conflicts=[];
   for(const r of points){
    if(r.published==='2026-10-02')continue; // existing reported conversion, never copy it
@@ -69,38 +70,42 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   }
   documents.push(...pending);
   audit.push({feed:'lta',status:conflicts.length?'revision-review':'checked',candidates:pending.length,conflicts,excluded:review,sourceUrl:HBM_INDEX,retrievedAt,latestReport:points.map(r=>r.published).sort().at(-1)});
- }catch(e){audit.push({feed:'lta',status:'retry',...httpIssueFields(e)})}
+ }catch(e){audit.push({feed:'lta',status:'retry',sourceUrl:HBM_INDEX,...(ltaAt?{retrievedAt:ltaAt}:{}),...httpIssueFields(e)})}
  // A reused price series says nothing about a new inventory disclosure.
  const prices=!reuse.includes('contracts'),quantity=!reuse.includes('inventory')&&
   new Date(+now+8*3600000).toISOString().slice(0,10)>'2026-12-29';
  const route=prices?'contracts':'inventory-quantity';
  if(!prices)audit.push({feed:'contracts',status:'phase1-reuse'});
+ let indexAt;
  if(prices||quantity)try{
   const localDay=new Date(+now+8*3600000).toISOString().slice(0,10);
-  const urls=memoryArticles((await get(CHIP_INDEX)).body,localDay);
+  const index=await get(CHIP_INDEX);indexAt=index.retrievedAt;
+  const urls=memoryArticles(index.body,localDay);
   const editions=[],pending=new Map(),stock=new Map();
   for(const url of urls){
+   let articleAt;
    try{
     const articleDay=stamp(url.split('/').at(-1));
     if(!prices&&articleDay<='2026-12-29'||archivedEditions.has(url.split('/').at(-1))){editions.push({url,published:articleDay,status:'archive-reuse'});continue;}
-    const page=await get(url),images=tableLinks(page.body,url);
+    const page=await get(url);articleAt=page.retrievedAt;
+    const images=tableLinks(page.body,url);
     // The archived editions through the B204 cut-off have already been processed.
     if(quantity&&articleDay>'2026-12-29'){
      try{
       const {facts,needsReview}=directStockFacts(page.body,url);
-      if(needsReview)audit.push({feed:'inventory-quantity',url,status:'scope-review'});
+      if(needsReview)audit.push({feed:'inventory-quantity',url,status:'scope-review',retrievedAt:articleAt});
       for(const fact of facts){
        const payload={...fact,receipt:page.receipt,retrievedAt:page.retrievedAt};
        const hash=digest(quantityIdentity(payload)),document_key=quantityKey(payload,hash);
-       if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',url,status:'scope-review'});continue;}
+       if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',url,status:'scope-review',retrievedAt:articleAt});continue;}
        const prefix=document_key.slice(0,-24);
        if(keys.has(document_key))continue;
        if([...keys].some(k=>k.startsWith(prefix))||stock.has(prefix)&&stock.get(prefix)?.document_key!==document_key){
-        stock.set(prefix,null);audit.push({feed:'inventory-quantity',url,status:'revision-review'});continue;
+        stock.set(prefix,null);audit.push({feed:'inventory-quantity',url,status:'revision-review',retrievedAt:articleAt});continue;
        }
        stock.set(prefix,{document_key,payload});
       }
-     }catch{audit.push({feed:'inventory-quantity',status:'scope-review',url});}
+     }catch{audit.push({feed:'inventory-quantity',status:'scope-review',url,retrievedAt:articleAt});}
     }
     const found=prices&&articleDay>'2026-12-29'?contractDocuments(page,url):[];
     let conflicts=0;
@@ -113,7 +118,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
      pending.set(prefix,doc);
     }
     editions.push({url,published:articleDay,retrievedAt:page.retrievedAt,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
-   }catch(e){editions.push({url,status:'retry',...httpIssueFields(e)})}
+   }catch(e){editions.push({url,status:'retry',...(articleAt?{retrievedAt:articleAt}:{}),...httpIssueFields(e)})}
   }
   for(const d of stock.values())if(d){
    documents.push(d);
@@ -123,8 +128,8 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   const additions=[...pending.values()].filter(Boolean);
   documents.push(...additions);
   for(const {payload:p} of additions)audit.push({feed:'contracts',status:'candidate',product:p.product,quarter:p.quarter,kind:p.kind,published:p.published,url:p.url,retrievedAt:p.retrievedAt,candidates:1});
-  audit.push({feed:route,status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,...(prices?{candidates:additions.length}:{scanOnly:true})});
- }catch(e){audit.push({feed:route,status:'retry',...httpIssueFields(e)})}
+  audit.push({feed:route,status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',sourceUrl:CHIP_INDEX,retrievedAt:indexAt,editions,...(prices?{candidates:additions.length}:{scanOnly:true})});
+ }catch(e){audit.push({feed:route,status:'retry',sourceUrl:CHIP_INDEX,...(indexAt?{retrievedAt:indexAt}:{}),...httpIssueFields(e)})}
  return {audit,documents};
 }
 
