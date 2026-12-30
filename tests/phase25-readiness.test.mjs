@@ -278,7 +278,7 @@ test('owner date checks distinguish late releases from matched dates without rea
   get value(){throw Error('must not read levels');}
  }))};
  const check=()=>archiveWindows(item,'일간',[{end:date(2)},{end:date(1)},{end:date(9)}],date(10));
- assert.deepEqual(check(),{observed:2,published:1,undated:0,late:1,current:null,total:3,minimum:10});
+ assert.deepEqual(check(),{observed:2,published:1,undated:0,late:1,current:null,cadence:'일간',total:3,minimum:10});
  item.rows[1].verifiedAvailableAt=date(3)+'T00:00:00Z';
  assert.equal(check().published,0);
  delete item.rows[1].verifiedAvailableAt;
@@ -327,4 +327,45 @@ test('confirmed H.4.1 Wednesday balances are usable only after the release close
   assert.equal(match(),null);
   assert.equal(releaseReference(id,'other',latest),null);
  }
+});
+
+test('the restored cadence governs only private date comparisons, without filling skipped periods',()=>{
+ const item={id:'margin_debt',private:true,modelEligible:false,estimated:true,cadence:'분기',
+  binding:{route:'private-research-reference-existing',source:'Federal Reserve Board'},
+  rows:['2026-06-30','2026-09-30'].map(date=>({date,sourcePublishedOn:'2026-12-10'}))};
+ const check=()=>archiveWindows(item,'월간',[{end:'2026-12-15'}],'2026-12-29');
+ assert.equal(check().published,1);
+ assert.equal(check().current.kind,'추정');
+ assert.equal(trackerDefinitions.find(d=>d.id===item.id).cadence,'월간');
+ item.rows[0].date='2026-03-31';
+ assert.equal(check().observed,0);
+ item.rows[0].date='2026-06-30';
+ item.private=false;
+ assert.equal(check().observed,0);
+ item.private=true;
+ item.cadence='월간';
+ item.rows[1].date='2026-11-30';
+ item.rows[0].date='2026-09-30';
+ assert.equal(check().observed,0);
+ item.rows[0].date='2026-10-31';
+ assert.equal(check().published,1);
+ item.rows[0].basis='other';
+ assert.equal(check().observed,0);
+});
+
+test('CDX calendar pairs require the same contract and quote model on both dates',()=>{
+ const item={id:'cdx_hy',private:true,modelEligible:false,estimated:true,cadence:'일간',
+  binding:{route:'private-research-reference-existing',source:'Open-Sourced Rates Observatory, irates.today'},
+  rows:[0,1].map(i=>({date:date(i),expiration:'2031-03-20',quoteModel:'price',
+   source:'Open-Sourced Rates Observatory, irates.today',sourceUrl:'https://irates.today/cds_series.json',printCount:7}))};
+ const check=()=>archiveWindows(item,'확인 필요',[{end:date(2)}],date(3));
+ assert.equal(check().undated,1);
+ item.rows[0].expiration='2030-12-20';
+ assert.equal(check().observed,0);
+ item.rows[0].expiration=item.rows[1].expiration;
+ item.rows[0].quoteModel='field';
+ assert.equal(check().observed,0);
+ item.rows[0].quoteModel='price';
+ item.rows[0].sourceUrl='https://irates.today/credit.html';
+ assert.equal(check().observed,0);
 });

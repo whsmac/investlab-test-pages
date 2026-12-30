@@ -1,4 +1,4 @@
-import {boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -245,11 +245,21 @@ export function referenceEditions(archive,releases,member,tenYear,indices,basis)
  });
 }
 
+// Use the cadence restored by the 1.5 reader for the owner edition only.
+// A quarterly alternative must not change the canonical tracker definition.
+function archiveCadence(item,fallback){
+ if(item.private&&item.modelEligible===false&&item.binding?.route==='private-research-reference-existing')
+  return item.cadence??fallback;
+ return fallback;
+}
+
 // Owner-only date audit of the actual v3 windows. An observation pair
 // can exist without being published by that close. Never pass owner rows
 // to forecast(), infer a release from receipt time or return levels.
 export function archiveWindows(item,cadence,cases,asOf){
- const age=trackerAges[cadence],rows=item?.rows;
+ if(!item)return null;
+ cadence=archiveCadence(item,cadence);
+ const age=trackerAges[cadence],rows=item.rows;
  if(!age||!rows?.length||!cases?.length||!validDay(asOf)||
     rows.some((r,i)=>!validDay(r?.date)||i&&rows[i-1].date>=r.date))return null;
  const ends=cases.map(c=>c.end).sort();
@@ -279,7 +289,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   for(let j=i-1;j>0;j--){
    const a=rows[j-1],b=rows[j];
    if(Date.parse(end)-Date.parse(b.date)>limit)break;
-   if(b.breakBefore||pendingReason(a)||pendingReason(b)||
+   if(b.breakBefore||pendingReason(a)||pendingReason(b)||!consecutiveEdition(item.id,cadence,a,b)||
       !source(b)||source(a)!==source(b)||typeof kind(b)!=='boolean'||kind(a)!==kind(b)||
       Date.parse(b.date)-Date.parse(a.date)>limit)continue;
    found=true;
@@ -297,7 +307,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   else if(dated)late++;
   else undated++;
  }
- return {observed,published,undated,late,current,total:ends.length,minimum:minimumComparisons(ends.length)};
+ return {observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
 }
 
 // The actual model result decides inclusion separately for each index.

@@ -1,4 +1,4 @@
-import {boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -155,6 +155,7 @@ export function reviewHeld(session,archive,coverage=[]){
   }
   if(selectedV3)for(const group of coverage){
    const w=group.entries.find(e=>e.id===id)?.windows;
+   if(w&&group===coverage[0])issues.push('보관판 주기 · '+w.cadence+(item.alternativeDefinition?' 대안':''));
    if(w?.current&&group===coverage[0]){
     const pair=w.current;
     const period=d=>monthly?d.slice(0,7):d;
@@ -170,7 +171,10 @@ export function reviewHeld(session,archive,coverage=[]){
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
   const mixed=older&&recent&&(older.estimated??item.estimated)!==(recent.estimated??item.estimated);
   if(mixed)issues.push('보고·추정 구분 변경');
-  const movement=previous&&latest&&previous.period<latest.period?storedChange(id,item,older,recent):null;
+  const ordered=previous&&latest&&previous.period<latest.period;
+  const comparable=ordered&&consecutiveEdition(id,item.cadence,older,recent);
+  if(ordered&&!comparable)issues.push('직전 관측과 기간·단위·계약 기준 대조 필요');
+  const movement=comparable?storedChange(id,item,older,recent):null;
   const inflation=inflationDirection(id,item);
   return {id,label,source,classification,inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });

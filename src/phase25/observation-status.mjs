@@ -1,3 +1,6 @@
+import {quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
+import {bokMonthOrdinal} from '../market/phase15-bok-memory-policy.mjs';
+import {IRATES_CDX_KEYS,IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -47,4 +50,19 @@ export function boardEdition(id,source,period){
  const rows=h41Editions.filter(r=>r.id===id&&r.last===period);
  if(!rows.length||rows.some(r=>r.publishedOn!==rows[0].publishedOn))return null;
  return {date:rows[0].publishedOn,url:rows[0].url};
+}
+
+export function consecutiveEdition(id,cadence,a,b){
+ if(a.basis!==b.basis||a.unit!==b.unit)return false;
+ if(Object.hasOwn(IRATES_CDX_KEYS,id)){
+  const model=IRATES_CDX_KEYS[id].model;
+  if(![a,b].every(r=>r.source===IRATES_CDX_PROVIDER&&r.sourceUrl===IRATES_CDX_SOURCE&&
+     Number.isSafeInteger(r.printCount)&&r.printCount>=5))return false;
+  return validDay(a.expiration)&&a.expiration===b.expiration&&b.expiration>b.date&&
+   a.quoteModel===model&&b.quoteModel===model;
+ }
+ if(cadence==='분기')return quarterOrdinal(b.date)-quarterOrdinal(a.date)===1;
+ if(cadence==='월간')return bokMonthOrdinal(b.date.slice(0,7))-bokMonthOrdinal(a.date.slice(0,7))===1;
+ if(cadence==='주간')return Date.parse(b.date)-Date.parse(a.date)===7*86400000;
+ return true;
 }

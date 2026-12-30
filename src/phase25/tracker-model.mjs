@@ -11,7 +11,7 @@ export const minimumComparisons=count=>Math.max(10,Math.ceil(count/2));
 // Compare the direction of change within each series; never pool raw units.
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
-function signal(def,item,balanced){
+function signal(def,item,balanced,asOf){
  const boundClose=['market-indices','market-trends','portfolio-fx'].includes(item?.binding?.route);
  const publicClose=boundClose&&
   item?.binding?.route===def.binding.route&&item.binding.symbol===def.binding.symbol;
@@ -30,7 +30,8 @@ function signal(def,item,balanced){
  const maxAge=trackerAges[item.cadence]??item.maxAgeDays;
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
  const values=[];
- for(const r of rows){
+ let anchor;
+ for(const [index,r] of rows.entries()){
   if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
   if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
   const pending=pendingReason(r);
@@ -55,7 +56,11 @@ function signal(def,item,balanced){
   // available until a later trading session, without moving observation dates.
   const usable=board&&known<=board.date?new Date(Date.parse(board.date)+day).toISOString().slice(0,10):known;
   if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
-  values.push({known:usable,date:r.date,fields,source,estimated,gap:r.breakBefore});
+  if(asOf&&usable<=asOf)anchor=r;
+  const prior=rows[index-1];
+  const transition=prior&&(prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
+    prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
+  values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }
  return date=>{
   let lo=0,hi=values.length;
@@ -64,6 +69,11 @@ function signal(def,item,balanced){
    if(values[mid].known<=date)lo=mid+1;else hi=mid;
   }
   const a=values[lo-2],b=values[lo-1];
+  // Keep contract metadata local. A roll breaks only the adjacent pair,
+  // while a different method or unit also excludes historical comparisons.
+  const row=rows[lo-1];
+  if(row&&((row.unit??item.unit)!==item.unit||
+     anchor&&(row.basis!==anchor.basis||row.quoteModel!==anchor.quoteModel)))return null;
   if(!a||b.gap||b.source!==a.source||a.estimated!==b.estimated||
      Date.parse(date)-Date.parse(b.date)>day*maxAge||
      Date.parse(b.date)-Date.parse(a.date)>day*maxAge)return null;
@@ -93,7 +103,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
  for(const def of trackerDefinitions){
   const item=items.get(def.id);
   const comparison=comparisons.get(def.id);
-  const read=comparison??signal(def,item,balanced);
+  const read=comparison??signal(def,item,balanced,date);
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
   const current=read(date);
   if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}
@@ -221,7 +231,7 @@ export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=u
  for(const input of coverage.used){
   const def=trackerDefinitions.find(d=>d.id===input.id);
   if(!['market-trends','portfolio-fx'].includes(def?.binding.route)||input.estimated||input.currentOnly)continue;
-  const read=signal(def,items.get(input.id),true);
+  const read=signal(def,items.get(input.id),true,rows.at(-1).date);
   if(typeof read!=='function')continue;
   function directions(end){
    const i=endIndex.get(end);

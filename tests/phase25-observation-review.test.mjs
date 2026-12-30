@@ -186,3 +186,14 @@ test('owner receipt and publication timestamps cross UTC days independently',()=
  assert.equal(r.latest.published,'2026-12-28');
  assert.equal(r.latest.collectedUtc,'2026-12-28');
 });
+
+test('owner movement does not compare nonconsecutive months or different underlying definitions',()=>{
+ const rows=['2026-07-01','2026-09-01'].map((date,i)=>({date,value:10+i,source:'test'}));
+ const read=()=>review(rows,{cadence:'월간',datePrecision:'month'})[0];
+ assert.equal(read().movement,null);
+ assert.ok(read().issues.some(s=>s.includes('계약 기준')));
+ rows[0].date='2026-08-01';
+ assert.equal(read().movement,'상승');
+ rows[0].basis='other';
+ assert.equal(read().movement,null);
+});

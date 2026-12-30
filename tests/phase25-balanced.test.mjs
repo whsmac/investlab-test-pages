@@ -289,3 +289,20 @@ test('an unknown or future market edition cannot confirm futures or suppress val
   assert.throws(()=>verifyPublishedPair({id:'wti'},new Map([['market-trends-public-review',data]]),date(29),today),/게시일/);
  }
 });
+
+test('v3 compares consistent units and methods without leaking contract metadata or looking ahead',()=>{
+ const item=series('us10y');
+ const run=()=>weigh(new Map([[item.id,item]]),matches,date(28),true);
+ item.rows[29].basis='future version';
+ assert.equal(run().used[0].comparable,matches.length);
+ item.rows[28].unit='bp';
+ assert.equal(run().used.length,0);
+ delete item.rows[28].unit;
+ item.rows[28].expiration='2030-12-31';
+ assert.equal(run().used.length,0);
+ item.rows[27].expiration=item.rows[28].expiration;
+ assert.equal(run().used.length,1);
+ assert.ok(!JSON.stringify(run()).includes('2030-12-31'));
+ for(const row of item.rows.slice(0,15))row.basis='older method';
+ assert.equal(run().used.length,0);
+});
