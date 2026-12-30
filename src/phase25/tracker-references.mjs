@@ -1,10 +1,11 @@
-// Phase 1.5 through aae925fe, public display evidence only. Never join these snapshots
+import {operationBasis} from './rate-editions.mjs';
+// Phase 1.5 through 84f035ff, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -55,6 +56,10 @@ function referenceComparisons(id){
  },{
   source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
   detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
+ },{
+  source:CNN_CLOSE_CORROBORATION.source,url:CNN_CLOSE_CORROBORATION.url,
+  detail:CNN_CLOSE_CORROBORATION.asOf+' 마감 '+CNN_CLOSE_CORROBORATION.value+'점 · 전일 '+CNN_CLOSE_CORROBORATION.prior+
+   '점 · '+CNN_CLOSE_CORROBORATION.published+' 보도 · 공식 원표 미확인 · 장중값과 분리'
  },{
   source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
   detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
@@ -119,6 +124,7 @@ function referenceComparisons(id){
 
 const inflation=/^(cpi|ppi|pce)_(headline|core)$/;
 function comparison(id,r){
+ if(Object.hasOwn(operationBasis,id))return operationBasis[id];
  if(inflation.test(id)&&r.points?.length){
   const prev=r.points.at(-2);
   const month=new Date(r.asOf);

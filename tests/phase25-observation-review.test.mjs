@@ -241,3 +241,24 @@ test('core PPI differences link to that month’s bulletin, keeping release date
  rows[0].sourcePublishedOn='2025-05-15';
  assert.equal(inflationEditions(item).evidence[0].archiveDate,null);
 });
+
+test('owner rate overlap never substitutes a proxy, a pending observation or a collection day',async()=>{
+ const {rateEditions}=await import('../src/phase25/rate-editions.mjs');
+ const source='Federal Reserve Bank of New York';
+ const rows=[{source,date:'2026-12-24',value:4.22,collectedAt:'2026-12-28T10:00:00Z'}];
+ const item={id:'sofr',private:true,estimated:false,modelEligible:false,unit:'%',rows};
+ const r=rateEditions(item);
+ assert.equal(r.matched,1);
+ assert.equal(r.undated,1);
+ assert.ok(r.missing.includes('2026-12-28'));
+ assert.equal(rateEditions({...item,private:false}),null);
+ rows[0].provisional=true;
+ assert.equal(rateEditions(item).matched,0);
+ const operation={source,date:'2026-12-28',get value(){throw Error('different definition');}};
+ for(const id of ['on_rrp','srf']){
+  const x=rateEditions({...item,id,unit:'USD 백만',rows:[operation]});
+  assert.equal(x.overlap,1);
+  assert.equal(x.matched,0);
+  assert.ok(x.basis);
+ }
+});

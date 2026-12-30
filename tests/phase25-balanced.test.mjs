@@ -358,3 +358,37 @@ test('v3 never reads inflation index levels as percentage rates',()=>{
  item.rows[0].valueBasis='monthly-index-level';
  assert.match(reason(),/지수 수준/);
 });
+
+test('sector review separates incomplete prices and excludes classifications dated after close',async()=>{
+ const {sectorReview}=await import('../scripts/phase25-etf-coverage.mjs');
+ const view={compositionScope:'sec-filing',priceMode:'latest-common',date:'2026-09-30',
+  baseline:'2026-11-27',priceDate:'2026-12-29',tiles:[{ticker:'MSTR',category:'equity',
+   weight:3,change:10,baselineClose:100,priceClose:110}]};
+ const tech=()=>sectorReview('QQQ',null,'1m',view).rows.find(r=>r.code==='기술');
+ assert.equal(tech().basis,'filing-estimate');
+ assert.equal(tech().change,10);
+ view.tiles.push({ticker:'AAPL',category:'equity',weight:1,change:null});
+ assert.equal(tech().change,null);
+ assert.equal(sectorReview('QQQ',null,'1m',{...view,priceDate:'2026-11-29'}),null);
+});
+
+test('CNN corroboration uses the report day separately without duplicating a close',()=>{
+ const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
+ assert.ok(!row.input);
+ const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
+ assert.equal(reports.length,1);
+ assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
+});
+
+test('aggregate overnight awards cannot be relabelled as direct balance or facility inputs',()=>{
+ for(const id of ['on_rrp','srf']){
+  const item={...series(id),modelEligible:true,rows:series(id).rows.map(r=>({...r,availableOn:r.date}))};
+  const run=()=>weigh(new Map([[id,item]]),matches,date(28),true);
+  assert.equal(run().used.length,1);
+  item.rows[0].sourceUrl='https://markets.newyorkfed.org/api/rp/results/search.json?term=overnight';
+  assert.equal(run().used.length,0);
+  delete item.rows[0].sourceUrl;
+  item.binding={...item.binding,source:'뉴욕연준 / FRED '+(id==='srf'?'RPONTSYD':'RRPONTSYD')};
+  assert.match(run().excluded.find(x=>x.id===id).reason,/낙찰 합계/);
+ }
+});

@@ -8,6 +8,14 @@ export const trackerAges=Object.freeze({'일간':5,'주간':14,'월간':62,'분�
 const day=86400000;
 export const minimumComparisons=count=>Math.max(10,Math.ceil(count/2));
 
+// These 1.5 references measure overnight awards, not the tracker balance
+// or regular facility usage. An eligibility flag alone cannot change that.
+function operationProxy(record){
+ return [record?.source,record?.series,record?.sourceUrl,record?.url].some(v=>
+  typeof v==='string'&&(/\b(?:RRPONTSYD|RPONTSYD)\b/i.test(v)||
+  /^https:\/\/markets\.newyorkfed\.org\/api\/rp\/results\/search\.json(?:[?#]|$)/i.test(v)));
+}
+
 // Compare the direction of change within each series; never pool raw units.
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
@@ -21,6 +29,9 @@ function signal(def,item,balanced,asOf){
  if(boundClose&&!publicClose)return '게시 경로·종목 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
+ if((def.id==='on_rrp'||def.id==='srf')&&
+    (operationProxy(item)||operationProxy(item.binding)||item.rows.some(operationProxy)))
+  return '낙찰 합계와 잔액·정규 사용액 구분 필요';
  // A change in an index level is not a change in the inflation rate.
  if(def.kind==='inflation'&&(item.valueBasis==='monthly-index-level'||item.unit!==def.unit||
     item.rows.some(r=>r?.valueBasis==='monthly-index-level')))return '물가 지수 수준과 상승률 구분 필요';

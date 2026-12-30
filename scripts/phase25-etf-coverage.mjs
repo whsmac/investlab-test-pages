@@ -1,9 +1,32 @@
-// Reuse the Phase 1.5 price join (aae925fe) on the same public snapshot.
+// Reuse the Phase 1.5 price join (84f035ff) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-import {supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+import {sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+
+// Sector ETF moves and estimates from classified filing holdings have
+// different populations. Neither is a return on the whole underlying index.
+export function sectorReview(id,trends,period,view){
+ const snapshot=sectorSnapshot(id,trends,period,view.priceDate,view.baseline);
+ if(!snapshot||snapshot.date>view.priceDate)return null;
+ const {rows,unassigned,ambiguous}=sectorPriceCoverage(snapshot,view);
+ return {source:snapshot.source,url:snapshot.url,asOf:snapshot.date,
+  unassigned:unassigned.length,ambiguous:ambiguous.length,
+  rows:rows.map(({name,code,known,comparable,displayChange,displayBasis})=>({
+   name,code,known,comparable,change:displayChange,basis:displayBasis
+  }))};
+}
+
+function sectorLines(s){
+ if(!s)return '';
+ const details=s.rows.map(r=>{
+  const basis=r.basis==='proxy'?'업종 ETF '+r.code+' 보고 종가 기준':r.basis==='filing-estimate'?'공시 종목 비중 가중 추정':'비교 보류';
+  return '  - '+r.name+' · '+basis+(Number.isFinite(r.change)?' '+r.change.toFixed(2)+'%':'')+
+   ' · 분류 종목 종가 '+r.known+'/'+r.comparable;
+ });
+ return ['','  - ['+s.source+']('+s.url+') · '+s.asOf+' 분류 기준 · 미분류 '+s.unassigned+' · 중복 분류 '+s.ambiguous,...details].join('\n');
+}
 
 export function etfCoverage(trends,portfolioPrices,now,period='1m'){
  if(!trends?.series?.size||!marketPublicationDay(trends.generatedOn,now))return [];
@@ -32,7 +55,7 @@ export function etfCoverage(trends,portfolioPrices,now,period='1m'){
   }
   const excluded=view.tiles.filter(t=>!Number.isFinite(t.change)&&t.priceUnavailableReason).map(t=>({name:t.name,reason:t.priceUnavailableReason,url:t.priceUnavailableSourceUrl}));
   const unmapped=view.tiles.filter(t=>!t.ticker&&!t.priceUnavailableReason).length;
-  reports.push({id,period,excluded,unmapped,missingPair:missing-unmapped-excluded.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
+  reports.push({id,period,sectors:sectorReview(id,trends,period,view),excluded,unmapped,missingPair:missing-unmapped-excluded.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
    start:view.baseline,end:view.priceDate,kind:'보고 종가 기준 계산',total:view.tiles.length,
    matched:pairs.length,weight:view.knownWeight,up,down,flat,missing,
    sources:[...new Set(pairs.flatMap(t=>[t.priceSourceUrl,t.baselinePriceSourceUrl]).filter(Boolean))]});
@@ -48,5 +71,5 @@ export function etfLines(reports){
   ...reports.map(r=>'- ['+r.id+' · '+r.source+']('+r.url+') · '+r.filingDate+' 공시 기준 · '+
    r.start+' → '+r.end+' · '+r.kind+' · '+r.matched+'/'+r.total+'종목 ('+r.weight.toFixed(1)+
    '%) · 상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미비교 '+r.missing+' (비교 제외 '+r.excluded.length+' · 종목 미연결 '+r.unmapped+' · 종가 쌍 부족 '+r.missingPair+')'+
-   r.excluded.map(t=>' · ['+t.name+' '+t.reason+']('+t.url+')').join(''))];
+   r.excluded.map(t=>' · ['+t.name+' '+t.reason+']('+t.url+')').join('')+sectorLines(r.sectors))];
 }

@@ -1,3 +1,4 @@
+import {rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
 import {creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
@@ -172,6 +173,14 @@ export function reviewHeld(session,archive,coverage=[]){
    if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':w.yoy?' 전년비 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
+  }
+  const rates=rateEditions(item);
+  if(rates){
+   const {source,kind,first,last,basis,overlap,matched,undated,missing,differences,held}=rates;
+   issues.push([source+' '+kind+' · '+first+' ~ '+last,
+    basis?basis+' · 날짜만 대조 '+overlap+'일':'동일 관측일 금리 일치 '+matched+'일',
+    differences.length&&'수치 대조 필요 '+differences.join(', '),held.length&&'판정 보류 '+held.join(', '),
+    missing.length&&'보관본에 없음 '+missing.join(', '),undated&&'대조일 중 보관판 발표일 미확인 '+undated+'일'].filter(Boolean).join(' · '));
   }
   const prices=inflationEditions(item);
   if(prices){

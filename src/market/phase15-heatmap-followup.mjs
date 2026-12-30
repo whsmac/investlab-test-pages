@@ -857,13 +857,41 @@ export function supplementFilingPrices(data,trends){
  const known=tiles.filter(t=>Number.isFinite(t.change));
  return {...data,tiles,mappedCount:tiles.filter(t=>t.ticker).length,priceCount:known.length,knownWeight:known.reduce((s,t)=>s+t.weight,0),priceDirections:{up:known.filter(t=>t.change>0).length,down:known.filter(t=>t.change<0).length,flat:known.filter(t=>t.change===0).length,missing:tiles.length-known.length},priceSources,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,supplemented:sourceCounts.size>0};
 }
+// Independent public company classification; not an assertion about an issuer's
+// current ICB/GICS taxonomy or a current ETF membership. PYPL is financials.
+export const SECTOR_CLASSIFICATION_REFERENCE=Object.freeze({
+ MSTR:{code:'XLK',source:'https://stockanalysis.com/stocks/mstr/company/',checkedOn:'2026-12-31'},
+ NBIS:{code:'XLC',source:'https://stockanalysis.com/stocks/nbis/company/',checkedOn:'2026-12-31'},
+ TRI:{code:'XLI',source:'https://stockanalysis.com/stocks/tri/company/',checkedOn:'2026-12-31'},
+ PYPL:{code:'XLF',source:'https://stockanalysis.com/stocks/pypl/',checkedOn:'2026-12-31'}
+});
 export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
  const extras=({XLK:["GLW","ACN","APP","LITE","SNPS",'AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:["PGR","SPGI","COF","CB",'BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:["BMY","MDT","CVS",'ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:["MO","MNST",'KO','PG','PM','PEP'],XLY:["MAR","MELI",'HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:["PH","LMT","CSX","CTAS",'GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:["VLO","MPC",'COP'],XLB:["NEM"],XLU:["CEG"],XLRE:['WELL'],'반도체':["SKHY",'AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
  const more=({"XLK":["INTU","ADSK","WDAY","HPE","CRWV","ROP","MSI","KEYS","TEL","COHR","CIEN","NTAP","FLEX","JBL","HPQ","Q","CTSH","FFIV","SMCI","VRSN","ZBRA","AKAM","PTC","TRMB","SWKS","TYL","GDDY","GEN","CDW","P","FSLR","FICO","IT"],"XLC":["CMCSA","TTWO","LYV","RDDT","OMC","FOXA","CHTR","SATS","FOX","NWSA","NWS","PSKY","TKO"],"XLF":["BNY","CME","PYPL","USB","PNC","HOOD","ICE","BX","MRSH","MCO","KKR","AON","AJG","TFC","ALL","APO","MET","AFL","STT","FITB","AMP","NDAQ","MSCI","PRU","AIG","IBKR","HIG","MTB","ACGL","HBAN","NTRS","CBOE","COIN","XYZ","RJF","CFG","WTW","ARES","CPAY","FISV","CINF","RF","SYF","TROW","PFG","BR","KEY","GPN","BRO","L","FIS","WRB","IVZ","AIZ","EG","GL","JKHY","FDS","BEN","ERIE"],"XLV":["MCK","SYK","REGN","IDXX","ALNY","DXCM","GEHC","ELV","CI","MRNA","BSX","HCA","COR","CAH","EW","A","BDX","HUM","IQV","WAT","VEEV","ILMN","BIIB","RMD","CNC","MTD","ZTS","WST","DGX","LH","INCY","STE","VTRS","RVTY","ZBH","CRL","SOLV","BAX","TECH","COO","ALGN","PODD","UHS","HSIC","DVA"],"XLP":["MDLZ","CCEP","KDP","CL","TGT","ADM","SYY","KMB","KR","DG","HSY","EL","CASY","CHD","DLTR","KHC","GIS","STZ","TSN","SJM","MKC","CLX","HRL","BF.B","BG"],"XLY":["LOW","DASH","ROST","ORLY","ABNB","PDD","HLT","GM","RCL","GRMN","F","AZO","CVNA","EBAY","CMG","YUM","DHI","CCL","EXPE","WSM","ULTA","TPR","DRI","PHM","BBY","GPC","LEN","NVR","RL","HAS","DECK","LULU","DPZ","LVS","APTV","NCLH","WYNN","MGM","TSCO"],"XLI":["TT","PWR","VRT","HWM","PCAR","FAST","HONA","RKLB","FER","ODFL","PAYX","AXON","CPRT","GD","JCI","EMR","BE","WM","CMI","UPS","NSC","ITW","NOC","FDX","URI","TDG","FIX","AME","GWW","WAB","ROK","DAL","CARR","LHX","FERG","RSG","UAL","EME","TDY","IR","DOV","OTIS","EXPD","HUBB","XYL","VLTO","VRSK","LUV","CHRW","NDSN","IEX","FTV","JBHT","J","LDOS","SNA","FDXF","SWK","TXT","MAS","ALLE","EFX","GNRC","LII","HII","ROL","PNR","AOS"],"XLE":["PSX","BKR","FANG","WMB","EOG","SLB","KMI","TRGP","OKE","DVN","OXY","EQT","HAL","EXE","TPL","APA"],"XLB":["FCX","ECL","APD","CRH","NUE","STLD","MLM","VMC","PPG","SW","IFF","PKG","DOW","AMCR","DD","IP","CF","BALL","LYB","ALB","AVY","MOS"],"XLU":["SO","AEP","XEL","EXC","D","SRE","ETR","VST","ED","PEG","PCG","AEE","WEC","ATO","AWK","DTE","PPL","ES","CNP","FE","EIX","NRG","CMS","NI","EVRG","LNT","PNW","AES"],"XLRE":["EQIX","SPG","DLR","O","PSA","VTR","CBRE","IRM","CCI","EXR","VICI","ESS","SBAC","HST","KIM","INVH","DOC","MAA","WY","REG","CSGP","UDR","BXP","CPT","FRT","ARE","VMRK"]})[k]||[];
- return filing.tiles.filter(t=>[...base,...extras,...more].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
+ const supplemental=Object.entries(SECTOR_CLASSIFICATION_REFERENCE).filter(([,v])=>v.code===k).map(([ticker])=>ticker);
+ return filing.tiles.filter(t=>[...base,...extras,...more,...supplemental].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
+}
+// Price returns weighted by the older disclosed constituent weights, not a
+// current, rebalanced fund-sector return. Never use missing observations as 0.
+export function sectorPriceCoverage(snapshot,filing){
+ const valid=filing?.compositionScope==='sec-filing'&&filing.priceMode==='latest-common'&&validDay(filing.date)&&validDay(filing.baseline)&&validDay(filing.priceDate)&&filing.date<=filing.baseline&&filing.baseline<filing.priceDate;
+ const rows=snapshot.rows.map(r=>({...r,members:sectorMembers(snapshot,r.code,filing)}));
+ const membership=new Map();
+ for(const r of rows)for(const t of r.members)membership.set(t,(membership.get(t)||0)+1);
+ const unassigned=filing.tiles.filter(t=>!membership.has(t));
+ const ambiguous=filing.tiles.filter(t=>membership.get(t)>1);
+ return {unassigned,ambiguous,rows:rows.map(r=>{
+  const comparable=r.members.filter(t=>!t.priceUnavailableReason&&membership.get(t)===1&&t.category==='equity'&&Number.isFinite(t.weight)&&t.weight>0);
+  const known=comparable.filter(t=>Number.isFinite(t.change)&&t.baselineClose>0&&t.priceClose>0);
+  const totalWeight=comparable.reduce((n,t)=>n+t.weight,0),knownWeight=known.reduce((n,t)=>n+t.weight,0);
+  // All eligible classified holdings must have matched close dates. No silent
+  // partial-weight estimate, even if omitted holdings are small.
+  const estimate=valid&&known.length>0&&known.length===comparable.length&&knownWeight>0&&!ambiguous.some(t=>r.members.includes(t))?known.reduce((n,t)=>n+t.change*t.weight,0)/knownWeight:null;
+  return {...r,known:known.length,comparable:comparable.length,knownWeight,totalWeight,estimate,displayChange:r.change??estimate,displayBasis:Number.isFinite(r.change)?'proxy':Number.isFinite(estimate)?'filing-estimate':null};
+ })};
 }
 export const INDEX_BREADTH={
  SPY:{date:'2026-12-29',total:499,up:205,down:290,flat:null,source:'ChartRow · S&P 500 가격확인 종목',url:'https://chartrow.com/sp500/market-breadth'},
