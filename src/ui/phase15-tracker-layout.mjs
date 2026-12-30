@@ -129,6 +129,12 @@ function chipPriceCard(s){
 }
 const scalarRows=m=>(m?.points||[]).filter(r=>Number.isFinite(r.value));
 const recent=(rows,days)=>{const sorted=rows.filter(r=>Number.isFinite(r.value)&&validDay(r.date)).sort((a,b)=>a.date.localeCompare(b.date));return sorted.filter(r=>Date.parse(sorted.at(-1).date)-Date.parse(r.date)<=days*86400000);};
+const trackerFlowSnapshot={
+ retail_buying:{value:.24,unit:'십억 USD/일',date:'2026-12-11',note:'2026년 일평균 순매수 추정 · Vanda Research 보도 인용'},
+ institutional_buying:{value:-5.9,unit:'십억 USD',date:'2026-12-24',note:'12/21~24 S&P500 4개 ETF 순유출 추정 · 직전 주 +46.4십억 USD · 실제 기관 순매매 아님'},
+ pension_buying:{value:32,unit:'십억 USD',date:'2026-12-26',note:'연말 리밸런싱 예상 · Goldman Sachs 거래데스크 인용'},
+ algo_buying:{value:7.5,unit:'십억 USD',date:'2026-12-26',note:'1주 횡보 시나리오 · Goldman Sachs 모델 추정 · 실제 매매 아님'}
+};
 const signed=(n,dp=1)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(dp):'—';
 function addSource(card,source,url){if(url&&/^https:\/\//.test(url)){const a=el('a','muted','출처: '+source);a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}else if(source)card.append(el('small','muted','출처: '+source));}
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
@@ -149,8 +155,22 @@ function longCard(c,key){
  if(key==='pe'&&m.longRows?.length){rows=m.longRows;latest=rows.at(-1);source=latest.source||source;url=latest.sourceUrl||url;}
  if(ref?.points?.length&&(!rows.length||item.id==='margin_debt')){rows=ref.points;latest=rows.at(-1);unit=ref.unit;source=ref.source;url=ref.url;}
  if(key==='sentiment')rows=recent(rows,120);
- if(key==='pe')rows=recent(rows,3653);
+ if(key==='pe'){
+  if(item.id==='sox_forward_pe'&&!rows.length){rows=[{date:'2026-06-22',value:29.6},{date:'2026-12-07',value:13.2}];latest=rows.at(-1);source='Corgi · Bloomberg NTM 컨센서스 보도';url='https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics';}
+  rows=recent(rows,3653);
+ }
  if(key==='credit')rows=recent(rows,['m2','margin_debt'].includes(item.id)?1096:365);
+ if(key==='buying'&&!rows.length&&trackerFlowSnapshot[item.id]){
+  const r=trackerFlowSnapshot[item.id];
+  card.append(el('strong','tracker-big',signed(r.value,2)+' '+r.unit),el('p',r.value>0?'tracker-buy':'tracker-sell',r.note),el('small','muted','기준 '+r.date+' · 형님 트래커 사용자 제공 화면 · 추정/보고 · 원행 미대조'));
+  if(item.id==='algo_buying'){
+   card.append(pointLine([{label:'주간 횡보 조건부 전망',points:[{date:'2026-10-13',value:5.27},{date:'2026-11-17',value:9.86},{date:'2026-12-01',value:-3.54}]}],{label:'Goldman CTA · Tickmill 보도일',unit:'십억 USD',bar:true,compact:true}),el('small','muted','기존 공개 보도 3건 · 원모델 기준일 미확인 · 실거래 아님'));
+   addSource(card,'Tickmill · Goldman Sachs','https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/');
+  }else if(item.id==='institutional_buying'){
+   const bar=el('div','tracker-flow-periods');for(const [label,value] of [['직전 주',46.4],['12/21~24',-5.9]]){const row=el('div','');row.append(el('small','',label),el('strong',value>0?'tracker-buy':'tracker-sell',signed(value)+'십억 USD'));const track=el('div','tracker-flow-track');const fill=el('span');fill.style.width=Math.abs(value)/46.4*50+'%';fill.style.left=(value>=0?50:50-Math.abs(value)/46.4*50)+'%';fill.style.background=value>=0?'#ff796f':'#79adff';track.append(fill);row.append(track);bar.append(row);}card.append(bar);
+  }else card.append(el('small','muted','동일 기준 비교 이력 미확보 · 시계열 미산출'));
+  panelDetail(card,c);return card;
+ }
  if(key==='buying'&&!rows.length&&m.flowReferences?.length){
   const r=item.id==='institutional_buying'?m.flowReferences.find(r=>r.label.includes('펀드'))||m.flowReferences[0]:m.flowReferences[0];card.append(el('strong','tracker-big',signed(r.value,2)+' '+r.unit),el('p',r.value>0?'tracker-buy':'tracker-sell',(item.id==='institutional_buying'?'기관 실제 매매 미확인 · 펀드 참고':r.value>0?'순매수 방향':r.value<0?'순매도 방향':'보합')+' · '+r.kind),el('p','muted',r.label+' · '+r.basis));addSource(card,r.source,r.url);card.append(el('small','muted','같은 기간·정의의 비교 이력 미확보'));panelDetail(card,c);return card;
  }
@@ -163,7 +183,9 @@ function longCard(c,key){
   else{opts.domain=[0,100];opts.references=[{value:25,label:'극단 공포 25',color:'#ff899a'},{value:75,label:'극단 탐욕 75',color:'#fac47d'}];if(last){const gauge=el('div','tracker-gauge'),marker=el('span');marker.style.left=Math.min(100,Math.max(0,last.value))+'%';gauge.append(marker);card.append(el('p','tracker-insight',last.value<25?'극단적 공포':last.value<45?'공포':last.value<=55?'중립':last.value<75?'탐욕':'극단적 탐욕'),gauge);}}
  }else if(key==='pe'){
   const fullMonthly=item.id==='sp500_forward_pe'&&rows.length>=120?rows.slice(-120):null;
-  const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+num(avg.value)+'배';card.append(el('p','tracker-insight','10년 평균 '+num(avg.value)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;
+  const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+num(avg.value)+'배';card.append(el('p','tracker-insight','10년 평균 '+num(avg.value)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배 · Alger/FactSet · 2016.11~2026.11 · 공급자 차이로 대비율 미산출'));}
+  else if(item.id==='nasdaq100_forward_pe'){opts.reference=24;opts.referenceLabel='트래커 제시 평균 24배';card.append(el('p','muted','10년 평균 참고 24.0배 · 사용자 제공 트래커 · 원출처 미대조'));}
+  else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;
  }else if(key==='buying'){opts.bar=true;card.append(el('p',last?.value>0?'tracker-buy':'tracker-sell',last?(last.value>0?'매수 방향':last.value<0?'매도 방향':'보합')+' · '+(h.tag||'공표 기준'):'비교 이력 미확보'));}
  if(prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
  if(rows.length>=2)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
@@ -175,9 +197,9 @@ function earningsCard(c){
  if(m.item.id==='sp500_growth_margin'){
  const rows=[[2016,9.7],[2017,10.1],[2018,11.4],[2019,10.9],[2020,9.9],[2021,12.5],[2022,11.8],[2023,11.5],[2024,12.2],[2025,13.1],[2026,15.5],[2027,16.4]];
  const point=(year,value)=>({date:year+'-12-31',value,forecast:year>=2026});
- card.append(el('strong','tracker-big','2027년 전망 · 순이익률 16.4%'),el('p','tracker-insight','매출 성장률 +9.9% · 이익 성장률 미확보'),pointLine([{label:'순이익률',color:'#44d5ba',points:rows.map(r=>point(...r))},{label:'매출 성장률',color:'#87aeff',points:[point(2026,13.7),point(2027,9.9)]}],{label:'연간 성장·마진',unit:'%',reference:0,referenceLabel:'0%',gapDays:550,compact:true}),el('small','muted','청록 순이익률 · 파랑 매출 성장률 · 점선 전망 · 2026-12-18 공개판'));
+ card.append(el('strong','tracker-big','2027년 전망 · 순이익률 16.4%'),el('p','tracker-insight','매출 성장률 +9.9% · 이익 성장률 +16.4% (트래커 보도 참고)'),pointLine([{label:'순이익률',color:'#44d5ba',points:rows.map(r=>point(...r))},{label:'매출 성장률',color:'#87aeff',points:[point(2026,13.7),point(2027,9.9)]}],{label:'연간 성장·마진',unit:'%',reference:0,referenceLabel:'0%',gapDays:550,compact:true}),el('small','muted','청록 순이익률 · 파랑 매출 성장률 · 점선 전망 · 2026-12-18 공개판'));
  addSource(card,'FactSet Earnings Insight','https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf?mod=article_inline');
- }else{const ref=m.publicLong;card.append(el('strong','tracker-big',ref?.display||'연간 전망 자료'),el('p','muted',ref?.note||'동일 정의 연간 매출·순이익률 이력 미확보'));if(ref)addSource(card,ref.source,ref.url);}
+ }else{const ref=m.publicLong;card.append(el('strong','tracker-big','2027년 전망 · 이익 +30.3%'),el('p','muted','2026-12-30 형님 트래커 ChartRow 인용 · 보고 전망, 원자료 미대조 · 매출·순이익률 미확보'),el('p','muted',ref?.note||'동일 정의 연간 매출·순이익률 이력 미확보'));if(ref)addSource(card,ref.source,ref.url);}
  panelDetail(card,c);return card;
 }
 export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHtml,contractHtml,inventoryMain,inventoryHtml,bandsHtml,basisHtml,fedHtml,releases=[]}){
@@ -185,7 +207,13 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
  for(const {key,ids} of TRACKER_LAYOUT){
   const target=grid(key);target.replaceChildren();if(key==='chip-prices'){
    const displayPrices=period=>chipPriceViews(period,releases);
-   for(const price of displayPrices(['1d','1w','1m'].includes(period)?'6m':period))target.append(chipPriceCard(price));
+   for(const price of displayPrices(['1d','1w','1m'].includes(period)?'6m':period)){
+    const card=chipPriceCard(price);
+    if(price.id==='gpu_price'){
+     const h=byId.get(price.id)?.model.history;if(h?.monthlySummary&&h.points.length>=2){const extra=details('월별 호가 요약 추이 · 일별 호가와 별도');extra.append(pointLine([{label:'종료월 호가 요약',points:h.points}],{label:'GPU Poet 월별 호가 추정',unit:h.unit,reported:true,gapDays:45,compact:true}));card.append(extra);}
+    }
+    target.append(card);
+   }
   }else if(key==='inflation'){
    for(const [name,...pair] of INFLATION_PAIRS)target.append(inflationCard(name,pair,byId));
   }else for(const id of ids){const c=byId.get(id);if(c){target.append(key==='earnings'?earningsCard(c):['sentiment','pe','credit','buying'].includes(key)?longCard(c,key):c.panel);}}
