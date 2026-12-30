@@ -1,3 +1,4 @@
+import {linkIndex} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
@@ -155,6 +156,7 @@ chart.onpointerdown = pick;
 chart.onpointermove = event => {if(event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
+linkIndex(ticker);
 const picker=$('#algorithm');
 for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
 picker.value=chosenModel(sessionStorage.getItem('phase25.model'));

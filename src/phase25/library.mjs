@@ -22,6 +22,17 @@ if(typeof window!=='undefined')window.addEventListener('storage',e=>{
   location.reload();
  }
 });
+// A single tab-local pointer. No titles, text or account identifiers in the URL.
+export function pointToMaterial(index){
+ sessionStorage.setItem(libraryKey()+'.focus',String(index));
+}
+export function takeMaterial(items,screen){
+ const key=libraryKey()+'.focus',value=sessionStorage.getItem(key);
+ sessionStorage.removeItem(key);
+ if(value==null||!/^\d+$/.test(value))return null;
+ const item=items[Number(value)];
+ return item&&screens[item.kind]===screen?item:null;
+}
 export const library=()=>JSON.parse(sessionStorage.getItem(libraryKey())||'[]');
 // Civil dates on imported Korean research material, independent of market clocks.
 export const researchDay=(now=new Date())=>now.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
@@ -47,6 +58,7 @@ export function validate(raw){
  return entry;
 }
 export function store(items){
+ sessionStorage.removeItem(libraryKey()+'.focus');
  sessionStorage.setItem(libraryKey(),JSON.stringify(items.map(r=>r.personal?{...validate(r),personal:true}:validate(r))));
 }
 export function packet(items,selected){

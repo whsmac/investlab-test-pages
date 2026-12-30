@@ -21,6 +21,12 @@ export function input(parent,label,type='text',value=''){
  return node;
 }
 export const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+export function linkIndex(picker){
+ const key='phase25.index';
+ const saved=sessionStorage.getItem(key);
+ if(Object.hasOwn(indices,saved))picker.value=saved;
+ picker.addEventListener('change',()=>sessionStorage.setItem(key,picker.value));
+}
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 export function plot(root,lines,labels,marks=[]){
  const colors=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];

@@ -64,8 +64,11 @@ const needs={
  119:'v93 후속 게시판 및 공통 하락 시점 대조 12쌍 이상',
  99:'v90 조건과 12월 29일 DRAM 과거 보도 확인 후 미국 장 마감 전 검토판'
 };
+// Single working candidate for the UI. Explicit choices and previously
+// issued series retain their original identifiers and calculations.
+export const focusModel='consensus';
 export function chosenModel(value){
-  return Object.hasOwn(models,value)?value:'median';
+  return Object.hasOwn(models,value)?value:focusModel;
 }
 // Proposed v3 uses the same cases and eligibility as v2. A split vote
 // shrinks the median toward a flat close. This is not a calibrated probability.

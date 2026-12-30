@@ -94,7 +94,7 @@ function inputKey(r){
 
 // Compare only issued predictions with an observable close on both sides.
 // The trend filter describes the published history through the base close.
-export function issuedBins(archive,history,{symbol,model,peer=null,trend='all',paired=false,sameInputs=false}){
+export function issuedBins(archive,history,{symbol,model,peer=null,trend='all',paired=false,sameInputs=false,compareHold=false}){
  const bins=new Map(),observed=new Map(),seen=new Set();
  const dates=new Map(history.map((r,i)=>[r.date,i]));
  for(const r of archive){
@@ -117,15 +117,19 @@ export function issuedBins(archive,history,{symbol,model,peer=null,trend='all',p
   for(const v of results){
    const key=JSON.stringify([r.date,v.date,v.i,input]);
    const pair=observed.get(key)??{};
-   if(r.model===model)pair.selected=v;
+   if(r.model===model){
+    pair.selected=v;
+    if(compareHold)pair.hold=100*Math.abs(r.values[0]/v.close-1);
+   }
    if(r.model===peer)pair.other=v;
    observed.set(key,pair);
   }
  }
- for(const {selected:v,other} of observed.values()){
+ for(const {selected:v,other,hold} of observed.values()){
   if(!v||peer&&!other)continue;
   const b=bins.get(v.i)??{count:0,hits:0,error:0};
   b.count++;b.hits+=Number(v.correct);b.error+=Math.abs(v.error);
+  if(compareHold)b.holdError=(b.holdError??0)+hold;
   if(paired&&peer){
    const comparison=b.comparison??={wins:0,losses:0,ties:0,peerHits:0,peerError:0};
    const difference=Math.abs(v.error)-Math.abs(other.error);

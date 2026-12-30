@@ -1,7 +1,7 @@
 import {releaseRisk,fundReplay,replayText,holdingStress} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {connectBalances} from './holdings.mjs';
-import {forecast,models} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,models,focusModel} from '../analysis/phase25-market-forecast.mjs';
 import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
 import {ruleKey as key,checkTrade,stagePlan} from './trade-alerts.mjs';
 import {el,select,input,plot,fmt,fold} from './ui.mjs';
@@ -33,7 +33,7 @@ export function simulate(prices,cash,shares,fee,fx,endFx,actions){
 const types={drop:'등록 종가 대비 하락률(%)',price:'지정가(USD)',index:'나스닥100 수준'};
 
 export async function render(root,market){
- const model=market?.model||'median';
+ const model=market?.model||focusModel;
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
  if(sessionStorage.getItem('phase25.tradeSymbol')==='QLD')symbol.value='QLD';
  sessionStorage.removeItem('phase25.tradeSymbol');
@@ -60,7 +60,7 @@ export async function render(root,market){
  };
  type.onchange();
  const action=select(add,'행동',{buy:'남은 현금으로 매수',sell:'보유 수량에서 매도'});
- const pct=input(add,'비중(%)','number',25);pct.max=100;pct.min=.01;
+ const pct=input(add,'비중(%)','number',25);pct.defaultValue=pct.value;pct.max=100;pct.min=.01;
  const save=el(add,'button','단계 추가');save.disabled=true;
  let editing=null;
  const cancel=el(add,'button','수정 취소');cancel.type='button';cancel.hidden=true;

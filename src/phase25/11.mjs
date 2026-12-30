@@ -29,10 +29,10 @@ import {macroPanel,localMacroPanel} from './macro-panel.mjs';
 import {settlement,igSettlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {publishedNews} from './news.mjs';
-import {library} from './library.mjs';
+import {library,takeMaterial} from './library.mjs';
 import {proposal,forecast,models,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
-import {el,select,indices,plot,fold,fmt} from './ui.mjs';
+import {linkIndex,el,select,indices,plot,fold,fmt} from './ui.mjs';
 
 // Measure the selected index after each independent indicator match, never the
 // indicator's own return as a proxy for the index.
@@ -47,11 +47,17 @@ export function evidence(history,rows,asOf){
  });
 }
 export async function render(root,market){
- const studies=library().filter(r=>r.kind==="study");
+ const itemsInTab=library(),focus=takeMaterial(itemsInTab,'11');
+ const studies=itemsInTab.filter(r=>r.kind==="study");
  const notes=el(root,"div");
- for(const r of studies)el(fold(notes,r.title+" · "+r.source+" · "+r.date+" · 개인 자료"),"p",r.body);
+ for(const r of studies){
+  const item=fold(notes,r.title+' · '+r.source+' · '+r.date+' · 개인 자료');
+  el(item,'p',r.body);
+  if(r===focus){item.open=true;requestAnimationFrame(()=>item.scrollIntoView());}
+ }
  if(!market)return;
  const ticker=select(root,'지수',indices);
+ linkIndex(ticker);
  const items=market.items;
  const area=el(root,'section');area.className='risk-grid';
  let disposeRoutes,disposeStudy;

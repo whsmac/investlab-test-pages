@@ -5,9 +5,9 @@ import {pairedIssues,matchedInputs,stabilityImpact} from './issue-comparison.mjs
 import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
-import {models} from '../analysis/phase25-market-forecast.mjs';
+import {models,chosenModel,focusModel} from '../analysis/phase25-market-forecast.mjs';
 import {archiveKey,evaluate,readIssues,issuedBins} from './records.mjs';
-import {el,fold,fmt,plot,select,indices} from './ui.mjs';
+import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
  if(!market)return;
@@ -20,6 +20,7 @@ export function render(root,market){
  }
  const model=select(root,'모델',Object.fromEntries(archive.map(r=>[r.model,r.model])));
  const ticker=select(root,'지수',indices);
+ linkIndex(ticker);
  const area=el(root,'section');
  function refresh(selectedPeer='',selectedTrend='all',selectedScope='all'){
   area.replaceChildren();
@@ -112,10 +113,18 @@ export function render(root,market){
    const strict=peer.value&&['exact','single'].includes(scope.value);
    const sample=strict?matchedInputs(archive,ticker.value,model.value,peer.value,Number(scope.value==='single')):archive;
    if(strict)el(list,'small','새 형식으로 저장된 47개 입력의 역할·발표일·신호 강도 등 근거 표기를 대조합니다. 중복 발행과 구형 기록은 제외합니다. 모델 산식 차이가 있어 인과관계를 뜻하지 않습니다.');
-   const bins=issuedBins(sample,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same'});
+   const bins=issuedBins(sample,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same',compareHold:model.value===models[focusModel]});
    if(!bins.length)el(list,'p',peer.value||trend.value!=='all'?'조건에 맞는 실제 발행·검증 표본이 없습니다.':'발행 후 실제 종가 대기');
    for(const [i,b] of bins)
     el(list,'p','+'+i+'거래일 · 방향 적중 '+b.hits+'/'+b.count+' ('+fmt(100*b.hits/b.count)+'%) · 평균 절대 오차 '+fmt(b.error/b.count)+'%');
+   if(model.value===models[focusModel]&&bins.length){
+    const comparison=fold(list,'제안 · 같은 검증일의 단순 보유와 비교');
+    el(comparison,'small','발행 기준일 종가를 유지한 경우와 실제 발행 전망의 평균 절대백분율오차입니다. 다음 거래일과 이후 기간을 따로 비교합니다.');
+    for(const [i,b] of bins){
+     const loss=b.error/b.count,hold=b.holdError/b.count;
+     el(comparison,'p','+'+i+'거래일 · '+b.count+'건 · 전망 '+loss.toFixed(5)+'% · 보유 '+hold.toFixed(5)+'% · 차이 '+(loss-hold).toFixed(5)+'%p');
+    }
+   }
    if(peer.value&&bins.length){
     const paired=fold(list,'제안 v69 · 공통 표본에서 두 모델의 오차 비교');
     el(paired,'small','기준일·검증일·거래일 차수가 같은 발행분만 비교합니다. 오차 차이는 선택 모델의 평균 절대 오차에서 상대 모델의 값을 뺀 수치입니다. 음수이면 선택 모델의 오차가 작습니다.');
@@ -139,9 +148,9 @@ export function render(root,market){
   peer.onchange=trend.onchange=scope.onchange=summarize;
   summarize();
  }
- const preferred=models[sessionStorage.getItem('phase25.model')];
+ const preferred=models[chosenModel(sessionStorage.getItem('phase25.model'))];
  if(archive.some(r=>r.model===preferred))model.value=preferred;
- ticker.value=archive.find(r=>r.model===model.value).symbol;
+ if(!archive.some(r=>r.model===model.value&&r.symbol===ticker.value))ticker.value=archive.find(r=>r.model===model.value).symbol;
  function remember(){
   const id=Object.keys(models).find(k=>models[k]===model.value);
   if(id)sessionStorage.setItem('phase25.model',id);

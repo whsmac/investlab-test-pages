@@ -1,4 +1,4 @@
-import {researchDay} from './library.mjs';
+import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
 import {sourceNotes} from './source-notes.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
@@ -15,13 +15,15 @@ export function comparable(a,b){
  return a.index===b.index&&a.target===b.target&&a.precision===b.precision;
 }
 export function render(root,market){
- const items=briefingItems(),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
+ const local=library(),focus=takeMaterial(local,'14');
+ const items=briefingItems(local),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
  const targets=[...publishedOutlooks,...items.filter(r=>r.kind==='target')];
  const section=el(root,'section');
  el(section,'h2','기관 전망 · 추정');
  if(!targets.length)el(section,'p','반영된 전망 없음');
  if(targets.length){
   const picker=select(section,'비교 기준',Object.fromEntries(targets.map((r,i)=>[i,r.date+' · '+r.source+' · '+r.index+' · '+r.target])));
+  if(focus?.kind==='target')picker.value=String(targets.indexOf(focus));
   const body=el(section,'div');body.className='outlook-grid';
   function draw(){
    body.replaceChildren();
@@ -38,7 +40,9 @@ export function render(root,market){
      const link=el(row,'a','발행기관 공개 기사 →');
      link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
     }else{
-     el(fold(row,'사용자 자료 원문 · '+r.title),'p',r.body);
+     const text=fold(row,'사용자 자료 원문 · '+r.title);
+     el(text,'p',r.body);
+     if(r===focus&&r===base){text.open=true;requestAnimationFrame(()=>row.scrollIntoView());}
      if(r.url){
       const link=el(row,'a','사용자 제공 출처 · '+new URL(r.url).hostname+' →');
       link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -65,7 +69,7 @@ export function render(root,market){
   const days=releaseSessions(rows,20,extendedCalendar);
   if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
  }
- const day=input(root,'뉴스 기준일','date',news[0]?.date||researchDay());
+ const day=input(root,'뉴스 기준일','date',focus?.kind==='news'?focus.date:news[0]?.date||researchDay());
  const daily=el(root,'div');daily.className='briefing-grid';
  function showDay(){
   daily.replaceChildren();
@@ -73,6 +77,7 @@ export function render(root,market){
   if(!rows.length)el(daily,'p','해당 날짜에 반영된 뉴스가 없습니다.');
   for(const r of rows){
    const row=el(daily,'article');
+   if(r===focus)requestAnimationFrame(()=>row.scrollIntoView());
    el(row,'b',r.title);el(row,'p',r.source+' · '+r.date+' · '+(r.classification||'개인 자료'));
    if(r.marketDay)el(row,'small','시장 기준일 '+r.marketDay);
    el(row,'p',r.body.slice(0,150));if(r.url){
@@ -80,15 +85,15 @@ export function render(root,market){
     link.href=r.url;link.rel='noopener noreferrer';link.target='_blank';
    }else el(fold(row,'원문'),'p',r.body);
   }
-  const key='discussion.'+day.value;
+  const key=libraryKey()+'.discussion.'+day.value;
   const memo=el(el(daily,'label','토의 메모 · 현재 탭'),'textarea');
   memo.value=sessionStorage.getItem(key)||'';
-  memo.onchange=()=>sessionStorage.setItem(key,memo.value);
+  memo.oninput=()=>sessionStorage.setItem(key,memo.value);
  }
  const dates=select(root,'자료가 있는 날',Object.fromEntries([...new Set(news.map(r=>r.date))].map(date=>[date,date])));
  root.insertBefore(dates.parentElement,daily);
  dates.onchange=()=>{day.value=dates.value;showDay();};
- day.onchange=()=>{dates.value=day.value;showDay();};showDay();
+ day.onchange=()=>{dates.value=day.value;showDay();};day.onchange();
  const fed=fold(root,'1.5 연준 브리핑 · 보관본');
  const panel=el(fed,'div');
  function redraw(){panel.replaceChildren();renderBoardBriefing(panel,reader);}

@@ -5,7 +5,7 @@ import {caseReview} from './case-review.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
-import {el,fold,select,indices,plot,fmt} from './ui.mjs';
+import {linkIndex,el,fold,select,indices,plot,fmt} from './ui.mjs';
 
 function monthBoundary(day,months){
  const end=new Date(day),month=end.getUTCMonth()-months,year=end.getUTCFullYear();
@@ -24,6 +24,7 @@ export function research(rows,months){
 export function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
+ linkIndex(ticker);
  const period=select(root,'탐색 기간',{1:'1개월',2:'2개월',3:'3개월',model:'제안 v75 · 모델의 20거래일 사례'});
  const area=el(root,'section');area.className='pattern-grid';
  function refresh(){

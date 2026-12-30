@@ -41,10 +41,13 @@ export function connectBalances(form,symbol,fields,date,refresh){
  const clear=el(panel,'button','연결 해제');clear.hidden=true;
  const status=el(panel,'p');
  let current=null,epoch=0;
+ // Keep manual scenarios per symbol in memory only. Never cache imported balances.
+ const manual=new Map();
  function apply(){
   const account=current?.balances[+picker.value];
-  fields[0].value=account?.shares[symbol.value]??0;
-  fields[1].value=account?.usd??0;
+  const values=manual.get(symbol.value);
+  fields[0].value=account?account.shares[symbol.value]??0:values?.[0]??0;
+  fields[1].value=account?account.usd:values?.[1]??0;
   refresh();
  }
  function reset(){
@@ -69,10 +72,12 @@ export function connectBalances(form,symbol,fields,date,refresh){
  clear.onclick=reset;
  symbol.onchange=picker.onchange=apply;
  for(const field of fields.slice(0,2))field.addEventListener('input',()=>{
+  if(!current)manual.set(symbol.value,[fields[0].value,fields[1].value]);
   if(current)status.textContent='원장 불러온 뒤 직접 수정한 시나리오 · 원장 변경 없음';
  });
  window.addEventListener('storage',e=>{
-  if([null,AUTH_STORAGE,CONFIG_STORAGE,TEST_LEDGER_OWNER_KEY,TEST_LEDGER_KEY].includes(e.key))reset();
+  if([null,AUTH_STORAGE,CONFIG_STORAGE,TEST_LEDGER_OWNER_KEY].includes(e.key)){manual.clear();current=null;reset();apply();}
+  else if(e.key===TEST_LEDGER_KEY)reset();
  });
  window.addEventListener('pagehide',reset);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});

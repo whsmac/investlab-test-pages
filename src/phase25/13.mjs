@@ -2,7 +2,7 @@ import {uploads,uploadMode} from './uploads.mjs';
 import {watchModel} from './model-window.mjs';
 import {modelAppendix} from './model-appendix.mjs';
 import {sharePanel,memberKind} from './sharing.mjs';
-import {researchDay,library,libraryKey,store,validate,kinds,screens,packet,drafts} from './library.mjs';
+import {pointToMaterial,researchDay,library,libraryKey,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
 function download(name,text){
@@ -127,7 +127,9 @@ export function render(root,market,shareClient=null){
   items.forEach((r,i)=>{
    const row=el(list,'article');
    el(row,'h2',r.title);
-   el(row,'a',r.source+' · '+r.date+' · '+screens[r.kind]+' 반영 →').href='#'+screens[r.kind];
+   const link=el(row,'a',r.source+' · '+r.date+' · '+screens[r.kind]+' 반영 →');
+   link.href='#'+screens[r.kind];
+   link.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)pointToMaterial(i);};
    el(fold(row,'원문'),'p',r.body);
    el(row,'button','이 탭에서만 제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
    if(r.personal){el(row,'small','개인용 · 공유 제외');return;}
