@@ -53,6 +53,14 @@ export function walkWindows(indices,items,chunks,references=[],context){
  const dates=[...market.prices.keys()],windows=[];
  const skipped={gap:0,daily:0,credit:0};
  const feeds=[...maps,...credit];
+ const readExtension=(start,end,origin)=>{
+  const x=reader?.read({start,end,origin});
+  if(x)for(const [id,map] of feeds){
+   const dates=[start,end].map(d=>map.get(d)?.sourcePublishedOn);
+   if(dates.every(validDay))x.published[id]=dates.sort().at(-1);
+  }
+  return x;
+ };
  const votesAt=(start,end,origin)=>{
   const votes=[];
   for(const [id,map] of feeds){
@@ -70,7 +78,7 @@ export function walkWindows(indices,items,chunks,references=[],context){
   if(votes.length<7){skipped.credit++;continue;}
   const older=i>=6&&market.prices.get(dates[i-6]).block===market.prices.get(last).block?
    votesAt(dates[i-6],dates[i-5],origin):[];
-  windows.push({start,end,origin,last,votes,extension:reader?.read({start,end,origin}),older,olderStart:dates[i-6],olderEnd:dates[i-5]});
+  windows.push({start,end,origin,last,votes,extension:readExtension(start,end,origin),older,olderStart:dates[i-6],olderEnd:dates[i-5]});
  }
  const recent=[];
  if(context&&reader)for(const days of [1,5]){
@@ -79,7 +87,7 @@ export function walkWindows(indices,items,chunks,references=[],context){
   const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates.at(-1);
   if(market.prices.get(start).block!==market.prices.get(last).block)continue;
   const votes=votesAt(start,end,origin);
-  if(votes.length===7)recent.push({days,start,end,origin,last,votes,older:[],extension:reader.read({start,end,origin})});
+  if(votes.length===7)recent.push({days,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
  }
  return {windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }
@@ -97,10 +105,9 @@ function compare(market,w){
   if(f.estimates.length!==10||!publicIds.every(id=>f.coverage.used.some(s=>s.id===id)))return null;
   const base=rows[index].close,adjusted=f.estimates.map(r=>r.close);
   const apply=votes=>heldScenario(pending,new Map(votes.filter(([,v])=>v)),{base,adjusted}).path;
-  const extension=extensionErrors(w,apply,rows.slice(index+1,index+1+(w.days??10)).map(r=>r.close));
+  const extension=extensionErrors(w,apply,rows.slice(index+1,index+1+(w.days??10)).map(r=>r.close),f.coverage.used,base);
   if(w.days){results.push({symbol,extension});continue;}
-  const variants=[adjusted,apply(w.votes.slice(0,5)),apply(w.votes),
-   ...w.votes.map(([id])=>apply(w.votes.filter(([key])=>key!==id)))];
+  const variants=[adjusted,apply(w.votes.slice(0,5)),apply(w.votes)];
   if(w.older.length===7)variants.push(apply(w.older));
   const errors=variants.map(path=>path.map((p,i)=>100*Math.abs(p/rows[index+i+1].close-1)));
   const flat=adjusted.map((_,i)=>100*Math.abs(base/rows[index+i+1].close-1));
@@ -159,11 +166,8 @@ export async function walkStudy(market,sample,current=()=>true){
    return {day,daily:pair(0,1),all:pair(0,2),credit:pair(1,2)};
   });
   const avg=path=>path.reduce((sum,x)=>sum+x,0)/path.length;
-  const contributions=(sample.windows[0]?.votes??[]).map(([id],j)=>({
-   id,comparison:errorSummary(errors.map(paths=>[avg(paths[j+3]),avg(paths[2])]))
-  }));
-  const lagged=errors.filter(paths=>paths.length===11);
-  const lag=errorSummary(lagged.map(paths=>[avg(paths[2]),avg(paths[10])]));
+  const lagged=errors.filter(paths=>paths.length===4);
+  const lag=errorSummary(lagged.map(paths=>[avg(paths[2]),avg(paths[3])]));
   const forward=forwardCheck(runs.map(({results})=>({
    base:avg(results[i].errors[0]),extra:avg(results[i].errors[2]),flat:avg(results[i].flat)
   })));
@@ -181,7 +185,7 @@ export async function walkStudy(market,sample,current=()=>true){
     return x?.[before]==null||x?.[after]==null?[]:[[x[before],x[after]]];
    }));
   }
-  return {symbol,horizons,contributions,lag,matched:lagged.length,forward,studies};
+  return {symbol,horizons,lag,matched:lagged.length,forward,studies};
  });
  return {runs,summaries,recent};
 }
@@ -207,19 +211,13 @@ export function walkPanel(parent,sample,market,current){
    if(!runs.length)return;
    el(out,'small','제안 v252 · 평균 절대백분율오차가 작을수록 종가에 가깝습니다. 괄호는 오차 감소/동일/증가 구간 수입니다. 전체 평균은 구간 내 10일 오차를 먼저 평균합니다.');
    const grid=el(out,'div');grid.className='risk-grid';
-   for(const {symbol,horizons,contributions,lag,matched,forward,studies} of summaries){
+   for(const {symbol,horizons,lag,matched,forward,studies} of summaries){
     const card=el(grid,'article');el(card,'p',symbol);
     for(const h of horizons){
      const detail=fold(card,h.day?'+'+h.day+'거래일':'10일 전체 평균');
      for(const [name,x] of [['공개 → 일별 5개 추가',h.daily],['공개 → 7개 추가',h.all],['일별 5개 → CDX 추가',h.credit]]){
       el(detail,'small',name+' · '+x.base.toFixed(4)+'% → '+x.test.toFixed(4)+'% ('+[x.better,x.tied,x.worse].join('/')+')');
      }
-    }
-    const impact=fold(card,'제안 v254 · 7개 중 하나씩 제외한 결과');
-    el(impact,'small','나머지 가중치는 고정합니다. 각 지표를 다시 포함할 때의 10일 평균 오차 변화입니다. 음수는 오차 감소입니다.');
-    for(const {id,comparison:x} of contributions){
-     const label=trackerDefinitions.find(r=>r.id===id).label;
-     el(impact,'small',label+' · '+(x.test-x.base).toFixed(5)+'%p · 감소/동일/증가 '+[x.better,x.tied,x.worse].join('/'));
     }
     if(lag){
      const delay=fold(card,'제안 v255 · 관측을 5거래일 전으로 제한');

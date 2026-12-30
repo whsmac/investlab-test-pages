@@ -1,3 +1,4 @@
+import {provenance} from './walk-provenance.mjs';
 import {editionReader,editionErrors} from './walk-editions.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
 import {compareLocalHistory} from '../market/phase15-local-history-compare.mjs';
@@ -49,7 +50,7 @@ export function extensionReader(chunks,items,references,context){
  const latest=items.get('m2')?.editionHistory?.editions?.at(-1);
  if(money.at(-1)?.until==='2026-12-22'&&latest?.releaseDate==='2026-12-22'){
   const [a,b]=latest.rows.slice(-2);
-  if(a.month==='2026-10'&&b.month==='2026-11')money.push({date:latest.releaseDate,until:'2026-12-28',sign:Math.sign(+b.value- +a.value)});
+  if(a.month==='2026-10'&&b.month==='2026-11')money.push({date:latest.releaseDate,month:b.month,until:'2026-12-28',sign:Math.sign(+b.value- +a.value)});
  }
  const sentiment=items.get('fear_greed');
  const crypto=sentiment?.private&&sentiment.modelEligible===false&&sentiment.estimated===false&&
@@ -62,10 +63,12 @@ export function extensionReader(chunks,items,references,context){
    maps.set(id,index(item.rows));
  }
  return {sources,read({start,end,origin}){
-  const market=[];
+  const market=[],published={};
   for(const [,id] of files){
    const a=maps.get(id)?.get(start),b=maps.get(id)?.get(end);
    if(!valid(b)||b.breakBefore)continue;
+   const dates=(id==='btc_etf'?[b]:[a,b]).map(r=>r?.sourcePublishedOn);
+   if(dates.every(validDay))published[id]=dates.sort().at(-1);
    if(id==='btc_etf'){
     if(b.value&&!held.has(end)&&farsideB174Disposition(end)==='not-flagged')market.push([id,Math.sign(b.value)]);
    }else if(valid(a)&&!a.breakBefore&&a.value>=0&&b.value>=0){
@@ -80,7 +83,8 @@ export function extensionReader(chunks,items,references,context){
    Math.sign(pair[1].value-pair[0].value):null;
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
-  return {edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin),mood,m2};
+  if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
+  return {published,edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin),mood,m2};
  }};
 }
 
@@ -89,21 +93,24 @@ export function extensionReader(chunks,items,references,context){
 export function weeklyVotes(maps,origin){
  const limit=shift(origin,-14);
  const end=shift(limit,-((new Date(limit).getUTCDay()+4)%7)),start=shift(end,-7);
- const votes=[];
+ const votes=[],published={};
  for(const id of fed){
   const rows=[maps.get(id)?.get(start),maps.get(id)?.get(end)];
   if(rows.some(r=>!valid(r)||r.breakBefore||r.sourcePublishedOn!=null&&
     (!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin)))return null;
+  if(rows.every(r=>validDay(r.sourcePublishedOn)))published[id]=rows.map(r=>r.sourcePublishedOn).sort().at(-1);
   votes.push([id,Math.sign(rows[1].value-rows[0].value)*(id==='tga'?-1:1)]);
  }
  const residual=[start,end].map(date=>{
   const assets=maps.get('fed_assets').get(date).value,bonds=maps.get('fed_treasuries').get(date).value;
   return assets>=bonds&&bonds>=0?assets-bonds:null;
  });
- return {start,end,votes,remainder:residual.includes(null)?null:Math.sign(residual[1]-residual[0])};
+ if(!published.fed_treasuries)delete published.fed_assets;
+ else if(published.fed_assets)published.fed_assets=[published.fed_assets,published.fed_treasuries].sort().at(-1);
+ return {start,end,votes,published,remainder:residual.includes(null)?null:Math.sign(residual[1]-residual[0])};
 }
 
-export function extensionErrors(w,apply,actual){
+export function extensionErrors(w,apply,actual,used,close){
  if(!w.extension)return null;
  const {market,weekly,mood,m2}=w.extension;
  const entries=[...w.votes,...market,...(weekly?.votes??[])];
@@ -113,7 +120,8 @@ export function extensionErrors(w,apply,actual){
   entries.map(([id,v])=>[id,id==='fed_assets'?weekly.remainder:v]):null;
  const withMood=split&&mood!=null?[...split,['fear_greed',mood]]:null;
  const base=withMood&&m2?[...withMood,['m2',m2.sign]]:null;
- return {edition:editionErrors(base,w.extension.edition,error,apply,actual),split:split?error(split):null,mood:withMood?error(withMood):null,
+ const evidence=base&&provenance(w,used);
+ return {edition:editionErrors(base,w.extension.edition,error,apply,actual,evidence?{origin:w.origin,evidence,close}:null),split:split?error(split):null,mood:withMood?error(withMood):null,
   money:base?error(base):null,
   market:market.length===8?error([...w.votes,...market]):null,
   weekly:weekly?error([...w.votes,...weekly.votes]):null,

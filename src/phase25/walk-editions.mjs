@@ -1,4 +1,5 @@
-import {attribute,attributionPanel,balanceAdditions,balancePanel} from './walk-impact.mjs';
+import {filterStudy,provenancePanel} from './walk-provenance.mjs';
+import {balanceAdditions,balancePanel} from './walk-impact.mjs';
 // Historical owner research only. A report must predate the origin; never
 // treat a revision, an annual scenario or a quarterly flow as a daily print.
 import {reportTimelines} from '../market/phase15-report-timelines.mjs';
@@ -61,36 +62,39 @@ export function editionReader(items,reports,facts,now=new Date()){
  const ndx=valuationHistory(now),spx=broadMarket(reports?.fed,now);
  const sox=reportDirections(facts).press.find(s=>s.id==='sox_forward_pe');
  return (origin,start,end)=>{
-  const votes=[],notes=[];
-  function put(id,sign,note){
+  const votes=[],notes=[],evidence=new Map();
+  function put(id,sign,note,source,basis,published,kind='추정'){
    if(![-1,0,1].includes(sign))return;
-   votes.push([id,sign]);notes.push(note);
+   votes.push([id,sign]);notes.push(note);evidence.set(id,{source,basis,published,kind});
   }
   const vix=vixClose(groups,start,end,origin);
-  if(vix)put('vix',vix.sign,'Zacks · Nasdaq VIX 종가 보고 '+start+' → '+end+' · 보도 '+vix.published.join(' / ')+' · 하락 우호 가정');
+  if(vix)put('vix',vix.sign,'Zacks · Nasdaq VIX 종가 보고 '+start+' → '+end+' · 보도 '+vix.published.join(' / ')+' · 하락 우호 가정','Zacks · Nasdaq',start+' → '+end,vix.published.slice().sort().at(-1),'보고');
   if(origin>='2026-10-01'&&origin<='2026-12-31'){
    for(const [key,id,label] of [['dram','dram_price','일반 DRAM'],['ssd_nand','nand_price','NAND 전체']]){
     const x=latestSign(groups,origin,r=>r.id===key&&r.kind==='forecast-range'&&r.source==='TrendForce'&&
      r.target==='2026-Q4'&&r.unit==='% QoQ'&&r.label===label);
-    if(x)put(id,x.sign,x.date+' TrendForce '+label+' 4분기 전분기 대비 범위 추정');
+    if(x)put(id,x.sign,x.date+' TrendForce '+label+' 4분기 전분기 대비 범위 추정',x.source,'2026-Q4 '+label+' 전분기 대비',x.date);
    }
    const hbm=latestSign(groups,origin,r=>r.id==='hbm_price'&&r.kind==='forecast-estimate'&&r.source==='TrendForce'&&
     r.label==='HBM 제품 혼합 평균판매가격(ASP) 전년비 전망'&&r.target==='CY2027'&&r.unit==='% YoY');
-   if(hbm)put('hbm_price',hbm.sign,hbm.date+' TrendForce CY2027 HBM 혼합 ASP 전년비 추정');
+   if(hbm)put('hbm_price',hbm.sign,hbm.date+' TrendForce CY2027 HBM 혼합 ASP 전년비 추정',hbm.source,'CY2027 혼합 ASP',hbm.date);
    const eps=latestSign(groups,origin,r=>r.id==='nasdaq100_growth_margin'&&r.kind==='forecast-estimate'&&
     r.label==='CY2027 Nasdaq-100 연간 컨센서스 EPS 성장률 전망'&&annual.includes(r.source)&&r.target==='CY2027'&&r.unit==='%');
-   if(eps)put('nasdaq100_growth_margin',eps.sign,eps.date+' '+eps.source+' CY2027 EPS 성장 추정');
+   if(eps)put('nasdaq100_growth_margin',eps.sign,eps.date+' '+eps.source+' CY2027 EPS 성장 추정',eps.source,'CY2027 EPS 성장률',eps.date);
   }
   if(origin.startsWith('2026-12-')){
    const growth=latestSign(groups,origin,r=>r.id==='sp500_growth_margin'&&r.source==='FactSet Earnings Insight'&&
     r.target==='CY2027'&&r.unit==='%'&&r.kind==='forecast-estimate'&&r.label==='CY2027 S&P 500 이익 성장률 전망');
-   if(growth)put('sp500_growth_margin',growth.sign,growth.date+' FactSet CY2027 S&P 500 이익 성장률 추정 · 순이익률 제외');
-   if(origin>'2026-12-02'&&ndx)put('nasdaq100_forward_pe',-Math.sign(ndx.change),'12/02 Boyce · 나스닥100 10/06 → 11월 선행 배수 추정');
-   if(spx)put(spx.id,spx.sign,'연준 11월 FSR · 10/28 S&P 500 선행 배수와 장기 중앙값 비교 추정');
+   if(growth)put('sp500_growth_margin',growth.sign,growth.date+' FactSet CY2027 S&P 500 이익 성장률 추정 · 순이익률 제외',growth.source,'CY2027 이익 성장률',growth.date);
+   if(origin>'2026-12-02'&&ndx)put('nasdaq100_forward_pe',-Math.sign(ndx.change),'12/02 Boyce · 나스닥100 10/06 → 11월 선행 배수 추정','Boyce','2026-10-06 → 11월','2026-12-02');
+   if(spx)put(spx.id,spx.sign,'연준 11월 FSR · 10/28 S&P 500 선행 배수와 장기 중앙값 비교 추정',spx.source,'2026-10-28 · 11월 FSR');
    if(sox&&sox.series[0].points.every(p=>p.evidence.every(e=>e.sourceDate==='2026-12-09'&&e.sourceDate<origin)))
-    put(sox.id,sox.sign,'12/09 WisdomTree · Bloomberg SOX 선행 배수 추정 2025-12-31 → 2026-11-19');
+    put(sox.id,sox.sign,'12/09 WisdomTree · Bloomberg SOX 선행 배수 추정 2025-12-31 → 2026-11-19',sox.series[0].source,'2025-12-31 → 2026-11-19','2026-12-09');
    if(origin>'2026-12-10'&&z1.length===4){
-    for(const s of z1)votes.push([s.id,s.sign]);
+    for(const s of z1){
+     votes.push([s.id,s.sign]);
+     evidence.set(s.id,{source:'Federal Reserve Board Z.1',basis:'2026-Q2 → Q3',published:'2026-12-10',kind:'추정'});
+    }
     notes.push('12/10 연준 Z.1 · 2→3분기 마진 부채와 가계·연기금·기관 주식 순취득 추정 4개');
    }
   }
@@ -101,15 +105,21 @@ export function editionReader(items,reports,facts,now=new Date()){
    for(const [ids,month,date,source] of releases){
     if(month!=='2026-11'||date>=origin||ids.length!==2)continue;
     const pair=prices.filter(s=>ids.includes(s.id)&&source===s.history.source&&s.history.publications.every(d=>!d||d<origin));
-    if(pair.length===2)optional.push(...pair.map(s=>[s.id,s.sign]));
+    if(pair.length===2)for(const s of pair){
+     optional.push([s.id,s.sign]);
+     evidence.set(s.id,{source,basis:'2026-10 → 11월',published:date,kind:'보고',uncertain:true});
+    }
    }
-   if(gpu?.previousDate==='2026-10'&&gpu.date==='2026-11')optional.push([gpu.id,gpu.sign]);
+   if(gpu?.previousDate==='2026-10'&&gpu.date==='2026-11'){
+    optional.push([gpu.id,gpu.sign]);
+    evidence.set(gpu.id,{source:gpu.source,basis:'2026-10 → 11월 H100 호가',kind:'추정',uncertain:true});
+   }
   }
-  return {votes,notes,optional,cta:priorCTA(cta,origin)};
+  return {votes,notes,optional,evidence,cta:priorCTA(cta,origin)};
  };
 }
 
-export function editionErrors(base,edition,error,apply,actual){
+export function editionErrors(base,edition,error,apply,actual,trace){
  if(!base||!edition)return null;
  const {votes,cta}=edition;
  const inputs=[...base,...votes];
@@ -124,7 +134,7 @@ export function editionErrors(base,edition,error,apply,actual){
    const ids=new Set(['us10y','usdkrw','wti','sp500','nasdaq100','algo_buying',...[...inputs,...extra].map(([id])=>id)]);
    if(ids.size!==inputs.length+extra.length+6||!Array.from(ids).every(id=>trackerDefinitions.some(r=>r.id===id)))return result;
    result.extra=extra.length;
-   if(apply&&actual)result.impact=cta.votes.map(v=>attribute(base,[...votes,['algo_buying',v],...extra],apply,actual));
+   if(trace)result.filters=cta.votes.map(v=>filterStudy(trace.origin,trace.evidence,[...inputs,['algo_buying',v],...extra],error,{apply,actual,close:trace.close}));
    result.balanced=cta.votes.map(v=>{
     const additions=[...votes,['algo_buying',v],...extra];
     const remaining=balanceAdditions(additions);
@@ -164,8 +174,8 @@ export function editionPanel(parent,runs,short=false){
    const {estimate,conditions,sensitivity}=x.edition;
    el(view,'p',symbol+' · '+pct(x.money)+' → '+pct(estimate)+(conditions?' → '+conditions.map(pct).join(' / '):''));
    if(sensitivity)el(view,'small',symbol+' · 추가 가정 횡보 / 상승 / 하락 · '+sensitivity.map(pct).join(' / '));
-   if(x.edition.impact)attributionPanel(view,symbol,x.edition.impact);
    if(x.edition.balanced)balancePanel(view,symbol,x.edition,x.money);
   }
+  provenancePanel(view,r.results);
  }
 }
