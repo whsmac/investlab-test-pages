@@ -401,3 +401,39 @@ test('H.10 input shows the age of the actual observation even without a Yahoo re
  assert.match(input.description,/5일 전 관측 .*H.10 관측일 기준 .*최초 공개 시각 미확인/);
  assert.equal(coverage.used[0].description,undefined);
 });
+
+test('issuer counts and Nasdaq additions stay separate from the historical filing',async()=>{
+ const {compositionReview}=await import('../scripts/phase25-etf-coverage.mjs');
+ const filing={date:'2026-09-30',baseline:'2026-11-27',priceDate:'2026-12-29'};
+ const read=(date,trends)=>compositionReview('QQQ',trends,{...filing,priceDate:date});
+ assert.equal(read('2026-12-20').additions,null);
+ assert.equal(read('2026-12-21').issuer,null);
+ const r=read(filing.priceDate);
+ assert.equal(r.issuer.count,102);
+ assert.equal(r.additions.prices.filter(p=>Number.isFinite(p.change)).length,5);
+ const partial=read(filing.priceDate,{series:new Map([['ANT',[{date:filing.priceDate,close:151}]]])});
+ assert.equal(partial.additions.prices.find(p=>p.ticker==='ANT').change,null);
+});
+
+test('Alternative.me overlapping observation is cited once without a model vote',()=>{
+ const row=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29').find(r=>r.route.id==='fear_greed');
+ assert.equal(row.role,'미사용');
+ assert.match(row.reference.comparisons[0].detail,/2026-12-28 13점 → 2026-12-29 12점 .*후속판 전일값 일치/);
+ assert.match(row.reference.note,/전망 기준일보다 늦음/);
+});
+
+test('verified target range cannot move the active rate on announcement day',()=>{
+ const item={...series('fed_target_range'),modelEligible:true};
+ item.rows=Array.from({length:14},(_,i)=>{
+  const date=new Date(Date.UTC(2026,11,10-7*(13-i))).toISOString().slice(0,10);
+  return {date,effectiveDate:date,source:'Federal Reserve Board',availableOn:date,value:{lower:i,upper:i+0.25}};
+ });
+ const latest=item.rows.at(-1);
+ latest.availableOn=latest.sourcePublishedOn='2026-12-09';
+ const cases=item.rows.slice(1,11).map(r=>({end:r.date}));
+ const run=end=>weigh(new Map([[item.id,item]]),cases,end,true);
+ assert.equal(run('2026-12-09').used[0].date,'2026-12-03');
+ assert.equal(run('2026-12-10').used[0].date,'2026-12-10');
+ latest.sourcePublishedOn='2026-12-08';
+ assert.equal(run('2026-12-10').used.length,0);
+});

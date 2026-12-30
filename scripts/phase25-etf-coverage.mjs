@@ -1,9 +1,9 @@
-// Reuse the Phase 1.5 price join (84f035ff) on the same public snapshot.
+// Reuse the Phase 1.5 price join (5302fd36) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-import {sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+import {FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
 
 // Sector ETF moves and estimates from classified filing holdings have
 // different populations. Neither is a return on the whole underlying index.
@@ -26,6 +26,32 @@ function sectorLines(s){
    ' · 분류 종목 종가 '+r.known+'/'+r.comparable;
  });
  return ['','  - ['+s.source+']('+s.url+') · '+s.asOf+' 분류 기준 · 미분류 '+s.unassigned+' · 중복 분류 '+s.ambiguous,...details].join('\n');
+}
+
+// Issuer totals and index events never change the older SEC denominator.
+export function compositionReview(id,trends,{date,baseline,priceDate}){
+ const ref=FUND_CURRENT_REFERENCE[id],event=QQQ_INDEX_CHANGE;
+ const issuer=ref&&date<ref.date&&ref.date<=priceDate?ref:null;
+ const additions=id==='QQQ'&&date<event.effective&&event.published<=priceDate&&event.effective<=priceDate?
+  {...event,prices:qqqIndexAdditionPrices(trends,baseline,priceDate)}:null;
+ return {issuer,additions};
+}
+
+function compositionLines({issuer,additions}){
+ const out=[];
+ if(issuer)out.push('  - ['+issuer.source+']('+issuer.url+') · '+issuer.date+' 보고 · '+issuer.scope+' '+issuer.count+'개 · 이전 공시 분모와 별도');
+ if(additions){
+  const {source,url,published,effective,removed,prices}=additions;
+  out.push('  - ['+source+']('+url+') · '+published+' 발표 · '+effective+' 나스닥100 편입 · 제외 '+removed.join(', '));
+  out.push('  - 신규 편입 종목의 같은 기간 종가 비교 · 편입 전 기간이 포함될 수 있음 · 지수 기여도 계산 제외');
+  for(const p of prices){
+   const change=Number.isFinite(p.change)?' · 종가 기준 계산 '+p.change.toFixed(2)+'%':' · 비교 보류';
+   const link=p.url?'['+p.source+']('+p.url+')':'출처 미확인';
+   const base=p.baselineUrl&&p.baselineUrl!==p.url?' · [시작일 출처]('+p.baselineUrl+')':'';
+   out.push('    - '+p.ticker+' · '+link+base+' · '+p.current+' '+(p.close===null?'종가 미확인':'보고 종가 '+p.close.toFixed(2)+' USD')+change);
+  }
+ }
+ return out.length?'\n'+out.join('\n'):'';
 }
 
 export function etfCoverage(trends,portfolioPrices,now,period='1m'){
@@ -55,7 +81,7 @@ export function etfCoverage(trends,portfolioPrices,now,period='1m'){
   }
   const excluded=view.tiles.filter(t=>!Number.isFinite(t.change)&&t.priceUnavailableReason).map(t=>({name:t.name,reason:t.priceUnavailableReason,url:t.priceUnavailableSourceUrl}));
   const unmapped=view.tiles.filter(t=>!t.ticker&&!t.priceUnavailableReason).length;
-  reports.push({id,period,sectors:sectorReview(id,trends,period,view),excluded,unmapped,missingPair:missing-unmapped-excluded.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
+  reports.push({id,period,composition:compositionReview(id,trends,view),sectors:sectorReview(id,trends,period,view),excluded,unmapped,missingPair:missing-unmapped-excluded.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
    start:view.baseline,end:view.priceDate,kind:'보고 종가 기준 계산',total:view.tiles.length,
    matched:pairs.length,weight:view.knownWeight,up,down,flat,missing,
    sources:[...new Set(pairs.flatMap(t=>[t.priceSourceUrl,t.baselinePriceSourceUrl]).filter(Boolean))]});
@@ -71,5 +97,5 @@ export function etfLines(reports){
   ...reports.map(r=>'- ['+r.id+' · '+r.source+']('+r.url+') · '+r.filingDate+' 공시 기준 · '+
    r.start+' → '+r.end+' · '+r.kind+' · '+r.matched+'/'+r.total+'종목 ('+r.weight.toFixed(1)+
    '%) · 상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미비교 '+r.missing+' (비교 제외 '+r.excluded.length+' · 종목 미연결 '+r.unmapped+' · 종가 쌍 부족 '+r.missingPair+')'+
-   r.excluded.map(t=>' · ['+t.name+' '+t.reason+']('+t.url+')').join('')+sectorLines(r.sectors))];
+   r.excluded.map(t=>' · ['+t.name+' '+t.reason+']('+t.url+')').join('')+compositionLines(r.composition??{})+sectorLines(r.sectors))];
 }

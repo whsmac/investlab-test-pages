@@ -1,3 +1,4 @@
+import {releases} from './release-calendar.mjs';
 import {sameBasisFrom} from './m2-revisions.mjs';
 import {quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {bokMonthOrdinal} from '../market/phase15-bok-memory-policy.mjs';
@@ -34,6 +35,15 @@ export function pendingReason(row){
  if(preliminary(row))return '잠정값';
  if(row.forecast)return '전망값';
  return null;
+}
+
+// A target range can be announced before it takes effect. Only accept
+// an exact recorded decision; the effective date still gates any use.
+export function announcedPolicy(id,source,row){
+ if(id!=='fed_target_range'||row?.effectiveDate!==row?.date)return false;
+ const announced=publicationDay(row);
+ return releases.some(([ids,period,date,provider])=>ids.includes(id)&&provider===source&&
+  row.date===period&&announced===date&&date<period);
 }
 
 // Only confirmed Board editions, never a scheduled Thursday or a receipt time.

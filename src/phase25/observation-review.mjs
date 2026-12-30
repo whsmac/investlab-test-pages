@@ -1,6 +1,6 @@
-import {rateEditions} from './rate-editions.mjs';
+import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
-import {creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -152,7 +152,7 @@ export function reviewHeld(session,archive,coverage=[]){
    if(older&&pendingReason(older))issues.push('직전 관측 · '+pendingReason(older));
    if(selectedV3&&latest.published&&latest.published>coverage[0].date)issues.push('지수 기준일 이후 발표');
    if(!latest.published)issues.push('발표일 미확인');
-   else if(latest.published.slice(0,latest.period.length)<latest.period)issues.push('발표일과 관측기간 확인');
+   else if(latest.published.slice(0,latest.period.length)<latest.period&&!announcedPolicy(id,source,recent))issues.push('발표일과 관측기간 확인');
    if(!latest.collectedUtc)issues.push('수집 시각 미확인');
   }
   if(selectedV3)for(const group of coverage){
@@ -174,6 +174,8 @@ export function reviewHeld(session,archive,coverage=[]){
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }
+  const endpoint=endpointReview(item);
+  if(endpoint)issues.push(endpoint);
   const rates=rateEditions(item);
   if(rates){
    const {source,kind,first,last,basis,metric,averageDates,overlap,matched,undated,missing,differences,held}=rates;
@@ -284,7 +286,7 @@ export function heldTimeline(held,items,indices,references=[],onMonth){
    const c=coordinates(row,monthly);
    if(!c||c.period>asOf.slice(0,c.period.length))continue;
    if(!monthly&&common.has(c.period))observed.add(c.period);
-   if(c.published&&c.published.slice(0,c.period.length)>=c.period&&common.has(c.published))published.add(c.published);
+   if(c.published&&(c.published.slice(0,c.period.length)>=c.period||announcedPolicy(id,row.source,row))&&common.has(c.published))published.add(c.published);
   }
   // A verified after-close announcement requires the very next session
   // in both series. Never choose a later available close across a gap.

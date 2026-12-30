@@ -400,3 +400,18 @@ test('H.6 pairs use one release after its day and respect the July definition bo
  rows[0].releaseDate='2026-08-25';
  assert.equal(run().current,null);
 });
+
+test('a verified FOMC decision is available only from its effective date',()=>{
+ const source='Federal Reserve Board';
+ const rows=['2026-09-17','2026-12-10'].map(date=>({source,date,effectiveDate:date,sourcePublishedOn:date}));
+ rows[1].sourcePublishedOn='2026-12-09';
+ const item={id:'fed_target_range',rows,estimated:false};
+ const run=()=>archiveWindows(item,'비정기',[{end:'2026-12-09'}],'2026-12-10');
+ assert.equal(run().observed,0);
+ assert.equal(run().current.through,'2026-12-10');
+ rows[1].sourcePublishedOn='2026-12-08';
+ assert.equal(run().current,null);
+ rows[1].sourcePublishedOn='2026-12-09';
+ delete rows[1].effectiveDate;
+ assert.equal(run().current,null);
+});

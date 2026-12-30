@@ -280,3 +280,13 @@ test('Board comparison distinguishes weekly averages and checks the actual H.6 r
  money.rows[0].sourceUrl=row.sourceUrl;
  assert.equal(rateEditions(money).matched,0);
 });
+
+test('FOMC endpoint checks both bounds, not just the upper limit',async()=>{
+ const {endpointReview}=await import('../src/phase25/rate-editions.mjs');
+ const row={date:'2026-12-10',effectiveDate:'2026-12-10',source:'Federal Reserve Board',value:{lower:4,upper:4.25}};
+ const item={id:'fed_target_range',private:true,modelEligible:false,estimated:false,unit:'%',rows:[row]};
+ assert.match(endpointReview(item),/상·하한 일치/);
+ row.value.lower=3.75;
+ assert.match(endpointReview(item),/불일치/);
+ assert.equal(endpointReview({...item,private:false}),null);
+});

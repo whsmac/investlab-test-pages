@@ -1,4 +1,4 @@
-import {sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -53,12 +53,18 @@ function signal(def,item,balanced,asOf){
   const verifiedDay=timestampDay(r.verifiedAvailableAt);
   if(r.verifiedAvailableAt!=null&&!verifiedDay)return '검증 시각 미확인';
   const publishedDay=publicationDay(r);
-  const known=r.availableOn??verifiedDay??(publicClose?r.date:null);
+  let known=r.availableOn??verifiedDay??(publicClose?r.date:null);
   if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
   // A dated release cannot be known on an earlier observation day.
   if(publishedDay===null||publishedDay>known)return '발표일·이용 가능일 대조 필요';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
+  if(def.id==='fed_target_range'&&publishedDay&&publishedDay<r.date){
+   if(!announcedPolicy(def.id,source,r))return '정책 발표일·효력일 대조 필요';
+   // Keep an independently verified availability boundary. A previously
+   // announced target cannot replace the active range before it takes effect.
+   if(validDay(known)&&known<r.date)known=r.date;
+  }
   const board=boardEdition(def.id,source,r.date);
   if(board&&publishedDay!==undefined&&publishedDay!==board.date)return '공식 발표일 불일치';
   const estimated=r.estimated??item.estimated;

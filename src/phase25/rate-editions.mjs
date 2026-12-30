@@ -1,3 +1,4 @@
+import cryptoMood from './reviewed-crypto.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {SOFR_SOURCE} from '../market/phase15-nyfed-sofr-policy.mjs';
@@ -52,4 +53,30 @@ export function rateEditions(item){
   else result.differences.push(p.date);
  }
  return result;
+}
+
+// Compare one public endpoint with the matching private observation. The
+// FOMC announcement is not the observation date of the effective range.
+export function endpointReview(item){
+ if(!item?.private||item.modelEligible!==false||item.estimated!==false||!item.rows?.length)return null;
+ const policy=item.id==='fed_target_range';
+ if(!policy&&item.id!=='fear_greed')return null;
+ const ref=policy?PUBLIC_GAP_REFS.fed_target_range:cryptoMood;
+ const date=policy?ref.asOf:ref.priorCommittedThrough;
+ const rows=item.rows.filter(r=>r.date===date);
+ if(rows.length!==1)return null;
+ const [r]=rows;
+ if(r.estimated||pendingReason(r)||r.source!==(policy?'Federal Reserve Board':ref.source))return null;
+ let matches;
+ if(policy){
+  const bounds=/^(\d+\.\d+)~(\d+\.\d+)%$/.exec(ref.display);
+  if(!bounds||item.unit!=='%'||r.effectiveDate!==date||!Number.isFinite(r.value?.lower)||
+     !Number.isFinite(r.value?.upper)||r.value.lower>r.value.upper)return null;
+  matches=r.value.lower===Number(bounds[1])&&r.value.upper===Number(bounds[2]);
+ }else{
+  if(item.unit!=='포인트'||!Number.isInteger(r.value)||r.value<0||r.value>100)return null;
+  matches=r.value===ref.priorProviderReported;
+ }
+ return ref.source+' · '+date+(policy?' 효력일 목표범위 상·하한':' UTC 관측일 · '+ref.asOf+' 보고판 전일값')+
+  (matches?' 일치':' 불일치 · 대조 필요')+' · 최초 가용 시각과 별도';
 }

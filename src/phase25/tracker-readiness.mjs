@@ -1,6 +1,6 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -275,7 +275,8 @@ export function archiveWindows(item,cadence,cases,asOf){
  const kind=r=>r.estimated??item.estimated;
  const released=(r,end)=>{
   const published=publicationDay(r);
-  if(!published||published<r.date||published>end)return false;
+  if(!published||published>end||r.date>end)return false;
+  if(published<r.date&&!announcedPolicy(item.id,source(r),r))return false;
   const board=boardEdition(item.id,source(r),r.date);
   if(item.id==='m2'&&source(r)==='Federal Reserve Board H.6'&&end<=published)return false;
   if(board&&(published!==board.date||end<=board.date))return false;
@@ -314,7 +315,7 @@ export function archiveWindows(item,cadence,cases,asOf){
      source:source(b),kind:kind(b)?'추정':'보고'};
     break;
    }
-   if(required.every(r=>publicationDay(r)>=r.date))dated=true;
+   if(required.every(r=>publicationDay(r)>=r.date||announcedPolicy(item.id,source(r),r)))dated=true;
   }
   if(end===asOf||!found)continue;
   observed++;

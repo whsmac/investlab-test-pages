@@ -893,6 +893,44 @@ export function sectorPriceCoverage(snapshot,filing){
   return {...r,known:known.length,comparable:comparable.length,knownWeight,totalWeight,estimate,displayChange:r.change??estimate,displayBasis:Number.isFinite(r.change)?'proxy':Number.isFinite(estimate)?'filing-estimate':null};
  })};
 }
+
+// Issuer counts and a dated index event are reference facts, never substitute
+// a current holdings total for the denominator of an older filing comparison.
+export const FUND_CURRENT_REFERENCE=Object.freeze({
+ SPY:{date:'2026-12-29',count:504,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy'},
+ QQQ:{date:'2026-12-29',count:102,scope:'운용사 전체 보유 수',source:'Invesco',url:'https://www.invesco.com/qqq-etf/en/about.html'},
+ DIA:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia'},
+ SOXX:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'iShares',url:'https://www.ishares.com/us/products/239705/SOXX'}
+});
+export const QQQ_INDEX_CHANGE=Object.freeze({
+ published:'2026-12-11',effective:'2026-12-21',source:'Nasdaq 공식 발표',
+ url:'https://nasdaqinc.gcs-web.com/news-releases/news-release-details/nasdaq-announces-annual-reconstitution-nasdaq-100-indexr',
+ added:['ANT','GM','HLT','KMB','MDLN'],removed:['ALNY','CRWV','DXCM','MCHP','ODFL']
+});
+// Exact public USD closes for the two newly identified additions, not an ETF
+// current weighting file. Do not re-fetch the three existing SPY price pairs.
+const qqqNewClose={
+ ANT:{values:[91.88,137.85,154.16,150.34],source:'Stock Analysis · 공개 종가',url:'https://stockanalysis.com/stocks/ant/history/'},
+ MDLN:{values:[41.19,41.34,42.05,41.01],source:'Yahoo Finance / Morningstar · 공개 종가',url:'https://www.morningstar.com/stocks/xnas/mdln/historical-data',baselineUrl:'https://ca.finance.yahoo.com/quote/MDLN/history/'}
+};
+export function qqqIndexAdditionPrices(trends,baseline,current){
+ return QQQ_INDEX_CHANGE.added.map(ticker=>{
+  const primary=trends?.series?.get(ticker),usePrimary=Array.isArray(primary)&&!trends.stale?.has(ticker);
+  const saved=qqqNewClose[ticker],old=quoteFacts[ticker];
+  const index=quoteDates.indexOf(baseline),end=quoteDates.indexOf(current);
+  let a,b,source,url,baselineUrl;
+  if(usePrimary){
+   a=primary.find(r=>r.date===baseline)?.close;b=primary.find(r=>r.date===current)?.close;
+   source='1단계 기존 종가';url='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
+  }else if(current==='2026-12-29'&&index>=0&&end>=0){
+   a=saved?.values[index]??old?.[index]?.[0];b=saved?.values[end]??old?.[end]?.[0];
+   source=saved?.source??'기존 공개 종가 재사용';url=saved?.url??old?.[end]?.[1];
+   baselineUrl=saved?.baselineUrl??old?.[index]?.[1];
+  }
+  return {ticker,baseline,current,close:b>0?b:null,change:a>0&&b>0&&baseline<current?(b/a-1)*100:null,source,url,baselineUrl};
+ });
+}
+
 export const INDEX_BREADTH={
  SPY:{date:'2026-12-29',total:499,up:205,down:290,flat:null,source:'ChartRow · S&P 500 가격확인 종목',url:'https://chartrow.com/sp500/market-breadth'},
  QQQ:{date:'2026-12-29',total:100,up:38,down:62,flat:0,source:'Opening Bell · Nasdaq-100 회사 기준',url:'https://aciliszili.com/en/piyasalar/nasdaq-100?sektor=a1&sektorYon=desc&sirala=degisim&yon=desc'}

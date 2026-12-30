@@ -1,5 +1,6 @@
+import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 84f035ff, public display evidence only. Never join these snapshots
+// Phase 1.5 through 5302fd36, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -34,6 +35,13 @@ function ntmEditions(rows,index){
  }));
 }
 function referenceComparisons(id){
+ if(id==='fear_greed'){
+  const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
+  const overlap=r.asOf===next.priorDate&&r.source===next.source;
+  return [{source:r.source,url:r.url,detail:r.priorCommittedThrough+' '+r.priorProviderReported+'점 → '+
+   r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+
+   (overlap?(next.prior===r.value?' · 후속판 전일값 일치 · 중복 집계 제외':' · 후속판 전일값 불일치 · 대조 필요'):'')}];
+ }
  if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX')];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
