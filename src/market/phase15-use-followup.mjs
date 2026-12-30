@@ -191,6 +191,8 @@ export const NDX_Q2_EARNINGS_RELEASES=Object.freeze([
  {quarter:'2026-Q2',asOf:'2026-08-31',published:'2026-09-10',growth:78,consensus:null,kind:'보고 · 발표 진행 중',source:'Nasdaq Index Insights',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-august-2026',basis:'지수 수준 이익 성장률 · EPS 전망 상회 85/102개(지수 비중 85%), 최종 확정 실적 또는 순이익률 아님'}
 ]);
 export const NDX_Q3_BREADTH=Object.freeze({quarter:'2026-Q3',asOf:null,published:'2026-12-03',earningsGrowth:53,lossMakingShare:4,consecutiveQuarters15Plus:14,kind:'보고 · 지수 집계',source:'Nasdaq Economic Institute',url:'https://www.nasdaq.com/economic-institute/the-print/third-quarter-earnings-defies-index-concentration-story'});
+// Before earnings season: report publication is known; underlying consensus snapshot date is not.
+export const NDX_Q3_PRESEASON=Object.freeze({quarter:'2026-Q3',asOf:null,published:'2026-10-16',epsGrowthApprox:41,kind:'추정 · 발표 전 EPS 성장률 전망',source:'Nasdaq Capital Access Platforms',url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-show-me-moment'});
 export const NDX_Q3_OFFICIAL_REPORTS=Object.freeze([
  {quarter:'2026-Q3',asOf:'2026-10-23',published:'2026-11-05',epsGrowth:44.5,epsConsensus:43.2,revenueGrowth:21.1,revenueConsensus:19.4,kind:'보고 · 발표 진행 중',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-october-2026'},
  {quarter:'2026-Q3',asOf:'2026-11-30',published:'2026-12-17',epsGrowth:53.1,epsConsensus:43,revenueGrowth:null,revenueConsensus:null,reportingCompanies:96,reportedWeightApprox:96,kind:'보고 · 실적+추정 혼합',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-november-2026'}
@@ -263,6 +265,21 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports: as-published precision, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-06-03','2026-06-04',54,'26/06/52992231/dow-falls-below-50700-investor-sentiment-declines-fear-greed-index-enters-neutral-zone','markets/equities'],
+ ['2026-06-05','2026-06-08',42.1,'26/06/53051211/nasdaq-records-worst-session-since-april-2025-investor-sentiment-plunges-greed-index-moves-to-fear-zone'],
+ ['2026-06-08','2026-06-09',40.1,'26/06/53078735/nasdaq-surges-over-200-points-on-iran-israel-ceasefire-greed-index-remains-in-fear-zone'],
+ ['2026-06-09','2026-06-10',33.5,'26/06/53107246/nasdaq-tumbles-250-points-investor-sentiment-falls-further-greed-index-remains-in-fear-zone'],
+ ['2026-06-10','2026-06-11',27.6,'26/06/53133688/dow-tumbles-over-900-points-on-iran-strikes-investor-sentiment-weakens-further-greed-index-remains-in-fear-zone'],
+ ['2026-06-11','2026-06-12',29.7,'26/06/53160297/dow-jumps-over-900-points-on-us-iran-deal-optimism-investor-sentiment-improves-greed-index'],
+ ['2026-06-12','2026-06-15',34,'26/06/53187354/dow-gains-350-points-as-spacex-jumps-in-debut-investor-sentiment-improves-greed-index-rema'],
+ ['2026-06-15','2026-06-16',40.9,'26/06/53215430/nasdaq-jumps-3-as-us-iran-deal-reopens-hormuz-investor-sentiment-improves-further-fear-gre'],
+ ['2026-06-16','2026-06-17',39.3,'26/06/53241987/dow-surges-to-record-high-as-oil-prices-fall-investor-sentiment-declines-greed-index-remains-in-fear-zone'],
+ ['2026-06-17','2026-06-18',32.7,'26/06/53268634/dow-dips-over-500-points-as-fed-signals-future-tightening-investor-sentiment-declines-gree'],
+ ['2026-06-18','2026-06-22',37.3,'26/06/60007369/nasdaq-jumps-nearly-500-points-on-iran-peace-deal-hopes-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-06-22','2026-06-23',34.7,'26/06/60034272/nasdaq-dips-over-1-as-tech-stocks-fall-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-06-23','2026-06-24',27.5,'26/06/60062001/nasdaq-tumbles-over-2-amid-plunge-in-semiconductor-shares-investor-sentiment-declines-greed-index-remains-in-fear-zone','markets/equities'],
+ ['2026-06-24','2026-06-25',25.9,'26/06/60088845/nasdaq-falls-over-100-points-amid-decline-in-chip-stocks-investor-sentiment-declines-greed-index-remains-in-fear-zone'],
+ ['2026-06-25','2026-06-26',25.5,'26/06/60119325/nasdaq-falls-for-fourth-day-amid-decline-in-apple-shares-investor-sentiment-declines-greed-index-remains-in-fear-zone'],
  ['2026-06-26','2026-06-29',24.8,'26/06/60148636/nasdaq-falls-for-fifth-session-amid-decline-in-chip-shares-fear-greed-index-in-extreme-fear-zone'],
  ['2026-06-29','2026-06-30',26.5,'26/06/60177378/nasdaq-jumps-over-500-points-dow-settles-above-52000-investor-sentiment-improves-greed-index-in-fear-zone'],
  ['2026-06-30','2026-07-01',31.3,'26/07/60208401/nasdaq-jumps-1-5-records-sharp-quarterly-gains-investor-sentiment-improves-greed-index-in-fear-zone'],
@@ -390,14 +407,17 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ['2026-12-23','2026-12-24',49,'26/12/64425944/dow-settles-above-50000-following-inflation-data-fear-greed-index-in-neutral-zone'],
  ['2026-12-24','2026-12-28',54,'26/12/64443793/dow-jumps-over-400-points-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
  ['2026-12-28','2026-12-29',52,'26/12/64470276/nasdaq-falls-amid-china-curbs-cuba-strike-fear-greed-index-remains-in-neutral-zone']
- ].map(([date,published,value,path,category='markets/market-summary',basis])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path,...(basis?{basis}:{}),...(date==='2026-08-17'?{breakBefore:true}:{})})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
+ ].map(([date,published,value,path,category='markets/market-summary',basis])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path,...(basis?{basis}:{}),...(['2026-06-05','2026-08-17'].includes(date)?{breakBefore:true}:{})})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
  excluded:{date:'2026-08-14',published:'2026-08-17',value:65,basis:'금요일 증시 기사에 지수값은 목요일이라고 명시, 날짜 충돌로 그래프 제외',url:'https://www.benzinga.com/markets/market-summary/26/08/61238820/dow-falls-over-100-points-records-weekly-loss-investor-sentiment-weakens-but-fear-index-remains-in-greed-zone'},
- comparison:{count:126,sameRounded:30,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:141,sameRounded:38,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 // Existing reported LTA range preserved as a range, not a second daily point or inferred mean.
-export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
+export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:null,published:'2026-08-31',low:370,high:510,originalKRW:[500000,700000],unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/추정 · 달러 환산 범위',source:'VLSI Korea Market · 기존 환산 범위',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',originalSource:'서울경제 · 네이트 전재',originalURL:'https://news.nate.com/view/20260831n28333',basis:'원 보도 LTA 약 50만~70만원 · 기존 VLSI 달러 범위 유지 · 환산 기준과 실제 계약 체결일 미확인 · 단일 가격으로 산출하지 않음'});
+export const HBM_SPOT_REPORT=Object.freeze({asOf:null,published:'2026-08-31',value:2100,sku:'HBM3E 36GB',unit:'USD/스택',kind:'보고/2차 · 현물 참고',source:'서울경제 · MegaGrid Supply 인용',url:'https://news.nate.com/view/20260831n28333',corroboration:{published:'2026-09-01',source:'TrendForce · 서울경제 재인용',url:'https://www.trendforce.com/news/2026/09/01/news-hbm3e-spot-prices-said-to-be-4-5x-lta-levels-with-samsung-reportedly-locking-70-of-memory-capacity-through-2031/'},basis:'보도된 현물 가격 수준 · 실제 거래일/표본/조건 미확인 · 장기계약가격 시계열과 분리'});
+// Supplier WIP accounting values distinct from the existing consolidated inventory series.
+export const MEMORY_WIP_REPORT=Object.freeze({asOf:'2026-06-30',published:'2026-09-01',unit:'KRW 조',kind:'보고/2차 · 재고 장부가액',source:'TrendForce · 딜사이트 8/31 보도 인용',url:HBM_SPOT_REPORT.corroboration.url,rows:[{name:'삼성전자 반도체 부문',total:38.06,totalChange:32,wip:29.71,wipChange:35},{name:'SK하이닉스 연결',wip:11.08,wipChange:20}],basis:'전년말 대비 보도 증가율 · 삼성 반도체 부문과 SK 연결 범위 상이 · SK 연결 총재고는 기존 공시 자료 재사용 · 판매 가능한 완제품 물량이나 재고일수 아님'});
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
 // Dated retailer offer for matching H100 PCIe 80GB; not an execution or multi-listing average.
