@@ -1,0 +1,31 @@
+{
+  "checkedOn": "2026-12-31",
+  "source": "CFTC",
+  "report": "Traders in Financial Futures - Futures Only",
+  "category": "Asset Manager/Institutional",
+  "unit": "contracts",
+  "observationDate": "2026-12-28",
+  "changesFrom": "2026-12-21",
+  "sourceUrl": "https://www.cftc.gov/dea/futures/financial_lf.htm",
+  "rightsUrl": "https://www.cftc.gov/data",
+  "scheduleUrl": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",
+  "archiveIndex": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalViewable/index.htm",
+  "archiveLastListedObservation": "2026-12-21",
+  "scheduledAvailability": {
+    "at": "2026-12-30T15:30:00-05:00",
+    "timezone": "America/New_York",
+    "basis": "scheduled-not-observed",
+    "evidence": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm"
+  },
+  "publishedAt": null,
+  "verifiedAvailableAt": null,
+  "historicalPointInTimeEligible": false,
+  "modelEligible": false,
+  "counts": {
+    "reports": 1,
+    "rows": 2,
+    "verifiedChanges": 8,
+    "inserted": 1,
+    "exactMatches": 1
+  }
+}
