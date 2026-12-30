@@ -102,3 +102,25 @@ test('09 moving averages resume only after a complete post-gap window',()=>{
  assert.equal(movingAverage(rows,4,5),null);
  assert.equal(movingAverage(rows,5,5),103);
 });
+
+test('14 checks drops with two closes and does not cross missing sessions',()=>{
+ const rows=[{date:'2026-12-28',close:100},{date:'2026-12-29',close:90}];
+ const check=kind=>decide({symbol:'NDX',kind,threshold:10},{indices:new Map([['NDX',rows]])},[]).hit;
+ assert.ok(check('drop'));
+ rows[1].close=90.0001;
+ assert.ok(!check('drop'));
+ rows[1].close=90;
+ rows.unshift({date:'2026-12-15',close:80});
+ assert.ok(!check('turn'));
+ rows.at(-1).breakBefore=true;
+ assert.ok(!check('drop'));
+});
+test('11 rejects a shifted index horizon and incomplete comparison windows',()=>{
+ const rows=Array.from({length:1000},(_,i)=>({date:new Date(i*86400000).toISOString().slice(0,10),close:100+i/100}));
+ const day=rows.at(-1).date;
+ const [sample]=evidence(rows,rows,day);
+ const next=rows.findIndex(r=>r.date===sample.date)+1;
+ for(const history of [rows.filter((_,i)=>i!==next),rows.map((r,i)=>i===next?{...r,breakBefore:true}:r)])
+  assert.ok(!evidence(rows,history,day).some(m=>m.date===sample.date));
+ assert.deepEqual(evidence(rows,rows.slice(0,2),day),[]);
+});

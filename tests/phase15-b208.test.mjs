@@ -78,7 +78,7 @@ test('only readback data can advance the quote. Conflicting day excluded and log
  assert.equal(overviewModel(item,'1m',[pair]).reference,true);
  assert.equal(overviewModel(item,'1d',[pair]).view.latest.value,17.11);
 });
-test('dated account receipts support 47 logged outcomes without publishing prices. No hold or invented success',async()=>{
+test('dated account receipts support 47 logged outcomes without publishing prices or inventing success; current hold retains no observation',async()=>{
  const {documents:[d]}=await run();
  const receipt=yahooReceipt(d);
  assert.ok(validYahooReceipt(receipt));assert.ok(!('value' in receipt));
@@ -90,7 +90,8 @@ test('dated account receipts support 47 logged outcomes without publishing price
  assert.throws(()=>prepareDailyRun(draft));
  assert.throws(()=>prepareDailyRun(draft,{manifest:[{...receipt,receipt:'bad'}]}));
  Object.assign(v,{outcome:'rights-hold',observedOn:null,receiptKey:null});
- assert.throws(()=>prepareDailyRun(draft));
+ assert.equal(prepareDailyRun(draft).items.find(i=>i.id==='vix').outcome,'rights-hold');
+ assert.throws(()=>prepareDailyRun({...draft,items:items.map(i=>i.id==='vix'?{...i,observedOn:date}:i)}));
 });
 import {groupedChecks,stamp,cdxCheck} from '../tools/phase15-b208-review.mjs';
 import {sentimentStatus} from '../scripts/phase15-source-timing.mjs';

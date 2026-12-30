@@ -18,10 +18,20 @@ export function decide(condition,market,items,now=new Date()){
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
- if(!rows||rows.length<3)return {hit:false,reason:'지수 확인 대기'};
+ if(!['drop','turn'].includes(kind)||!Number.isFinite(threshold)||threshold<=0)
+  return {hit:false,reason:'지수 조건 확인 필요'};
+ if(!rows||rows.length<(kind==='turn'?3:2))return {hit:false,reason:'지수 확인 대기'};
  const latest=rows.at(-1),prev=rows.at(-2);
- const change=100*(latest.close/prev.close-1);
- const reversal=(latest.close-prev.close)*(prev.close-rows.at(-3).close)<0;
- const hit=kind==='drop'?change<=-threshold:reversal&&Math.abs(change)>=threshold;
- return {hit,reason:latest.date+' · Yahoo Finance 보고 · '+symbol+' '+change.toFixed(2)+'% · '+(reversal?'방향 전환':'방향 전환 없음')};
+ const continuous=(a,b)=>a&&[a.close,b.close].every(v=>Number.isFinite(v)&&v>0)&&!b.breakBefore&&
+  ((!a.date&&!b.date)||(a.date<b.date&&Date.parse(b.date)-Date.parse(a.date)<=7*86400000));
+ const prior=rows.at(-3),canCompare=continuous(prior,prev);
+ if(!continuous(prev,latest)||(kind==='turn'&&!canCompare))return {hit:false,reason:'연속된 지수 종가 확인 대기'};
+ const change=100*(latest.close-prev.close)/prev.close;
+ // Compare unrounded prices, allowing only floating-point error at equality.
+ const tolerance=4*Number.EPSILON*Math.max(100,Math.abs(change));
+ const reached=Math.abs(change)+tolerance>=threshold;
+ const display=change.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:6});
+ const reversal=canCompare&&(latest.close-prev.close)*(prev.close-prior.close)<0;
+ const hit=reached&&(kind==='drop'?change<0:reversal);
+ return {hit,reason:latest.date+' · Yahoo Finance 보고 · '+symbol+' '+display+'% · '+(!canCompare?'방향 전환 확인 대기':reversal?'방향 전환':'방향 전환 없음')};
 }

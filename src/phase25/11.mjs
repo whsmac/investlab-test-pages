@@ -1,3 +1,4 @@
+import {briefingLink} from './public-news.mjs';
 import {publicValue} from './public-inputs.mjs';
 import {SUPPLIER_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import {walkPanel} from './owner-walk.mjs';
@@ -40,12 +41,17 @@ import {linkIndex,el,select,indices,plot,fold,fmt} from './ui.mjs';
 // indicator's own return as a proxy for the index.
 export function evidence(history,rows,asOf){
  const {matches}=analyzeHistoricalPatterns(history,{asOf,window:proposal.window,horizon:proposal.horizon,priceBasis:'index_close'});
- const byDate=new Map(rows.map((r,i)=>[r.date,i]));
- const cutoff=rows.at(-proposal.window).date;
+ const observed=rows.filter(r=>r.date<=asOf);
+ if(observed.length<proposal.window)return [];
+ const byDate=new Map(observed.map((r,i)=>[r.date,i]));
+ const cutoff=observed.at(-proposal.window).date;
  return matches.flatMap(m=>{
-  const i=byDate.get(m.end),end=rows[i+proposal.horizon];
-  if(!end||end.date>=cutoff)return [];
-  return [{date:m.end,change:100*(end.close/rows[i].close-1)}];
+  const i=byDate.get(m.end),end=observed[i+proposal.horizon];
+  if(!end||end.date>=cutoff||end.date!==m.outcomeEnd)return [];
+  for(let j=i+1;j<=i+proposal.horizon;j++){
+   if(observed[j].breakBefore||Date.parse(observed[j].date)-Date.parse(observed[j-1].date)>7*86400000)return [];
+  }
+  return [{date:m.end,change:100*(end.close/observed[i].close-1)}];
  });
 }
 export async function render(root,market){
@@ -295,7 +301,7 @@ export async function render(root,market){
   const event=publishedNews.find(r=>r.marketDay===last.date);
   if(event){
    const link=el(area,'a',event.source+' · '+event.title+' (관련 보도) →');
-   link.href='#14';
+   link.href=briefingLink(event.marketDay);
   }
   el(area,'h2','하락 사례 '+downs.length+' / '+own.length);
   if(!own.length)el(area,'p','비교 가능한 과거 지수 사례가 없어 위험 비율과 최저 수익률을 보류합니다.');
@@ -315,7 +321,7 @@ export async function render(root,market){
   let count=0;
   for(const item of items.values()){
    if(item.binding.route!=='market-trends'||item.status!=='정상')continue;
-   const history=item.rows.filter(r=>r.date<=last.date).map(r=>({date:r.date,close:r.value}));
+   const history=item.rows.filter(r=>r.date<=last.date).map(r=>({date:r.date,close:r.value,breakBefore:r.breakBefore}));
    if(history.length<50||history.some(r=>!(r.close>0))||history.at(-1).date!==last.date)continue;
    const cases=evidence(history,rows,last.date);
    if(!cases.length)continue;

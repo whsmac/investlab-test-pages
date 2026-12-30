@@ -4,7 +4,7 @@ import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {epsReferences} from './reference-evidence.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
-import {briefingItems} from './news.mjs';
+import {briefingItems,publishedNews} from './news.mjs';
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {renderBoardBriefing} from '../ui/phase15-fed-briefing-ui.mjs';
@@ -15,7 +15,10 @@ export function comparable(a,b){
  return a.index===b.index&&a.target===b.target&&a.precision===b.precision;
 }
 export function render(root,market){
- const local=library(),focus=takeMaterial(local,'14');
+ const local=library();
+ const dayParam=new URLSearchParams(location.search).get('marketDay');
+ const focus=takeMaterial(local,'14')??publishedNews.find(r=>r.marketDay&&r.marketDay===dayParam);
+ if(dayParam)history.replaceState(null,'',location.pathname+location.hash);
  const items=briefingItems(local),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
  const targets=[...publishedOutlooks,...items.filter(r=>r.kind==='target')];
  const section=el(root,'section');
@@ -142,6 +145,7 @@ export function render(root,market){
    if(condition.kind==='event'&&hit){
     for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){
      const match=fold(row,item.source+' · '+item.date+' · '+item.title);
+     if(item.classification)el(match,'small',item.classification+(item.marketDay?' · 시장 기준일 '+item.marketDay:''));
      el(match,'p',item.body);
      if(item.url){
       const link=el(match,'a','출처 원문 →');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';

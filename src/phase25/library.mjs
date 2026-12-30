@@ -3,7 +3,7 @@ import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
-import {closeStory,supplierReports} from '../market/phase15-source-brief.mjs';
+import {publicReports} from './public-news.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 전망'};
 export const screens={study:'11',news:'14',target:'14'};
@@ -118,7 +118,7 @@ export function report(market,items,monthly){
  const ndx=changes.get('NDX'),spx=changes.get('SPX');
  if(ndx&&spx&&ndx.from===spx.from&&ndx.to===spx.to)
   lines.push('나스닥100과 S&P 500의 수익률 차이 (NDX − SPX) '+(ndx.change-spx.change).toFixed(2)+'%p');
- for(const r of [...supplierReports,{...closeStory,date:closeStory.publishedKst.slice(0,10)}]
+ for(const r of publicReports
     .filter(r=>r.date>=from&&r.date<=end).sort((a,b)=>a.date.localeCompare(b.date))){
   lines.push(r.date+' · '+r.source+' · '+r.kind+' · '+r.title+'\n'+r.text+'\n'+r.url);
  }

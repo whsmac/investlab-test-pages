@@ -1,3 +1,4 @@
+import {briefingLink} from '../phase25/public-news.mjs';
 import {axisTicks,levelScale} from '../phase25/chart-axis.mjs';
 import {linkIndex} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
@@ -190,9 +191,19 @@ const picker=$('#algorithm');
 for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
 picker.value=chosenModel(sessionStorage.getItem('phase25.model'));
 picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange?.();};
+function marketAlerts(market){
+ try{
+  const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
+  if(!conditions.length)return;
+  const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
+  const hits=conditions.filter(c=>decide(c,market,news).hit);
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · 14 뉴스·기관 전망 →';
+ }catch{console.warn('시장 알림 조건 확인 불가');}
+}
 async function refresh(){
  $('#marketAlert').textContent='14 뉴스·기관 전망 →';
  $('#tradeAlert').hidden=true;
+ $('#news').href='./news-briefing.html';
  $('#headline').textContent='뉴스 브리핑';
  $('#headline').removeAttribute('title');
  $('#news').removeAttribute('aria-label');
@@ -201,6 +212,7 @@ async function refresh(){
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
   const story=publishedNews.find(r=>r.marketDay&&r.marketDay===briefing.current);
   if(story){
+    $('#news').href=briefingLink(story.marketDay);
     $('#headline').textContent=story.title+' · '+story.source;
     $('#headline').title=story.date+' · '+story.title+' · '+story.source;
     $('#news').setAttribute('aria-label',story.title+' · 뉴스 브리핑으로 이동');
@@ -208,9 +220,8 @@ async function refresh(){
   ticker.onchange = () => show(indices.get(ticker.value),items,inputIssues);
   $('#status').hidden = true;
   ticker.onchange();
+  marketAlerts({indices});
   try {
-    const hits=JSON.parse(localStorage.getItem(alertKey)||"[]").filter(c=>decide(c,{indices},briefingItems()).hit);
-    if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · 14 뉴스·기관 전망 →';
     const rules=JSON.parse(localStorage.getItem(ruleKey)||'[]');
     if(rules.length){
       const data=fx,last=indices.get('NDX').at(-1);
@@ -226,6 +237,7 @@ async function refresh(){
 } catch(error) {
   stopWindow?.();
   ticker.onchange=null;
+  marketAlerts(null);
   points=null;
   for(const button of buttons)button.onclick=null;
   $('#panel').hidden=$('details').hidden=true;

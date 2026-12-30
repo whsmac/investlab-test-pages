@@ -14,7 +14,7 @@ published=Path(sys.argv[1]) if len(sys.argv)>1 else None
 def serve(route):
  u=route.request.url
  if u.startswith(base):
-  p=Path(u[len(base):])
+  p=Path(u[len(base):].split('?')[0])
   if p.is_file():return route.fulfill(path=p)
  elif published and u.startswith("https://whsmac.github.io/investlab-test-pages/data/"):
   if u.endswith("market-index-benchmarks.json"):calls.append(u)
@@ -148,11 +148,15 @@ with sync_playwright() as pw:
  p.select_option("#algorithm","tracker")
  assert "트래커" in p.text_content("#method")
  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==2
+ headline=p.inner_text("#headline").split(" · ")[0]
+ matched="marketDay=" in p.locator("#news").get_attribute("href")
  p.click("#news")
  p.wait_for_load_state("networkidle")
- assert p.url.endswith("news-briefing.html")
+ if matched:
+  assert p.url.endswith("#14") and headline in p.locator(".briefing-grid").inner_text()
+ else:assert p.url.endswith("news-briefing.html")
  assert not errors,errors
- assert len(calls)==8,len(calls)
+ assert len(calls)==(9 if matched else 8),len(calls)
  for n in ['09','10','11','12']:
   p.goto(base+'phase25.html#'+n)
   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
@@ -170,7 +174,7 @@ with sync_playwright() as pw:
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
   print(n,'tracker passed')
  assert not errors,errors
- assert len(calls)==12
+ assert len(calls)==(13 if matched else 12)
  p.goto(base+"market-forecast.html")
  p.select_option("#algorithm","balanced")
  assert "축별 균형 v2" in p.text_content("#method")
