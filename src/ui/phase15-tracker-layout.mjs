@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -160,13 +160,21 @@ function flowComparison(card,id){
   addSource(card,revision.source,revision.url);
  }
 }
+function soxComparison(card){
+ const n=SOX_NTM.at(-1);
+ card.append(el('h4','','Nasdaq 공식 공개 보고서 · NTM P/E'),
+  el('p','tracker-insight',num(n.value)+'배 · 10년 평균 '+num(n.average)+'배 · '+n.date+' 기준 보고서 표시값'),
+  pointLine([{label:'Nasdaq NTM P/E 보고',points:SOX_NTM}],{label:'Nasdaq 공개 NTM P/E 보고서 표시값',unit:'배',reference:n.average,referenceLabel:'보고서 10년 평균 '+num(n.average)+'배',connect:false,reported:true,compact:true}),
+  el('small','muted','11/13·12/04·12/18 공개판의 SOX 배수 동일(21.89배). 매일 관측·실시간 값 아님. 위 주 그래프와 별도.'));
+ const d=details('Nasdaq 보고서 출처');for(const r of SOX_NTM)addSource(d,'Nasdaq · '+(r.published?r.published+' 공개':r.date+' 기준 (발표일 미확인)'),r.url);card.append(d);
+}
 function ndxComparison(card){
  const n=NASDAQ_NTM.at(-1);
  card.append(el('h4','','Nasdaq 공식 공개 보고서 · NTM P/E'),
   el('p','tracker-insight',num(n.value)+'배 · 10년 평균 '+num(n.average)+'배 대비 '+signed((n.value/n.average-1)*100)+'% · '+n.date+' 기준'),
   pointLine([{label:'Nasdaq NTM P/E',points:NASDAQ_NTM}],{label:'Nasdaq 공개 NTM P/E 관측',unit:'배',reference:n.average,referenceLabel:'10년 평균 '+num(n.average)+'배',reported:true,compact:true}),
   el('small','muted','FactSet / Bloomberg / Nasdaq 보고 · 원천별 산식 차이로 위 주 그래프와 별도'));
- for(const r of NASDAQ_NTM)addSource(card,'Nasdaq · '+r.published+' 공개',r.url);
+ for(const r of NASDAQ_NTM)addSource(card,'Nasdaq · '+(r.published?r.published+' 공개':r.date+' 기준 (발표일 미확인)'),r.url);
  card.append(el('h4','','다른 공개 보도 참고 · 발표일 기준'),
   pointLine([{label:'공개 보도',points:NDX_REPORT_POINTS}],{label:'발표일별 선행 P/E 참고값',unit:'배',connect:false,compact:true}),
   el('small','muted','실제 측정일·전망산식 불명 · 원 시계열에 연결하지 않음'));
@@ -253,7 +261,7 @@ function longCard(c,key,releases=[]){
   addSource(card,x.source,x.url);
   const l=CDX_LCH_REFERENCE,d=details('청산기관 정산가격 참고');d.append(el('p','muted',l.date+' 평가 · '+l.published+' 공개 · S47 V1 5Y · '+(ig?l.ig:l.hy)+' · '+l.kind+' · 원표 표시값, 시장 스프레드(bp)와 별도'));addSource(d,l.source,l.url);card.append(d);
  }
- addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
+ addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);if(item.id==='sox_forward_pe')soxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
 }
 function earningsCard(c,releases){
  const card=el('article','il-panel tracker-compact-card'),m=c.model;card.append(el('h3','',m.item.label));
