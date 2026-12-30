@@ -32,3 +32,18 @@ test('confirmed chip specifications have real dated line points and explicit sho
   if(period==='1w')assert.equal(c[2].fallback,true);
  }
 });
+
+test('public evidence is visible as a separate read-only reference, never overrides restored observations',async()=>{
+ const {dashboardReference}=await import('../src/market/phase15-dashboard-reference.mjs');
+ const item=id=>({...INDICATORS.find(r=>r.id===id),rows:[]});
+ const f=dashboardReference(item('margin_debt'),'1d');
+ assert.equal(f.value,1360714);assert.equal(f.points.length,6);assert.match(f.periodNote,/선택 기간 변화 아님/);
+ const c=dashboardReference(item('cdx_hy'),'1w');
+ assert.equal(c.value,105.96);assert.equal(c.unit,'가격 포인트');assert.match(c.note,/346.7bp/);
+ assert.equal(dashboardReference({...item('cdx_hy'),rows:[{date:'2026-12-29',value:345}]},'1w'),null);
+ const p=dashboardReference(item('nasdaq100_forward_pe'),'1w');
+ assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
+ assert.equal(dashboardReference(item('sox_forward_pe'),'1m').display,'12배 미만');
+ assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
+ assert.equal(dashboardReference(item('cpi_core'),'1m'),null);
+});
