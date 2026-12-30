@@ -55,7 +55,7 @@ test('public evidence is visible as a separate read-only reference, never overri
 });
 
 test('follow-up keeps disclosed observations, report vintages and holdings comparisons separate',async()=>{
- const {annualForecasts,GPU_PUBLIC_MONTHS,gpuDisplayMonths,NASDAQ_NTM,SOX_NTM,NDX_GROWTH}=await import('../src/market/phase15-use-followup.mjs');
+ const {annualForecasts,GPU_PUBLIC_MONTHS,gpuDisplayMonths,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,LIPPER_US_EQUITY}=await import('../src/market/phase15-use-followup.mjs');
  const {sectorSnapshot,supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
  const {spyAnnualView}=await import('../src/market/phase15-sec-annual.mjs');
  const first=annualForecasts()[0].record;
@@ -73,8 +73,16 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const inventory=supplierReports.find(r=>r.url.includes('153590'));
  assert.equal(inventory.asOf,null);assert.equal(inventory.kind,'추정');assert.match(inventory.text,/약 3주/);
  assert.equal(NASDAQ_NTM.at(-1).date,'2026-12-15');
- assert.equal(NASDAQ_NTM[0].value,25.6);assert.match(NASDAQ_NTM[0].basis,/거래일 종가 아님/);assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-01-20').value,24.65);assert.equal(NASDAQ_NTM.length,12);assert.equal(SOX_NTM[0].value,25.53);assert.equal(SOX_NTM.at(-1).value,21.89);
+ assert.equal(NASDAQ_NTM[0].value,25.6);assert.match(NASDAQ_NTM[0].basis,/거래일 종가 아님/);assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-01-20').value,24.65);assert.equal(NASDAQ_NTM.length,16);assert.equal(SOX_NTM.length,13);assert.equal(SOX_NTM[0].value,25.53);assert.equal(SOX_NTM.at(-1).value,21.89);
  assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-06-02').value,24.96);
+ for(const [date,ndx,sox] of [['2026-04-08',22.09,19.87],['2026-08-05',22.11,21.28],['2026-08-17',22.21,21.89],['2026-09-28',21.74,21.89]]){
+  assert.equal(NASDAQ_NTM.find(r=>r.date===date).value,ndx);assert.equal(SOX_NTM.find(r=>r.date===date).value,sox);
+ }
+ for(const rows of [NASDAQ_NTM,SOX_NTM,LIPPER_US_EQUITY.points])assert.deepEqual(rows.map(r=>r.date),[...new Set(rows.map(r=>r.date))].sort());
+ assert.equal(LIPPER_US_EQUITY.points.length,18);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-08-26');
+ assert.match(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').basis,/전 주|직전 주/);
+ assert.equal(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').value,37.49);
+
  assert.equal(SOX_NTM.find(r=>r.date==='2026-06-02').value,28.13);
  assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-03-05').value,24.46);
  assert.equal(SOX_NTM.find(r=>r.date==='2026-03-05').value,24.19);
