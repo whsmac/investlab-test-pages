@@ -6,6 +6,19 @@ import {fetchYahooSessionQuotes,YAHOO_MAX_TICKERS} from './pilot-yahoo-session-q
 import {readIdentity,readPage} from './phase15-account-read.mjs';
 export class WatchQuoteIdentityError extends Error{constructor(){super('watch-quote-identity');}}
 export const watchQuoteTicker=x=>typeof x==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x);
+// A malformed timestamp in one cache entry must not prevent the other
+// symbols from using their valid existing quotes. Keep the Phase-1 validator
+// unchanged and apply it independently to each requested identity.
+function validatedWatchQuotes(entries,now){
+ const result=new Map();
+ for(const [t,q] of entries){
+  try{
+   const quote=effectivePortfolioPrices(new Map(),new Map([[t,q]]),now).get(t);
+   if(quote)result.set(t,quote);
+  }catch{/* Unusable single-symbol entry; do not fabricate a price. */}
+ }
+ return result;
+}
 const verified=async(client,userId,signal)=>{
  const current=()=>!signal?.aborted;
  try{
@@ -29,7 +42,7 @@ export async function readMissingWatchQuoteResult({client,userId,tickers,signal,
   // A missing/inaccessible Phase-1 cache is not a missing ticker.
  }
  await verified(client,userId,signal);
- const map=effectivePortfolioPrices(new Map(),new Map(wanted.map(t=>[t,cache?.[t]])),now());
+ const map=validatedWatchQuotes(wanted.map(t=>[t,cache?.[t]]),now());
  const checks=new Map([...map.keys()].map(t=>[t,'cache-reused']));
  const missing=wanted.filter(t=>!map.has(t));
  let limited=false;
@@ -37,7 +50,7 @@ export async function readMissingWatchQuoteResult({client,userId,tickers,signal,
   let r;try{r=await fetchQuotes({tickers:missing,signal,now});}catch{/* preserve valid existing cached quotes */}
   await verified(client,userId,signal);
   const returned=r?.quotes instanceof Map?r.quotes:new Map();
-  const fresh=effectivePortfolioPrices(new Map(),new Map(missing.map(t=>[t,returned.get(t)])),now());
+  const fresh=validatedWatchQuotes(missing.map(t=>[t,returned.get(t)]),now());
   for(const [t,q] of fresh){map.set(t,q);checks.set(t,'yahoo-checked');}
   const errors=new Map((Array.isArray(r?.errors)?r.errors:[]).filter(e=>missing.includes(e?.ticker)).map(e=>[e.ticker,e.error]));
   limited=[...errors.values()].includes('Yahoo HTTP 429');
@@ -64,7 +77,7 @@ export const WATCH_QUOTE_CHECK_LABELS=Object.freeze({
  'expired':'기존 보완 시세 유효 기간 경과 · 다시 조회 필요','pending':'기존 공통 시세 확인 중'
 });
 export function watchQuoteView(ticker,quote,now=Date.now()){
- const q=effectivePortfolioPrices(new Map(),new Map([[ticker,quote]]),now).get(ticker);
+ const q=validatedWatchQuotes([[ticker,quote]],now).get(ticker);
  if(!q)return null;
  const source=currentQuoteSource(q);
  return {value:q.close,date:q.date,quoteTime:q.quoteTime,kind:q.kind,source,label:currentQuoteLabel(q,now),url:source==='Yahoo Finance'?'https://finance.yahoo.com/quote/'+encodeURIComponent(ticker)+'/':'https://finnhub.io/'};

@@ -101,3 +101,14 @@ test('existing out-of-scope symbols have an explicit price-route reason without 
  assert.equal(calls,1);assert.deepEqual(r.view().items.map(x=>x.quoteCheck),['rate-limited','unsupported-symbol','unsupported-symbol']);
  assert.equal(r.view().items[1].quoteChecked,false);
 });
+
+test('malformed individual quote timestamp does not discard valid existing or returned sibling quotes',async()=>{
+ const bad={...q('SPCX'),quoteTime:-1e20};
+ const {client}=clientFor({SPCX:bad,QQQ:q('QQQ',22)});
+ let requested;
+ const result=await readMissingWatchQuotes({client,userId:id,tickers:['SPCX','QQQ','A'],now:()=>now,fetchQuotes:async({tickers})=>{
+  requested=tickers;return {quotes:new Map([['SPCX',bad],['A',q('A',25)]])};
+ }});
+ assert.deepEqual(requested,['SPCX','A']);assert.equal(result.get('QQQ').close,22);assert.equal(result.get('A').close,25);
+ assert.equal(result.has('SPCX'),false);assert.equal(watchQuoteView('SPCX',bad,now),null);
+});
