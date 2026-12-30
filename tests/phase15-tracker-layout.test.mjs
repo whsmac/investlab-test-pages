@@ -55,7 +55,16 @@ test('public evidence is visible as a separate read-only reference, never overri
 });
 
 test('follow-up keeps disclosed observations, report vintages and holdings comparisons separate',async()=>{
- const {annualForecasts,GPU_PUBLIC_MONTHS,gpuDisplayMonths,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,LIPPER_US_EQUITY}=await import('../src/market/phase15-use-followup.mjs');
+ const {annualForecasts,GPU_PUBLIC_MONTHS,gpuDisplayMonths,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,LIPPER_US_EQUITY,CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS,PENSION_REPORTS}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual(CTA_PUBLIC_REFERENCE.points.map(r=>[r.date,r.weekly,r.monthly]),[['2026-10-13',5.27,8.39],['2026-11-03',-4.41,-16],['2026-11-17',9.86,8.01],['2026-12-01',-3.54,4.63]]);
+ assert.ok(CTA_PUBLIC_REFERENCE.points.every(r=>r.modelAsOf===null&&r.url.startsWith('https://www.tickmill.com/')));
+ assert.equal(CTA_PUBLIC_REFERENCE.separate.referenceDate,'2026-12-04');assert.equal(CTA_PUBLIC_REFERENCE.separate.value,3.4);
+ assert.equal(PENSION_PRIOR_REPORTS.quarter.value,-33);assert.equal(PENSION_PRIOR_REPORTS.quarter.target,'2026-09-30');assert.equal(PENSION_PRIOR_REPORTS.quarter.memoDate,'2026-09-28');assert.equal(PENSION_PRIOR_REPORTS.month.value,-14);
+ assert.ok(PENSION_REPORTS.every(r=>r.publishedOn>PENSION_PRIOR_REPORTS.quarter.publishedOn));
+ const flowUI=readFileSync(new URL('../src/ui/phase15-tracker-layout.mjs',import.meta.url),'utf8');
+ assert.match(flowUI,/points\.map\(x=>\(\{date:x\.date,value:x\.weekly\}\)\)/);
+ assert.match(flowUI,/points\.map\(x=>\(\{date:x\.date,value:x\.monthly\}\)\)/);
+ assert.match(flowUI,/\[q,\.\.\.PENSION_REPORTS\]/);
  const {sectorSnapshot,supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
  const {spyAnnualView}=await import('../src/market/phase15-sec-annual.mjs');
  const first=annualForecasts()[0].record;
