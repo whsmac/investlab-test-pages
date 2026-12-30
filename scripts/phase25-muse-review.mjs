@@ -28,6 +28,8 @@ export function museReview({results,date},now){
   for(const d of byId.values())counts.set(d.role,(counts.get(d.role)??0)+1);
   rows.push('- '+symbol+' · '+r.asOf+' 종가 기준 · '+r.model+' · '+[...counts].map(([k,n])=>k+' '+n+'개').join(' · '));
  }
+ const conflicts=trackerDefinitions.filter(({id})=>[...roles.values()].some(byId=>byId.get(id).reference?.conflict));
+ if(conflicts.length)rows.push('','원표 대조 우선 대상 · '+conflicts.map(d=>d.label).join(', ')+'. 각 출처의 날짜와 시각, 단위, 산식을 확인하기 전에는 값을 합치지 않습니다.');
  rows.push('','## 화면 11 대조 · 공개 47개 지표','',
   '참고값은 모델에 합산하지 않습니다. 관측일이 없으면 발표일이나 검토일을 표시합니다.','',
   '지표 | NDX / SPX | 직접 입력 근거 | 1.5 공개 참고 | 구분 및 대조 사항',

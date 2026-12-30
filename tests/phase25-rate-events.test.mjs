@@ -433,3 +433,26 @@ test('Siblis retains month precision and LCH settlements never replace CDX marke
  assert.match(ref('cdx_ig').comparisons[0].detail,/S47 V1 5Y.*1\.019253/);
  assert.match(ref('cdx_hy').comparisons[0].detail,/정산가격 1\.059532/);
 });
+
+test('6f5e3bb keeps secondary conflicts and independent estimates outside the direct inputs',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ const cnn=ref('cnn_fear_greed');
+ assert.equal(cnn.conflict,true);
+ assert.equal(cnn.display,'49 점');
+ assert.match(cnn.kind,/종가 미확정/);
+ assert.equal(ref('btc_etf').conflict,true);
+ assert.equal(ref('fear_greed').conflict,false);
+ const csv=routeCsv(rows,'NDX','2026-12-29','v3');
+ for(const [id,pattern] of [
+  ['cnn_fear_greed',/49\.1점 .*51\.3점.*장중 49점 .*51\.4점.*feargreedflow\.com/],
+  ['nasdaq100_growth_margin',/EPS 성장률 24\.1%.*매출 성장률 21\.3%.*순이익률 산출 제외/],
+  ['nasdaq100_forward_pe',/18\.4배 자체 추정.*시계열 연결 제외/],
+  ['hbm_price',/2026-12-26 보고.*공개 월별 계약가/],
+  ['gpu_price',/180일 거래 표본 8건.*ccir\.io/]
+ ]){
+  const line=csv.split('\r\n').find(l=>l.includes('"'+id+'"'));
+  assert.match(line,pattern);
+  assert.equal(line.split('","')[18],'');
+ }
+});

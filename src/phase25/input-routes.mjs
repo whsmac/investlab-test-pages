@@ -1,5 +1,5 @@
 import {publicValue} from './public-inputs.mjs';
-import {trackerReference} from './tracker-references.mjs';
+import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {heldEvidence} from './held-evidence.mjs';
@@ -47,9 +47,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  const rows=inputRoutes(coverage,issued,market,asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
- const refs=rows.map(r=>r.reference).filter(Boolean);
- el(box,'small','1.5 공개 참고 · 2026-12-30 검토판 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
- for(const r of refs)if(r.conflict)el(box,'p','나스닥100 · '+r.date+' · '+r.source+' '+r.display+' · '+r.note);
+ el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
+ for(const {route,reference:r} of rows)if(r?.conflict)el(box,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const review=disposition();
@@ -154,7 +153,7 @@ export function routeCsv(rows,symbol,asOf,model){
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
  const review=disposition();
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · 2026-12-30 검토판 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · '+reviewEdition+' 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
  for(const {role,route:r,input:v,window,sessions,reason,reference:ref} of rows){
   const comparisons=ref?.comparisons??[];
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];

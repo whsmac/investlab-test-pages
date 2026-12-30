@@ -1,10 +1,10 @@
-// Phase 1.5 11c91f9c, public display evidence only. Never join these snapshots
+// Phase 1.5 6f5e3bb2, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
-import {CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
-import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
+import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {NDX_CY_ESTIMATE,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -12,7 +12,28 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 
 // The same forecast may be quoted by several publishers. Keep the report
 // and observation dates separate and never sum across populations.
+// 6f5e3bb2 docs/phase15-spy-coverage-followup-20261231.md. Conflicting
+// secondary readings describe the discrepancy, never a new daily close.
+export const reviewEdition='2026-12-31 KST 대조판';
 function referenceComparisons(id){
+ if(id==='cnn_fear_greed')return [{
+  source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
+  detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
+ }];
+ if(id==='gpu_price'){
+  const {source,url,note}=GPU_EXECUTION_LINK;
+  return [{source,url,detail:'2026년 중고 체결 집계 보고 · '+note+' · 표시 호가와 별도'}];
+ }
+ if(id==='hbm_price')return [{
+  source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',
+  detail:'2026-12-26 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
+ }];
+ if(id==='nasdaq100_growth_margin'){
+  const {source,url,asOf,earnings,revenue}=NDX_CY_ESTIMATE;
+  const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
+  return eps&&sales?[{source,url,detail:asOf+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
+   '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
+ }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const l=CDX_LCH_REFERENCE;
   return [{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
@@ -22,7 +43,9 @@ function referenceComparisons(id){
  if(id==='nasdaq100_forward_pe'){
   const s=NDX_SIBLIS_REFERENCE;
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
-   ' · 선행 추정 · 정확한 관측일과 산식 미확인 · Nasdaq 시계열과 별도'}];
+   ' · 선행 추정 · 정확한 관측일과 산식 미확인 · Nasdaq 시계열과 별도'},
+   {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
+    detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'}];
  }
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  return PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value)).map(f=>({
@@ -73,7 +96,7 @@ function snapshot(id){
  }
  if(id==='btc_etf'){
   const r=FARSIDE_B174;
-  return {source:'Farside / CoinBoss',url:r.sourceUrl,asOf:r.checkedOn,display:'일별 순유입 미확정',kind:'대조 기록 · 수치 제외',
+  return {conflict:r.differentDisplayedTotals>0,source:'Farside / CoinBoss',url:r.sourceUrl,asOf:r.checkedOn,display:'일별 순유입 미확정',kind:'대조 기록 · 수치 제외',
    note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 공란은 0이 아님'};
  }
  for(const spot of MEMORY_SPOT.groups.filter(g=>g.id===id)){
@@ -122,12 +145,14 @@ export function trackerReference(id,input,fx,asOf){
  const date=monthly?r.asOf.slice(0,7):r.asOf??(r.note.match(/^\d{4}-\d{2}-\d{2} (발표|보도)/)?.[0]??'관측일 미확인');
  const value=inflation.test(id)?r.value.toFixed(1):id==='sox'?r.value.toFixed(2):r.value;
  const display=r.display??[value,r.unit].join(' ');
- const conflict=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
+ const indexMismatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
- const note=[afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
+ const conflict=!!(indexMismatch||conflictingMood||r.conflict);
+ const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisons:referenceComparisons(id),comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
+ return {comparisons:referenceComparisons(id),comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
 }
