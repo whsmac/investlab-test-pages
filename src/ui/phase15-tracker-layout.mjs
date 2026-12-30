@@ -147,8 +147,8 @@ function flowComparison(card,id){
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
-   el('small','muted','10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (후속 보도 판본 차이 · 그래프는 최초 보도값 유지)'));
-  for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도',r.url);
+   el('small','muted','8/26 -22.33 → -22.72 · 9/9 -32.27 → 약 -32 · 10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값)'));
+  for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도'+(r.basis?' · '+r.basis:''),r.url);
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
  if(id==='retail_buying'){
@@ -173,8 +173,8 @@ function soxComparison(card){
  card.append(el('h4','','Nasdaq 공식 공개 보고서 · NTM P/E'),
   el('p','tracker-insight',num(n.value)+'배 · 5년 평균 '+num(n.average)+'배 · '+n.date+' 기준 보고서 표시값'),
   pointLine([{label:'Nasdaq NTM P/E 보고',points:SOX_NTM}],{label:'Nasdaq 공개 NTM P/E 보고서 표시값',unit:'배',reference:n.average,referenceLabel:'보고서 5년 평균 '+num(n.average)+'배',connect:false,reported:true,compact:true}),
-  el('small','muted','10/30·11/13·12/04·12/18 공개판의 SOX 배수 동일(21.89배). 매일 관측·실시간 값 아님. 주 그래프의 10년 평균과 별도.'));
- const d=details('Nasdaq 보고서 출처');for(const r of SOX_NTM)addSource(d,'Nasdaq · '+(r.published?r.published+' 공개':r.date+' 기준 (발표일 미확인)'),r.url);card.append(d);
+  el('small','muted','8/17 이후 6개 공개판의 SOX 배수 동일(21.89배). 매일 관측·실시간 값 아님. 주 그래프의 10년 평균과 별도.'));
+ const d=details('Nasdaq 보고서 '+SOX_NTM.length+'개 출처');for(const r of SOX_NTM)addSource(d,'Nasdaq · '+r.date+' 기준 · '+(r.published?r.published+' 공개':'발표일 미확인')+(r.basis?' · '+r.basis:''),r.url);card.append(d);
 }
 function ndxComparison(card){
  const n=NASDAQ_NTM.at(-1);
