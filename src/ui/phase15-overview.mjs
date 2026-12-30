@@ -1,3 +1,4 @@
+import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
 import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
@@ -297,6 +298,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
   const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
   model.history=overviewModel(item,item.id==='vix'||item.id==='cnn_fear_greed'||item.id==='fear_greed'?'6m':'3y',chunks,rows,context?.phaseOne);
   model.publicLong=dashboardReference(item,'3y');
+  if(item.id==='gpu_price'){const base=chunks.find(c=>c?.key==='gpu-month'&&c.proof==='exact-receipt')?.months||[];model.gpuMonthly=gpuMonths(base,rows.filter(r=>r.id===item.id&&r.gpu).map(r=>r.gpu));}
   if(item.id==='sp500_forward_pe'){const base=chunks.find(c=>c?.key==='fsr-pe'&&c.proof==='exact-receipt')?.edition;model.longRows=reportRows([base,...rows.filter(r=>r.id===item.id&&r.fsr).map(r=>r.fsr)])?.rows;}
   const flow=flowOverviewDetails(item,chunks,rows,context?.facts||[]);model.flowReferences=flow.references;model.flowReferenceIssue=flow.issue;
   return build(card,model);
