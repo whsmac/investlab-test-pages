@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -153,6 +153,11 @@ function flowComparison(card,id){
    pointLine([{label:'Goldman 전망 보도',points:PENSION_REPORTS.map(r=>({date:r.publishedOn,value:r.value}))}],{label:'연말 전망 보도일 (실제 매매 아님)',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','12/18 +63 · 12/23 +32십억 USD · 전망 잔여기간·산식 동일성 미확인, 변동률 미산출'));
   for(const r of PENSION_REPORTS)addSource(card,r.source,r.url);
+  const revision=PENSION_REVISION_REFERENCE;
+  card.append(el('h4','','연말 리밸런싱 전망 · 별도 보도'),
+   el('p','tracker-insight','12/15 +63 → 12/28 +12십억 USD · 추정'),
+   el('small','muted','12/30 보도 · 12/26 +32십억 USD 전망과 원문·산식 동일성 미확인 · 실제 매수 및 기존 시계열과 별도'));
+  addSource(card,revision.source,revision.url);
  }
 }
 function ndxComparison(card){
