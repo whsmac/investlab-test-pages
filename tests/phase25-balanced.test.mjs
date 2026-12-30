@@ -169,7 +169,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('8a202443 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('ba4ab942 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -202,7 +202,8 @@ test('8a202443 joins exact ETF listings including the SKHY ADR without filling m
   assert.ok(close>0);
   assert.equal(qqq.find(t=>t.ticker===ticker).priceClose,close);
  }
- for(const [fund,ticker,a,b] of [[soxx,'TSM',353.34,342.59],[spy,'HOOD',67.92,72.07],[spy,'UPS',112.63,115.86],[spy,'MRSH',218.04,215.53],[spy,'GM',85.20,90.62],[qqq,'RKLB',50.88,53.67]]){
+ for(const [fund,ticker,a,b] of [[soxx,'TSM',353.34,342.59],[spy,'HOOD',67.92,72.07],[spy,'UPS',112.63,115.86],[spy,'MRSH',218.04,215.53],[spy,'GM',85.20,90.62],
+  [spy,'COIN',107.04,96.40],[spy,'WAT',460.88,485.47],[spy,'PCG',14.43,14.95],[qqq,'RKLB',50.88,53.67]]){
   const t=fund.find(t=>t.ticker===ticker);
   assert.deepEqual([t.baselineClose,t.priceClose],[a,b]);
  }
@@ -231,13 +232,15 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
 
 test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
  const routes=inputRoutes({used:[],excluded:[]},false);
- for(const [id,count,jan] of [['sox_forward_pe',5,'25.53'],['nasdaq100_forward_pe',4,'24.65']]){
+ for(const [id,count,jan] of [['sox_forward_pe',6,'25.53'],['nasdaq100_forward_pe',5,'24.65']]){
   const row=routes.find(r=>r.route.id===id);
   assert.ok(!row.input);
   const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
   assert.equal(editions.length,count);
   const sox=id==='sox_forward_pe';
   assert.ok(editions.every(c=>c.detail.includes(sox?'5년 평균':'10년 평균')));
+  const march=editions.find(c=>c.detail.startsWith('2026-03-05'));
+  assert.ok(march.detail.includes('발표일 미확인')&&march.detail.includes(sox?'24.19배':'24.46배'));
   const june=editions.find(c=>c.detail.startsWith('2026-06-02'));
   assert.ok(june.detail.includes('발표일 미확인')&&june.detail.includes(sox?'28.13배':'24.96배'));
   assert.match(editions.at(-1).detail,/2026-01-20 기준 · 발표일 미확인/);

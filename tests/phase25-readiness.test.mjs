@@ -278,7 +278,7 @@ test('owner date checks distinguish late releases from matched dates without rea
   get value(){throw Error('must not read levels');}
  }))};
  const check=()=>archiveWindows(item,'일간',[{end:date(2)},{end:date(1)},{end:date(9)}],date(10));
- assert.deepEqual(check(),{observed:2,published:1,undated:0,late:1,total:3,minimum:10});
+ assert.deepEqual(check(),{observed:2,published:1,undated:0,late:1,current:null,total:3,minimum:10});
  item.rows[1].verifiedAvailableAt=date(3)+'T00:00:00Z';
  assert.equal(check().published,0);
  delete item.rows[1].verifiedAvailableAt;
@@ -293,4 +293,38 @@ test('owner date checks distinguish late releases from matched dates without rea
  assert.equal(check().observed,1);
  item.rows.push(item.rows[0]);
  assert.equal(check(),null);
+});
+
+test('confirmed H.4.1 Wednesday balances are usable only after the release close',async()=>{
+ const {heldTimeline,releaseReference}=await import('../src/phase25/observation-review.mjs');
+ const source='Federal Reserve Board';
+ const prices=['2026-12-22','2026-12-23','2026-12-24','2026-12-28','2026-12-29'].map((date,i)=>({date,close:100+i}));
+ const indices=new Map([['NDX',prices],['SPX',prices]]);
+ for(const id of ['bank_reserves','tga','fed_assets','fed_treasuries']){
+  const item={...fixture(id),modelEligible:true};
+  const rows=Array.from({length:14},(_,i)=>{
+   const date=new Date(Date.UTC(2026,11,23-7*(13-i))).toISOString().slice(0,10);
+   const availableOn=i===13?'2026-12-28':i===12?'2026-12-17':date;
+   return {source,date,availableOn,sourcePublishedOn:availableOn,value:i};
+  });
+  item.rows=rows;
+  const cases=rows.slice(1,11).map(r=>({end:r.date}));
+  const check=end=>archiveWindows(item,'주간',cases,end);
+  assert.equal(check('2026-12-28').current.through,'2026-12-16');
+  const now=check('2026-12-29');
+  assert.equal(now.total,cases.length);
+  assert.equal(now.published,cases.length);
+  assert.deepEqual(now.current,{from:'2026-12-16',through:'2026-12-23',published:'2026-12-28',source,kind:'보고'});
+  const score=end=>weigh(new Map([[id,item]]),cases,end,true).used[0].date;
+  assert.equal(score('2026-12-28'),'2026-12-16');
+  assert.equal(score('2026-12-29'),'2026-12-23');
+  const latest={period:'2026-12-23',published:'2026-12-28'};
+  const release=releaseReference(id,source,latest);
+  assert.equal(release.url,'https://www.federalreserve.gov/releases/h41/20261228/');
+  const match=()=>heldTimeline([{id,source,latest,release,issues:[]}],new Map([[id,item]]),indices).entries[0].match;
+  assert.equal(match().date,'2026-12-29');
+  latest.published='2026-12-24';
+  assert.equal(match(),null);
+  assert.equal(releaseReference(id,'other',latest),null);
+ }
 });

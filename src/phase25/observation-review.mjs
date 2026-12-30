@@ -1,4 +1,4 @@
-import {pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
@@ -155,6 +155,12 @@ export function reviewHeld(session,archive,coverage=[]){
   }
   if(selectedV3)for(const group of coverage){
    const w=group.entries.find(e=>e.id===id)?.windows;
+   if(w?.current&&group===coverage[0]){
+    const pair=w.current;
+    const period=d=>monthly?d.slice(0,7):d;
+    issues.push('기준일 내 발표 확인 · '+period(pair.from)+' → '+period(pair.through)+' · '+pair.source+' '+pair.kind+
+     ' · 두 판본 중 늦은 발표 '+pair.published+' · 입력 제외');
+   }
    if(w)issues.push([group.symbol+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
@@ -171,11 +177,13 @@ export function reviewHeld(session,archive,coverage=[]){
 }
 
 export function releaseReference(id,source,latest){
- const ref=releases.find(([ids,period,,provider])=>ids.includes(id)&&period===latest?.period&&source===provider);
+ const board=boardEdition(id,source,latest?.period);
+ const ref=board?[[id],latest.period,board.date,source,board.url,true]:
+  releases.find(([ids,period,,provider])=>ids.includes(id)&&period===latest?.period&&source===provider);
  if(!ref)return null;
- const [,,date,,url]=ref;
+ const [,,date,,url,afterClose]=ref;
  const state=!latest.published?'저장판 발표일 미확인':latest.published===date?'발표일 일치':'발표일 불일치';
- return {date,url,state,kind:id==='fed_target_range'?'정책 발표 (기준은 효력일)':'공식 발표'};
+ return {date,url,state,...(afterClose?{afterClose:true}:{}),kind:id==='fed_target_range'?'정책 발표 (기준은 효력일)':'공식 발표'};
 }
 
 // NY Fed operations and SOFR have separate clocks. Use exact observation
@@ -251,15 +259,17 @@ export function heldTimeline(held,items,indices,references=[],onMonth){
   // A verified after-close announcement requires the very next session
   // in both series. Never choose a later available close across a gap.
   const ref=releases.find(([ids,period,date])=>ids.includes(id)&&period===latest?.period&&date===release?.date);
-  const conflict=release&&latest?.published&&latest.published!==release.date;
-  const day=ref?ref[2]:latest?.period;
-  const afterClose=!!ref?.[5];
+  const board=boardEdition(id,source,latest?.period);
+  const official=board?.date??ref?.[2];
+  const conflict=official&&latest?.published&&latest.published!==official;
+  const day=official??latest?.period;
+  const afterClose=!!(board||ref?.[5]);
   const match=!day||day>asOf||conflict?null:afterClose?
    [...common.values()].find(r=>r.previous===day):common.get(day);
   const extra=id==='fed_target_range'?{regimes:policyAlignment(policy,intervals)}:
    id==='nasdaq100_forward_pe'?{availability:valuationDates(item,intervals,source)}:{};
   if(extra.regimes)extra.stress=policyStress(extra.regimes,intervals);
-  return {id,label,source,classification,...extra,alignment:heldAlignment(id,item,intervals),period:latest?.period,official:ref?.[2],afterClose,
+  return {id,label,source,classification,...extra,alignment:heldAlignment(id,item,intervals),period:latest?.period,official,afterClose,
    partial:issues.includes('부분 복원'),alternative:issues.includes('대안 정의'),
    observations:monthly?null:observed.size,publications:published.size,match:match??null,
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};

@@ -1,4 +1,4 @@
-import {pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -44,12 +44,18 @@ function signal(def,item,balanced){
   if(publishedDay===null||publishedDay>known)return '발표일·이용 가능일 대조 필요';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
+  const board=boardEdition(def.id,source,r.date);
+  if(board&&publishedDay!==undefined&&publishedDay!==board.date)return '공식 발표일 불일치';
   const estimated=r.estimated??item.estimated;
   if(!validDay(known)||!validDay(r.date)||known<r.date||!fields.every(Number.isFinite)||
     typeof source!=='string'||!source.trim()||(def.kind==='range'&&fields[0]>fields[1])||
     typeof estimated!=='boolean'||r.modelEligible===false||r.alternativeDefinition||
-    (values.length&&(r.date<=values.at(-1).date||known<values.at(-1).known)))return '시점·출처·수치 검증 대기';
-  values.push({known,date:r.date,fields,source,estimated,gap:r.breakBefore});
+    (values.length&&r.date<=values.at(-1).date))return '시점·출처·수치 검증 대기';
+  // H.4.1 is released after the New York close. Keep prior pairs
+  // available until a later trading session, without moving observation dates.
+  const usable=board&&known<=board.date?new Date(Date.parse(board.date)+day).toISOString().slice(0,10):known;
+  if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
+  values.push({known:usable,date:r.date,fields,source,estimated,gap:r.breakBefore});
  }
  return date=>{
   let lo=0,hi=values.length;

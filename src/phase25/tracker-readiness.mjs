@@ -1,4 +1,4 @@
-import {pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -260,13 +260,18 @@ export function archiveWindows(item,cadence,cases,asOf){
  const released=(r,end)=>{
   const published=publicationDay(r);
   if(!published||published<r.date||published>end)return false;
+  const board=boardEdition(item.id,source(r),r.date);
+  if(board&&(published!==board.date||end<=board.date))return false;
   if(r.availableOn!=null&&(!validDay(r.availableOn)||r.availableOn<published||r.availableOn>end))return false;
   if(r.verifiedAvailableAt==null)return true;
   const verified=timestampDay(r.verifiedAvailableAt);
   return !!verified&&verified<=(r.availableOn??end);
  };
  let i=0,observed=0,published=0,undated=0,late=0;
- for(const end of ends){
+ // Check the forecast cutoff separately. It must never enlarge the
+ // historical sample, even when both most recent releases are available.
+ let current=null;
+ for(const end of [...ends,asOf]){
   while(i<rows.length&&rows[i].date<=end)i++;
   // A newer observation may still be waiting for release. Look for the
   // last adjacent pair within the same age limit, without bridging gaps.
@@ -278,16 +283,21 @@ export function archiveWindows(item,cadence,cases,asOf){
       !source(b)||source(a)!==source(b)||typeof kind(b)!=='boolean'||kind(a)!==kind(b)||
       Date.parse(b.date)-Date.parse(a.date)>limit)continue;
    found=true;
-   if(released(a,end)&&released(b,end)){confirmed=true;break;}
+   if(released(a,end)&&released(b,end)){
+    confirmed=true;
+    if(end===asOf)current={from:a.date,through:b.date,published:[publicationDay(a),publicationDay(b)].sort().at(-1),
+     source:source(b),kind:kind(b)?'추정':'보고'};
+    break;
+   }
    if([a,b].every(r=>publicationDay(r)>=r.date))dated=true;
   }
-  if(!found)continue;
+  if(end===asOf||!found)continue;
   observed++;
   if(confirmed)published++;
   else if(dated)late++;
   else undated++;
  }
- return {observed,published,undated,late,total:ends.length,minimum:minimumComparisons(ends.length)};
+ return {observed,published,undated,late,current,total:ends.length,minimum:minimumComparisons(ends.length)};
 }
 
 // The actual model result decides inclusion separately for each index.

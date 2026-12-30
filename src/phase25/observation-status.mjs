@@ -1,3 +1,5 @@
+import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
+import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // Only instants with an explicit zone identify a UTC availability day.
@@ -28,4 +30,21 @@ export function pendingReason(row){
  if(preliminary(row))return '잠정값';
  if(row.forecast)return '전망값';
  return null;
+}
+
+// Only confirmed Board editions, never a scheduled Thursday or a receipt time.
+// A Wednesday balance and the average for that week are different series.
+const h41Series={
+ fed_assets:'RESPPMA_N.WW',fed_treasuries:'RESPPALGUO_N.WW',
+ bank_reserves:'RESH4R_N.WW',tga:'RESPPLLDT_N.WW'
+};
+const h41Editions=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(r=>
+ Object.hasOwn(h41Series,r.id)&&r.series==='H41/H41/'+h41Series[r.id]&&r.variant==='primary'&&
+ validDay(r.last)&&validDay(r.publishedOn)&&r.last<r.publishedOn&&
+ r.url==='https://www.federalreserve.gov/releases/h41/'+r.publishedOn.replaceAll('-','')+'/');
+export function boardEdition(id,source,period){
+ if(source!=='Federal Reserve Board'||!Object.hasOwn(h41Series,id))return null;
+ const rows=h41Editions.filter(r=>r.id===id&&r.last===period);
+ if(!rows.length||rows.some(r=>r.publishedOn!==rows[0].publishedOn))return null;
+ return {date:rows[0].publishedOn,url:rows[0].url};
 }
