@@ -131,7 +131,10 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTe
   capture?.add(url);
   const stopped=terminal.get(url);
   if(stopped){
-   if(!stopped.fromPrior||usableTerminalRetryRecord({url,status:stopped.status,observedAt:stopped.observedAt},clock())){
+   // A previous-run terminal status reused for a narrow consumer must
+   // not suppress a still-valid positive response for a wider consumer.
+   // A terminal response observed in this run remains binding.
+   if(!stopped.fromPrior||!hasPositive?.(url,max)&&usableTerminalRetryRecord({url,status:stopped.status,observedAt:stopped.observedAt},clock())){
     note(url,stopped.status,stopped.observedAt,true);throw marked(stopped.status,url,stopped.observedAt,true);
    }
    terminal.delete(url);
