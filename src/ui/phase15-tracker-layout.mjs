@@ -6,25 +6,28 @@ const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const ns='http://www.w3.org/2000/svg';
 const num=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
-function pointLine(series,{label,unit,reference=null,connect=true,reported=false}={}){
+function pointLine(series,{label,unit,reference=null,connect=true,reported=false,compact=false,direction=null}={}){
  const wrap=el('div','tracker-series');
  const valid=series.map(s=>({...s,points:s.points.filter(p=>/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.value))}));
  const all=valid.flatMap(s=>s.points);
  if(!all.length){wrap.append(el('p','muted','선택 기간에 확인된 관측값 없음'));return wrap;}
- const W=420,H=180,L=48,R=12,T=12,B=30,days=all.map(p=>p.date).sort(),from=Date.parse(days[0]),to=Date.parse(days.at(-1));
+ const W=420,H=compact?126:152,L=42,R=12,T=10,B=26,days=[...new Set(all.map(p=>p.date))].sort(),from=Date.parse(days[0]),to=Date.parse(days.at(-1));
  const vs=all.map(p=>p.value);if(Number.isFinite(reference))vs.push(reference);
  const lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.08||Math.max(Math.abs(lo)*.03,.1),min=lo-pad,max=hi+pad;
  const x=d=>from===to?(L+W-R)/2:L+(Date.parse(d)-from)/(to-from)*(W-L-R),y=v=>T+(max-v)/(max-min)*(H-T-B);
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label',label+' · '+unit+' · '+days[0]+'~'+days.at(-1));
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);};
- for(let i=0;i<4;i++){const v=min+(max-min)*i/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#344660'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#aabdd1','font-size':10},num(v));}
+ for(let i=0;i<4;i++){const v=min+(max-min)*i/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#344660'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#aabdd1','font-size':12},v.toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(hi-lo)<1?3:Math.abs(hi-lo)<10?1:0}));}
  if(Number.isFinite(reference))add('line',{x1:L,x2:W-R,y1:y(reference),y2:y(reference),stroke:'#fac47d','stroke-dasharray':'4 4'});
- valid.forEach((s,i)=>{const color=['#58e4c0','#87aeff'][i%2];let prev=null;
+ valid.forEach((s,i)=>{const color=direction<0?'#ff899a':direction>0?'#58e4c0':['#58e4c0','#87aeff'][i%2];let prev=null;
   for(const p of s.points){if(connect&&prev&&!p.breakBefore)add('line',{x1:x(prev.date),y1:y(prev.value),x2:x(p.date),y2:y(p.value),stroke:color,'stroke-width':2,...(reported?{'stroke-dasharray':'5 3'}:{})});
    add('circle',{cx:x(p.date),cy:y(p.value),r:2.8,fill:color});prev=p;}
-  const last=s.points.at(-1);wrap.append(el('p','muted',s.label+' · '+(last?num(last.value)+' '+unit+' · '+last.date:'관측 없음')+(s.source?' · '+s.source:'')));
+  const last=s.points.at(-1);if(!compact)wrap.append(el('p','muted',s.label+' · '+(last?num(last.value)+' '+unit+' · '+last.date:'관측 없음')+(s.source?' · '+s.source:'')));
  });
- add('text',{x:L,y:H-8,fill:'#aabdd1','font-size':10},days[0]);if(from!==to)add('text',{x:W-R,y:H-8,'text-anchor':'end',fill:'#aabdd1','font-size':10},days.at(-1));
+ const ticks=[days[0]];
+ if(days.length>1){for(let i=1;i<4;i++){const target=from+(to-from)*i/4;const d=days.reduce((a,b)=>Math.abs(Date.parse(b)-target)<Math.abs(Date.parse(a)-target)?b:a);if(!ticks.includes(d)&&x(d)-x(ticks.at(-1))>64&&x(days.at(-1))-x(d)>64)ticks.push(d);}ticks.push(days.at(-1));}
+ const sameYear=days[0].slice(0,4)===days.at(-1).slice(0,4);
+ ticks.forEach((d,i)=>add('text',{x:x(d),y:H-7,'text-anchor':i===0?'start':i===ticks.length-1?'end':'middle',fill:'#bccbe0','font-size':12},sameYear?d.slice(5):d.slice(0,7)));
  wrap.prepend(svg);if(Number.isFinite(reference))wrap.append(el('p','muted','점선: '+num(reference)+' '+unit+' 참고선'));return wrap;
 }
 function details(label){const d=el('details','tracker-details');d.append(el('summary','',label));return d;}
@@ -33,6 +36,10 @@ function grid(key){return $('tracker-grid-'+key);}
 function makeDashboard(root){
  let d=$('tracker-dashboard');if(d)return d;
  d=el('div','tracker-dashboard');d.id='tracker-dashboard';root.before(d);
+ const accountStatus=$('accountHistoryStatus'),retry=$('accountHistoryRetry');
+ if(accountStatus&&retry){
+  const status=el('div','tracker-restore-strip');status.append(accountStatus,retry);d.append(status);
+ }
  for(const {key,title} of TRACKER_LAYOUT){
   const s=el('section','tracker-section');s.id='tracker-'+key;s.dataset.trackerSection=key;
   const h=el('h2','tracker-heading',title);h.id='tracker-heading-'+key;s.setAttribute('aria-labelledby',h.id);s.append(h);
@@ -46,7 +53,7 @@ function makeDashboard(root){
  for(const [id,key,label] of [['market_summary','summary','시장 요약 원문 및 출처'],['fed_briefing','fed','연준 보관 발표 원문 및 정책 근거']]){
   const article=document.querySelector('[data-section-id="'+id+'"]');if(!article)continue;
   const d=details(label);d.append(article);section(key).append(d);
-  if(key==='fed'){d.open=true;grid(key).before(d);}
+  if(key==='fed'){grid(key).before(d);}
  }
  relocate('il-chips','contracts','원표·추가 판본·용어 및 갱신 상태');
  relocate('il-watch','watch',null);relocate('il-etfs','heatmaps',null);
@@ -108,22 +115,26 @@ function chipPriceCard(s){
  // Existing indicator panel remains in expandable detail; its id remains a valid jump target.
  card.append(el('h3','',s.title+' · '+s.kind));
  const amount=el('strong','tracker-chip-value','$'+s.latest.value.toLocaleString('en-US',{minimumFractionDigits:s.digits,maximumFractionDigits:s.digits}));
- card.append(amount,el('p','muted',s.spec+' · '+s.unit+' · 기준 '+s.latest.date));
- const prefix=s.delta>0?'+':'';
+ const metrics=el('div','tracker-chip-metrics');metrics.append(amount);
+ const prefix=s.delta>0?'▲ +':s.delta<0?'▼ ':'— ';
  const change=el('p',s.delta<0?'negative':s.delta>0?'positive':'muted',Number.isFinite(s.delta)?prefix+s.delta.toFixed(2)+'% ('+s.basis+')':'변화율 미확인');
- card.append(change);
- card.append(pointLine([{label:s.title,points:s.shown}],{label:s.spec,unit:s.unit,reported:s.kind==='추정'}));
+ metrics.append(change);card.append(metrics,el('p','muted',s.spec+' · '+s.unit+' · 기준 '+s.latest.date));
+ card.append(pointLine([{label:s.title,points:s.shown}],{label:s.spec,unit:s.unit,reported:s.kind==='추정',compact:true,direction:s.delta}));
  const range=s.shown[0]?.date+' ~ '+s.latest.date;
  card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'선택 기간 확인 이력')+' · '+range+' · '+s.shown.length+'점'));
- card.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));
+ 
  const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);
- const d=details('관측일별 가격·출처');for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}card.append(d);
+ const d=details('관측값·변동 기준 상세');d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}card.append(d);
  return card;
 }
 function inflationCard(name,ids,byId){
  const card=el('article','il-panel tracker-inflation');card.append(el('h3','',name+' 전년 대비'));
  const cs=ids.map(id=>byId.get(id)).filter(Boolean);
- card.append(pointLine(cs.map((c,i)=>({label:i?'근원':'전체',points:c.model.points||[],source:c.model.source||c.model.item.binding?.source||c.model.item.binding?.candidate||''})),{label:name+' 전체·근원 전년 대비',unit:'%',reference:2}));
+ const values=el('div','tracker-inflation-values');
+ cs.forEach((c,i)=>{const m=c.model,r=m.view.latest,box=el('div','');box.append(el('small','',i?'근원':'전체'),el('strong','',Number.isFinite(r?.value)?num(r.value)+'%':'미연결'),el('small','',r?.date||'기준일 미확인'));values.append(box);});card.append(values);
+ const useRecent=cs.some(c=>!c.model.points?.length&&c.model.item.rows?.length);
+ card.append(pointLine(cs.map((c,i)=>({label:i?'근원':'전체',points:useRecent?(c.model.item.rows||[]).slice(-6):c.model.points||[],source:c.model.source||c.model.item.binding?.source||c.model.item.binding?.candidate||''})),{label:name+' 전체·근원 전년 대비',unit:'%',reference:2}));
+ if(useRecent)card.append(el('small','muted','최근 6개 관측 참고 · 선택 기간 변화 아님'));
  const d=details('전체·근원 개별 값, 그래프 및 출처');d.append(...cs.map(c=>c.panel));card.append(d);return card;
 }
 function peHistory(c){
