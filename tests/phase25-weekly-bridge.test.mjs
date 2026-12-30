@@ -218,3 +218,13 @@ test('one CTA vote per week, disagreements stay unresolved and unpaired flat is 
   assert.ok(Math.abs(h.means[k]-pool.horizons[i].means[k]-result.arms[0].horizons[i][k])<1e-9);
  assert.equal(pooledCTA(weekly,pair,rows,studies.slice(0,1),pool),null);
 });
+
+test('B690 keeps failed forecast access distinct from paid detail and supplier nondisclosure',()=>{
+ const rows=disposition(Date.parse('2026-12-30T01:11:11.830Z')).items;
+ const entries=id=>rows.find(r=>r.id===id).constraints;
+ assert.equal(entries('inventory').length,3);
+ assert.equal(entries('algo_buying')[0].kind,'전망 추정');
+ assert.equal(entries('algo_buying')[0].condition,'access-failed');
+ assert.equal(entries('hbm_price').filter(c=>c.condition==='supplier-nondisclosure').length,1);
+ assert.ok(rows.every(r=>!r.unavailable&&r.constraints.every(c=>c.label)));
+});

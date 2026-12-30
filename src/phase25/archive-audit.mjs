@@ -1,3 +1,4 @@
+import {latestObservations} from './walk-observations.mjs';
 import {readIdentity} from '../market/phase15-account-read.mjs';
 import {walkWindows} from './owner-walk.mjs';
 import {ownerOutcomes} from './owner-outcomes.mjs';
@@ -151,6 +152,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
  const outcomes=archive&&!archive.supplemental.failed?ownerOutcomes(market?.indices,archive.items,archive.supplemental.facts):null;
  const walk=walkWindows(market?.indices,archive?.items,chunks,references,{reports,facts:archive?.supplemental?.failed?[]:archive?.supplemental?.facts??[]});
+ if(walk&&!missing.includes('p15obs'))walk.observations=latestObservations(rows,walk.through);
  if(walk&&native.value?.memory)walk.memory={...native.value.memory,
   bands:missing.includes('p15release')?null:rows.filter(r=>r.format==='P15_CONTRACT_RANGE_1')};
  return {walk,outcomes,reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,

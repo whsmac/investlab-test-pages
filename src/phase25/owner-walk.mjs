@@ -1,3 +1,4 @@
+import {observationPanel} from './walk-observations.mjs';
 import {productPanel} from './walk-products.mjs';
 import {dailyCases,dailyPanel} from './walk-direction.mjs';
 import {editionPanel} from './walk-editions.mjs';
@@ -249,6 +250,7 @@ export function walkPanel(parent,sample,market,current){
     target.replaceChildren();
     dailyPanel(target,data.daily,sample.dailyTotal,data.pending,data.history);
     if(sample.memory)productPanel(target,sample.memory);
+    observationPanel(target,sample);
     ready=true;
    }catch{target.textContent='거래일과 입력 자료를 확인해 주세요.';}
    finally{busy=false;}

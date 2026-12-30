@@ -15,15 +15,16 @@ const categories={
  'license-limited':'특정 원표의 제품 이용권 제한',
  'paid-detail-observed':'일부 상세표 유료 확인'
 };
-const conditions={'paid-detail':'상세 자료 유료','product-license':'제품 사용 조건 별도 · 비용 미확인','access-failed':'접근 실패 · 유료 여부 미확인'};
+const conditions={'supplier-nondisclosure':'SK하이닉스 고객별 계약가 비공개 · 유료 여부와 별개','paid-detail':'상세 자료 유료','product-license':'제품 사용 조건 별도 · 비용 미확인','access-failed':'접근 실패 · 유료 여부 미확인'};
 export function disposition(now=Date.now()){
- if(!(+now>=Date.parse(snapshot.preparedAt)))return null;
+ if(!(+now>=Date.parse('2026-12-29T22:19:27.444Z')))return null;
  const items=snapshot.items.map(r=>({...r,label:r.unavailable?'확보 불가 확정':categories[r.classification],
   constraints:r.constraints.map(c=>({...c,label:conditions[c.condition]}))}));
- const disclosure=hbmDisclosure(now);
- if(disclosure)items.find(r=>r.id==='hbm_price').constraints.push({
-  condition:'supplier-nondisclosure',url:disclosure[0].url,checkedOn:'2026-12-30',kind:'보고',
-  label:'SK하이닉스 고객별 계약가 비공개 · 유료 여부와 별개'
+ // B690 adds two restrictions to the previous review. Keep earlier
+ // as-of views intact, including the separately dated HBM disclosure.
+ for(const r of items)r.constraints=r.constraints.filter(c=>{
+  if(c.condition==='supplier-nondisclosure')return !!hbmDisclosure(now);
+  return +now>=Date.parse(snapshot.preparedAt)||!(r.id==='algo_buying'||c.url.endsWith('/RP160412RH'));
  });
  const tracked=items.filter(r=>r.id!=='inventory');
  const counts=new Map();

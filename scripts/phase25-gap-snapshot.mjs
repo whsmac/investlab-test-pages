@@ -14,8 +14,9 @@ const items=rows.filter(r=>r.exactGapRecorded||r.sourceConstraints.length||r.con
   requireValid(typeof r.confirmedIndicatorUnavailable==='boolean');
   const constraints=r.sourceConstraints.map(c=>{
    const e=c.evidence.at(-1);
+   const failedForecast=e.kind==='전망 추정'&&c.condition==='access-failed'&&e.asOf===null&&e.reason==='source-error';
    requireValid(c.scope==='source-only'&&c.purchase===false&&new URL(c.sourceUrl).protocol==='https:'&&
-    validDay(e.checkedOn)&&e.checkedOn<=report.checkedOn&&e.kind==='보고');
+    validDay(e.checkedOn)&&e.checkedOn<=report.checkedOn&&(e.kind==='보고'||failedForecast));
    return {condition:c.condition,url:c.sourceUrl,checkedOn:e.checkedOn,kind:e.kind};
   });
   return {id:r.id,classification:r.classification,unavailable:r.confirmedIndicatorUnavailable,constraints};

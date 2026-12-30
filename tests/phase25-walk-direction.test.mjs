@@ -62,3 +62,16 @@ test('bounds retain known neutral votes and cover all missing signs and CTA cond
  assert.ok(full.value>100);
  assert.equal(missingRange(closes,100,known,null).missing,2);
 });
+
+test('prior reports keep fixed public inputs and leave estimates and late reports open',()=>{
+ const w={rolling:true,origin:'2026-12-24',start:'2026-12-21',end:'2026-12-22',
+  votes:[['btc',1],['us2y',-1],['cdx_hy',-1]],
+  extension:{market:[],published:{btc:'2026-12-23',us2y:'2026-12-24',cdx_hy:'2026-12-23'},
+   edition:{votes:[],optional:[],cta:{source:'fixture',date:'2026-12-23',votes:[0,1,-1]}}}};
+ const {reported}=dailyCases(closes,100,undefined,w,used);
+ assert.equal(reported.count,6);
+ assert.equal(reported.bounds.missing,41);
+ assert.equal(reported.value,directionalEstimate(closes,100,[['btc',1]]));
+ assert.equal(reported.error,null);
+ assert.equal(reported.stable,false);
+});

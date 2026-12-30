@@ -1,7 +1,7 @@
-// Generated from phase15-b603-gap-disposition-20261230.json via scripts/phase25-gap-snapshot.mjs
+// Generated from phase15-b690-gap-disposition-20261230.json via scripts/phase25-gap-snapshot.mjs
 export default {
  "checkedOn": "2026-12-30",
- "preparedAt": "2026-12-29T22:19:27.444Z",
+ "preparedAt": "2026-12-30T01:11:11.830Z",
  "items": [
   {
    "id": "cdx_ig",
@@ -31,7 +31,14 @@ export default {
    "id": "algo_buying",
    "classification": "basis-unverified",
    "unavailable": false,
-   "constraints": []
+   "constraints": [
+    {
+     "condition": "access-failed",
+     "url": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+     "checkedOn": "2026-12-30",
+     "kind": "전망 추정"
+    }
+   ]
   },
   {
    "id": "pension_buying",
@@ -130,6 +137,12 @@ export default {
      "url": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
      "checkedOn": "2026-12-30",
      "kind": "보고"
+    },
+    {
+     "condition": "supplier-nondisclosure",
+     "url": "https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/",
+     "checkedOn": "2026-12-30",
+     "kind": "보고"
     }
    ]
   },
@@ -147,6 +160,12 @@ export default {
     {
      "condition": "paid-detail",
      "url": "https://www.trendforce.com/research/download/RP261216BP",
+     "checkedOn": "2026-12-30",
+     "kind": "보고"
+    },
+    {
+     "condition": "paid-detail",
+     "url": "https://www.trendforce.com/research/download/RP160412RH",
      "checkedOn": "2026-12-30",
      "kind": "보고"
     }

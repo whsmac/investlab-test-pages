@@ -62,6 +62,14 @@ export function dailyCases(history,forecast,actual,w,used){
  const prior=new Set(rows.filter(r=>['발표 보고','발표 추정'].includes(r.status)).map(r=>r.id));
  const close=history.at(-1);
  const measure=value=>({value,error:w.last?100*Math.abs(value/actual-1):null,direction:Math.sign(value-close)});
+ // Keep public inputs fixed. Stress all other slots without treating
+ // a missing publication date as evidence available at the origin.
+ const reportedIds=new Set(rows.filter(r=>r.status==='발표 보고').map(r=>r.id));
+ const reports=inputs.filter(([id])=>reportedIds.has(id));
+ const estimate=directionalEstimate(history,forecast,reports);
+ const bounds=missingRange(history,forecast,reports,null);
+ if(!bounds||estimate==null)return null;
+ const reported={...measure(estimate),count:5+reports.length,bounds,stable:bounds.low>close||bounds.high<close};
  const cases=[];
  for(const sign of edition.cta?.votes??[null]){
   const votes=edition.cta?[...inputs,['algo_buying',sign]]:inputs;
@@ -80,7 +88,7 @@ export function dailyCases(history,forecast,actual,w,used){
  for(const r of edition.contracts?.current??[]){
   if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
  }
- return {contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ return {reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -186,6 +194,7 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  el(box,'small','1.5 Yahoo Finance 보고 종가 · 최근 최대 20거래일의 사후 모의입니다. 두 지수에 같은 날짜의 자료가 있는 '+runs.length+'일만 비교합니다. 자료·판본 조건 미충족 '+(total-runs.length)+'일은 제외했습니다. 화면 12 성과에 포함하지 않습니다.');
  if(!runs.length&&!pending)return;
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
+ reportPanel(box,runs,pending);
  calibrationPanel(box,history,runs,pending);
  rangePanel(box,runs,pending);
  contractPanel(box,runs,pending);
@@ -245,5 +254,31 @@ export function dailyPanel(box,runs,total,pending,history=[]){
     el(row,'small',[e.label,e.source,basis,e.kind,e.status,e.published&&'발표·보도 '+e.published].filter(Boolean).join(' · '));
    }
   };
+ }
+}
+
+function reportPanel(box,runs,pending){
+ const panel=fold(box,'제안 v295 · 공개 5개와 사전 발표 보고값만 사용한 모의 비교');
+ el(panel,'small','공개 입력은 유지하고 추가 지표 중 시작일 전에 발표된 보고값과 그 차감값만 반영합니다. 추정·발표일 미확인·누락 칸을 모두 하락 또는 상승으로 가정해도 종가의 한쪽에 머물면 방향 유지로 봅니다.');
+ if(pending){
+  const next=fold(panel,'제안 v296 · '+pending.origin+' 기준 다음 거래일 민감도');
+  for(const {symbol,daily:{reported:r}} of pending.results){
+   el(next,'p',symbol+' · '+r.count+'개 반영 · 추정 '+r.value.toFixed(2)+' · '+['하락','보합','상승'][r.direction+1]);
+   el(next,'small','나머지 '+r.bounds.missing+'개 변동 시 '+r.bounds.low.toFixed(2)+'~'+r.bounds.high.toFixed(2)+' · '+(r.stable?'방향 유지':'방향 불확실'));
+  }
+  for(const r of pending.results[0].daily.rows)if(r.status==='발표 보고')
+   el(next,'small',[r.label,r.source,'기준 '+r.basis,r.kind,'발표 '+r.published].join(' · '));
+ }
+ if(!runs.length)return;
+ const past=fold(panel,'제안 v297 · 같은 '+runs.length+'일의 사후 비교');
+ el(past,'small','평균 절대백분율오차가 단순 보유보다 작아지는지 비교합니다. 보합일은 방향 일치율에서 제외합니다.');
+ for(const {symbol} of runs[0].results){
+  const rows=runs.map(r=>r.results.find(x=>x.symbol===symbol).daily);
+  const stable=rows.filter(r=>r.reported.stable);
+  el(past,'p',symbol+' · 방향 유지 '+stable.length+'일');
+  for(const [key,name] of [['hold','단순 보유'],['publicOnly','공개'],['reported','공개 + 사전 보고']]){
+   const m=dailySummary(rows,r=>r[key]);
+   el(past,'small',name+' · '+m.error.toFixed(5)+'%'+(key==='hold'||!m.up&&!m.down?'':' · 방향 일치 '+m.hits+'/'+(m.up+m.down)));
+  }
  }
 }
