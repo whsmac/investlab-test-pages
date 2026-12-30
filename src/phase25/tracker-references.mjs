@@ -1,4 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
+import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
+import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
 // Phase 1.5 through c2a3a6ab, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
@@ -276,20 +278,55 @@ function referenceComparisons(id,asOf){
 }
 
 const inflation=/^(cpi|ppi|pce)_(headline|core)$/;
+// A release identifies the period, not the vintage of every historical
+// point in today's table. Only use a calendar entry for that exact period.
+function releaseNote(id,r,asOf){
+ const weekly=isBoardBalance(id);
+ const period=inflation.test(id)||id==='m2'?r.asOf.slice(0,7):r.asOf;
+ const date=weekly?boardEdition(id,'Federal Reserve Board',period)?.date:
+  releases.find(([ids,key])=>ids.includes(id)&&key===period)?.[2];
+ if(!date)return r.note;
+ const label=date+' 발표';
+ const short=date.slice(5).replace('-','/')+' 발표';
+ const original=r.note??'';
+ const text=original.includes(label)?original:original.includes(short)?original.replace(short,label):
+  [original,label].filter(Boolean).join(' · ');
+ const timing=weekly?' · 미국 장 마감 후':'';
+ const late=asOf&&(date>asOf||(weekly&&date===asOf));
+ return text+timing+(late?' · 전망 기준일 종가 이후 발표':'');
+}
+
+function publicChange(id,r){
+ const monthly=inflation.test(id)||id==='m2';
+ const weekly=isBoardBalance(id);
+ if(!monthly&&!weekly&&!['sofr','us2y','on_rrp','srf'].includes(id))return '';
+ const prev=r.points?.at(-2),latest=r.points?.at(-1);
+ if(!prev||!latest||latest.date!==r.asOf||prev.date>=latest.date||
+    ![prev.value,latest.value,r.change].every(Number.isFinite)||latest.value!==r.value)return '';
+ const prior=monthly?prev.date.slice(0,7):prev.date;
+ const prefix=inflation.test(id)?'전년 동월비 '+r.points.length+'개 관측월 · ':'';
+ if(monthly&&!adjacentPeriods('월간',prev,latest)){
+  const month=new Date(latest.date);
+  month.setUTCMonth(month.getUTCMonth()-1,1);
+  return prefix+month.toISOString().slice(0,7)+' 공표 공백 · 전월 비교 제외';
+ }
+ if(weekly&&!adjacentPeriods('주간',prev,latest))return '전주 관측 공백 · 전주 비교 제외';
+ if(inflation.test(id)){
+  // Compare the displayed rates in tenths. The underlying PCE series
+  // retains unrounded index ratios, not the rounded reported YoY change.
+  const delta=(Number(latest.value.toFixed(1))-Number(prev.value.toFixed(1))).toFixed(1);
+  return prefix+prior+' '+prev.value.toFixed(1)+'% · 표시값 기준 전월 대비 '+(delta>0?'+':'')+delta+'%p';
+ }
+ const change=Number(r.change.toFixed(3));
+ return prior+' '+prev.value+' '+r.unit+' · '+r.changeBasis+' '+(change>0?'+':'')+change+' '+r.changeUnit.trim();
+}
+
 function comparison(id,r){
  if(Object.hasOwn(operationBasis,id))return operationBasis[id];
- if(inflation.test(id)&&r.points?.length){
-  const prev=r.points.at(-2);
-  const month=new Date(r.asOf);
-  month.setUTCMonth(month.getUTCMonth()-1);
-  const prior=month.toISOString().slice(0,7);
-  const value=prev?.date.slice(0,7)===prior?prev.value.toFixed(1)+'%':'공표 공백 · 전월 비교 제외';
-  return '전년 동월비 '+r.points.length+'개 관측월 · '+prior+' '+value;
- }
  if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 원모델 기준일·정확한 조건 미확인 · 1주 전망과 합산하지 않음';
  if(id==='institutional_buying')return 'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외';
  const basis=h41BasisReference(id,r.asOf);
- if(basis)return basis.publication+' 발표 · 같은 주 평균 '+basis.average+' USD 백만 (보고)';
+ if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){
   const q=NDX_Q3_REFERENCE;
   return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 연간 전망과 별도';
@@ -377,7 +414,7 @@ export function trackerReference(id,input,fx,asOf){
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
  const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
  const conflict=!!(indexMismatch||conflictingMood||r.conflict);
- const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',r.note,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const note=[conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',releaseNote(id,r,asOf),publicChange(id,r),comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;

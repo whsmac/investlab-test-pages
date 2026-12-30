@@ -331,6 +331,20 @@ test('published input restrictions survive close projection and raw pair verific
  }
 });
 
+test('explicit delayed close dates are not flattened into same-day public observations',async()=>{
+ const {reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ const day='2026-12-29',next='2026-12-30';
+ assert.equal(reportedClose({generated_on:next,observations:[]}),true);
+ for(const quote of [{date:day},{trading_date:day}]){
+  assert.equal(reportedClose({...quote,availableOn:day,publishedAt:day+'T16:00:00-05:00'}),true);
+  for(const boundary of [{availableOn:next},{sourcePublishedOn:next},{releaseDate:next},
+    {publishedAt:day+'T20:30:00-05:00'},{verifiedAvailableAt:next+'T01:00:00Z'},
+    {verifiedAvailableAt:'invalid'},{availableOn:'unknown'},{sourcePublishedOn:day,releaseDate:next}]){
+   assert.equal(reportedClose({...quote,...boundary}),false);
+  }
+ }
+});
+
 test('an unknown or future market edition cannot confirm futures or suppress valid yields',async()=>{
  const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
  const today=new Date(date(30));

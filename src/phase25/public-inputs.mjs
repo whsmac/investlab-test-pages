@@ -1,13 +1,26 @@
-import {pendingReason} from './observation-status.mjs';
+import {pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // The published readers project rows to date/close. Check explicit flags
 // before projection so that a provisional value cannot become a report.
+// 1.5 projects a public quote onto its trading day. A later availability
+// boundary cannot survive that projection. Do not backdate it, or apply
+// the generation date of the whole file to every historical quote.
+function availableOnClose(row){
+ const day=row.trading_date??row.date;
+ if(day==null)return true;
+ if(!validDay(day)||row.availableOn!=null&&row.availableOn!==day)return false;
+ const published=publicationDay(row);
+ if(published===null||published>day)return false;
+ if(row.verifiedAvailableAt==null)return true;
+ const verified=timestampDay(row.verifiedAvailableAt);
+ return !!verified&&verified<=day;
+}
 export function reportedClose(row){
  return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
   row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
-  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row);
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&availableOnClose(row);
 }
 
 // A futures close needs a real publication day after its trading day.

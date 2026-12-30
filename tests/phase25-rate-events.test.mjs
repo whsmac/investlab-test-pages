@@ -426,6 +426,22 @@ test('1.5 c8ecc178 quotes the corrected close and preserves inflation release ga
  assert.doesNotMatch(ref('sox').note,/전망 기준일보다 늦음/);
 });
 
+test('reference changes keep observation dates, after-close releases and displayed units separate',()=>{
+ const refs=day=>new Map(inputRoutes({used:[],excluded:[]},true,{},day).map(r=>[r.route.id,r.reference?.note]));
+ const close=refs('2026-12-28'),next=refs('2026-12-29');
+ for(const id of ['fed_assets','fed_treasuries','bank_reserves','tga']){
+  assert.match(close.get(id),/2026-12-28 발표.*미국 장 마감 후.*종가 이후 발표/);
+  assert.doesNotMatch(next.get(id),/종가 이후 발표/);
+ }
+ assert.match(next.get('tga'),/2026-12-16 924399.*-51874 USD 백만/);
+ assert.match(next.get('m2'),/2026-12-22 발표.*\+91\.3 십억 USD/);
+ assert.match(next.get('sofr'),/2026-12-24 4\.22 %.*대비 0 bp/);
+ assert.doesNotMatch(next.get('sofr'),/12-28 발표/);
+ assert.match(next.get('ppi_headline'),/2026-12-15 발표.*-0\.6%p/);
+ assert.match(next.get('pce_headline'),/전월 대비 -0\.1%p/);
+ assert.match(refs('2026-12-09').get('cpi_core'),/2026-12-10 발표.*종가 이후 발표.*전월 비교 제외/);
+});
+
 test('flow references retain separate periods, publication dates and source links without becoming inputs',()=>{
  const rows=inputRoutes({used:[],excluded:[]},true);
  const ref=id=>rows.find(r=>r.route.id===id).reference;
