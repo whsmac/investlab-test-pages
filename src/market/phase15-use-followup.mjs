@@ -208,6 +208,16 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
 export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updatedAt:'2026-12-30T04:11:00Z',source:'GPUDojo · 미국 매물 최저 호가 집계',url:'https://gpudojo.com/h100-pcie',kind:'보고/호가 참고',ebayUsed:52000,amazonNew:38744.92,priorDate:'2026-12-25',priorEbay:52000});
+// CCIR rolling executed-price medians, not daily trades or GPU Poet asking prices.
+export const GPU_EXECUTED_ROLLING=Object.freeze({
+ sku:'NVIDIA H100 PCIe 80GB',unit:'USD/카드',kind:'보고 · 중고 표본 체결 중앙값',
+ method:'최근 90일 또는 표본 부족 시 180일 이동 집계 · 기간 중복 가능 · 개별 체결일 미확인',
+ points:[
+  {date:'2026-11-29',published:'2026-11-30',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-11-30-apac-ai-infrastructure-weekly/'},
+  {date:'2026-12-13',published:'2026-12-14',value:27999,sample:9,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-12-14-apac-ai-infrastructure-weekly/'},
+  {date:'2026-12-27',published:null,value:28500,sample:8,source:'CCIR · 기존 보관 원표',url:'https://ccir.io/hardware'}
+ ]
+});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.

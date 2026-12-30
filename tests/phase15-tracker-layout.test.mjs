@@ -350,3 +350,11 @@ test('OEM inventory and uncertain CNN close remain separately qualified',async()
  assert.ok(Math.abs(PC_OEM_INVENTORY.rows.reduce((a,r)=>a+r.value,0)-645.4)<.1);assert.equal(PC_OEM_INVENTORY.rows[0].priorDays,null);
  assert.equal(CNN_PENDING_CLOSE.sources.length,3);assert.equal(CNN_CLOSE_REFERENCE.asOf,'2026-12-29');assert.ok(CNN_PENDING_CLOSE.kind.includes('미대조'));
 });
+
+test('CCIR H100 executed medians remain a distinct sparse dated source series',async()=>{
+ const {GPU_EXECUTED_ROLLING,GPU_PUBLIC_MONTHS,GPU_RETAIL_OFFER_REFERENCE}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual(GPU_EXECUTED_ROLLING.points.map(r=>[r.date,r.value,r.sample]),[['2026-11-29',28500,8],['2026-12-13',27999,9],['2026-12-27',28500,8]]);
+ assert.ok(GPU_EXECUTED_ROLLING.points.every(r=>r.url.startsWith('https://')));
+ assert.equal(GPU_EXECUTED_ROLLING.points.at(-1).published,null);assert.ok(GPU_EXECUTED_ROLLING.method.includes('기간 중복'));
+ assert.equal(GPU_PUBLIC_MONTHS.length,11);assert.equal(GPU_RETAIL_OFFER_REFERENCE.ebayUsed,52000);
+});
