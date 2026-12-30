@@ -897,7 +897,7 @@ export function sectorPriceCoverage(snapshot,filing){
 // Issuer counts and a dated index event are reference facts, never substitute
 // a current holdings total for the denominator of an older filing comparison.
 export const FUND_CURRENT_REFERENCE=Object.freeze({
- SPY:{date:'2026-12-29',count:504,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy'},
+ SPY:{date:'2026-12-29',count:504,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy',topTenWeight:36.4,topTenKind:'보고 비중 합산',downloadURL:'https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx'},
  QQQ:{date:'2026-12-29',count:102,scope:'운용사 전체 보유 수',source:'Invesco',url:'https://www.invesco.com/qqq-etf/en/about.html'},
  DIA:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'State Street',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia'},
  SOXX:{date:'2026-12-29',count:30,scope:'운용사 펀드 보유 수',source:'iShares',url:'https://www.ishares.com/us/products/239705/SOXX'}
