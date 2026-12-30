@@ -161,6 +161,14 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-10-19','2026-10-20',23,'26/10/62458648/nasdaq-jumps-over-1-as-tech-stocks-gain-investor-sentiment-improves-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-10-20','2026-10-21',27,'26/10/62486787/dow-surges-over-500-points-as-oil-prices-fall-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
+ ['2026-10-21','2026-10-22',32,'26/10/62517652/nasdaq-surges-over-1-as-spacex-shares-gain-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-10-22','2026-10-23',20,'26/10/62550969/nasdaq-records-worst-session-since-june-investor-sentiment-weakens-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-10-26','2026-10-27',27,'26/10/62609312/nasdaq-gains-over-200-points-as-chip-stocks-rise-investor-sentiment-improves-fear-greed-index-moves-to-fear-zone'],
+ ['2026-10-27','2026-10-28',34,'26/10/62643930/nasdaq-jumps-over-300-points-amid-surge-in-chip-stocks-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-28','2026-10-29',36,'26/10/62682622/dow-gains-for-third-session-following-fed-decision-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-29','2026-10-30',35,'26/10/62728869/sp-500-ends-three-day-surge-as-alphabet-shares-plunge-greed-index-remains-in-fear-zone'],
  ['2026-11-02','2026-11-03',23,'26/11/62806764/nasdaq-dips-over-1-as-tech-stocks-fall-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-11-03','2026-11-04',19,'26/11/62852873/nasdaq-jumps-over-200-points-as-chip-stocks-gain-fear-greed-index-remains-in-extreme-fear-zone'],
  ['2026-11-04','2026-11-05',27,'26/11/62903627/dow-jumps-over-1500-points-after-midterms-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
@@ -203,7 +211,7 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:38,sameRounded:5,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:46,sameRounded:6,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
@@ -211,10 +219,14 @@ export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updated
 // CCIR rolling executed-price medians, not daily trades or GPU Poet asking prices.
 export const GPU_EXECUTED_ROLLING=Object.freeze({
  sku:'NVIDIA H100 PCIe 80GB',unit:'USD/카드',kind:'보고 · 중고 표본 체결 중앙값',
- method:'최근 90일 또는 표본 부족 시 180일 이동 집계 · 기간 중복 가능 · 개별 체결일 미확인',
+ method:'최근 90일 또는 8건 미만 시 180일 이동 집계 · 기준일별 표본 중복 가능 · 같은 수치가 새로운 체결을 의미하지 않음 · 개별 체결일 미확인',
  points:[
+  {date:'2026-11-07',published:'2026-11-09',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'11/7 원표 날짜 · 11/2까지 체결 집계',url:'https://taiwu.ltd/insights/2026-11-09-apac-ai-infrastructure/'},
+  {date:'2026-11-09',published:'2026-11-16',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'별도 기준일 · 동일 표본 수/중앙값, 신규 체결 아님',url:'https://taiwu.ltd/insights/2026-11-16-apac-ai-infrastructure-weekly/'},
+  {date:'2026-11-16',published:'2026-11-23',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'같은 CCIR H100 PCIe 계열 집계 · 기사에서 80GB 표기 생략',url:'https://taiwu.ltd/insights/2026-11-23-apac-ai-infrastructure-weekly/'},
   {date:'2026-11-29',published:'2026-11-30',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-11-30-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-13',published:'2026-12-14',value:27999,sample:9,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-12-14-apac-ai-infrastructure-weekly/'},
+  {date:'2026-12-20',published:'2026-12-21',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'20일 기준 · 30일 중앙값 미제공',url:'https://taiwu.ltd/insights/2026-12-21-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-27',published:null,value:28500,sample:8,source:'CCIR · 기존 보관 원표',url:'https://ccir.io/hardware'}
  ]
 });

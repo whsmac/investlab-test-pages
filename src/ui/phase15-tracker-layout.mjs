@@ -213,6 +213,8 @@ function ndxComparison(card){
  const officialSources=details('Nasdaq 공개 보고서 '+NASDAQ_NTM.length+'개 관측 출처');
  for(const r of NASDAQ_NTM)addSource(officialSources,'Nasdaq · '+r.date+' 기준 · '+(r.published?r.published+' 공개':r.publishedMonth?r.publishedMonth+' 월간 보고서':'발표일 미확인')+(r.basis?' · '+r.basis:''),r.url);
  officialSources.append(el('small','muted','2026-06-30 24.46배 · Bloomberg / Nasdaq 2Q 공식 보고 · 2016~2026 원문 그래프는 출처에서 확인 (개별 수치 미공개)'));
+ officialSources.append(el('small','muted','DollarLiquidity 장기 이력은 무료 열람 가능하나 제품·서비스·데이터셋 이용에 라이선스를 요구하므로 미수록. 기존 공개 보고 관측 유지.'));
+ addSource(officialSources,'DollarLiquidity · 2026-12-31 이용조건 확인','https://stock.dollarliquidity.com/en/ndx-forward-pe');
  card.append(officialSources);
  card.append(el('h4','','다른 공개 보도 참고 · 발표일 기준'),
   pointLine([{label:'공개 보도',points:NDX_REPORT_POINTS}],{label:'발표일별 선행 P/E 참고값',unit:'배',connect:false,compact:true}),
@@ -395,10 +397,10 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
       el('small','muted','12/25 eBay 최저 호가 $'+num(offer.priorEbay)+'와 같음 · 당시 상태 미확인 · 배송·세금 제외 · Amazon은 현재 호가만 확인 · 실제 체결·기존 매물 평균과 별도'));
      addSource(offerDetail,offer.source,offer.url);card.append(offerDetail);
      const trade=GPU_EXECUTED_ROLLING,last=trade.points.at(-1),tradeDetail=details('중고 체결가격 참고 · $'+num(last.value)+' · '+last.date);
-     tradeDetail.append(el('p','tracker-insight',trade.sku+' · '+trade.kind+' · '+last.sample+'건'),
+     tradeDetail.append(el('p','tracker-insight',trade.sku+' · '+trade.kind+' · 최근 '+last.sample+'건 · 공개 관측 '+trade.points.length+'개'),
       pointLine([{label:trade.kind,points:trade.points}],{label:'공개 이동 집계 관측점',unit:trade.unit,connect:false,compact:true}),
       el('small','muted',trade.method+' · 호가 및 일별 체결가와 별도'));
-     for(const r of trade.points)addSource(tradeDetail,r.date+' · $'+num(r.value)+' · '+r.sample+'건 · '+r.source+(r.published?' · '+r.published+' 보도':''),r.url);
+     for(const r of trade.points)addSource(tradeDetail,r.date+' · $'+num(r.value)+' · '+r.sample+'건 · '+r.source+(r.published?' · '+r.published+' 보도':'')+(r.basis?' · '+r.basis:''),r.url);
      tradeDetail.append(el('small','muted',GPU_EXECUTION_LINK.note));card.append(tradeDetail);
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));
