@@ -21,6 +21,11 @@ export function renderWatchlistRead(root,controller,options={}){
    const q=x.quote,at=new Date(q.quoteTime).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
    value.append(el('div','muted',num(q.value)+' USD · '+q.date+' · '+q.label+' · '+at+' KST · 기간 변화 미확인'));
    const a=el('a','muted',q.source);a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';value.append(a);
+  }else if(x.reportedClose){
+   const q=x.reportedClose;
+   value.append(el('div','muted',num(q.value)+' USD · '+q.date+' · '+q.label+' · 기간 변화 미확인'));
+   const a=el('a','muted',q.source);a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';value.append(a);
+   if(x.quoteCheck)value.append(el('div','muted',WATCH_QUOTE_CHECK_LABELS[x.quoteCheck]||x.status));
   }else value.append(el('div','muted',(x.latest?num(x.latest.value)+' · '+x.latest.date:'가격 미확인')+' · '+(x.change?num(x.change.value)+' '+x.change.unit:'—')+' · '+(!x.latest&&x.quoteCheck?(WATCH_QUOTE_CHECK_LABELS[x.quoteCheck]||x.status):x.status)));
   if(x.baseline)value.append(el('span','muted','비교 '+x.baseline));
   if(x.source){const link=el('a','muted',x.source.label);link.href=x.source.url;link.target='_blank';link.rel='noopener noreferrer';value.append(link);}

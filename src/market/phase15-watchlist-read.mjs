@@ -1,7 +1,7 @@
 // D06: use only the existing Phase 1 owner ledger watchlist projection. No write or local persistence.
 import {validWatchTicker,projectWatchlistTickers} from './phase15-section-editions.mjs';
 import {readIdentity,readPage} from './phase15-account-read.mjs';
-import {WatchQuoteIdentityError,watchQuoteTicker} from './phase15-watchlist-quotes.mjs';
+import {WatchQuoteIdentityError,watchQuoteTicker,reportedWatchClose} from './phase15-watchlist-quotes.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 async function owner(client,current){
  const {data,error}=await readIdentity(client,current);
@@ -81,7 +81,7 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
   try{return {...meta,quotePending,items:projectWatchlistTickers(tickers,options).map(x=>{
    if(x.latest||!quoteView)return x;
    const quote=quoteView(x.ticker,quotes.get(x.ticker));
-   return {...x,quote,quoteChecked:attempted.has(x.ticker),quoteCheck:!watchQuoteTicker(x.ticker)?'unsupported-symbol':!quote&&quotes.has(x.ticker)?'expired':quoteChecks.get(x.ticker)??(quoteStopped?'not-checked-rate-limit':null)};
+   return {...x,quote,reportedClose:quote?null:reportedWatchClose(x.ticker),quoteChecked:attempted.has(x.ticker),quoteCheck:!watchQuoteTicker(x.ticker)?'unsupported-symbol':!quote&&quotes.has(x.ticker)?'expired':quoteChecks.get(x.ticker)??(quoteStopped?'not-checked-rate-limit':null)};
   })};}
   catch{return {...meta,message:'시세 표시 확인 대기 · 본인 기존 목록',items:tickers.map(ticker=>({ticker,latest:null,change:null,source:null,status:'가격 확인 대기'}))};}
  }

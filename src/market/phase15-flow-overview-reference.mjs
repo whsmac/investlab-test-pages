@@ -32,7 +32,12 @@ function ctaOverview(item,chunks,releases,facts){
  // keep same-day reports from different sources separate. Never hide a newer
  // conflict by falling back to an older report from the other lane.
  const latest=[reportLatest,localLatest].filter(Boolean).sort().at(-1);
- if(!latest)return {references:[],issue:'기존 CTA 보도판 수치 미복원 · 동일 정의 원행 미확보'};
+ if(!latest)return {references:[{
+  label:'미국 주식 1개월 횡보 문맥 조건부 전망',value:16.5,unit:'USD 십억',kind:'추정/보도',
+  basis:'보도 2026-12-22 · 원모델 기준일 미확인',source:'Hedgeweek · Goldman Sachs 거래데스크 보도',
+  url:'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says',
+  note:'기존 12/29 공개 참고 수집분 · 정확한 조건 원표 미확인 · 실제 순매수 아님'
+ }],issue:'동일 정의 CTA 일별 원행 미확보 · 본인 보도판 미복원'};
  const references=[],issues=[];
  if(reportLatest===latest){
   for(const g of groups){

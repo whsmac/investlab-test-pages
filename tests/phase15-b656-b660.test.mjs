@@ -21,7 +21,7 @@ test('existing public flow references keep scope, publication and uncertainty se
   assert.ok(refs.length>=2);assert.ok(refs.every(x=>x.basis.includes('보도')&&x.source&&x.url&&x.kind&&x.note));assert.deepEqual(item.rows,[]);
  }
  const f=flowOverviewReference(byId.get('margin_debt'))[0];assert.equal(f.value,FINRA_REFERENCE.rows[0][1]);assert.match(f.basis,/기준월/);
- assert.deepEqual(flowOverviewReference({...byId.get('algo_buying'),reportedFields:[{value:999}]}),[]);
+ const fallback=flowOverviewReference({...byId.get('algo_buying'),reportedFields:[{value:999}]});assert.equal(fallback.length,1);assert.equal(fallback[0].value,16.5);assert.match(fallback[0].note,/실제 순매수 아님/);
  const reports=[{id:'algo_buying',date:'2026-11-17',published:'2026-11-17',url:'https://www.tickmill.com/blog/example',value:1},{id:'algo_buying',date:'2026-12-01',published:'2026-12-01',url:'https://www.tickmill.com/blog/example-2',value:2}];
  const c=flowOverviewReference({...byId.get('algo_buying'),rows:[]},[{key:'dated-reports',proof:'exact-receipt',reports}])[0];
  assert.equal(c.value,2);assert.match(c.note,/실제 순매수 아님/);
@@ -111,4 +111,16 @@ test('malformed individual quote timestamp does not discard valid existing or re
  }});
  assert.deepEqual(requested,['SPCX','A']);assert.equal(result.get('QQQ').close,22);assert.equal(result.get('A').close,25);
  assert.equal(result.has('SPCX'),false);assert.equal(watchQuoteView('SPCX',bad,now),null);
+});
+
+test('SPCX shows the verified dated reported close separately when existing live/cache route is unavailable',async()=>{
+ const {client}=clientFor({},['SPCX']);
+ let found=false;
+ const r=createWatchlistRead({getClient:()=>client,quoteView:(t,quote)=>watchQuoteView(t,quote,now),getMissingQuotes:async()=>found?new Map([['SPCX',q('SPCX',155)]]):new Map()});
+ await r.open({consent:true});await r.resolveMissingPrices();
+ let x=r.view().items[0];
+ assert.equal(x.latest,null);assert.equal(x.change,null);assert.equal(x.quote,null);
+ assert.equal(x.reportedClose.value,154.50);assert.equal(x.reportedClose.date,'2026-12-29');
+ found=true;await r.open({consent:true});await r.resolveMissingPrices();
+ x=r.view().items[0];assert.equal(x.quote.value,155);assert.equal(x.reportedClose,null);
 });

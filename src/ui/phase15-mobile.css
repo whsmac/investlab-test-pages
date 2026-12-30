@@ -111,7 +111,7 @@
  #mb-screen .mb-comparison .mb-chart{max-height:300px}
  #mb-screen .mb-chart{max-height:280px}
  #mb-nav{padding-inline:max(0px,calc(50% - 700px))}
- #il-markets-b198 .il-content.mb-single{max-width:1100px}
+ #il-markets-b198 .il-content.mb-single{max-width:none;width:100%;padding-inline:24px}
  #il-markets-b198 .il-tail{margin-inline:24px}
  #il-markets-b198 #phase15Watch{grid-template-columns:minmax(0,1fr)}
  #il-markets-b198 #phase15Watch .phase15-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0}
@@ -129,3 +129,18 @@
 #il-markets-b198 .il-flow-reference a{color:var(--il-up)}
 #il-markets-b198 .il-flow-reference p{margin:4px 0;color:var(--il-mid)}
 #il-markets-b198 .il-flow-reference strong{color:var(--il-ink)}
+
+/* PC-only layout: single indicator details use both panes when expanded,
+   and existing management panels share the available width. */
+@media(min-width:1050px){
+ #il-markets-b198 .il-content.mb-single>.il-panel:has(.il-info:not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start;
+ }
+ #il-markets-b198 .il-content.mb-single>.il-panel:has(.il-info:not([hidden]))>.il-title{grid-column:1/-1}
+ #il-markets-b198 .il-content.mb-single>.il-panel:has(.il-info:not([hidden]))>:is(.il-plot,.il-empty,.il-numbers,.il-flow-reference){grid-column:1}
+ #il-markets-b198 .il-content.mb-single>.il-panel:has(.il-info:not([hidden]))>.il-info{grid-column:2;grid-row:2/span 4;min-width:0}
+ #il-markets-b198 .il-content.mb-single>.il-panel.il-zoom{max-width:none}
+ #il-markets-b198 #il-admin[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:start}
+ #il-markets-b198 #il-admin[open]>:is(summary,p,table),#il-markets-b198 #il-admin[open]>:has(table){grid-column:1/-1}
+ #il-markets-b198 #il-admin[open]>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
