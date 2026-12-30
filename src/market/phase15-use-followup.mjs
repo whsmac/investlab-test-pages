@@ -34,6 +34,7 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 // Do not merge these points with the Dollar Liquidity or XTB estimate series.
 export const NASDAQ_NTM=[
  {date:'2026-01-20',published:null,value:24.65,average:22.72,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
+ {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
  {date:'2026-06-02',published:null,value:24.96,average:22.94,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
@@ -43,6 +44,7 @@ export const NASDAQ_NTM=[
 // Source edition values, not a daily series; the SOX row repeats 21.89 in three editions.
 export const SOX_NTM=[
  {date:'2026-01-20',published:null,value:25.53,average:21.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
+ {date:'2026-03-05',published:null,value:24.19,average:21.90,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
  {date:'2026-06-02',published:null,value:28.13,average:21.97,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
