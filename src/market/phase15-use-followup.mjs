@@ -54,6 +54,18 @@ export const LIPPER_US_EQUITY=Object.freeze({
 export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
 export const NDX_Q2_OFFICIAL=Object.freeze({publishedMonth:'2026-07',quarter:'2026-Q1',salesPerShareGrowth:18.6,epsGrowth:45.6,asOf:'2026-06-30',salesPerShareYoY:25,epsYoY:22,profitMargin:19.93,priorMarginApprox:19,priorQuarterEnd:'2026-03-31',forwardPE:24.46,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_2Q2026%20Quarterly%20Update_Fundamentals_FINAL.pdf?kmlId=ba6c2fe2-cd00-4f8a-b002-73703e0a0567&version=0'});
 // Same target quarter, separate release vintages; partial results and blended estimates are not interchangeable.
+// Nasdaq / FactSet published quarterly net income YoY, distinct from annual EPS and net margin.
+// Values are the explicitly labeled integer bars on p.2. The last two are as-issued estimates.
+export const NDX_NET_INCOME_Q_REPORT=Object.freeze({
+ asOf:'2026-02-11',publishedMonth:'2026-02',source:'Nasdaq Global Indexes · FactSet',
+ url:'https://www.nasdaq.com/docs/nasdaq-100-preliminary-q4-2025-earnings-update#page=2',
+ kind:'보고/당시 추정 구분',points:[
+ ['2023-06-30',17],['2023-09-30',25],['2023-12-31',34],['2024-03-31',27],
+ ['2024-06-30',15],['2024-09-30',21],['2024-12-31',24],['2025-03-31',22],
+ ['2025-06-30',36],['2025-09-30',17],['2025-12-31',16,true],['2026-03-31',20,true]
+ ].map(([date,value,forecast=false])=>({date,value,forecast})),
+ reportingCompanies:63,reportedWeight:72
+});
 export const NDX_Q3_OFFICIAL_REPORTS=Object.freeze([
  {quarter:'2026-Q3',asOf:'2026-10-23',published:'2026-11-05',epsGrowth:44.5,epsConsensus:43.2,revenueGrowth:21.1,revenueConsensus:19.4,kind:'보고 · 발표 진행 중',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-october-2026'},
  {quarter:'2026-Q3',asOf:'2026-11-30',published:'2026-12-17',epsGrowth:53.1,epsConsensus:43,revenueGrowth:null,revenueConsensus:null,reportingCompanies:96,reportedWeightApprox:96,kind:'보고 · 실적+추정 혼합',source:'Nasdaq Global Indexes · FactSet',url:'https://www.nasdaq.com/articles/global-indexes/monthly-scorecard-november-2026'}
