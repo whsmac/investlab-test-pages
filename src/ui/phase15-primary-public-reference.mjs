@@ -1,4 +1,4 @@
-import {CDX_PUBLIC_DAILY as CDX,cdxPublicDaily} from '../market/phase15-cdx-public-daily.mjs';
+import {CDX_LATEST_PUBLIC as CDX,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {FINRA_REFERENCE as F} from '../market/phase15-finra-reference.mjs';
 import {MEMORY_SPOT as M} from '../market/phase15-memory-spot-reference.mjs';
 import {FNG_PUBLIC} from '../market/phase15-fng-public-reference.mjs';
@@ -79,12 +79,12 @@ export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,re
  if(item.id==='margin_debt'){const p=finra(period);
   for(const n of p.children)if(n.dataset?.detailKey==='finra-primary')n.open=expanded.has('finra-primary');const preview=previewPanel('finra',item.id,reviewReader);if(preview)p.append(preview);return p;}
  if(['dram_price','nand_price'].includes(item.id)){const p=memory(item.id),preview=previewPanel('memory-spot',item.id,reviewReader);if(preview)p.append(preview);return p;}
- const cdx=cdxPublicDaily(item.id);
+ const cdx=cdxLatestPublic(item.id);
  if(cdx){
   const p=el('section','phase15-public-primary');
   p.append(el('strong','','CDX 공개 거래 집계'),el('p','latest',num(cdx.value,2)+' '+cdx.unit),el('p','muted',cdx.definition+' · '+cdx.kind+' · 관측 '+CDX.asOf+' · 조회 '+CDX.checkedOn));
   if(cdx.equivalentSpread!=null)p.append(el('p','',num(cdx.equivalentSpread,2)+' '+cdx.spreadUnit+' · '+cdx.spreadKind),el('p','muted',CDX.conflict));
-  p.append(el('p','muted',CDX.reportStatus+' · '+CDX.note),link(CDX.source,CDX.url));const preview=previewPanel('cdx-note',item.id,reviewReader);if(preview)p.append(preview);return p;
+  p.append(el('p','muted',CDX.reportStatus+' · '+CDX.note),link(CDX.source,CDX.url),link('동일 제공자 홈 · 정수 반올림 참고',CDX.crosscheck));const preview=previewPanel('cdx-note',item.id,reviewReader);if(preview)p.append(preview);return p;
  }
  if(item.id!=='fear_greed')return null;
  const latest=item.rows?.at(-1),accountDay=latest?.date||item.lastAsOf||null;
