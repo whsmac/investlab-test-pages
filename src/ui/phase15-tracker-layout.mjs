@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -213,7 +213,11 @@ function ndxComparison(card){
  const x=NDX_XTB_REPORT.comparison;
  card.append(el('p','tracker-insight','XTB 보고 18.9배 · 2018~2026 평균 '+num(x.average)+'배 대비 '+signed((x.current/x.average-1)*100)+'% · '+x.percentile+'백분위'),el('small','muted','2026-12-29 보고 · 정확한 측정시각 미확인 · 10년 평균과 별도'));
  addSource(card,NDX_XTB_REPORT.publisher,NDX_XTB_REPORT.source);
- const sb=NDX_SIBLIS_REFERENCE;const d=details('다른 공개 월간 참고값');d.append(el('p','muted',sb.month+' · '+sb.value+'배 · '+sb.kind+' · 정확한 관측일과 산식 차이로 별도'));addSource(d,sb.source,sb.url);card.append(d);
+ const sb=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT;const [year,month]=sb.month.split('-').map(Number),monthEnd=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);const d=details('다른 공개 월간 참고값');
+ d.append(el('p','tracker-insight','9월 말 '+num(sept.value)+'배 → 11월 말 '+num(sb.value)+'배'),
+  pointLine([{label:'Siblis 공개 월말 전망 배수',points:[{date:sept.date,value:sept.value},{date:monthEnd,value:sb.value}]}],{label:'Siblis 공개 월말 선행 P/E',unit:'배',connect:false,compact:true}),
+  el('small','muted','9/30 무료 공개 예시 · 11월 말 공개 표 · 보고/제공처 자체 추정 배수 · 10월 미확보 · 정확한 발표일 미확인, Nasdaq 공식 보고와 별도'));
+ addSource(d,sept.source,sept.url);addSource(d,sb.source,sb.url);card.append(d);
 }
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
 function inflationCard(name,ids,byId){
@@ -288,10 +292,10 @@ function longCard(c,key,releases=[]){
   card.append(el('h4','','CNN 마감 2차 집계 · 별도 이력'),pointLine([{label:'CNN 마감 2차 집계',points:r.points}],{...opts,label:'CNN 마감 2차 집계',reported:true}),el('small','muted',r.points[0].date+' ~ '+r.asOf+' · '+r.points.length+'회 · 보고/2차 정수 표시 · 공식 이력과 병합하지 않음'));
   addSource(card,r.source,r.url);
   const corroboration=CNN_CLOSE_CORROBORATION;
-  card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (중복 관측 미추가)'));addSource(card,corroboration.source,corroboration.url);
-  const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · 11/27~12/15');
+  card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (기존 2차 집계와 별도 보도 이력)'));addSource(card,corroboration.source,corroboration.url);
+  const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · '+b.points[0].date.slice(5)+'~'+b.points.at(-1).date.slice(5));
   older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
-   el('small','muted','보고/2차 정수 · 당시 마감 보도값, CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 합치지 않음'));
+   el('small','muted','보고/2차 정수 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
   for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도',v.url);
   card.append(older);
  }
@@ -357,7 +361,8 @@ function earningsCard(c,releases){
   addSource(quarter,r.source,r.url);
  }
  quarter.append(el('small','muted','같은 3분기 전년비 보고의 두 판본 · 발표 진행도와 집계 방식 차이 · 연간 전망·순이익률에 연결하지 않음'));card.append(quarter);
- const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
+ const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));const consensus=NDX_STERLING_EPS;
+ extra.append(el('p','tracker-insight','별도 연간 EPS 컨센서스 · '+consensus.points.map(r=>r.year+'년 '+(!r.estimate?'실적':r.year===2026?'추정':'전망')+' '+signed(r.value,0)+'%').join(' · ')),el('small','muted',consensus.asOf+' 기준 · '+consensus.published+' 보고 · Chart in Motion 및 ChartRow와 별도 · 매출·순이익률 전망 아님'));addSource(extra,consensus.source,consensus.url);if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
  }
  panelDetail(card,c);return card;
 }
