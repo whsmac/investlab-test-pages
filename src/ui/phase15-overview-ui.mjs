@@ -160,6 +160,20 @@ export function renderSecCompositionComparison(root,data){
  }
  root.append(details);
 }
+let selectedFund='SPY';
+function compactHeatmap(root,data){
+ const actual=data.tiles.filter(t=>Number.isFinite(t.change)),n=actual.length,total=data.tiles.length;
+ const values=[['상승',actual.filter(t=>t.change>.1).length,'#29b46b'],['보합',actual.filter(t=>Math.abs(t.change)<=.1).length,'#94a3b8'],['하락',actual.filter(t=>t.change<-.1).length,'#ef646d']];
+ const note=el('p','muted',(data.priceDate||'가격일 미확인')+' · '+n+'/'+total+'종목 가격 확인'+(data.compositionScope==='top'?' · 상위 구성':'')+(data.totalMembers>total?' / 전체 '+data.totalMembers:''));
+ const strip=el('div','tracker-breadth-strip'),legend=el('div','tracker-breadth-legend');
+ for(const [name,count,color] of values){const bit=el('span');bit.style.background=color;bit.style.width=(n?count/n*100:0)+'%';strip.append(bit);const item=el('span','',name+' '+(n?Math.round(count/n*100)+'%':'—')+' ('+count+'종목)');item.style.color=color;legend.append(item);}
+ const detail=el('details','tracker-details');detail.append(el('summary','','구성·비교 기준 및 출처'));
+ const svg=root.querySelector('svg');
+ if(!svg)return;
+ for(const node of [...root.childNodes])if(node!==svg&&node.tagName!=='DETAILS')detail.append(node);
+ root.prepend(note);svg.after(strip,legend,el('small','muted',n<total?'확인 종목 기준 · 미확인 '+(total-n)+'종목 (보합 제외)':'보합 ±0.1% · 등락률 기준'));root.append(detail);
+ for(const g of svg.querySelectorAll('g')){const title=g.querySelector('title');if(title&&/미확인|자료 없음/.test(title.textContent)){const r=g.querySelector('rect');if(r)r.setAttribute('fill','#263141');}}
+}
 export function renderEtfSections(roots,state,period){
  const views=new Map();
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
@@ -177,7 +191,11 @@ export function renderEtfSections(roots,state,period){
    views.set('heatmap_'+id.toLowerCase(),filing);
   }
   else {renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);}
+  compactHeatmap(root,filing?.tiles.length?filing:data);
  }
+ const host=document.getElementById('phase15Heatmaps');if(host){host.querySelector('.tracker-etf-tabs')?.remove();const tabs=el('div','tracker-etf-tabs');
+ const activate=id=>{selectedFund=id;for(const k of ETF_IDS){const card=roots[k]?.parentElement;if(card)card.hidden=k!==id;}for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.textContent===id));};
+ for(const id of ETF_IDS){const b=el('button','',id);b.type='button';b.onclick=()=>activate(id);tabs.append(b);}host.prepend(tabs);activate(selectedFund);}
  return views;
 }
 
