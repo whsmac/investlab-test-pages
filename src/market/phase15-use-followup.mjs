@@ -50,6 +50,11 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-06-24',published:'2026-06-26',value:-3.53,url:'https://www.reuters.com/business/media-telecom/us-equity-funds-record-weekly-outflows-tech-weakness-weighs-2026-06-26/'},
+ {date:'2026-07-01',published:'2026-07-03',value:1.03,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
+ {date:'2026-07-08',published:'2026-07-10',value:24.97,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-biggest-weekly-inflow-in-three-weeks-on-tech-earnings-hopes-4786255'},
+ {date:'2026-07-15',published:'2026-07-17',value:-4.8,url:'https://www.reuters.com/business/us-equity-funds-suffer-outflows-chip-stocks-slide-2026-07-17/'},
+ {date:'2026-07-22',published:'2026-07-24',value:-7.34,url:'https://www.reuters.com/business/retail-consumer/us-equity-funds-log-outflows-second-straight-week-tech-earnings-eyed-2026-07-24/'},
  {date:'2026-07-29',published:'2026-07-31',value:11.83,url:'https://www.reuters.com/business/us-equity-funds-attract-first-weekly-inflow-three-weeks-2026-07-31/'},
  {date:'2026-08-05',published:'2026-08-07',value:-1.58,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
  {date:'2026-08-12',published:'2026-08-14',value:2.58,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
@@ -73,6 +78,8 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-06-24',published:'2026-07-03',value:-3.47,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
+ {date:'2026-07-15',published:'2026-07-24',value:-4.18,url:'https://www.reuters.com/business/retail-consumer/us-equity-funds-log-outflows-second-straight-week-tech-earnings-eyed-2026-07-24/'},
  {date:'2026-07-29',published:'2026-08-07',value:11.77,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
  {date:'2026-08-05',published:'2026-08-14',value:-1.36,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
  {date:'2026-08-26',published:'2026-09-04',value:-22.72,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
@@ -80,6 +87,22 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-10-14',published:'2026-10-23',value:13.37,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-inflows-second-straight-week-2026-10-23/'},
  {date:'2026-10-28',published:'2026-11-06',value:-6.54,url:'https://www.reuters.com/business/caution-over-midterms-ai-cash-burn-drives-surge-us-money-market-fund-inflows-2026-11-06/'}
  ],priorVintage:{date:'2026-12-09',published:'2026-12-18',value:-20.37,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'}
+});
+// Public illustrative DTCC transaction medians by maturity, not official closing index levels.
+const cdxPairs=rows=>rows.map(([date,value])=>({date,value}));
+export const CDX_MATTERFACT_HISTORY=Object.freeze({
+ published:'2026-11-20',asOf:'2026-11-20',kind:'보고/공개 거래중앙값',source:'Matterfact · DTCC/CFTC 공개 스왑 거래 분석',url:'https://www.matterfact.com/blog/cds-trades-priced-the-isda-way',
+ basis:'공개 예시 표·본문에서 수치와 날짜가 함께 확인된 관측만 사용. 주간 표는 20건 이상 거래된 주간 마지막 거래일, 본문 시작점은 별도 일별 관측. 패키지 거래·이상치 제외. 만기별 분리, 공식 종가 아님.',
+ ig:{unit:'bp',series:[
+  {maturity:'2030-12',points:cdxPairs([['2025-11-28',51.4],['2025-12-05',50.6],['2025-12-12',50.7],['2025-12-19',50.8],['2025-12-26',50],['2026-01-02',50.1],['2026-01-09',49],['2026-01-16',48.9],['2026-01-23',48.8],['2026-01-30',49.4],['2026-02-06',50.9],['2026-02-13',51.7],['2026-02-20',51.7],['2026-02-27',55.4],['2026-03-06',58],['2026-03-13',59.8],['2026-03-20',60.8],['2026-03-27',62.3],['2026-04-02',56],['2026-04-09',51.1],['2026-04-15',49.8],['2026-04-30',51],['2026-05-20',49.8]])},
+  {maturity:'2031-06',points:cdxPairs([['2026-03-20',65.5],['2026-11-05',53.5]]),reportedCount:33},
+  {maturity:'2031-12',points:cdxPairs([['2026-09-21',56.3],['2026-09-25',58.3],['2026-11-20',64.2]]),reportedWeeklyCount:9,latestSample:656,narrativeDate:'2026-09-21'}
+ ]},
+ hy:{unit:'가격 포인트',series:[
+  {maturity:'2030-12',points:cdxPairs([['2025-11-28',107.42],['2025-12-05',107.65],['2025-12-12',107.54],['2025-12-19',107.55],['2025-12-26',107.73],['2026-01-02',107.58],['2026-01-09',107.78],['2026-01-16',108.67],['2026-01-23',108.67],['2026-01-30',108.39],['2026-02-06',108.04],['2026-02-13',107.85],['2026-02-20',107.76],['2026-02-27',106.87],['2026-03-06',106.1],['2026-03-13',105.34],['2026-03-20',105.06],['2026-03-27',104.52],['2026-04-02',105.69],['2026-04-10',106.93],['2026-04-17',107.66],['2026-04-21',107.47]])},
+  {maturity:'2031-06',points:cdxPairs([['2026-03-27',103.95],['2026-11-04',106.22]]),reportedCount:33},
+  {maturity:'2031-12',points:cdxPairs([['2026-09-28',106.8],['2026-10-02',106.53],['2026-11-20',104.72]]),reportedWeeklyCount:8,narrativeDate:'2026-09-28'}
+ ]}
 });
 // A separate public transaction aggregation: not the official closing spread.
 export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
@@ -118,6 +141,7 @@ export const NASDAQ_NTM=[
  {date:'2026-09-28',published:'2026-10-02',value:21.74,average:23.08,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-october-2-2026'},
  {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
+ {date:'2026-11-20',published:'2026-11-26',value:16.75,average:null,basis:'Nasdaq 시장 분석 보고 · 지수 종가 기준 선행 P/E · Dashboard와 산식 일치 미대조',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'},
  {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
  {date:'2026-12-15',published:'2026-12-18',value:16.86,average:23.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
 ];
@@ -147,6 +171,9 @@ export const NDX_QUARTER_REPORT=Object.freeze({publishedMonth:'2026-04',quarter:
 export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'https://chartinmotion.com/markets/nasdaq-100-pe/',asOf:'2026-12-29',earnings:[[2026,46.5],[2027,24.1]],revenue:[[2026,20.6],[2027,21.3]]};
 // Separate already identified public consensus report, not Chart in Motion or its methodology.
 export const NDX_SIBLIS_SEPT=Object.freeze({date:'2026-09-30',value:23.26,kind:'보고/제공처 자체 추정 배수',source:'Siblis Research · 무료 공개 예시',url:'https://siblisresearch.com/excel-stock-market-data/',published:null});
+// The original adviser report does not identify the exact November measurement day.
+export const NDX_BOYCE_PE=Object.freeze({source:'Boyce & Associates · 공개 분석 보고',published:'2026-12-02',reportDate:'2026-11-29',firstDate:'2026-10-06',firstValue:21.9,lastMonth:'2026-11',lastDate:null,lastValue:17.3,url:'https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026'});
+export const NDX_NTM_EARNINGS_FORECAST=Object.freeze({source:'Nasdaq 분석 · Bloomberg 컨센서스',published:'2026-11-26',asOf:null,value:43,priorTenYearAverage:18,kind:'추정 · 향후 12개월 이익 성장률',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'});
 export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
@@ -161,6 +188,21 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-10-12','2026-10-13',46,'26/10/62315795/nasdaq-down-over-100-points-as-memory-stocks-decline-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-10-13','2026-10-14',45,'26/10/62344536/nasdaq-settles-lower-as-chip-stocks-slide-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone','markets/equities'],
+ ['2026-10-14','2026-10-15',32,'26/10/62373026/nasdaq-tumbles-over-500-points-after-inflation-data-investor-sentiment-weakens-further-greed-index-remains-in-fear-zone'],
+ ['2026-10-15','2026-10-16',31,'26/10/62403453/dow-jumps-over-550-points-following-economic-data-investor-sentiment-improves-but-fear-greed-index-remains-in-fear-zone'],
+ ['2026-10-16','2026-10-19',18,'26/10/62431244/nasdaq-tumbles-over-2-records-weekly-loss-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-10-19','2026-10-20',23,'26/10/62458648/nasdaq-jumps-over-1-as-tech-stocks-gain-investor-sentiment-improves-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-10-20','2026-10-21',27,'26/10/62486787/dow-surges-over-500-points-as-oil-prices-fall-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
+ ['2026-10-21','2026-10-22',32,'26/10/62517652/nasdaq-surges-over-1-as-spacex-shares-gain-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-10-22','2026-10-23',20,'26/10/62550969/nasdaq-records-worst-session-since-june-investor-sentiment-weakens-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-10-23','2026-10-26',21,'26/10/62581994/dow-tumbles-over-1-as-oil-prices-rise-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-10-26','2026-10-27',27,'26/10/62609312/nasdaq-gains-over-200-points-as-chip-stocks-rise-investor-sentiment-improves-fear-greed-index-moves-to-fear-zone'],
+ ['2026-10-27','2026-10-28',34,'26/10/62643930/nasdaq-jumps-over-300-points-amid-surge-in-chip-stocks-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-28','2026-10-29',36,'26/10/62682622/dow-gains-for-third-session-following-fed-decision-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-29','2026-10-30',35,'26/10/62728869/sp-500-ends-three-day-surge-as-alphabet-shares-plunge-greed-index-remains-in-fear-zone'],
+ ['2026-10-30','2026-11-02',26,'26/11/62769481/nasdaq-tumbles-over-700-points-as-chip-stocks-fall-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
  ['2026-11-02','2026-11-03',23,'26/11/62806764/nasdaq-dips-over-1-as-tech-stocks-fall-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-11-03','2026-11-04',19,'26/11/62852873/nasdaq-jumps-over-200-points-as-chip-stocks-gain-fear-greed-index-remains-in-extreme-fear-zone'],
  ['2026-11-04','2026-11-05',27,'26/11/62903627/dow-jumps-over-1500-points-after-midterms-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
@@ -203,7 +245,7 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:38,sameRounded:5,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:53,sameRounded:8,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
@@ -211,10 +253,14 @@ export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updated
 // CCIR rolling executed-price medians, not daily trades or GPU Poet asking prices.
 export const GPU_EXECUTED_ROLLING=Object.freeze({
  sku:'NVIDIA H100 PCIe 80GB',unit:'USD/카드',kind:'보고 · 중고 표본 체결 중앙값',
- method:'최근 90일 또는 표본 부족 시 180일 이동 집계 · 기간 중복 가능 · 개별 체결일 미확인',
+ method:'최근 90일 또는 8건 미만 시 180일 이동 집계 · 기준일별 표본 중복 가능 · 같은 수치가 새로운 체결을 의미하지 않음 · 개별 체결일 미확인',
  points:[
+  {date:'2026-11-07',published:'2026-11-09',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'11/7 원표 날짜 · 11/2까지 체결 집계',url:'https://taiwu.ltd/insights/2026-11-09-apac-ai-infrastructure/'},
+  {date:'2026-11-09',published:'2026-11-16',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'별도 기준일 · 동일 표본 수/중앙값, 신규 체결 아님',url:'https://taiwu.ltd/insights/2026-11-16-apac-ai-infrastructure-weekly/'},
+  {date:'2026-11-16',published:'2026-11-23',value:27682,sample:6,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'같은 CCIR H100 PCIe 계열 집계 · 기사에서 80GB 표기 생략',url:'https://taiwu.ltd/insights/2026-11-23-apac-ai-infrastructure-weekly/'},
   {date:'2026-11-29',published:'2026-11-30',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-11-30-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-13',published:'2026-12-14',value:27999,sample:9,source:'Taiwu Insights · CCIR 인용 (2차)',url:'https://taiwu.ltd/insights/2026-12-14-apac-ai-infrastructure-weekly/'},
+  {date:'2026-12-20',published:'2026-12-21',value:28500,sample:8,source:'Taiwu Insights · CCIR 인용 (2차)',basis:'20일 기준 · 30일 중앙값 미제공',url:'https://taiwu.ltd/insights/2026-12-21-apac-ai-infrastructure-weekly/'},
   {date:'2026-12-27',published:null,value:28500,sample:8,source:'CCIR · 기존 보관 원표',url:'https://ccir.io/hardware'}
  ]
 });
@@ -235,6 +281,8 @@ export function gpuDisplayMonths(restored=[]){
 // Separate BofA client sample, not all-market investor flows and not the Vanda series.
 export const BOFA_CLIENT_FLOW=Object.freeze({
  published:'2026-11-11',weekEnding:'2026-11-06',periodInferred:true,kind:'보고/2차 · 고객 표본',unit:'십억 USD',institutional:6.1,retail:-2.1,source:'TheStreet · BofA 고객 수급 보도',url:'https://pro.thestreet.com/stock-market-today/2026-11-11',
+ weekly:{weekEnding:'2026-12-11',published:'2026-12-17',periodInferred:true,retail:-5,institutional:-2.1,total:-9.5,source:'Neil Sethi · BofA 고객 수급 공개 2차 보도',url:'https://teapawt.net/neilsethinew/status/2133620179246469387'},
+ ytd:{reportDate:'2026-12-22',published:'2026-12-25',retail:-34.06,institutional:-28.12,source:'Unhidea · BofA 12/22 보고서 2차 요약',url:'https://unhidea.com/en/articles/bank-of-america-two-week-outflows-from-u-s-equities-ae890562',basis:'2026년 초~보고서 기준 누적 · 연간 확정값 아님 · 미국 주식 및 주식 ETF 고객 표본'},
  direction:{published:'2026-12-08',weekEnding:'2026-12-04',periodInferred:true,institutional:'sell',retail:'sell',source:'Investing.com · BofA 고객 수급 보도',url:'https://au.investing.com/news/stock-market-news/bofa-says-hedge-funds-had-biggest-buying-week-since-2008-last-week-93CH-4592113'}
 });
 

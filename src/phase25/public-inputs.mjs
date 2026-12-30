@@ -5,7 +5,9 @@ import {validDay} from '../market/phase15-model.mjs';
 // The published readers project rows to date/close. Check explicit flags
 // before projection so that a provisional value cannot become a report.
 export function reportedClose(row){
- return !!row&&(row.estimated===undefined||row.estimated===false)&&!pendingReason(row);
+ return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
+  row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row);
 }
 
 // A futures close needs a real publication day after its trading day.

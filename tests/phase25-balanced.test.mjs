@@ -291,6 +291,22 @@ test('an eligibility flag cannot assign another published security to a tracker 
  }
 });
 
+test('published input restrictions survive close projection and raw pair verification',async()=>{
+ const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
+ const {reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ const row={id:'sp500',source:series('sp500').binding.source,previousDate:date(1),date:date(2),
+  estimated:false,fields:[102],signs:[1]};
+ const observations=[1,2].map(i=>({ticker:'SPX',date:date(i),close:100+i}));
+ const verify=data=>verifyPublishedPair(row,new Map([['market-index-benchmarks',data]]),date(2));
+ assert.equal(verify({observations}).previousValue,101);
+ for(const flag of [{private:true},{scope:'private-descriptive-only'},{alternativeDefinition:true},
+   {historicalPointInTimeEligible:false},{modelEligible:false},{estimated:true},{provisional:true}]){
+  assert.equal(reportedClose({...observations[0],...flag}),false);
+  assert.throws(()=>verify({observations,...flag}),/입력 제한/);
+  for(const n of [0,1])assert.throws(()=>verify({observations:observations.map((r,i)=>i===n?{...r,...flag}:r)}),/입력 제한/);
+ }
+});
+
 test('an unknown or future market edition cannot confirm futures or suppress valid yields',async()=>{
  const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
  const today=new Date(date(30));
@@ -386,10 +402,10 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,40);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,40);
- assert.match(row.reference.note,/정수 반올림 일치 5\/38.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-11-02 마감 23점 · 2026-11-03 보도/);
+ assert.equal(reports.length,55);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,55);
+ assert.match(row.reference.note,/정수 반올림 일치 8\/53.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-10-12 마감 46점 · 2026-10-13 보도/);
  assert.ok(reports.some(r=>/11-10 마감 33점.*23:37 ET 장 마감 후/.test(r.detail)));
  assert.match(reports[1].detail,/12-28 마감 52점.*후속 보도 전일값 51점과 불일치.*The Stock Check 51점/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
@@ -487,8 +503,8 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  const routes=inputRoutes({used:[],excluded:[]},true);
  const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
  const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
- assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,7);
- assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,22);
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,9);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,27);
  assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
  assert.ok(funds.some(r=>/07-29 종료 주간.*08-07 후속 보도.*11\.77 .*07-31 보도 11\.83/.test(r.detail)));
  assert.ok(funds.some(r=>/08-05 종료 주간.*08-14 후속 보도.*-1\.36 .*08-07 보도 -1\.58/.test(r.detail)));
@@ -554,6 +570,14 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
   ['institutional_buying',/11-06 종료 주간 추정.*기관 고객 순매수 6\.1/],
   ['retail_buying',/12-04 종료 주간 추정.*개인 고객 순매도.*금액 미확인.*전망 기준일 이후 공개/],
+  ['cdx_ig',/2031-12 만기.*11-20 공개.*09-21 56\.3 bp .*본문 일별.*64\.2 bp .*656건.*공식 종가 아님/],
+  ['cdx_hy',/2031-12 만기.*09-28 106\.8 가격 포인트.*104\.72 가격 포인트.*공식 종가 아님/],
+  ['nasdaq100_forward_pe',/11-20 기준.*11-26 발표.*16\.75배/],
+  ['nasdaq100_forward_pe',/12-02 공개.*21\.9배.*17\.3배.*정확 기준일 미확인/],
+  ['nasdaq100_growth_margin',/11-26 공개.*기준일 미확인.*이익 성장률 43%.*평균 18%/],
+  ['institutional_buying',/12-11 종료 주간 추정.*기관 고객 순매도 2\.1.*전망 기준일 이후 공개/],
+  ['retail_buying',/12-22 보고서 기준.*개인 고객 순매도 34\.06.*주간 합산 제외.*전망 기준일 이후 공개/],
+  ['gpu_price',/11-16 기준.*27,682 USD 보고.*80GB 표기 생략/],
   ['gpu_price',/12-13 기준.*27,999 USD 보고.*9건.*12-14 보도.*전망 기준일 이후 공개/],
   ['cnn_fear_greed',/12-30 기준 · 46점.*마감 이력 제외/],
   ['gpu_price',/eBay 중고 52,000 USD.*Amazon 신품 38,744\.92 USD.*체결가로 사용하지 않음.*전망 기준일 이후 조회/],

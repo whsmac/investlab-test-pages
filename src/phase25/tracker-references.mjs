@@ -8,7 +8,7 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -38,7 +38,7 @@ function ntmPublication(r){
 }
 function ntmEditions(rows,index,asOf){
  return rows.slice().reverse().map(r=>({
-  source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
+  source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url===NDX_NTM_EARNINGS_FORECAST.url?'Nasdaq 시장 분석':r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
   detail:r.date+' 기준 · '+ntmPublication(r)+
    publicationNote(r.published,asOf)+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
@@ -134,7 +134,7 @@ function referenceComparisons(id,asOf){
   const executions=trade.points.slice().reverse().map(p=>({
    source:p.source,url:p.url,detail:p.date+' 기준 · '+trade.sku+' 중고 체결가 중앙값 '+usd(p.value)+' USD 보고 · '+
     p.sample+'건 · '+(p.published?p.published+' 보도'+publicationNote(p.published,asOf):'발표일 미확인'+(asOf&&p.date>asOf?' · 전망 기준일 이후 관측':''))+
-    (p.url===GPU_EXECUTION_LINK.url?' · '+GPU_EXECUTION_LINK.note:'')+' · '+trade.method+' · 일별 가격·호가와 구분'
+    (p.basis?' · '+p.basis:'')+(p.url===GPU_EXECUTION_LINK.url?' · '+GPU_EXECUTION_LINK.note:'')+' · '+trade.method+' · 일별 가격·호가와 구분'
   }));
   return [...executions,
    {source:offer.source,url:offer.url,
@@ -162,8 +162,10 @@ function referenceComparisons(id,asOf){
   const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
   const annual=eps&&sales?[{source,url,detail:basis+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
-  const consensus=NDX_STERLING_EPS;
-  return [...annual,{source:consensus.source,url:consensus.url,
+  const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
+  return [...annual,{source:ntm.source,url:ntm.url,
+   detail:ntm.published+' 공개 · 기준일 미확인 · '+ntm.kind+' '+ntm.value+'% · 직전 10년 평균 '+ntm.priorTenYearAverage+
+    '% · 연간 매출 성장률·순이익률과 구분'+publicationNote(ntm.published,asOf)},{source:consensus.source,url:consensus.url,
    detail:consensus.asOf+' 기준 · '+consensus.published+' 보고 · 연간 EPS 성장률 · '+
     consensus.points.map(p=>p.year+'년 '+p.value+'% '+(p.estimate?'추정':'보고')).join(' / ')+
     ' · 매출·순이익률과 구분'+publicationNote(consensus.published,asOf)},{source:q.source,url:q.url,detail:q.publishedMonth+' 발간 · '+q.quarter+
@@ -192,14 +194,25 @@ function referenceComparisons(id,asOf){
     (prior.equivalentSpread!=null?' · 등가 스프레드 '+prior.equivalentSpread+'bp 환산 추정':'')+' · 정확 게시시각 미확인'});
   if(id==='cdx_ig')comparisons.push({source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
    'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 표본 상이 · 공식 종가와 구분'});
+  const h=CDX_MATTERFACT_HISTORY,group=id==='cdx_ig'?h.ig:h.hy;
+  // A weekly trade median is neither a close nor a continuous contract.
+  for(const series of group.series.slice().reverse()){
+   const points=series.points.map(p=>p.date+' '+p.value+' '+group.unit+
+    (p.date===series.narrativeDate?' (본문 일별)':'')+
+    (series.latestSample&&p.date===h.asOf?' ('+series.latestSample+'건)':''));
+   comparisons.push({source:h.source,url:h.url,detail:series.maturity+' 만기 · '+h.published+' 공개 · '+h.kind+
+    publicationNote(h.published,asOf)+' · '+points.join(' / ')+' · '+h.basis});
+  }
   return comparisons;
  }
  if(id==='nasdaq100_forward_pe'){
-  const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT;
+  const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT,b=NDX_BOYCE_PE;
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
    ' · 선행 추정 · 정확한 발표일과 산식 미확인 · Nasdaq 시계열과 별도'},
    {source:sept.source,url:sept.url,detail:sept.date+' 기준 · '+sept.value+'배 · '+sept.kind+
     ' · 발표일 미확인 · 10월 미확보 · 보간 제외'},
+   {source:b.source,url:b.url,detail:b.reportDate+' 분석 · '+b.published+' 공개 · 혼합 12개월 선행 P/E 추정 · '+
+    b.firstDate+' '+b.firstValue+'배 → '+b.lastMonth+' '+b.lastValue+'배 · 11월 정확 기준일 미확인 · 일별 이력 제외'+publicationNote(b.published,asOf)},
    {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
     detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'},
    {source:'History of Market',url:'https://historyofmarket.com/nasdaq/ndx-forward-pe/',
@@ -221,7 +234,13 @@ function referenceComparisons(id,asOf){
   const institution=id==='institutional_buying',key=institution?'institutional':'retail';
   const label=institution?'기관':'개인';
   const basis=r=>r.weekEnding+' 종료 주간'+(r.periodInferred?' 추정':'')+' · '+r.published+' 보도 · '+sample.kind+' · '+label+' 고객 ';
-  reports.push({source:sample.source,url:sample.url,detail:basis(sample)+'순매수 '+sample[key]+' '+sample.unit+
+  const {weekly,ytd}=sample;
+  const amount=r=>(r[key]<0?'순매도 ':'순매수 ')+Math.abs(r[key])+' '+sample.unit;
+  reports.push({source:weekly.source,url:weekly.url,detail:basis(weekly)+amount(weekly)+
+   ' · 시장 전체 합산 제외'+publicationNote(weekly.published,asOf)},
+   {source:ytd.source,url:ytd.url,detail:ytd.reportDate+' 보고서 기준 · '+ytd.published+' 보도 · '+sample.kind+' · '+
+    label+' 고객 '+amount(ytd)+' · '+ytd.basis+' · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
+   {source:sample.source,url:sample.url,detail:basis(sample)+amount(sample)+
    ' · 시장 전체 합산 제외'+publicationNote(sample.published,asOf)},
    {source:d.source,url:d.url,detail:basis(d)+(d[key]==='sell'?'순매도':'순매수')+
     ' · 방향만 확인 · 금액 미확인'+publicationNote(d.published,asOf)});

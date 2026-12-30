@@ -18,7 +18,7 @@ import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
-import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
+import {marketPublicationDay,reportedClose} from '../src/phase25/public-inputs.mjs';
 import {inputRoutes} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
@@ -49,6 +49,7 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
   const raw=matches[0]?.close_price??matches[0]?.close;
   if(matches.length!==1||raw==null||String(raw).trim()===''||!Number.isFinite(Number(raw)))
    throw Error(row.id+' 게시 원행 확인 필요 '+date);
+  if(!reportedClose(data)||!reportedClose(matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
   return Number(raw);
  };
  const prior=close(row.previousDate),current=close(row.date);
