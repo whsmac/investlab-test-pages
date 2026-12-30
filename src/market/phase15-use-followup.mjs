@@ -161,6 +161,16 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-11-02','2026-11-03',23,'26/11/62806764/nasdaq-dips-over-1-as-tech-stocks-fall-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-11-03','2026-11-04',19,'26/11/62852873/nasdaq-jumps-over-200-points-as-chip-stocks-gain-fear-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-11-04','2026-11-05',27,'26/11/62903627/dow-jumps-over-1500-points-after-midterms-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
+ ['2026-11-05','2026-11-06',20,'26/11/62967148/nasdaq-tumbles-5-5-as-ai-stocks-crater-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-11-06','2026-11-09',22,'26/11/63022699/nasdaq-gains-over-1-as-chipmakers-recover-investor-sentiment-improves-but-fear-greed-index-remains-in-extreme-fear-zone'],
+ ['2026-11-09','2026-11-10',32,'26/11/63078351/dow-surges-1100-points-as-oil-prices-fall-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
+ ['2026-11-10','2026-11-10',33,'26/11/63130061/dow-falls-over-150-points-following-inflation-report-greed-index-remains-in-fear-zone'],
+ ['2026-11-11','2026-11-12',37,'26/11/63172450/nasdaq-jumps-400-points-as-coreweave-shares-jump-greed-index-remains-in-fear-zone'],
+ ['2026-11-12','2026-11-13',40,'26/11/63229932/nasdaq-down-100-points-as-nvidia-shares-fall-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
+ ['2026-11-13','2026-11-16',39,'26/11/63278805/nasdaq-falls-over-200-points-but-still-posts-weekly-gain-investor-sentiment-weakens-as-fear-greed-index-remains-in-fear-zone'],
  ['2026-11-16','2026-11-17',31,'26/11/63331763/nasdaq-tumbles-2-5-as-nvidia-falls-further-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
  ['2026-11-17','2026-11-18',25,'26/11/63384433/dow-tumbles-over-800-points-ahead-of-anthropic-ipo-investor-sentiment-weakens-further-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-11-18','2026-11-19',25,'26/11/63419422/dow-tumbles-over-500-points-as-nvidia-falls-after-earnings-investor-sentiment-weakens-further-greed-index-in-extreme-fear-zone'],
@@ -191,8 +201,9 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ['2026-12-24','2026-12-28',54,'26/12/64443793/dow-jumps-over-400-points-investor-sentiment-improves-fear-greed-index-remains-in-neutral-zone'],
  ['2026-12-28','2026-12-29',52,'26/12/64470276/nasdaq-falls-amid-china-curbs-cuba-strike-fear-greed-index-remains-in-neutral-zone']
  ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
+ // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:28,sameRounded:2,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:38,sameRounded:5,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
@@ -210,3 +221,9 @@ export function gpuDisplayMonths(restored=[]){
  for(const r of restored)if(validDay(r.date)&&Number.isFinite(r.value))months.set(r.date,r);
  return [...months.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
+
+// Separate BofA client sample, not all-market investor flows and not the Vanda series.
+export const BOFA_CLIENT_FLOW=Object.freeze({
+ published:'2026-11-11',weekEnding:'2026-11-06',periodInferred:true,kind:'보고/2차 · 고객 표본',unit:'십억 USD',institutional:6.1,retail:-2.1,source:'TheStreet · BofA 고객 수급 보도',url:'https://pro.thestreet.com/stock-market-today/2026-11-11',
+ direction:{published:'2026-12-08',weekEnding:'2026-12-04',periodInferred:true,institutional:'sell',retail:'sell',source:'Investing.com · BofA 고객 수급 보도',url:'https://au.investing.com/news/stock-market-news/bofa-says-hedge-funds-had-biggest-buying-week-since-2008-last-week-93CH-4592113'}
+});

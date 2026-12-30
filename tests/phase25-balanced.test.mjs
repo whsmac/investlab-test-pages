@@ -378,10 +378,11 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,30);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,30);
- assert.match(row.reference.note,/정수 반올림 일치 2\/28.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-11-16 마감 31점 · 2026-11-17 보도/);
+ assert.equal(reports.length,40);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,40);
+ assert.match(row.reference.note,/정수 반올림 일치 5\/38.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-11-02 마감 23점 · 2026-11-03 보도/);
+ assert.ok(reports.some(r=>/11-10 마감 33점.*23:37 ET 장 마감 후/.test(r.detail)));
  assert.match(reports[1].detail,/12-28 마감 52점.*후속 보도 전일값 51점과 불일치.*The Stock Check 51점/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
 });
@@ -416,6 +417,8 @@ test('issuer counts and Nasdaq additions stay separate from the historical filin
  assert.equal(read('2026-12-21').issuer,null);
  const r=read(filing.priceDate);
  assert.equal(r.issuer.count,102);
+ assert.equal(r.october.prices[0].ticker,'MRNA');
+ assert.ok(Number.isFinite(r.october.prices[0].change));
  assert.equal(r.additions.prices.filter(p=>Number.isFinite(p.change)).length,5);
  const partial=read(filing.priceDate,{series:new Map([['ANT',[{date:filing.priceDate,close:151}]]])});
  assert.equal(partial.additions.prices.find(p=>p.ticker==='ANT').change,null);
@@ -541,6 +544,8 @@ test('dated estimates and secondary reports retain their source through CSV and 
  for(const [id,pattern] of [
   ['nasdaq100_growth_margin',/12-04 기준.*12-07 보고.*20% 보고.*46% 추정.*27% 추정.*전망 기준일 이후 공개/],
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
+  ['institutional_buying',/11-06 종료 주간 추정.*기관 고객 순매수 6\.1/],
+  ['retail_buying',/12-04 종료 주간 추정.*개인 고객 순매도.*금액 미확인.*전망 기준일 이후 공개/],
   ['gpu_price',/eBay 중고 52,000 USD.*Amazon 신품 38,744\.92 USD.*체결가로 사용하지 않음.*전망 기준일 이후 조회/],
   ['cnn_fear_greed',/12-28 마감 52점.*전망 기준일 이후 공개/]
  ]){
@@ -566,7 +571,9 @@ test('secondary SPY ticker matches stay separate from historical prices and resp
  const {compositionReview}=await import('../scripts/phase25-etf-coverage.mjs');
  const read=(id,priceDate)=>compositionReview(id,null,{date:'2026-09-30',baseline:'2026-11-27',priceDate}).roster;
  assert.equal(read('SPY','2026-12-28'),null);
- assert.equal(read('QQQ','2026-12-29'),null);
+ assert.equal(read('QQQ','2026-12-29').tickerCount,101);
+ assert.equal(read('SOXX','2026-12-29').otherPositions,1);
+ assert.equal(read('DIA','2026-12-29'),null);
  const r=read('SPY','2026-12-29');
  assert.equal(r.oldTickerMatches+r.additionTickerMatches+r.unresolved.length,r.uniqueTickers);
  assert.deepEqual(r.unresolved.map(v=>v.ticker),['ECHO','SKYD','HOLX']);

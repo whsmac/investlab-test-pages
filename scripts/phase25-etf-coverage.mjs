@@ -3,7 +3,7 @@
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-import {SPY_SECONDARY_ROSTER,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,spyIndexAdditionPrices,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+import {FUND_SECONDARY_ROSTERS,QQQ_OCT_CHANGE,SPY_SECONDARY_ROSTER,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,spyIndexAdditionPrices,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
 
 // Sector ETF moves and estimates from classified filing holdings have
 // different populations. Neither is a return on the whole underlying index.
@@ -30,23 +30,27 @@ function sectorLines(s){
 
 // Issuer totals and index events never change the older SEC denominator.
 export function compositionReview(id,trends,{date,baseline,priceDate}){
- const ref=FUND_CURRENT_REFERENCE[id],event=QQQ_INDEX_CHANGE;
+ const ref=FUND_CURRENT_REFERENCE[id];
  const issuer=ref&&date<ref.date&&ref.date<=priceDate?ref:null;
- const additions=id==='QQQ'&&date<event.effective&&event.published<=priceDate&&event.effective<=priceDate?
-  {...event,prices:qqqIndexAdditionPrices(trends,baseline,priceDate)}:null;
+ const addition=event=>id==='QQQ'&&date<event.effective&&event.published<=priceDate&&event.effective<=priceDate?
+  {...event,prices:qqqIndexAdditionPrices(trends,baseline,priceDate,event)}:null;
  const spChanges=id==='SPY'?spyIndexAdditionPrices(trends,baseline,priceDate,date).filter(e=>e.published<=priceDate):[];
- const r=SPY_SECONDARY_ROSTER;
+ const r=id==='SPY'?SPY_SECONDARY_ROSTER:FUND_SECONDARY_ROSTERS[id];
  // A symbol match is not evidence of identity, a price pair, or ownership on the filing date.
- const roster=id==='SPY'&&date<r.date&&r.date<=r.checked&&r.checked<=priceDate?r:null;
- return {issuer,additions,spChanges,roster};
+ const roster=r&&(!r.oldDate||r.oldDate===date)&&date<r.date&&r.date<=r.checked&&r.checked<=priceDate?r:null;
+ return {issuer,additions:addition(QQQ_INDEX_CHANGE),october:addition(QQQ_OCT_CHANGE),spChanges,roster};
 }
 
-function compositionLines({issuer,additions,spChanges=[],roster:r}){
+function compositionLines({issuer,additions,october,spChanges=[],roster:r}){
  const out=[];
  if(issuer)out.push('  - ['+issuer.source+']('+issuer.url+') · '+issuer.date+' 보고 · '+issuer.scope+' '+issuer.count+'개 · 이전 공시 분모와 별도');
  if(Number.isFinite(issuer?.topTenWeight))out.push('  - '+issuer.source+' · '+issuer.date+' 상위 10종목 '+issuer.topTenKind+
   ' '+issuer.topTenWeight.toFixed(2)+'% · 반올림된 공시값 기준 · 전체 구성비 갱신 제외');
- if(r){
+ if(r?.tickerCount){
+  out.push('  - ['+r.source+']('+r.url+') · '+r.date+' 기준 · '+r.checked+' 확인 · 2차 보고 · 전체 '+r.count+
+   '개 중 주식 티커 일치 '+(r.oldTickerMatches+r.additionTickerMatches)+'/'+r.tickerCount+' (비중 '+r.matchedWeight.toFixed(2)+
+   '%) · 기타 '+r.otherPositions+'개 · 가격 확보와 별도 · 공시 분모 유지');
+ }else if(r){
   out.push('  - ['+r.source+']('+r.url+') · '+r.date+' 기준 · '+r.checked+' 확인 · '+r.kind+
    ' · [보유 목록]('+r.csvURL+') 티커 일치 '+(r.oldTickerMatches+r.additionTickerMatches)+'/'+r.count+
    ' (비중 '+r.matchedWeight.toFixed(3)+'%) · 기존 공시 '+r.oldTickerMatches+'개 + 신규 편입 '+r.additionTickerMatches+'개',
@@ -60,8 +64,8 @@ function compositionLines({issuer,additions,spChanges=[],roster:r}){
   out.push('    - [S&P DJI]('+p.url+') '+p.published+' 발표 · '+p.effective+' 편입 '+p.ticker+removed+
    ' · '+p.current+' '+quote+change);
  }
- if(additions){
-  const {source,url,published,effective,removed,prices}=additions;
+ for(const event of [october,additions].filter(Boolean)){
+  const {source,url,published,effective,removed,prices}=event;
   out.push('  - ['+source+']('+url+') · '+published+' 발표 · '+effective+' 나스닥100 편입 · 제외 '+removed.join(', '));
   out.push('  - 신규 편입 종목의 같은 기간 종가 비교 · 편입 전 기간이 포함될 수 있음 · 지수 기여도 계산 제외');
   for(const p of prices){

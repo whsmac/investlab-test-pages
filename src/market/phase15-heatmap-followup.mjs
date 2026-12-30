@@ -909,6 +909,17 @@ export const SPY_SECONDARY_ROSTER=Object.freeze({
  count:504,uniqueTickers:504,oldTickerMatches:494,additionTickerMatches:7,matchedWeight:99.970,
  unresolved:[{ticker:'ECHO',reference:'SATS'},{ticker:'SKYD',reference:'PSKY'},{ticker:'HOLX',reference:'TPG Inc. CVR 표기 의심'}]
 });
+export const FUND_SECONDARY_ROSTERS=Object.freeze({
+ QQQ:{date:'2026-12-28',checked:'2026-12-29',oldDate:'2026-09-30',count:103,tickerCount:101,oldTickerMatches:95,additionTickerMatches:6,matchedWeight:99.88,otherPositions:2,source:'ETFIQ · Invesco 보유내역 2차 집계',url:'https://etfiq.com/funds/qqq/holdings/'},
+ DIA:{date:'2026-12-28',checked:'2026-12-29',oldDate:'2026-10-31',count:30,tickerCount:30,oldTickerMatches:30,additionTickerMatches:0,matchedWeight:100,otherPositions:0,source:'ETFIQ · State Street 보유내역 2차 집계',url:'https://etfiq.com/funds/dia/holdings/'},
+ SOXX:{date:'2026-12-28',checked:'2026-12-29',oldDate:'2026-09-30',count:31,tickerCount:30,oldTickerMatches:30,additionTickerMatches:0,matchedWeight:99.91,otherPositions:1,source:'ETFIQ · iShares 보유내역 2차 집계',url:'https://etfiq.com/funds/soxx/holdings/'}
+});
+// Dated ticker matching only. Rounded public weights, not current priced coverage.
+export const QQQ_OCT_CHANGE=Object.freeze({
+ published:'2026-10-01',effective:'2026-10-09',source:'Nasdaq 공식 발표',
+ url:'https://www.nasdaq.com/press-release/moderna-inc-join-nasdaq-100-indexr-beginning-october-9-2026-2026-10-02',
+ added:['MRNA'],removed:['WBD']
+});
 export const QQQ_INDEX_CHANGE=Object.freeze({
  published:'2026-12-11',effective:'2026-12-21',source:'Nasdaq 공식 발표',
  url:'https://nasdaqinc.gcs-web.com/news-releases/news-release-details/nasdaq-announces-annual-reconstitution-nasdaq-100-indexr',
@@ -920,8 +931,8 @@ const qqqNewClose={
  ANT:{values:[91.88,137.85,154.16,150.34],source:'Stock Analysis · 공개 종가',url:'https://stockanalysis.com/stocks/ant/history/'},
  MDLN:{values:[41.19,41.34,42.05,41.01],source:'Yahoo Finance / Morningstar · 공개 종가',url:'https://www.morningstar.com/stocks/xnas/mdln/historical-data',baselineUrl:'https://ca.finance.yahoo.com/quote/MDLN/history/'}
 };
-export function qqqIndexAdditionPrices(trends,baseline,current){
- return QQQ_INDEX_CHANGE.added.map(ticker=>{
+export function qqqIndexAdditionPrices(trends,baseline,current,event=QQQ_INDEX_CHANGE){
+ return event.added.map(ticker=>{
   const primary=trends?.series?.get(ticker),usePrimary=Array.isArray(primary)&&!trends.stale?.has(ticker);
   const saved=qqqNewClose[ticker],old=quoteFacts[ticker];
   const index=quoteDates.indexOf(baseline),end=quoteDates.indexOf(current);

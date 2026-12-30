@@ -1,6 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 74fa20bd, public display evidence only. Never join these snapshots
+// Phase 1.5 through d4432467, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -8,7 +8,7 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -85,6 +85,7 @@ function cnnReports(asOf){
   return {source:current?latest.source:CNN_BENZINGA_HISTORY.source,url:p.url,
    detail:p.date+' 마감 '+p.value+'점'+(current?' · 전일 '+latest.prior+'점':'')+
     ' · '+p.published+' 보도 · '+CNN_BENZINGA_HISTORY.kind+' · 공식 종가 미확인'+publicationNote(p.published,asOf)+
+    (p.date==='2026-11-10'&&p.published===p.date?' · 23:37 ET 장 마감 후 보도':'')+
     (revision?' · '+latest.published+' 후속 보도 전일값 '+latest.prior+'점과 불일치'+publicationNote(latest.published,asOf):'')+
     (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)':'')};
  });
@@ -209,6 +210,16 @@ function referenceComparisons(id,asOf){
   detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
    '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')+publicationNote(f.publishedOn,asOf)
  }));
+ if(id==='institutional_buying'||id==='retail_buying'){
+  const sample=BOFA_CLIENT_FLOW,d=sample.direction;
+  const institution=id==='institutional_buying',key=institution?'institutional':'retail';
+  const label=institution?'기관':'개인';
+  const basis=r=>r.weekEnding+' 종료 주간'+(r.periodInferred?' 추정':'')+' · '+r.published+' 보도 · '+sample.kind+' · '+label+' 고객 ';
+  reports.push({source:sample.source,url:sample.url,detail:basis(sample)+'순매수 '+sample[key]+' '+sample.unit+
+   ' · 시장 전체 합산 제외'+publicationNote(sample.published,asOf)},
+   {source:d.source,url:d.url,detail:basis(d)+(d[key]==='sell'?'순매도':'순매수')+
+    ' · 방향만 확인 · 금액 미확인'+publicationNote(d.published,asOf)});
+ }
  if(id==='pension_buying'){
   const r=PENSION_REVISION_REFERENCE;
   reports.push({source:r.source,url:r.url,

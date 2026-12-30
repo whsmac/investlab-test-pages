@@ -5,7 +5,7 @@ import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
-import {GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods,pendingReason,publicationDay} from './observation-status.mjs';
 
@@ -40,6 +40,7 @@ function referenceKey(value){
 const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
  ...[CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
+const clientReferences=referenceSet([BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.direction].flatMap(r=>[r.source,r.url]));
 const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
 const valuationReports=referenceSet([...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,NDX_CY_ESTIMATE].map(r=>r.url));
 const earningsReports=referenceSet([NDX_STERLING_EPS.url,NDX_STERLING_EPS.source]);
@@ -68,6 +69,8 @@ export function alternativeInput(item){
  if(!spec&&!excluded&&!flowReport)return false;
  function differs(r){
   if(!r)return false;
+  if((item.id==='institutional_buying'||item.id==='retail_buying')&&
+     [r.source,r.sourceUrl,r.url].some(v=>clientReferences.has(referenceKey(v))))return true;
   if(flowReport&&[r.sourceUrl,r.url,r.source].some(v=>forecastArticles.has(articleKey(v))))return true;
   if(excluded)return [r.source,r.sourceUrl,r.url].some(v=>excluded.has(referenceKey(v)));
   if(!spec)return false;
