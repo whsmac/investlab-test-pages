@@ -28,7 +28,7 @@ function ntmEditions(rows,index){
  return rows.slice().reverse().map(r=>({
   source:'Nasdaq Global Markets Dashboard · '+index,url:r.url,
   detail:r.date+' 기준 · '+(r.published?r.published+' 발표':'발표일 미확인')+
-   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · 10년 평균 '+r.average.toFixed(2)+'배 · 일별 이력 제외'
+   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+r.average.toFixed(2)+'배 · 일별 이력 제외'
  }));
 }
 function referenceComparisons(id){

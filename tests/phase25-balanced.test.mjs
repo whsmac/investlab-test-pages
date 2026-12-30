@@ -169,7 +169,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('a70c6162 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('8a202443 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -202,7 +202,7 @@ test('a70c6162 joins exact ETF listings including the SKHY ADR without filling m
   assert.ok(close>0);
   assert.equal(qqq.find(t=>t.ticker===ticker).priceClose,close);
  }
- for(const [fund,ticker,a,b] of [[soxx,'TSM',353.34,342.59],[spy,'HOOD',67.92,72.07],[qqq,'RKLB',50.88,53.67]]){
+ for(const [fund,ticker,a,b] of [[soxx,'TSM',353.34,342.59],[spy,'HOOD',67.92,72.07],[spy,'UPS',112.63,115.86],[spy,'MRSH',218.04,215.53],[spy,'GM',85.20,90.62],[qqq,'RKLB',50.88,53.67]]){
   const t=fund.find(t=>t.ticker===ticker);
   assert.deepEqual([t.baselineClose,t.priceClose],[a,b]);
  }
@@ -231,11 +231,15 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
 
 test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
  const routes=inputRoutes({used:[],excluded:[]},false);
- for(const [id,count,jan] of [['sox_forward_pe',4,'25.53'],['nasdaq100_forward_pe',3,'24.65']]){
+ for(const [id,count,jan] of [['sox_forward_pe',5,'25.53'],['nasdaq100_forward_pe',4,'24.65']]){
   const row=routes.find(r=>r.route.id===id);
   assert.ok(!row.input);
   const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
   assert.equal(editions.length,count);
+  const sox=id==='sox_forward_pe';
+  assert.ok(editions.every(c=>c.detail.includes(sox?'5년 평균':'10년 평균')));
+  const june=editions.find(c=>c.detail.startsWith('2026-06-02'));
+  assert.ok(june.detail.includes('발표일 미확인')&&june.detail.includes(sox?'28.13배':'24.96배'));
   assert.match(editions.at(-1).detail,/2026-01-20 기준 · 발표일 미확인/);
   assert.ok(editions.at(-1).detail.includes('추정 '+jan+'배'));
   if(id==='sox_forward_pe')assert.equal(editions.filter(c=>c.detail.includes('21.89배')).length,3);
@@ -253,5 +257,32 @@ test('an eligibility flag cannot assign another published security to a tracker 
   const result=weigh(items,matches,date(29),true);
   assert.equal(result.used.length,0);
   assert.equal(result.excluded.find(x=>x.id===item.id).reason,'게시 경로·종목 불일치');
+ }
+});
+
+test('an unknown or future market edition cannot confirm futures or suppress valid yields',async()=>{
+ const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
+ const today=new Date(date(30));
+ const base={source:'Yahoo Finance',database_writes:0,writes_performed:0};
+ const indices=['NDX','SPX'].flatMap(ticker=>Array.from({length:30},(_,i)=>({
+  date:date(i),close:100+i,ticker,source_symbol:ticker==='NDX'?'^NDX':'^GSPC',unit:'index_points',currency:'USD',price_basis:'index_close'
+ })));
+ const observations=['CL=F','GC=F','^TNX'].flatMap(ticker=>[27,28,29].map(i=>({
+  ticker,source_symbol:ticker,trading_date:date(i),close_price:i,currency:'USD',price_basis:'unadjusted_close'
+ })));
+ for(const generated_on of [undefined,'2026-02-30','invalid',date(31)]){
+  const data={...base,mode:'MARKET_TRENDS_REVIEW_ONLY',row_count:observations.length,observations,generated_on};
+  const fetcher=async url=>{
+   if(url.endsWith('benchmarks.json'))return Response.json({...base,mode:'BENCHMARK_REVIEW_ONLY',row_count:indices.length,observations:indices});
+   if(url.endsWith('public-review.json'))return Response.json(data);
+   throw Error('missing');
+  };
+  const m=await readForecast({context:true,today,origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
+  assert.equal(m.publication.marketDay,null);
+  assert.equal(m.items.get('us10y').rows.length,3);
+  assert.equal(m.items.get('wti').rows.length,0);
+  assert.deepEqual(m.quotes.series.get('GC=F'),[]);
+  assert.match(m.inputIssues.wti,/게시일 확인 불가/);
+  assert.throws(()=>verifyPublishedPair({id:'wti'},new Map([['market-trends-public-review',data]]),date(29),today),/게시일/);
  }
 });

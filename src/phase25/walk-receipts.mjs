@@ -12,6 +12,25 @@ const files=new Map([
  ...['dow','hy_spread'].map(id=>['fred-'+id+'-b194',FRED_LOCAL_SOURCES[id].additionalReceipts.find(r=>r.batch==='B194')])
 ]);
 
+// Public edition metadata only. Never expose the file, digest or user rows.
+const archiveLabels=new Map([
+ ['nasdaq',['giw-nasdaq-b195','Nasdaq GIW COMP','거래일 일치 필요']],
+ ['sox',['giw-sox-b195','Nasdaq GIW SOX','거래일 일치 필요']],
+ ['dow',['fred-dow-b194','FRED DJIA','거래일 일치 필요']],
+ ['hy_spread',['fred-hy_spread-b194','FRED BAMLH0A0HYM2','발표 시점 미확인']],
+ ['nasdaq100_futures',['nq-b160',NQ_YAHOO_SOURCE.upstream+' 2차 보관본','공식 정산가·만기 교체 기준 미확인']],
+ ['cnn_fear_greed',['cnn-b188','FearGreedFlow 2차 자료','부분 관측일 제외 · 공식 종가 미확인']],
+ ['btc_etf',['btc-b147','CoinBoss','Farside 집계와 차이 · 공란을 0으로 대체하지 않음']]
+]);
+export function archiveEditionNote(id){
+ const entry=archiveLabels.get(id);
+ if(!entry)return '';
+ const [key,source,limit]=entry;
+ const r=files.get(key);
+ return [source,r.first+'~'+(r.historyLast??r.last)+' 기준','보고 자료',
+  (r.retrievedAt??r.retrievedOn).slice(0,10)+' 보관 · 발표일과 별도',limit].join(' · ');
+}
+
 // Called only after the 1.5 reader verifies the exact edition. Keep
 // day-only receipts at their original precision.
 export function fileReceipt(key,rows){

@@ -177,7 +177,18 @@ test('v22 repeated publications split their weight and joint dates stay single',
 test('v22 public receipt annotations never expose account keys or create numerical inputs',async()=>{
  const {heldEvidence}=await import('../src/phase25/held-evidence.mjs');
  const notes=trackerDefinitions.map(d=>heldEvidence(d.id)).filter(Boolean);
- assert.equal(notes.length,25);
+ assert.equal(notes.length,42);
+ assert.match(heldEvidence('cdx_hy'),/2024-09-03~2026-12-23.*2026-12-28 기준.*환산 스프레드 추정/);
+ assert.match(heldEvidence('algo_buying'),/12-21 기준.*12-22 발표.*시나리오 추정/);
+ assert.match(heldEvidence('nasdaq100_growth_margin'),/기준일 미확인.*발표일 미확인.*전망 출처와 순이익률 미확인/);
+ assert.match(heldEvidence('gpu_price'),/호가 표본 보고.*체결가 미확인/);
+ assert.match(heldEvidence('sox_forward_pe'),/수치 제외/);
+ for(const id of ['nasdaq','sox','dow'])assert.match(heldEvidence(id),/2026-12-28 기준 · 보고 자료.*거래일 일치/);
+ assert.match(heldEvidence('cnn_fear_greed'),/2026-12-24 기준.*부분 관측일 제외/);
+ assert.match(heldEvidence('btc_etf'),/CoinBoss.*Farside/);
+ assert.match(heldEvidence('nasdaq100_futures'),/NQ=F.*정산가/);
+ assert.match(heldEvidence('hy_spread'),/BAMLH0A0HYM2.*발표 시점 미확인/);
+ assert.match(heldEvidence('vix'),/VIXCLS.*2026-12-08 기준.*개인용/);
  for(const id of ['bank_reserves','tga'])assert.match(heldEvidence(id),/12-23 기준.*12-28 발표.*보고.*수요일 잔액/);
  for(const id of ['retail_buying','pension_buying','institutional_buying','margin_debt'])
   assert.match(heldEvidence(id),/09-30 기준.*12-10 발표.*추정.*연준 Z.1/);

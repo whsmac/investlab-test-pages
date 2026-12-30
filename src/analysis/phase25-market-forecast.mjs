@@ -1,4 +1,4 @@
-import {forecastFx,publicInputIssues} from '../phase25/public-inputs.mjs';
+import {forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
 import {rateAdjustment,breadthAdjustment,rollingBreadth,bufferedBreadth,balanceReleases} from '../phase25/rate-events.mjs';
@@ -225,9 +225,10 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   // As in 1.5 B220, exclude every unconfirmed futures session, even
   // when more than one trailing session was included by the publisher.
   if(quotes){
+    quotes.generatedOn=marketPublicationDay(quotes.generatedOn,today);
     for(const key of ['CL=F','GC=F']){
       const series=quotes.series.get(key);
-      if(series)quotes.series.set(key,series.filter(r=>r.date<quotes.generatedOn));
+      if(series)quotes.series.set(key,quotes.generatedOn?series.filter(r=>r.date<quotes.generatedOn):[]);
     }
   }
   const modelFx=forecastFx(fx,today.toISOString().slice(0,10));

@@ -18,6 +18,7 @@ import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
+import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {inputRoutes} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
@@ -38,9 +39,10 @@ const publicSeries={
  us10y:['market-trends-public-review','^TNX'],wti:['market-trends-public-review','CL=F'],
  usdkrw:['portfolio-public-history','USDKRW']
 };
-export function verifyPublishedPair(row,files,asOf){
+export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const [file,ticker]=publicSeries[row.id]??[];
  const data=files.get(file);
+ if(row.id==='wti'&&!marketPublicationDay(data?.generated_on,today))throw Error('WTI 게시일 확인 필요');
  const values=(data?.observations??data?.rows??[]).filter(r=>r.ticker===ticker);
  const close=date=>{
   const matches=values.filter(r=>(r.trading_date??r.date)===date);
@@ -111,7 +113,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
     used:!!row,reason,
-    observation:row?{publishedPair:verifyPublishedPair(row,filesRead,rows.at(-1).date),role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
+    observation:row?{publishedPair:verifyPublishedPair(row,filesRead,rows.at(-1).date,today),role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      confirmation:row.confirmation,classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
   });

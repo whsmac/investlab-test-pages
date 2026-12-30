@@ -1,11 +1,12 @@
-// Reuse the Phase 1.5 price join (a70c6162) on the same public snapshot.
+// Reuse the Phase 1.5 price join (8a202443) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
+import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
 import {supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
 
 export function etfCoverage(trends,portfolioPrices,now,period='1m'){
- if(!trends?.series?.size)return [];
+ if(!trends?.series?.size||!marketPublicationDay(trends.generatedOn,now))return [];
  if(!['1d','1w','1m'].includes(period))throw Error('ETF 비교 기간 확인 필요');
  const reports=[],closes=new Map();
  for(const id of ['SPY','DIA','QQQ','SOXX']){
