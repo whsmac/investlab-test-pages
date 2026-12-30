@@ -61,6 +61,8 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.equal(annualForecasts([newer])[0].record.earningsGrowth,17);
  assert.equal(annualForecasts([newer,{...newer,earningsGrowth:18}])[0].conflict,true);
  assert.equal(GPU_PUBLIC_MONTHS.length,11);
+ const {CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(CNN_CLOSE_REFERENCE.points.length,9);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).value,49);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).date,'2026-12-29');assert.equal(GPU_PUBLIC_MTD.value,42324);assert.ok(!GPU_PUBLIC_MONTHS.some(r=>r.date.startsWith('2026-12')));
  assert.equal(gpuDisplayMonths([{date:'2026-12-31',value:40000}]).length,12);
  assert.equal(NASDAQ_NTM.at(-1).date,'2026-12-15');
  assert.equal(NASDAQ_NTM[0].value,24.65);assert.equal(SOX_NTM[0].value,25.53);assert.equal(SOX_NTM.at(-1).value,21.89);
@@ -73,10 +75,10 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
  const view=supplementFilingPrices(fixture);
  const joined=view.tiles.filter(t=>t.mappingKind==='issuer-share-class');
- assert.equal(joined.length,283);
- assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,278);
+ assert.equal(joined.length,342);
+ assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,337);
  const month=supplementFilingPrices({...fixture,baseline:"2026-11-27"});
- assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,283);
+ assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,342);
  for(const [ticker,a,b] of [['V',429.56,446.89],['ABBV',291.88,295.04],['MRK',141.32,138.08],['HD',362.15,330.36],['KO',97.40,94.70],['GOOG',272.44,281.75],['BRK.B',580.79,590.88],['LRCX',192.69,181.22],['PG',172.86,175.31],['UNH',351.41,353.85],['PANW',366.76,507.71],['PM',187.80,185.67],['NFLX',60.93,63.03],['CRWD',217.2,263.13],['GS',812.87,813.62],['TXN',281.85,292.01],['KLAC',140.86,139.43],['SNDK',85.36,86.52],['GEV',735.31,809.29],['RTX',198.48,208.96],['TMO',683.04,729.65],['WFC',82.28,79.33],['ORCL',107.13,115.26],['AMGN',474.08,476.59],['MS',170.88,166.79],['C',115.59,111.68],['ANET',174.73,232.72],['STX',509.66,602.76],['APH',75.14,78.38],['IBM',248.08,284.51],['QCOM',179.27,163.08],['ADI',346,358.64],['VZ',47.54,51.45],['CRM',198.21,156.29],['GILD',177.0,165.93],['DIS',127.24,135.5],['PEP',144.6,141.85]]){
   const t=month.tiles.find(t=>t.ticker===ticker);
   assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(Math.abs(t.change-(b/a-1)*100)<1e-8);
@@ -87,6 +89,9 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.ok(month.tiles.filter(t=>Number.isFinite(t.change)).every(t=>t.baselinePriceSourceUrl));
  for(const [ticker,a,b] of [['VEEV',271.60,277.20],['WAT',460.88,485.47],['COIN',107.04,96.40],['IQV',249.39,276.31],['PCG',14.43,14.95]]){const t=month.tiles.find(t=>t.ticker===ticker);assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);}
  assert.equal(month.tiles.find(t=>t.ticker==='KDP').mappingKind,'issuer-share-class');
+ for(const [ticker,a,b] of [['RJF',165.15,152.78],['PHM',134.49,113.43],['RF',28.10,24.50],['SYF',69.77,62.71]]){const t=month.tiles.find(t=>t.ticker===ticker);assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(t.mappingSourceUrl);}
+ const k=month.tiles.find(t=>t.line===392);assert.equal(k.ticker,'KVUE');assert.equal(k.change,null);assert.ok(k.priceUnavailableReason.includes('11/02'));assert.ok(k.priceUnavailableSourceUrl.includes('55785'));
+ const bad={...fixture,tiles:fixture.tiles.map(t=>t.line===392?{...t,shares:t.shares+1}:t)};assert.equal(supplementFilingPrices(bad).tiles.find(t=>t.line===392).priceUnavailableReason,undefined);
  const primary={series:new Map([['GOOG',[{date:'2026-11-27',close:280},{date:'2026-12-29',close:290}]]]),stale:new Set()};
  assert.equal(supplementFilingPrices({...fixture,baseline:'2026-11-27'},primary).tiles.find(t=>t.ticker==='GOOG').priceClose,290);
  primary.series.set('GOOG',[{date:'2026-12-29',close:290}]);
@@ -118,7 +123,7 @@ test('cross-fund supplemental prices reuse exact filing identity, rejecting alte
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
  const now=new Date('2026-12-31'),get=id=>({...referenceSecPrices(secFilingView(id,{now}),null,'1m',{now}),priceDate:'2026-12-29',baseline:'2026-11-27'});
- const counts={SPY:283,DIA:19,QQQ:88,SOXX:29};
+ const counts={SPY:342,DIA:19,QQQ:88,SOXX:29};
  for(const [id,count] of Object.entries(counts))assert.equal(supplementFilingPrices(get(id)).priceCount,count);
  const dia=get('DIA'),qqq=get('QQQ');
  assert.equal(supplementFilingPrices(dia).tiles.find(t=>t.ticker==='GS').priceClose,813.62);
@@ -225,7 +230,7 @@ test('cross-fund close expansion and inactive merger row preserve as-of identity
  const bny=spy.tiles.find(t=>t.ticker==='BNY');assert.equal(bny.baselineClose,149.66);assert.equal(bny.priceClose,141.84);
  assert.ok(sectorMembers(null,'XLF',spy).some(t=>t.ticker==='BNY'));
  for(const d of [spy,qqq]){
-  const w=d.tiles.find(t=>t.priceUnavailableReason);
+  const w=d.tiles.find(t=>t.priceUnavailableReason?.includes('10/06'));
   assert.ok(w.priceUnavailableSourceUrl.includes('ECA2026-710'));assert.equal(w.change,null);
   assert.equal(d.priceDirections.up+d.priceDirections.down+d.priceDirections.flat+d.priceDirections.missing,d.tiles.length);
  }
