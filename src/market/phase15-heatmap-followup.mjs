@@ -49,7 +49,12 @@ const spyRows=[
  [431,'Merck & Co., Inc.',30514312,4434034677,'MRK','310158/000031015826000248/mrk-20260930.htm'],
  [189,'Coca-Cola Co.',47891903,4122535010,'KO','21344/000162828026067844/ko-20261002.htm'],
  [340,'Home Depot, Inc.',12339853,3510564780,'HD','354950/000162828026019436/hd-20260201.htm'],
- [405,'Lam Research Corp.',15481663,5085881112,'LRCX','707549/000070754926000037/lrcx-20260628.htm']
+ [405,'Lam Research Corp.',15481663,5085881112,'LRCX','707549/000070754926000037/lrcx-20260628.htm'],
+ [510,'Procter & Gamble Co.',28747935,4176499997,'PG','80424/000008042426000103/pg-20260630.htm'],
+ [627,'UnitedHealth Group, Inc.',11101435,4075114760,'UNH','731766/000073176626000266/unh-20260930.htm'],
+ [494,'Palo Alto Networks, Inc. (a)',10083512,4006280153,'PANW','1327567/000132756726000023/panw-20260731.htm'],
+ [503,'Philip Morris International, Inc.',19275800,3678208156,'PM','1413329/000162828026066976/pm-20260930.htm'],
+ [465,'Netflix, Inc. (a)',51497478,3583194519,'NFLX','1065280/000106528026000034/R1.htm']
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -99,6 +104,18 @@ const issuerClose={
  V:{source:addedClose.V[1],values:{'2026-12-28':447.08,'2026-12-29':446.89}},
  KO:{source:addedClose.KO[1],values:{'2026-12-22':93.28,'2026-12-28':94.86,'2026-12-29':94.70}}
 };
+// Exact dated quote facts for previously unpriced constituents. Not a new historical feed.
+const quoteFacts={
+ GOOG:[[272.44,'https://ballpure.com/stocks/en/daily/2026-11-27'],[286.02,'https://finance.yahoo.com/quote/GOOG/history/'],[285.76,'https://finance.yahoo.com/quote/GOOG/history/'],[281.75,'https://finance.yahoo.com/quote/GOOG/history/']],
+ 'BRK.B':[[580.79,'https://markets.financialcontent.com/pennwell.dental/quote/detailedquote?Symbol=NY%3ABRK-B'],[584.17,'https://finance.yahoo.com/quote/BRK-B/history/'],[589.19,'https://finance.yahoo.com/quote/BRK-B/history/'],[590.88,'https://finance.yahoo.com/quote/BRK-B/history/']],
+ LRCX:[[192.69,'https://khanyousefzai.github.io/halal-market-ledger/reports/2026-11-27.html'],[180.08,'https://finance.yahoo.com/quote/LRCX/history/'],[185.93,'https://finance.yahoo.com/quote/LRCX/history/'],[181.22,'https://finance.yahoo.com/quote/LRCX/history/']],
+ PG:[[172.86,'https://ballpure.com/stocks/en/daily/2026-11-27'],[173.94,'https://www.morningstar.com/stocks/xnys/pg/historical-data'],[175.35,'https://ycharts.com/companies/PG/price'],[175.31,'https://www.pginvestor.com/stock-info/stock-quote/default.aspx']],
+ UNH:[[351.41,'https://finance.yahoo.com/quote/UNH/latest-news/?fr=sycsrp_catchall'],[344.11,'https://uk.finance.yahoo.com/quote/UNH/history/'],[355.21,'https://uk.finance.yahoo.com/quote/UNH/history/'],[353.85,'https://uk.finance.yahoo.com/quote/UNH/history/']],
+ PANW:[[366.76,'https://finance.yahoo.com/quote/PANW/history/'],[492.88,'https://www.morningstar.com/stocks/xnas/panw/historical-data'],[500.11,'https://finance.yahoo.com/quote/PANW/history/'],[507.71,'https://finance.yahoo.com/quote/PANW/history/']],
+ PM:[[187.80,'https://stockanalysis.com/stocks/pm/history/'],[182.46,'https://finance.yahoo.com/quote/PM/history/'],[185.70,'https://finance.yahoo.com/quote/PM/history/'],[185.67,'https://ca.finance.yahoo.com/quote/PM/']],
+ NFLX:[[60.93,'https://www.zacks.com/stock/news/3036898/netflix-nflx-beats-stock-market-upswing-what-investors-need-to-know'],[63.20,'https://finance.yahoo.com/quote/NFLX/history/'],[64.60,'https://finance.yahoo.com/quote/NFLX/history/'],[63.03,'https://finance.yahoo.com/quote/NFLX/history/']]
+};
+const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -117,7 +134,11 @@ export function supplementFilingPrices(data,trends){
   let url=primary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/';
   let baselinePriceSourceUrl=null,reportFact=false;
   if(!primary&&current==='2026-12-29'){
-   if(baseline==='2026-11-27'&&monthStart[ticker]){
+   const fact=quoteFacts[ticker]?.[quoteDates.indexOf(baseline)];
+   if(fact){
+    [a,baselinePriceSourceUrl]=fact;
+    [b,url]=quoteFacts[ticker][3];reportFact=true;
+   }else if(baseline==='2026-11-27'&&monthStart[ticker]){
     [a,baselinePriceSourceUrl]=monthStart[ticker];
     if(addedClose[ticker])[b,url]=addedClose[ticker];
     reportFact=true;
@@ -138,7 +159,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX'],XLC:['GOOG'],XLF:['BRK.B','MA','V'],XLV:['ABBV','MRK'],XLP:['KO'],XLY:['HD'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO'],'반도체 장비':['AMAT','LRCX']})[k]||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW'],XLC:['GOOG','NFLX'],XLF:['BRK.B','MA','V'],XLV:['ABBV','MRK','UNH'],XLP:['KO','PG','PM'],XLY:['HD'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO'],'반도체 장비':['AMAT','LRCX']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
