@@ -1,5 +1,5 @@
 import {alternativeInput} from './alternative-editions.mjs';
-import {pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
+import {nonReportedClose,pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -58,7 +58,7 @@ function referenceOnly(row){
 export function reportedClose(row){
  return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
   row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
-  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row)&&!referenceOnly(row);
+  (row.estimated===undefined||row.estimated===false)&&!nonReportedClose(row)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row)&&!referenceOnly(row);
 }
 
 // Yahoo index and market files declare a single provider. FX is a separate

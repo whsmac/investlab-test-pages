@@ -95,3 +95,42 @@ test('a conflicting NDX overview link is rejected before the reader drops the so
  row.sourceUrl='https://indexes.nasdaq.com/Index/Overview/NDX?utm_source=tracker#quote';
  await assert.rejects(read,/지수 보고 종가/);
 });
+
+test('v3 compares only the method in force at each forecast cutoff after 1.5 projection',async()=>{
+ const {weigh}=await import('../src/phase25/tracker-model.mjs');
+ const {verifyConsensusWindows}=await import('../scripts/phase25-tracker-audit.mjs');
+ const days=Array.from({length:31},(_,i)=>new Date(Date.UTC(2026,11,i+1)))
+  .filter(d=>d.getUTCDay()%6!==0&&d.getUTCDate()!==25).map(d=>d.toISOString().slice(0,10));
+ const observations=days.flatMap((date,i)=>['NDX','SPX'].map(ticker=>({
+  ticker,date,close:100+i,source_symbol:ticker==='NDX'?'^NDX':'^GSPC',currency:'USD',
+  price_basis:'index_close',unit:'index_points',basis:'official',
+  quoteModel:ticker==='NDX'&&i<6?'old':'current'
+ }))).reverse();
+ const data={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,
+  writes_performed:0,row_count:observations.length,observations};
+ const {items}=await readForecast({origin:'http://127.0.0.1:8765/market-forecast.html',
+  today:new Date('2026-12-31'),fetcher:async()=>Response.json(data)});
+ const cases=days.slice(1,-1).map(end=>({end}));
+ const coverage=weigh(items,cases,days.at(-1),true);
+ const ndx=coverage.used.find(d=>d.id==='nasdaq100');
+ assert.equal(ndx.comparable,cases.length-6);
+ assert.equal(coverage.used.find(d=>d.id==='sp500').comparable,cases.length);
+ assert.equal(coverage.weights[0],1.25);
+ assert.equal(coverage.weights.at(-1),1.5);
+ assert.equal(verifyConsensusWindows({cases,coverage},new Map([['market-index-benchmarks',data]])),cases.length);
+ assert.ok(!JSON.stringify(items.get('nasdaq100').rows).includes('quoteModel'));
+});
+
+test('method identity survives a temporary change and is independent of contract expiry',async()=>{
+ const {publicBreaks,sameQuoteMethod}=await import('../src/phase25/public-breaks.mjs');
+ const breaks=publicBreaks();
+ const observations=['a','b','a','a'].map((basis,i)=>({ticker:'CL=F',basis,
+  expiration:i===3?'next':'front',trading_date:'2026-12-0'+(i+1)}));
+ breaks.accept(()=>true)({mode:'MARKET_TRENDS_REVIEW_ONLY',observations});
+ const rows=observations.map(r=>({date:r.trading_date}));
+ breaks.apply('CL=F',rows);
+ assert.equal(sameQuoteMethod(rows[0],rows[1]),false);
+ assert.equal(sameQuoteMethod(rows[0],rows[2]),true);
+ assert.equal(sameQuoteMethod(rows[2],rows[3]),true);
+ assert.ok(rows[3].breakBefore);
+});

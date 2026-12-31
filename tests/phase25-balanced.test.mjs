@@ -1318,3 +1318,20 @@ test('misplaced overview, intraday quote and reconciliation metadata cannot vote
  item.rows.at(-1).sourceUrl=ndx.comparisons[0].url;
  assert.match(weigh(items,matches,date(29),true).excluded.find(x=>x.id===item.id).reason,/대안 통계/);
 });
+
+test('v3 excludes explicit estimate labels even when a reported-price flag survived projection',async()=>{
+ const {reportedMarketClose}=await import('../src/phase25/public-inputs.mjs');
+ const base={ticker:'SPX',date:date(29),close:100,estimated:false};
+ for(const label of ['reported-close','reported-observation','보고/종가'])
+  assert.ok(reportedMarketClose({...base,classification:label}));
+ for(const marker of [{kind:'보고/추정'},{kind:'보고/2차 · 마감 미확정'},
+  {classification:'forecast-range'},{classification:'press-reported-approximate-ranges'},
+  {classification:'ESTIMATED'},{kind:'잠정값'}]){
+  assert.equal(reportedMarketClose({...base,...marker}),false);
+  const item=series('sp500');
+  Object.assign(item.rows.at(-1),marker);
+  const result=weigh(new Map([[item.id,item]]),matches,date(29),true);
+  assert.equal(result.used.length,0);
+  assert.match(result.excluded.find(d=>d.id===item.id).reason,/보고값/);
+ }
+});

@@ -91,6 +91,13 @@ export function preliminary(row){
   row.date==='2026-11-01'&&publicationDay(row)==='2026-12-22';
  return memory||!!row.provisional||Array.isArray(row.footnotes)&&row.footnotes.some(f=>f?.code==='P');
 }
+// Some 1.5 editions carry a textual classification instead of a flag.
+// Restrict this check to published closes. A sentiment classification
+// or a series type is not evidence of a reported closing price.
+export function nonReportedClose(row){
+ return [row.kind,row.classification].some(label=>typeof label==='string'&&
+  /추정|전망|잠정|미확정|예상|호가|(?:^|[^a-z])(?:estimates?|estimated|forecasts?|provisional|preliminary|indicative|approximate|unconfirmed)(?![a-z])/i.test(label));
+}
 export function pendingReason(row){
  if(row.state==='revision')return '정정 대조 필요';
  if(row.state==='single')return '단일 원천 확인 대기';

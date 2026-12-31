@@ -1,5 +1,6 @@
+import {sameQuoteMethod} from './public-breaks.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
-import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
+import {nonReportedClose,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -34,6 +35,7 @@ function signal(def,item,balanced,asOf){
   return '게시 지표 유형·단위·주기 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
+ if(publicClose&&nonReportedClose(item))return '게시 종가 보고값 확인 필요';
  if(alternativeInput(item))return '대안 통계·집계 범위 확인 필요';
  if((def.id==='on_rrp'||def.id==='srf')&&
     (operationProxy(item)||operationProxy(item.binding)||item.rows.some(operationProxy)))
@@ -54,6 +56,7 @@ function signal(def,item,balanced,asOf){
  for(const [index,r] of rows.entries()){
   if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
   if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
+  if(publicClose&&nonReportedClose(r))return '게시 종가 보고값 확인 필요';
   const pending=pendingReason(r);
   if(pending)return pending;
   const verifiedDay=timestampDay(r.verifiedAvailableAt);
@@ -92,7 +95,7 @@ function signal(def,item,balanced,asOf){
   if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
   if(asOf&&usable<=asOf)anchor=r;
   const prior=rows[index-1];
-  const transition=prior&&(!sameMoneyEdition(def.id,source,prior,r)||!adjacentPeriods(item.cadence,prior,r)||prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
+  const transition=prior&&(!sameMoneyEdition(def.id,source,prior,r)||!adjacentPeriods(item.cadence,prior,r)||!sameQuoteMethod(prior,r)||
     prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
   values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }
@@ -107,7 +110,7 @@ function signal(def,item,balanced,asOf){
   // while a different method or unit also excludes historical comparisons.
   const row=rows[lo-1];
   if(row&&((row.unit??item.unit)!==item.unit||
-     anchor&&(row.basis!==anchor.basis||row.quoteModel!==anchor.quoteModel)))return null;
+     anchor&&!sameQuoteMethod(row,anchor)))return null;
   if(!a||b.gap||b.source!==a.source||a.estimated!==b.estimated||
      Date.parse(date)-Date.parse(b.date)>day*maxAge||
      Date.parse(b.date)-Date.parse(a.date)>day*maxAge)return null;

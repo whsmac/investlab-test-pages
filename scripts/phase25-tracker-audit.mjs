@@ -119,12 +119,15 @@ export function verifyConsensusWindows({cases,coverage},files){
    .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),breakBefore:r.breakBefore,expiration:r.expiration,basis:r.basis,quoteModel:r.quoteModel,eligible:eligibleClose(input.id,r)}))
    .filter(r=>input.id!=='wti'||r.date<data.generated_on)
    .sort((a,b)=>a.date.localeCompare(b.date));
+  const anchor=rows.find(r=>r.date===input.date);
+  if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
   let count=0;
   for(const [i,{end}] of cases.entries()){
    const j=rows.findLastIndex(r=>r.date<=end);
    if(j<1)continue;
    const a=rows[j-1],b=rows[j];
    if(a.date===b.date||rows[j-2]?.date===a.date)throw Error(input.id+' 과거 비교 원행 중복 '+end);
+   if(anchor&&(b.basis!==anchor.basis||b.quoteModel!==anchor.quoteModel))continue;
    if(interrupted(input.id,a,b)||!freshPair(a.date,b.date,end,age))continue;
    if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);

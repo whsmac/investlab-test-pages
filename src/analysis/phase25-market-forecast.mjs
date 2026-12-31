@@ -249,10 +249,8 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   const modelFx=forecastFx(fx,today.toISOString().slice(0,10));
   const items=adaptPhase1({indices,today,trends:quotes,fx:modelFx});
   for(const item of items.values()){
-    if(item.binding?.route!=='market-indices'){
-      breaks.apply(item.binding?.symbol,item.rows);
-      continue;
-    }
+    breaks.apply(item.binding?.symbol,item.rows);
+    if(item.binding?.route!=='market-indices')continue;
     const series=indices.get(item.binding.symbol);
     for(const [i,row] of item.rows.entries())if(series[i].breakBefore)row.breakBefore=true;
   }
