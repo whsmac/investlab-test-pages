@@ -110,3 +110,35 @@ export function moneyChangeLabel(v,spec,{signed=true}={}){
   ?{...spec,factor:spec.factor*1e4,unit:'억 달러',digits:0}:spec;
  return moneyLabel(v,effective,{signed,digits:effective.unit==='조달러'?2:0});
 }
+
+// Flow amounts are plotted on the real calendar; all bars within a plot have
+// one width, including sparse or clustered observations. Only display geometry
+// is changed; the raw amounts and their dates are never resampled.
+export function flowBarGeometry(points,{left,right,top,bottom,factor=1,maxWidth=18,references=[],targetTicks=4}){
+ const groups=new Map();
+ for(const p of points){const t=Date.parse(p.date);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(p);}
+ const times=[...groups.keys()].sort((a,b)=>a-b),count=times.length;
+ const extent=right-left,edge=Math.min(extent*.20,Math.max(maxWidth/2+4,extent*(count===2?.16:count<=4?.09:.045)));
+ const start=times[0],end=times.at(-1);
+ const x=d=>start===end?(left+right)/2:left+edge+(Date.parse(d)-start)/(end-start)*(extent-2*edge);
+ const groupSize=Math.max(1,...[...groups.values()].map(g=>g.length));
+ const gap=count>1?Math.min(...times.slice(1).map((t,i)=>(t-times[i])/(end-start)*(extent-2*edge))):extent;
+ const width=Math.min(maxWidth,(gap*.72)/groupSize,(2*(edge-2))/groupSize,extent*.7/Math.max(points.length,1));
+ const centers=new Map();
+ for(const [t,group] of groups)group.forEach((p,i)=>centers.set(p,x(p.date)+(i-(group.length-1)/2)*width*1.15));
+ const amounts=points.map(p=>p.value*factor).concat(references.map(v=>v*factor),0);
+ const low=Math.min(...amounts),high=Math.max(...amounts);
+ // 1/2/2.5/5 × power of 10 avoids arbitrary ticks between zero and the data.
+ const wanted=(high-low)/targetTicks||1,mag=10**Math.floor(Math.log10(wanted));
+ let step=[1,2,2.5,5,10].map(n=>n*mag).find(n=>n>=wanted*(1-1e-12));
+ let lower=Math.floor(low/step+1e-10),upper=Math.ceil(high/step-1e-10);
+ if(lower===upper)upper=lower+1;
+ // Preserve adequate vertical separation on compact charts.
+ if(upper-lower>5){const next=step*1.000001,base=10**Math.floor(Math.log10(next));step=[1,2,2.5,5,10].map(n=>n*base).find(n=>n>=next);lower=Math.floor(low/step+1e-10);upper=Math.ceil(high/step-1e-10);}
+ const min=lower*step/factor,max=upper*step/factor;
+ const ticks=Array.from({length:upper-lower+1},(_,i)=>(lower+i)*step/factor);
+ const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+ const tickLabel=v=>{let digits=0;while(digits<8&&Math.abs(step*10**digits-Math.round(step*10**digits))>1e-8)digits++;return (v*factor).toLocaleString('ko-KR',{maximumFractionDigits:digits});};
+ const rect=p=>{const v=y(p.value),zero=y(0);return {x:centers.get(p)-width/2,y:Math.min(v,zero),width,height:Math.abs(v-zero)};};
+ return {x,y,min,max,ticks,step:step/factor,tickLabel,rect,width};
+}
