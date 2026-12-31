@@ -230,7 +230,7 @@ function build(card,m){
   info.append(make('p','위 그래프와 기간 변화는 독립 개인 참고 이력의 관측 종료일 기준이며 별도 보관값과 결합하지 않습니다.'));
  }
  const longPublic=period!=='1d'&&publicRef?.points?.length>m.points.length&&!m.view.change&&['dow','nasdaq','sox','us2y','btc','nasdaq100_futures'].includes(id);
- if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
