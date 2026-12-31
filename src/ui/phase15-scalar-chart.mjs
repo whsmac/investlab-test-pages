@@ -34,7 +34,7 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const indexed=item.kind==='price'&&!view.fxSourceTransition;
  const points=indexed?priceIndex(view.points):view.points;
  if(points.length<2){return el('p','muted',points.length?'관측점 1개 · 추세 미확정':'그래프를 표시할 관측값 없음');}
- const ns='http://www.w3.org/2000/svg',W=400,H=170,L=52,R=10,T=15,B=28;
+ const ns='http://www.w3.org/2000/svg',W=400,H=170,L=65,R=12,T=15,B=28;
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
  const chartUnit=indexed?'시작값=100':item.unit+(view.fxSourceTransition?' · 원천 전환/정의 미확인 (지수화 보류)':'');
  svg.setAttribute('aria-label',item.label+' '+chartUnit+' · '+displayDate(item,points[0].date)+' ~ '+displayDate(item,points.at(-1).date));
@@ -45,15 +45,15 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const y=v=>T+(max-v)/(max-min)*(H-T-B);
  const ms=d=>Date.parse(d+'T00:00:00Z');
  const x=d=>L+(ms(d)-ms(points[0].date))/(ms(points.at(-1).date)-ms(points[0].date))*(W-L-R);
- for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':10},scalarNumber(item,v));}
+ for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':12},scalarNumber(item,v));}
  for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:'#eccd84','stroke-dasharray':'4 4'});}
  const color=view.fxSourceTransition?'#b4c1d6':points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
  if(item.kind!=='flow'&&item.cadence!=='비정기'){
   // Dates are real observation dates; do not interpolate non-continuous estimates.
-  for(const segment of observationSegments(points)){if(segment.length===1){const p=segment[0];add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});}else add('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});}
+  for(const segment of observationSegments(points)){if(segment.length===1){const p=segment[0];add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});}else {if(segment.length<=3)for(const p of segment)add('circle',{cx:x(p.date),cy:y(p.value),r:3,fill:color}); add('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round',...(segment.length<=3?{'stroke-dasharray':'5 4'}:{})});}}
  }else for(const p of points)add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});
- add('text',{x:L,y:H-9,fill:'#b4c1d6','font-size':10},displayDate(item,points[0].date));
- add('text',{x:W-R,y:H-9,fill:'#b4c1d6','font-size':10,'text-anchor':'end'},displayDate(item,points.at(-1).date));
+ add('text',{x:L,y:H-9,fill:'#b4c1d6','font-size':12},displayDate(item,points[0].date));
+ add('text',{x:W-R,y:H-9,fill:'#b4c1d6','font-size':12,'text-anchor':'end'},displayDate(item,points.at(-1).date));
  const wrap=el('div','phase15-chart');wrap.append(el('p','muted',chartUnit),svg);
  if(!interactive)return wrap;
  const info=el('p','chart-detail'),instruction=el('p','muted','그래프를 터치하거나 방향키로 관측점을 확인할 수 있습니다.');
@@ -78,5 +78,5 @@ export function renderScalarChart(item,view,{interactive=true}={}){
   e.preventDefault();info.setAttribute('aria-live','polite');select(next);
  });
  // A persistent output with pointer and keyboard parity. Source links change with the selected observation.
- wrap.append(instruction,info,sourceLink);return wrap;
+ const details=el('details','tracker-details');details.append(el('summary','','관측점·출처'),instruction,info,sourceLink);wrap.append(details);return wrap;
 }
