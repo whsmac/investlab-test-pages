@@ -114,3 +114,16 @@ test('참고값 시점 표시는 같은 날의 시간 표기와 종가 이후 �
  assert.equal(referenceTiming({date:'2026-12-31',lateRelease:true},asOf),'기준일 이후');
  assert.equal(referenceTiming(null,asOf),'');
 });
+
+test('BTC ETF 대조는 양일의 공란과 불일치 구간을 분리하며 일치나 순유입을 추정하지 않는다',async()=>{
+ const {referenceCoverage,previousSessions}=await import('../scripts/phase25-reference-coverage.mjs');
+ const dates=['2024-01-12','2024-01-15','2024-01-16','2026-09-16','2026-09-17','2026-12-23','2026-12-24','2026-12-28','2026-12-29'];
+ const previous=previousSessions(dates.map(date=>({date})));
+ const cases=[2,4,6,7,8].map(i=>({start:dates[i-1],end:dates[i]}));
+ const at=date=>referenceCoverage('btc_etf',previous,cases,date);
+ assert.equal(at('2026-12-28'),null);
+ const audit=at('2026-12-29');
+ assert.equal(audit.currentPair,undefined);
+ assert.deepEqual(audit.windows.map(w=>w.status),['원표 공란','합계 불일치 구간','기록상 경고 없음 · 개별 값 미검증',
+  'Farside 공란 · CoinBoss 미수록','Farside 공란 · CoinBoss 미수록']);
+});

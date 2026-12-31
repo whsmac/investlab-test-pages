@@ -43,8 +43,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
   const update=receipt&&[
    review.checkedOn+' KST 점검',new URL(receipt.url).hostname,
    receipt.date+' 관측',receipt.kind,
-   receipt.later?'전망 기준일 이후 관측 · 소급 제외':'점검 기록만 사용 · 수치 입력 제외'
-  ].join(' · ');
+   receipt.later?'전망 기준일 이후 관측 · 소급 제외':'점검 기록만 사용 · 수치 입력 제외',receipt.timing
+  ].filter(Boolean).join(' · ');
   const issue=inputIssues?.[id];
   const why=id==='usdkrw'&&fx?.fallbackFailed&&issue&&excluded.has(id)?
    issue+' · '+excluded.get(id):issue??excluded.get(id);
@@ -128,7 +128,9 @@ function routeOverview(box,rows,asOf,selectRow){
   ['전체',()=>true],
   ['직접 입력',r=>r.role==='직접 입력'],
   ['그 외',r=>r.role!=='직접 입력'],
-  ['비교 보류',r=>routeComparison(r).hold]
+  ['비교 보류',r=>routeComparison(r).hold],
+  ['출처 충돌',r=>!r.input&&r.reference?.conflict],
+  ['기준 종가 이후',r=>!r.input&&referenceTiming(r.reference,asOf)]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;
@@ -156,7 +158,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
- for(const {route,reference:r} of rows)if(r?.conflict)el(box,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
+ const conflicts=rows.filter(r=>r.reference?.conflict);
+ if(conflicts.length){
+  const notes=fold(box,'출처 충돌 상세 · '+conflicts.length+'개');
+  for(const {route,reference:r} of conflicts)el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
+ }
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const review=disposition();

@@ -1,6 +1,7 @@
 // Read-only date alignment, not a second forecasting or ingestion path.
 // A match is not proof that the report was available on that trading day.
 import {publicIndexReference,DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
+import {FARSIDE_B174,farsideB174Disposition} from '../src/market/phase15-btc-farside-audit.mjs';
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
@@ -45,7 +46,34 @@ function reportCoverage(records,previous,cases,asOf){
   lagged:matches.filter(m=>m.earlier).length,matches,current:pair(asOf,'')??[]};
 }
 
+// B174 is a retrospective audit of a specific edition, not a daily flow
+// series. A date outside the flagged ranges does not verify a total.
+function fundWindowReview(previous,cases,asOf){
+ const audit=FARSIDE_B174;
+ if(!validDay(asOf)||asOf<audit.checkedOn)return null;
+ const review=(start,end)=>{
+  const prior=previous.get(end);
+  if(!validDay(prior)||prior>=end||prior<start)return '직전 거래일 미확인';
+  const days=[prior,end];
+  if(days.includes(audit.latestAllBlankNotInCoinBoss))return 'Farside 공란 · CoinBoss 미수록';
+  if(prior<audit.first||end>audit.last)return '공통 대조 기간 밖';
+  const flags=days.map(farsideB174Disposition);
+  if(flags.includes('source-unconfirmed'))return '원표 공란';
+  if(flags.includes('different-provider-total'))return '합계 불일치 구간';
+  return '기록상 경고 없음 · 개별 값 미검증';
+ };
+ const windows=cases.filter(c=>validDay(c.start)&&validDay(c.end)&&c.start<c.end&&c.end<=asOf)
+  .map(({start,end})=>({end,prior:previous.get(end),status:review(start,end)}));
+ const counts=new Map();
+ for(const {status} of windows)counts.set(status,(counts.get(status)??0)+1);
+ return {source:'Farside / CoinBoss · B174',url:audit.sourceUrl,kind:'보고 · 사후 대조 기록',asOf:audit.checkedOn,
+  cases:windows.length,windows,current:review('',asOf),
+  limitation:audit.checkedOn+' 대조 · '+audit.first+' ~ '+audit.last+' · 모델 입력 제외 · '+
+   [...counts].map(([status,n])=>status+' '+n+'건').join(' / ')};
+}
+
 export function referenceCoverage(id,previous,cases,asOf){
+ if(id==='btc_etf')return fundWindowReview(previous,cases,asOf);
  const cnn=id==='cnn_fear_greed';
  if(!cnn&&!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
  const ref=cnn?CNN_BENZINGA_HISTORY:publicIndexReference(id,'3y');
@@ -97,7 +125,7 @@ export function coverageCsv(results){
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
     o?.source??r?.source,o?.url??r?.url,p.change??p.hold,h?.source,h?.url,h?.kind,h?.observations,
-    h?(h.currentPair?'예':'아니오'):'',h?.matchedPairs,h?.cases,h?.limitation,
+    h?.currentPair==null?'':h.currentPair?'예':'아니오',h?.matchedPairs,h?.cases,h?.current?'현재 '+h.current+' · '+h.limitation:h?.limitation,
     e?.published,e?.timing,e?.session,e?.source,e?.url,
     h?.reports?.published,h?.reports?.beforeDay,h?.reports?.lagged,
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),

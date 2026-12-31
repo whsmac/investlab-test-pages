@@ -1,9 +1,19 @@
+import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {dailyReviewView} from '../market/phase15-daily-review.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../market/phase15-curated-report-receipts.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from '../market/phase15-account-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {el,fold} from './ui.mjs';
+
+// A receipt proves when this edition was collected, not when the value
+// first became public. Only expose timestamps for the exact reviewed row.
+function receiptTiming(record,item,completedAt){
+ if(!record||record.last!==item.observedOn||record.url!==item.sourceUrl||
+    !(Date.parse(record.collectedAt)<=Date.parse(completedAt)))return '';
+ const release=validDay(record.publishedOn)?record.publishedOn+' 발표':'발표일 미기록';
+ return '보관본 수집 '+record.collectedAt+' · '+release;
+}
 
 // Receipt-only join. Never infer a market value or eligibility from a receipt.
 export function intakeStatus(asOf,now=new Date()){
@@ -24,7 +34,9 @@ export function intakeStatus(asOf,now=new Date()){
    receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
    primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
   const later=validDay(r.observedOn)&&r.observedOn>asOf;
-  return {id,label,extra,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
+  const record=fresh&&(primary||receipt||RECURRING_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey));
+  const timing=receiptTiming(record,r,view.completedAt);
+  return {id,label,extra,timing,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,
   fresh:rows.filter(r=>r.outcome==='new-observation').length,
@@ -57,6 +69,7 @@ export function intakePanel(parent,asOf,coverage,ready){
   for(const r of rows){
    const item=used.get(r.id);
    el(group,'p',r.label+' · '+(r.date??'관측일 미확인')+' · '+r.kind+(r.later?' · 게시 기준일 이후':''));
+   if(r.timing)el(group,'small',r.timing);
    if(r.url?.startsWith('https://')){
     const a=el(group,'a',new URL(r.url).hostname+' 원천');
     a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';

@@ -99,3 +99,18 @@ test('the same dated public receipt reaches the held route and CSV without backf
  assert.match(reason('cdx_hy'),/12-29 관측 · 등가 스프레드 환산 추정/);
  assert.ok(rows.every(r=>!r.input));
 });
+
+test('1.5 수집 시각을 관측일이나 발표일로 대체하지 않는다',()=>{
+ const at=new Date('2026-12-30T22:34:11.398Z'),asOf='2026-12-29';
+ const {rows}=intakeStatus(asOf,at);
+ assert.equal(rows.filter(r=>r.timing).length,12);
+ const rate=rows.find(r=>r.id==='sofr');
+ assert.equal(rate.date,asOf);
+ assert.equal(rate.timing,'보관본 수집 2026-12-30T22:30:07.507Z · 발표일 미기록');
+ assert.ok(rows.filter(r=>r.outcome!=='new-observation').every(r=>!r.timing));
+ const routes=inputRoutes({used:[],excluded:[]},true,{},asOf,at);
+ const row=routes.find(r=>r.route.id==='sofr');
+ assert.equal(row.reference.date,'2026-12-28');
+ assert.ok(row.reason.includes(rate.timing));
+ assert.ok(routeCsv(routes,'NDX',asOf,'v3').includes(rate.timing));
+});
