@@ -15,10 +15,10 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='b0ed126f99e0ec19c947e2bcd8f1517816b49d6c';
+const release='ea1df1856192b95e7b7abe18ba65e424bf5f8f02';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
- const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs'],{cwd,maxBuffer:16*1024*1024});
+ const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
  const dir=await mkdtemp(join(tmpdir(),'phase25-compare-'));
  try{
   execFileSync('tar',['-xf','-','-C',dir],{input:archive});
@@ -69,9 +69,14 @@ export async function majorCsv(items,results){
  const groups=TRACKER_LAYOUT.flatMap(g=>g.ids.map(id=>[id,g.title]));
  const buying=TRACKER_LAYOUT.find(g=>g.key==='buying');
  groups.push(...BUYING_SUPPLEMENT_IDS.map(id=>[id,buying.title]));
- const layout=new Map(groups);
- if(layout.size!==47||groups.length!==47||new Set(MAJOR_INDEX_IDS).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
- const cards=new Map(MAJOR_INDEX_IDS.map(id=>{
+ // Phase 1.5 now displays its auxiliary gold futures card among major
+ // indices. Keep validating the full layout before projecting the 47 IDs.
+ const majorIds=MAJOR_INDEX_IDS.filter(id=>id!=='gold');
+ if(groups.length!==48||new Set(groups.map(([id])=>id)).size!==48||
+    !MAJOR_INDEX_IDS.includes('gold')||MAJOR_INDEX_IDS.length!==12)throw Error('1.5 금 선물 배치 확인 필요');
+ const layout=new Map(groups.filter(([id])=>id!=='gold'));
+ if(layout.size!==47||new Set(majorIds).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
+ const cards=new Map(majorIds.map(id=>{
   const item=items.get(id);
   const views=PERIODS.map(period=>majorIndexModel(item,period.id));
   const daily=views[0],p=daily.view.latest;
