@@ -1,11 +1,14 @@
-import {publicIndexReference} from '../market/phase15-index-public-history.mjs';
+import {spxBoyce} from './valuation-history.mjs';
+import {annual} from './earnings.mjs';
+import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
+import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through d628315e, public display evidence only. Never join these snapshots
+// Phase 1.5 through 7fd0efb4, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
@@ -120,6 +123,10 @@ function referenceComparisons(id,asOf){
    r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+
    (overlap?(next.prior===r.value?' · 후속판 전일값 일치 · 중복 집계 제외':' · 후속판 전일값 불일치 · 대조 필요'):'')}];
  }
+ if(id==='sp500_forward_pe')return [{source:spxBoyce.source,url:spxBoyce.sourceUrl,
+  detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
+ if(id==='sp500_growth_margin')return [{source:annual.source,url:annual.url,
+  detail:annual.published+' 발표 · '+annual.target+' 추정 · 이익 성장률 '+annual.earnings+'% · 매출 성장률 '+annual.revenue+'% · 순이익률 '+annual.margin+'% · 동일 발표판 중복 집계 제외'+publicationNote(annual.published,asOf)}];
  if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf)];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
@@ -410,13 +417,63 @@ function sessionEvidence(id,asOf){
  const basis=id==='btc'?'일말 종가':'정규장 마감';
  const rows=points.map(p=>({source,url:p.sourceUrl,
   detail:p.date+' '+basis+' '+p.value.toFixed(2)+' '+unit+' 보고 · 2026-12-31 대조 · 모델 입력 제외'}));
+ const week=publicIndexReference(id,'1w');
+ const weekly=week.asOf===day&&Number.isFinite(week.change)?
+  ' · '+week.points[0].date+' 대비 '+(week.change>0?'+':'')+week.change.toFixed(2)+'% ('+week.points.length+'개 일말 종가)':'';
  const note=source+' · '+points.map(p=>p.date+' '+p.value.toFixed(2)).join(' / ')+' '+unit+
-  (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'% · 장중가와 별도':' · 월물·정산 기준 미확인으로 등락률 제외');
+  (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'%'+weekly+' · 장중가와 별도':' · 월물·정산 기준 미확인으로 등락률 제외');
  return {rows,note};
+}
+
+// Keep later closes in the source drawer only. No cross-provider price deltas.
+function laterClose(id,asOf){
+ if(!validDay(asOf)||!['btc','sox','nasdaq','dow'].includes(id))return;
+ const btc=id==='btc';
+ const ref=btc?BTC_UTC_CLOSE_REFERENCE:publicIndexReference(id,'1d');
+ if(ref.asOf<=asOf)return;
+ const basis=btc?ref.priorDate+' '+ref.prior+' → ':'';
+ return {source:ref.source,url:ref.url,detail:basis+ref.asOf+' '+ref.value.toFixed(btc?0:2)+' '+ref.unit+
+  ' 종가 보고 · 전망 기준일 이후 · 모델 입력 제외'+(btc?' · StatMuse와 별도':'')};
 }
 
 function supplementalBasis(id,r,asOf,gap){
  if(!validDay(asOf))return;
+ if(id==='cnn_fear_greed'){
+  const latest=CNN_CLOSE_CORROBORATION;
+  const prior=CNN_BENZINGA_HISTORY.points.filter(p=>p.date<latest.asOf).at(-1);
+  if(prior&&prior.value!==latest.prior&&latest.asOf<=asOf)
+   return 'Benzinga '+prior.date+' 마감 2차 보고 '+prior.value+'점 / '+latest.published+' 후속 보도 전일값 '+latest.prior+'점 · '+(latest.published>asOf?'전망 기준일 이후 대조 · ':'')+'변화량 제외';
+ }
+ if(id==='hy_spread'){
+  const source=FRED_LOCAL_SOURCES.hy_spread;
+  const receipt=source.additionalReceipts.find(p=>p.batch==='B194');
+  if(receipt&&receipt.last<r.asOf&&r.asOf<=asOf)
+   return source.symbol+' · 1.5 보관 이력은 '+receipt.last+'까지 · 공개 대조 기록에 직전 수치 없음 · 역산 제외';
+ }
+ if(id==='sp500_forward_pe'&&spxBoyce.published<=asOf)
+  return spxBoyce.source+' '+spxBoyce.asOf+' 월간 추정 '+spxBoyce.value+'배 · 정확한 일자 미확인 · 연준 수치와 증감 비교 제외';
+ if(id==='sp500_growth_margin'&&annual.published<=asOf&&annual.margin===r.value)
+  return annual.source+' '+annual.target+' 이익 성장률 '+annual.earnings+'% 추정 · 순이익률과 수치가 같아도 별개 항목';
+ if(id==='btc_etf'&&FARSIDE_B174.checkedOn<=asOf){
+  const a=FARSIDE_B174;
+  return 'Farside / CoinBoss '+a.first+' ~ '+a.last+' 대조 · 공란 제외 '+a.nonblankRows+
+   '일 중 표시 합계 일치 '+a.matchedNonblank+'일 · 소수 첫째 자리 일치 '+a.matchedNonblankAtOneDecimal+'일 · 순유입 추정 제외';
+ }
+ if(id==='pension_buying'){
+  const a=PENSION_MID_REVISION,b=a.alternate;
+  if(a.published<=asOf&&b.published<=asOf&&a.target===b.target)
+   return a.target+' 매수 추정 · Goldman '+a.date+' 기준 '+a.value+' / BofA '+b.date+' 기준 '+b.value+' 십억 USD · 기관별 전망으로 합산 제외';
+ }
+ if(id==='algo_buying'){
+  const a=CTA_PUBLIC_REFERENCE.separate;
+  if(a.published<=asOf&&GS_FLOW.date<=asOf)
+   return a.published+' 보도 · '+a.referenceDate+' 종가 참조 · 미국 주식 횡보 시 CTA 1주 '+a.value+' 십억 USD 추정 · 원모델 기준일 미확인';
+ }
+ if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
+  const {asOf:date,earnings,revenue}=NDX_CY_ESTIMATE;
+  const eps=earnings.find(([y])=>y===2027),sales=revenue.find(([y])=>y===2027);
+  if(eps&&sales)return 'Chart in Motion '+date+' CY2027 자체 추정 · EPS 성장률 '+eps[1]+'% / 매출 성장률 '+sales[1]+'% · 컨센서스와 분리';
+ }
  if(gap&&inflation.test(id)){
   const [a,b]=r.points.slice(-2);
   if(b.date>asOf||!releases.some(([ids,key,day])=>ids.includes(id)&&key===b.date.slice(0,7)&&day<=asOf))return;
@@ -662,6 +719,8 @@ export function trackerReference(id,input,fx,asOf){
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
  if(session)comparisons.push(...session.rows);
+ const later=laterClose(id,asOf);
+ if(later)comparisons.push(later);
  const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  const priorMatch=close&&input?.previousDate===CLOSE_CROSSCHECK.date&&Number.isFinite(input.previousValue)&&input.publicSourceUrl;
  const priorMismatch=priorMatch&&input.previousValue.toFixed(2)!==close.fredClose.toFixed(2);

@@ -1,4 +1,6 @@
-import {publicIndexReference} from '../market/phase15-index-public-history.mjs';
+import {spxBoyce} from './valuation-history.mjs';
+import {annual} from './earnings.mjs';
+import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {chipReferences} from './chip-references.mjs';
 import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
@@ -107,13 +109,20 @@ const secondaryCloses=referenceSet([SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMEN
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 const chipLinks=new Map(Object.entries(chipReferences).map(([id,rows])=>[id,referenceSet(rows.map(r=>r.url))]));
 // Only the comparison page exported by the UI, never the original data files.
-const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>[r.id,referenceSet([r.fredUrl])]));
+const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
+ const ref=publicIndexReference(r.id,'1d');
+ return [r.id,referenceSet(ref?[r.fredUrl,ref.url]:[r.fredUrl])];
+}));
 function sessionLinks(id){
  const ref=publicIndexReference(id,"1d");
- return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl)]);
+ const utc=id==='btc'?[BTC_UTC_CLOSE_REFERENCE.url,BTC_UTC_CLOSE_REFERENCE.source]:[];
+ return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl),...utc]);
 }
 const excludedReferences=Object.freeze({
  ...closePages,
+ dow:referenceSet([...(closePages.dow??[]),publicIndexReference('dow','1d').url]),
+ sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),
+ sp500_growth_margin:referenceSet([annual.url]),
  btc:sessionLinks('btc'),nasdaq100_futures:sessionLinks('nasdaq100_futures'),
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,

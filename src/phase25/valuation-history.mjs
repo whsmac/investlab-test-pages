@@ -49,6 +49,8 @@ const records=[
   }
 ];
 
+export const spxBoyce=Object.freeze(records.find(r=>r.id==='sp500_forward_pe'));
+
 export function valuationHistory(now){
  if(!(+now>=Date.parse(reviewedAt)))return null;
  const [,,oct,ndx,spx]=records;

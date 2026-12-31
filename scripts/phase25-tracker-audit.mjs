@@ -284,7 +284,16 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    const old=prior.results[symbol];
    const observations=x=>x.definitions.filter(d=>d.used).map(d=>[d.id,d.observation]);
    const path=x=>x.models.find(m=>m.name===x.model)?.path;
+   const before=new Map(old.definitions.map(d=>[d.id,d]));
+   const after=new Map(row.definitions.map(d=>[d.id,d]));
+   const ids=new Set([...before.keys(),...after.keys()]);
+   const changed=field=>[...ids].filter(id=>!before.has(id)||!after.has(id)||
+    !isDeepStrictEqual(before.get(id)[field],after.get(id)[field]));
    results[symbol]={asOf:row.asOf,previousAsOf:old.asOf,model:row.model,
+    matchedIndicators:[...ids].filter(id=>before.has(id)&&after.has(id)).length,
+    changedObservations:changed('observation'),changedComparisons:changed('comparison'),
+    changedReferences:changed('reference'),changedInputRoles:changed('used'),
+    comparisonHolds:row.definitions.filter(d=>d.comparison?.hold).map(d=>d.id),
     sameInputs:isDeepStrictEqual(observations(row),observations(old)),
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};
   }

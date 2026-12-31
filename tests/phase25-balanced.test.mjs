@@ -868,3 +868,21 @@ test('1.5 closes stay separate from the intraday BTC quote and CME settlement',(
   assert.doesNotMatch(trackerReference(id,null,null,'2026-12-28').note,/일말 대비|월물·정산 기준/);
  }
 });
+
+test('1.5 release 7fd0efb4 keeps post-cutoff closes and unlike estimates out of changes',()=>{
+ const ref=id=>trackerReference(id,null,null,'2026-12-29');
+ for(const id of ['btc','nasdaq','dow','sox']){
+  const r=ref(id);
+  assert.equal(r.date,'2026-12-29');
+  assert.ok(r.comparisons.some(c=>c.detail.includes('2026-12-30')&&c.detail.includes('전망 기준일 이후 · 모델 입력 제외')));
+ }
+ assert.match(ref('btc').note,/2026-12-22 대비 \+0.10%/);
+ for(const id of ['sp500_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hy_spread','cnn_fear_greed','btc_etf','algo_buying','pension_buying']){
+  const r=ref(id);
+  assert.ok(r.comparisonHold&&!r.changeLabel);
+  assert.match(r.note,/별도 참고 · /);
+ }
+ assert.match(ref('cnn_fear_greed').note,/52점 .*후속 보도 전일값 51점/);
+ assert.match(ref('btc_etf').note,/공란 제외 742일 중 표시 합계 일치 690일/);
+ assert.doesNotMatch(ref('sp500_forward_pe').display,/17.1/);
+});
