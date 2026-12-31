@@ -1,3 +1,5 @@
+import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mjs';
+import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
@@ -59,7 +61,7 @@ export const valuationLinks=Object.freeze({
 export const gpuRentalUrl='https://gpuledger.dev/gpus/h100-pcie/';
 const valuationEditions=[WTS_SOX_REPORT,...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,
  NDX_CY_ESTIMATE,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE];
-const valuationReports=referenceSet([bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
+const valuationReports=referenceSet([SOX_PE_REPORT_SOURCES.corgi.url,bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
  ...Object.values(valuationLinks),...valuationEditions.flatMap(r=>[r.url,r.source])]);
 // The Longbridge headline is EPS growth only, not a growth/margin pair.
 const earningsReports=referenceSet([NDX_Q3_PRESEASON.url,NDX_KRUNGSRI_EPS.url,dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
@@ -149,6 +151,7 @@ const excludedReferences=Object.freeze({
  ...closePages,
  us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
  dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
+ hy_spread:referenceSet(HY_BOUNDARY_SOURCES.filter(r=>r.asOf==='2026-12-24').map(r=>r.url)),
  sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),
  sp500_growth_margin:referenceSet([annual.url]),
  btc:sessionLinks('btc'),nasdaq100_futures:sessionLinks('nasdaq100_futures'),

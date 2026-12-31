@@ -5,7 +5,8 @@ import {dashboardNote} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
-import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
+import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mjs';
+import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.mjs';
 import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC,gpuOfferPair} from './chip-references.mjs';
@@ -42,6 +43,12 @@ function valuationComparison(id){
 }
 // Editions are dated references only. Repeated SOX estimates do not
 // establish a daily history, and an unknown release must stay unknown.
+// Public samples from 1.5 d946d67c, src/ui/phase15-tracker-layout.mjs
+// lines 308–319. Never reconstruct missing sessions or load account rows.
+const hyPrior=HY_BOUNDARY_SOURCES.find(p=>p.asOf==='2026-12-24');
+const hyPriorPct=3.53;
+const fsrPrior={date:'2026-09-30',value:19.31};
+
 function publicationNote(published,asOf,prefix=' · '){
  return published&&asOf&&published>asOf?prefix+'전망 기준일 이후 공개':'';
 }
@@ -150,6 +157,9 @@ function referenceComparisons(id,asOf){
     detail:next.crosscheckReadAt+' 조회 · '+next.priorDate+' '+next.prior+'점 → '+next.date+' '+next.value+
      '점 보고 · UTC · '+next.classification+' · 공개 표시 대조 · API 수집·계정 저장과 별도'+publicationNote(next.checkedOn,asOf)}];
  }
+ if(id==='hy_spread'&&hyPrior)return [{source:hyPrior.source,url:hyPrior.url,
+  detail:'BAMLH0A0HYM2 · '+hyPrior.asOf+' 종가 '+hyPriorPct+'% 보고 · '+hyPrior.publicationDate+
+   ' ALFRED 발표판 · 이후 관측의 발표일과 구분'+publicationNote(hyPrior.publicationDate,asOf)}];
  if(id==='sp500_forward_pe')return [{source:spxBoyce.source,url:spxBoyce.sourceUrl,
   detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
  if(id==='sp500_growth_margin')return [{source:annual.source,url:annual.url,
@@ -170,7 +180,12 @@ function referenceComparisons(id,asOf){
    {source:'미 재무부 · 2년 CMT',url:treasury.url,detail:treasury.asOf+' 20:44 UTC 발표 · '+treasury.value.toFixed(2)+
     '% 보고 · DGS2 보관본과 별도 · 모델 입력 제외'+publicationNote(treasury.asOf,asOf)}];
  }
- if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf)];
+ if(id==='sox_forward_pe'){
+  const report=SOX_PE_REPORT_SOURCES.corgi;
+  return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf),
+   {source:report.publisher,url:report.url,detail:report.published+' 보도 · '+report.provider+
+    ' · SOX NTM P/E 추정 · 2026-06-22 29.6배 / 2026-12-07 13.2배 · WTS 상한 및 Nasdaq 발표판과 별도'+publicationNote(report.published,asOf)}];
+ }
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
@@ -526,12 +541,6 @@ function supplementalBasis(id,r,asOf,gap){
   if(prior&&prior.value!==latest.prior&&latest.asOf<=asOf)
    return 'Benzinga '+prior.date+' 마감 2차 보고 '+prior.value+'점 / '+latest.published+' 후속 보도 전일값 '+latest.prior+'점 · '+(latest.published>asOf?'전망 기준일 이후 대조 · ':'')+'변화량 제외';
  }
- if(id==='hy_spread'){
-  const source=FRED_LOCAL_SOURCES.hy_spread;
-  const receipt=source.additionalReceipts.find(p=>p.batch==='B194');
-  if(receipt&&receipt.last<r.asOf&&r.asOf<=asOf)
-   return source.symbol+' · 1.5 보관 이력은 '+receipt.last+'까지 · 공개 대조 기록에 직전 수치 없음 · 역산 제외';
- }
  if(id==='sp500_forward_pe'&&spxBoyce.published<=asOf)
   return spxBoyce.source+' '+spxBoyce.asOf+' 월간 추정 '+spxBoyce.value+'배 · 정확한 일자 미확인 · 연준 수치와 증감 비교 제외';
  if(id==='sp500_growth_margin'&&annual.published<=asOf&&annual.margin===r.value)
@@ -598,6 +607,23 @@ function supplementalBasis(id,r,asOf,gap){
 }
 
 function publicChange(id,r,asOf){
+ if(id==='hy_spread'){
+  if(!validDay(asOf)||!validDay(hyPrior?.publicationDate)||hyPrior.publicationDate>asOf||r.asOf>asOf||
+     r.asOf!=='2026-12-28'||r.unit!=='%'||r.url!=='https://fred.stlouisfed.org/series/BAMLH0A0HYM2'||
+     !Number.isFinite(r.value))return;
+  const bp=Math.round(r.value*100)-Math.round(hyPriorPct*100);
+  const label=hyPrior.asOf+' 대비 '+(bp>0?'+':'')+bp+' bp';
+  return {label,note:'BAMLH0A0HYM2 보고 · '+hyPrior.asOf+' '+hyPriorPct+'% → '+r.asOf+' '+r.value+
+   '% · '+label+' · 최신값 최초 발표 시각 미확인 · 모델 입력 제외'};
+ }
+ if(id==='sp500_forward_pe'){
+  if(!validDay(asOf)||r.published!==fsrPublished||fsrPublished>asOf||r.unit!=='배'||
+     r.asOf!==FED_PE_REPORT_RECEIPT.dataClose||!Number.isFinite(r.value))return;
+  const delta=Number((r.value-fsrPrior.value).toFixed(2));
+  const label=fsrPrior.date+' 대비 '+(delta>0?'+':'')+delta+'배';
+  return {label,note:'연준 FSR 그림 1.4 · 같은 발표판 선행 추정 '+fsrPrior.value+'배 → '+r.value+
+   '배 · '+label+' · 마지막 관측은 '+r.asOf+' 자료 마감 기준'};
+ }
  if(id==='algo_buying'){
   // Follow 1.5's US flat-market weekly series. Compare reported estimates
   // by publication date, never model vintages, realized flows or other horizons.
@@ -856,7 +882,7 @@ export function trackerReference(id,input,fx,asOf){
  const comparisonHold=periodChange?.gap?periodChange.label:
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
  const session=comparisonHold&&sessionEvidence(id,asOf);
- const supplement=(comparisonHold||id==='gpu_price'||id==='algo_buying')&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
+ const supplement=(comparisonHold||['gpu_price','algo_buying','sp500_forward_pe'].includes(id))&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
  const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:

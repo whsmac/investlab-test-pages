@@ -897,7 +897,7 @@ test('1.5 release 7fd0efb4 keeps post-cutoff closes and unlike estimates out of 
  assert.ok(dow.comparisons.some(c=>c.detail.includes('1개월 -1.69%')&&c.detail.includes('전망 기준일 이후')));
  assert.equal(dow.changeLabel,'직전 거래일 대비 -0.05%');
  assert.match(ref('btc').note,/2026-12-22 대비 \+0.10%/);
- for(const id of ['sp500_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hy_spread','cnn_fear_greed','btc_etf','pension_buying']){
+ for(const id of ['sp500_growth_margin','nasdaq100_growth_margin','cnn_fear_greed','btc_etf','pension_buying']){
   const r=ref(id);
   assert.ok(r.comparisonHold&&!r.changeLabel);
   assert.match(r.note,/별도 참고 · /);
@@ -1154,4 +1154,20 @@ test('CPI annual-rate comparisons use November reports without inventing an Octo
   assert.match(ref.comparisonHold,/전월 공표 공백/);
   assert.deepEqual(routeComparison({reference:ref}),{hold:ref.comparisonHold});
  }
+});
+
+test('1.5 credit and valuation samples preserve dates, units and publication boundaries',()=>{
+ const ref=(id,day)=>trackerReference(id,null,null,day);
+ const hy=ref('hy_spread','2026-12-29');
+ assert.equal(hy.changeLabel,'2026-12-24 대비 -1 bp');
+ assert.match(hy.note,/3.53% → 2026-12-28 3.52%/);
+ assert.ok(hy.comparisons.some(c=>c.url.includes('rd=2026-12-25')&&c.detail.includes('12-24 종가')));
+ assert.ok(ref('hy_spread','2026-12-27').comparisonHold);
+ const pe=ref('sp500_forward_pe','2026-11-13');
+ assert.equal(pe.changeLabel,'2026-09-30 대비 -0.33배');
+ assert.match(pe.note,/19.31배 → 18.98배/);
+ assert.ok(ref('sp500_forward_pe','2026-11-12').comparisonHold);
+ const sox=ref('sox_forward_pe','2026-12-22');
+ assert.ok(sox.comparisons.some(c=>/29.6배 .*13.2배.*기준일 이후/.test(c.detail)));
+ assert.ok(sox.comparisonHold&&!sox.changeLabel);
 });
