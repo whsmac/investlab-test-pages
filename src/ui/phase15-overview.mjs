@@ -78,8 +78,9 @@ function update(c){
   else if(m.unit==='USD 백만')val.append(make('small',' USD'));
   else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+m.unit));
  }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
- const note=change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
- chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change);
+ const rangeChange=m.kind==='range'&&!selected&&m.view.changes?.upper?.value;
+ const note=m.kind==='range'&&Number.isFinite(rangeChange)?(rangeChange>0?'+':'')+fmt(rangeChange,0)+' bp':change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
+ chg.textContent=change&&m.unit==='USD 백만'?(change.value>0?'+':'')+fmt(change.value/100,1)+'억 USD':sign(change,m)||note;chg.classList.toggle('il-note',!change);
  const direction=change?.value;
  c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
  if(!start||!last||!c.x)return;
@@ -129,7 +130,7 @@ function draw(c){
  }else for(const g of groups){
   const path='M'+g.map(a=>a.join(',')).join(' L');
   markup+=g.length===1?'<circle cx="'+g[0][0]+'" cy="'+g[0][1]+'" r="3" fill="var(--trend)"/>':
-    '<path fill="url(#'+id+')" d="'+path+' L'+g.at(-1)[0]+','+(bottom+12)+' L'+g[0][0]+','+(bottom+12)+' Z"/><path d="'+path+'" stroke="var(--trend)" stroke-width="2.35" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    (g.length>3?'<path fill="url(#'+id+')" d="'+path+' L'+g.at(-1)[0]+','+(bottom+12)+' L'+g[0][0]+','+(bottom+12)+' Z"/>':'')+'<path d="'+path+'" stroke="var(--trend)" stroke-width="2.35" fill="none" stroke-linecap="round" stroke-linejoin="round" '+(g.length<=3?'stroke-dasharray="5 4"':'')+'/>'+ (g.length<=3?g.map(([cx,cy])=>'<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="var(--trend)"/>').join(''):'');
  }
  markup+='<rect class="il-after" height="'+(bottom+11)+'" fill="var(--il-surface)" visibility="hidden" opacity=".65"/><g class="il-pin" visibility="hidden"><path stroke="var(--il-mid)" d="M0 3V'+(bottom+8)+'"/></g><g class="il-tip"><circle r="7.4" fill="var(--trend)" opacity=".19"/><circle r="4.4" stroke="var(--il-surface)" stroke-width="1.6" fill="var(--trend)"/></g>';
  const tick=(x1,align,t)=>'<text text-anchor="'+align+'" x="'+x1+'" y="'+(h-3)+'">'+t+'</text>';
@@ -140,7 +141,7 @@ function draw(c){
   const n=r-l>380?4:2;
   const used=new Set([first.date,last.date]);
   for(let i=1;i<n;i++){const target=start+(end-start)*i/n;const mid=points.reduce((a,b)=>Math.abs(day(b.date)-target)<Math.abs(day(a.date)-target)?b:a).date;
-   if(!used.has(mid)&&x(mid)-l>45&&r-x(mid)>45){used.add(mid);markup+=tick(x(mid),'middle',years?date(mid,true).slice(0,7):label(mid));}}
+   if(!used.has(mid)&&x(mid)-l>70&&r-x(mid)>70&&[...used].every(d=>Math.abs(x(d)-x(mid))>70)){used.add(mid);markup+=tick(x(mid),'middle',years?date(mid,true).slice(0,7):label(mid));}}
  }
  // Paths use validated numeric coordinates and dates only. Text from sources uses textContent.
  svg.innerHTML=markup;
@@ -192,7 +193,7 @@ function referenceBlock(r){
  box.append(make('small','별도 공개 확인값'),value);
  if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+r.change.toFixed(2)+(r.changeUnit||'%')+' · '+r.changeBasis);change.className=r.change>0?'positive':r.change<0?'negative':'muted';box.append(change);}
  appendReferencePlot(box,r);
- box.append(meta,a);return box;
+ const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);box.append(d);return box;
 }
 function build(card,m){
  const id=m.item.id,template=one('#il-sample'),panel=template.content.firstElementChild.cloneNode(true);
@@ -216,23 +217,30 @@ function build(card,m){
  const basis=m.view.latest?.date,source=m.source||m.view.latest?.source||m.item.binding?.source||m.item.binding?.candidate||'원천 확인 대기';
  const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
- q('.il-numbers').after(provenance);
- if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date)))provenance.after(referenceBlock(publicRef));
+ const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);info.append(provenance);
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date)))dateLabel.after(referenceBlock(publicRef));
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
  if(!available){
   const empty=q('.il-empty');empty.hidden=!!publicRef&&!m.view.latest;
   empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
-  const recent=(m.item.rows||[]).slice(-6);
-  if(!m.reference&&!['range','multi','flow'].includes(m.kind)&&m.view.latest&&m.item.cadence!=='일간'&&recent.length>=2&&recent.every((p,i)=>Number.isFinite(p.value)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(!i||p.date>recent[i-1].date))){
+  const history=m.history?.points?.length>=2?m.history.points:m.item.rows||[];const recent=history.slice(-12);
+  if(!['range','multi','flow'].includes(m.kind)&&m.view.latest&&recent.length>=2&&recent.every((p,i)=>Number.isFinite(p.value)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(!i||p.date>recent[i-1].date))){
    const chart=make('div','');chart.className='tracker-recent-plot';
-   appendReferencePlot(chart,{points:recent,discrete:m.item.cadence==='비정기',periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'});empty.append(chart);
+   appendReferencePlot(chart,{points:recent,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'});empty.append(chart);
+  }
+  if(m.item.id==='fed_target_range'&&!m.view.points?.length&&publicRef){
+   empty.hidden=false;empty.textContent='';
+   const r={date:'2026-12-09',value:{lower:4,upper:4.25}};
+   empty.append(make('strong','+25 bp · 직전 정책 결정 대비'),structuredChart(m.item,{latest:r,points:[{date:'2026-10-28',value:{lower:3.75,upper:4}},r],step:false}),make('small','FOMC 발표일 · 보고 · 선택 기간 변화 아님'));
+   const a=make('a','10/28 FOMC 원문');a.href='https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm';a.target='_blank';a.rel='noopener noreferrer';info.append(a);
   }
   if(['range','multi'].includes(m.kind)&&m.view.points?.length>0){
-   const old=m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
+   const eventView=m.kind==='range'&&m.view.points.length<2&&m.item.rows?.length>=2?{...m.view,points:m.item.rows.slice(-8),step:false}:null;
+   const old=eventView?structuredChart(m.item,eventView):m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
    if(m.paired)info.append(make('p',m.note),make('p',m.source));
-   if(old){empty.textContent='';empty.append(old)}
+   if(old){empty.textContent='';empty.append(old);if(eventView)empty.append(make('small','최근 정책 결정 관측 · 선택 기간 변화 아님'));}
   }
  }
  if((refs.length||flowIssue)&&!(id==='margin_debt'&&publicRef)){
