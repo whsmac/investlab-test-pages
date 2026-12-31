@@ -2,16 +2,43 @@
 // forecast horizon or measure. Never substitute these for v3 observations.
 import {validDay} from '../market/phase15-model.mjs';
 import {CDX_MATTERFACT_HISTORY as cdx,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,
+ GPU_PUBLIC_MONTHS,HBM4_CUSTOMER_PRICE_REFERENCE,HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT,BOFA_CLIENT_FLOW,
  NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../market/phase15-use-followup.mjs';
 import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prior-local-report.mjs';
 
 const reports=new Map();
 function add(id,r,date,metric,value,unit,scope){
  const {source,url,kind,published=r.publishedOn}=r;
- if(!validDay(date)||!validDay(published)||date>published||!source||!url?.startsWith('https://')||
+ const monthlyAsk=id==='gpu_price'&&published===null;
+ if(!validDay(date)||(!monthlyAsk&&(!validDay(published)||date>published))||!source||!url?.startsWith('https://')||
     !kind||value!==null&&!Number.isFinite(value))throw Error(id+' 별도 보관 자료 확인 필요');
  if(!reports.has(id))reports.set(id,[]);
  reports.get(id).push({id,date,metric,value,unit,scope,source,url,kind,published});
+}
+
+// Public summaries only. Month end labels the period, not a sale or release.
+for(const r of GPU_PUBLIC_MONTHS){
+ if(r.estimated!==true)throw Error('GPU 월간 호가 구분 확인 필요');
+ add('gpu_price',{source:'GPU Poet · eBay',url:r.sourceUrl,published:null,kind:'추정 · 월간 매물 호가'},
+  r.date,'H100 PCIe '+r.date.slice(0,7)+' 월간 호가',r.value,'USD/카드',
+  '월말은 집계월 표시 · 게시일 미확인 · 일별 호가 및 실제 체결가와 분리');
+}
+const customer=HBM4_CUSTOMER_PRICE_REFERENCE;
+for(const r of customer.rows){
+ add('hbm_price',customer,customer.reportDate,customer.vendor+' '+customer.sku+' '+r.buyer+' 공급가',
+  r.perGB,customer.unit,'인용 보고서 날짜 기준 · '+customer.basis);
+}
+for(const r of [HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT]){
+ add('hbm_price',r,r.published,r.sku+(r===HBM_SPOT_REPORT?' 현물':' 초도 물량'),r.value,r.unit,
+  '보도일 기준 · '+(r.basis??r.note));
+}
+// The quoted week is inferred. Use publication for eligibility and never
+// substitute this client sample for a market-wide series.
+for(const r of [BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.weekly]){
+ for(const [key,label] of [['retail','개인'],['institutional','기관']]){
+  add(key+'_buying',{...r,kind:BOFA_CLIENT_FLOW.kind},r.weekEnding,'BofA '+label+' 고객 주간 순매수',
+   r[key],BOFA_CLIENT_FLOW.unit,'주 종료일 추정 · 음수는 순매도 · 시장 전체 수급과 분리');
+ }
 }
 
 for(const key of ['ig','hy']){
@@ -47,7 +74,8 @@ for(const r of FACTSET_GROWTH_PRIOR_COORDS){
 
 export function caseSupplements(id,{start,end},asOf){
  if(!validDay(start)||!validDay(end)||!validDay(asOf)||start>=end||end>asOf)return [];
- return (reports.get(id)??[]).filter(p=>p.date>=start&&p.date<=end&&p.published<=asOf)
-  .map(p=>({...p,timing:p.published>end?'종료일 이후 공개':p.published===end?
+ return (reports.get(id)??[]).filter(p=>p.date>=start&&p.date<=end&&(p.published===null||p.published<=asOf))
+  .map(p=>({...p,unconfirmed:p.value!==null&&(!p.published||p.published>=end),
+   timing:p.published===null?'게시일 미확인 · 사후 참고':p.published>end?'종료일 이후 공개':p.published===end?
    '종료일 공개 · 마감 전 여부 미확인':'종료일 전 공개'}));
 }

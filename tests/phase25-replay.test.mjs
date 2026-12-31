@@ -571,3 +571,20 @@ test('shared funding gap retains actual dates only as separate evidence',async()
   assert.equal(check(missing).alternateSession,undefined);
  }
 });
+
+test('historical listing months, buyer estimates and inferred client weeks retain their own timing',async()=>{
+ const {caseSupplements:read}=await import('../src/phase25/case-supplements.mjs');
+ const asOf='2026-12-29',summer={start:'2026-07-15',end:'2026-08-11'};
+ const [ask]=read('gpu_price',summer,asOf);
+ assert.deepEqual([ask.date,ask.value,ask.published,ask.unconfirmed],['2026-07-31',32242,null,true]);
+ assert.match(ask.kind,/추정/);
+ assert.deepEqual(read('hbm_price',summer,summer.end),[]);
+ const prices=read('hbm_price',summer,asOf);
+ assert.deepEqual(prices.map(r=>r.value),[32,36,40]);
+ assert.ok(prices.every(r=>r.unconfirmed&&r.unit==='USD/GB'));
+ const week={start:'2026-10-16',end:'2026-11-12'};
+ const [flow]=read('retail_buying',week,asOf);
+ assert.deepEqual([flow.date,flow.published,flow.value,flow.unconfirmed],['2026-11-06','2026-11-11',-2.1,false]);
+ assert.match(flow.scope,/종료일 추정/);
+ assert.deepEqual(read('institutional_buying',{...week,end:'2026-11-05'},asOf),[]);
+});

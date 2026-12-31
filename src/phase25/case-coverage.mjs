@@ -246,7 +246,7 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,sampled=0,extra=0,alternate=0,late=0;
+ let pairs=0,singles=0,held=0,sampled=0,extra=0,unconfirmed=0,alternate=0,late=0;
  const reasons=new Map();
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
@@ -260,14 +260,17 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   else if(w.status==='참고 단일값')singles++;
   else pairs++;
   if(w.samples?.length)sampled++;
-  if(caseSupplements(id,session,asOf).some(p=>p.value!==null))extra++;
+  const evidence=caseSupplements(id,session,asOf).filter(p=>p.value!==null);
+  if(evidence.length)extra++;
+  if(evidence.some(p=>p.unconfirmed))unconfirmed++;
  }
  const detail=['과거 '+cases.length+'건 · 사후 참고(모델 제외)','두 값 대조 '+pairs+'건',
   singles&&'단일값 '+singles+'건','보류 '+held+'건',sampled&&'보류 중 구간 표본 '+sampled+'건',
   extra&&'별도 자료 '+extra+'건(중복 합산 제외)'].filter(Boolean).join(' · ');
  const top=[...reasons].sort((a,b)=>b[1]-a[1])[0];
  const caution=[top&&'주요 보류 사유 '+top[0]+' '+top[1]+'건',
+  unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,sampled,extra,alternate,late,detail,caution};
+ return {pairs,singles,held,sampled,extra,unconfirmed,alternate,late,detail,caution};
 }
