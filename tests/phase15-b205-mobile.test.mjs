@@ -101,3 +101,18 @@ test('B205 two-decimal overlap does not consume an unmatched latest date or hide
  assert.deepEqual(r.aboveOneHundredth,['2026-01-03']);assert.equal(r.last,'2026-01-03');
  assert.throws(()=>compareDisplay([...x.points,...x.points],y.points));
 });
+
+
+test('market summary keeps the rate context but no duplicate Treasury chart in any period',async()=>{
+ const {brief}=await import('../src/ui/phase15-mobile.mjs');
+ const {TRACKER_LAYOUT}=await import('../src/market/phase15-tracker-layout.mjs');
+ const pair=compareIndices(model([100,115,110]),model([100,110,105]));
+ const rate={view:{latest:{date:'2026-01-03',value:5.064},change:{value:12.8}}};
+ const news=[{date:'2026-01-03',to:'close',title:'기술주 약세',desc:'마감 보도'}];
+ for(const p of ['1d','1w','1m','6m','1y','3y']){const html=brief(pair,rate,p,'home',news);
+  assert.doesNotMatch(html,/mb-rate|미 국채 10년물<strong>|data-page="id:us10y"/);
+  assert.match(html,/국채금리 상승/);assert.match(html,/10년물 금리도 상승/);
+ }
+ assert.match(brief(pair,rate,'1m','market',news),/data-page="id:us10y"/);
+ assert.equal(TRACKER_LAYOUT.find(x=>x.key==='indices').ids.filter(id=>id==='us10y').length,1);
+});
