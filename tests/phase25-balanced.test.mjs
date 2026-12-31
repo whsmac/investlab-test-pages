@@ -185,6 +185,9 @@ test('public previous value stays on the same pair and FRED only checks the matc
   fields:[27755.76953125],signs:[-1],estimated:false,unit:'지수 포인트'};
  const route=changes=>inputRoutes({used:[{...input,...changes}],excluded:[]},true,{},input.date).find(r=>r.route.id===id);
  const ref=route({});
+ assert.equal(ref.input.changeLabel,'2026-12-28 대비 -168.86 지수 포인트');
+ assert.equal(route({private:true}).input.changeLabel,undefined);
+ assert.equal(route({previousValue:1}).input.changeLabel,undefined);
  assert.match(ref.input.description,/직전 보고값 27,924\.63 지수 포인트/);
  assert.match(ref.reference.comparisons.at(-1).detail,/모델 직전 보고값과 소수 둘째 자리 일치/);
  assert.equal(route({previousValue:27924.64}).reference.conflict,true);

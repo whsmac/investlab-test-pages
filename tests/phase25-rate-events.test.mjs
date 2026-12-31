@@ -556,3 +556,12 @@ test('313c40c3 close pairs stay in references, with a dated one-session comparis
   assert.ok(row.reference.note.includes('2026-12-28 보고 종가 '+prior+' pt · '+row.reference.closeChange));
  }
 });
+
+test('overview compares adjacent releases and preserves missing CPI months',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},false);
+ const label=id=>rows.find(r=>r.route.id===id).reference.changeLabel;
+ assert.equal(label('cpi_core'),'전월 공표 공백 · 비교 제외');
+ assert.equal(label('pce_core'),'전월 대비 +0.1%p');
+ assert.equal(label('tga'),'전주 대비 -51874 USD 백만');
+ assert.equal(label('sofr'),'2026-12-24 대비 0 bp');
+});

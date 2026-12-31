@@ -62,6 +62,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
 function routeOverview(box,rows,asOf,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
+ const controls=el(overview,'div');
+ controls.className='route-filters';
  const grid=el(overview,'div');
  grid.className='route-overview';
  for(const row of rows){
@@ -75,14 +77,15 @@ function routeOverview(box,rows,asOf,selectRow){
   // Group digits without changing decimals, ranges or CSV precision.
   const display=input?value||'수치 비교 보류':reference?.display||'수치 확인 대기';
   el(card,'b',display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,',')));
-  if(!input&&reference?.closeChange)el(card,'span',reference.closeChange).className='route-change';
+  const change=input?input.changeLabel:reference?.changeLabel;
+  if(change)el(card,'span',change).className='route-change';
   const date=input?input.date:reference?.date;
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
   const status=[role==='미사용'?'모델 미사용':role];
   if(!input&&reference){
    status.push('참고');
    if(reference.conflict)status.push('출처 충돌');
-   if(asOf&&date>asOf)status.push('기준일 이후');
+   if(asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)status.push('기준일 이후');
   }
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';
@@ -92,6 +95,23 @@ function routeOverview(box,rows,asOf,selectRow){
    selectRow(row);
   };
  }
+ // Filter the existing cards without changing the detail selection or the full CSV.
+ for(const [name,match] of [
+  ['전체',()=>true],
+  ['직접 입력',r=>r.role==='직접 입력'],
+  ['그 외',r=>r.role!=='직접 입력']
+ ]){
+  const count=rows.filter(match).length;
+  if(!count||count===rows.length&&name!=='전체')continue;
+  const button=el(controls,'button',name+' '+count);
+  button.type='button';
+  button.setAttribute('aria-pressed',String(name==='전체'));
+  button.onclick=()=>{
+   for(const item of controls.children)item.setAttribute('aria-pressed',String(item===button));
+   rows.forEach((row,i)=>{grid.children[i].hidden=!match(row);});
+  };
+ }
+ controls.hidden=controls.childElementCount<2;
 }
 
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market){

@@ -1,4 +1,4 @@
-// Reuse the Phase 1.5 price join (19a77cf4) on the same public snapshot.
+// Reuse the Phase 1.5 price join (f5a05140) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
@@ -81,7 +81,7 @@ function compositionLines({issuer,additions,october,spChanges=[],roster:r}){
 
 export function etfCoverage(trends,portfolioPrices,now,period='1m'){
  if(!trends?.series?.size||!marketPublicationDay(trends.generatedOn,now))return [];
- if(!['1d','1w','1m'].includes(period))throw Error('ETF 비교 기간 확인 필요');
+ if(!['1d','1w','1m','6m'].includes(period))throw Error('ETF 비교 기간 확인 필요');
  const reports=[],closes=new Map();
  for(const id of ['SPY','DIA','QQQ','SOXX']){
   const filing=secFilingView(id,{now});
@@ -116,9 +116,10 @@ export function etfCoverage(trends,portfolioPrices,now,period='1m'){
 
 export function etfLines(reports){
  if(!reports?.length)return [];
- const label={'1m':'월간','1w':'주간','1d':'일간'}[reports[0].period]??'월간';
+ const label={'6m':'6개월','1m':'월간','1w':'주간','1d':'일간'}[reports[0].period]??'월간';
  return ['','## ETF '+label+' 종가 대조 · 47개 지표 및 모델 입력에서 제외','',
   '비중은 공시 당시 기준입니다. 같은 종목의 두 날짜 종가가 있는 경우만 계산했습니다.','',
+  ...(reports.some(r=>r.start<r.filingDate)?['공시 구성 종목의 사후 비교입니다. 시작일 당시 구성과 ETF 전체 수익률은 확인할 수 없습니다.','']:[]),
   ...reports.map(r=>'- ['+r.id+' · '+r.source+']('+r.url+') · '+r.filingDate+' 공시 기준 · '+
    r.start+' → '+r.end+' · '+r.kind+' · '+r.matched+'/'+r.total+'종목 ('+r.weight.toFixed(1)+
    '%) · 상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미비교 '+r.missing+' (비교 제외 '+r.excluded.length+' · 종목 미연결 '+r.unmapped+' · 종가 쌍 부족 '+r.missingPair+')'+

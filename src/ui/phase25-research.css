@@ -83,3 +83,7 @@
  .risk-grid>details:has(.route-overview){grid-column:1/-1}
  .route-overview{grid-template-columns:repeat(auto-fit,minmax(252px,1fr))}
 }
+.route-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.route-filters button{font-size:14px;padding:6px 9px}
+.route-filters button[aria-pressed=true]{background:var(--blue);color:#081525;font-weight:700}
+.route-overview .route-change{color:#e2eeff;font-size:15px;font-weight:600}

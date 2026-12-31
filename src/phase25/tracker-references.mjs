@@ -383,26 +383,29 @@ function closeComparison(id,r){
 function publicChange(id,r){
  const monthly=inflation.test(id)||id==='m2';
  const weekly=isBoardBalance(id);
- if(!monthly&&!weekly&&!['sofr','us2y','on_rrp','srf'].includes(id))return '';
+ if(!monthly&&!weekly&&!['sofr','us2y','on_rrp','srf'].includes(id))return;
  const prev=r.points?.at(-2),latest=r.points?.at(-1);
  if(!prev||!latest||latest.date!==r.asOf||prev.date>=latest.date||
-    ![prev.value,latest.value,r.change].every(Number.isFinite)||latest.value!==r.value)return '';
+    ![prev.value,latest.value,r.change].every(Number.isFinite)||latest.value!==r.value)return;
  const prior=monthly?prev.date.slice(0,7):prev.date;
  const prefix=inflation.test(id)?'전년 동월비 '+r.points.length+'개 관측월 · ':'';
  if(monthly&&!adjacentPeriods('월간',prev,latest)){
   const month=new Date(latest.date);
   month.setUTCMonth(month.getUTCMonth()-1,1);
-  return prefix+month.toISOString().slice(0,7)+' 공표 공백 · 전월 비교 제외';
+  return {label:'전월 공표 공백 · 비교 제외',note:prefix+month.toISOString().slice(0,7)+' 공표 공백 · 전월 비교 제외'};
  }
- if(weekly&&!adjacentPeriods('주간',prev,latest))return '전주 관측 공백 · 전주 비교 제외';
+ if(weekly&&!adjacentPeriods('주간',prev,latest))return {label:'전주 관측 공백 · 비교 제외',note:'전주 관측 공백 · 전주 비교 제외'};
  if(inflation.test(id)){
   // Compare the displayed rates in tenths. The underlying PCE series
   // retains unrounded index ratios, not the rounded reported YoY change.
   const delta=(Number(latest.value.toFixed(1))-Number(prev.value.toFixed(1))).toFixed(1);
-  return prefix+prior+' '+prev.value.toFixed(1)+'% · 표시값 기준 전월 대비 '+(delta>0?'+':'')+delta+'%p';
+  const label='전월 대비 '+(delta>0?'+':'')+delta+'%p';
+  return {label,note:prefix+prior+' '+prev.value.toFixed(1)+'% · 표시값 기준 '+label};
  }
  const change=Number(r.change.toFixed(3));
- return prior+' '+prev.value+' '+r.unit+' · '+r.changeBasis+' '+(change>0?'+':'')+change+' '+r.changeUnit.trim();
+ const amount=(change>0?'+':'')+change+' '+r.changeUnit.trim();
+ const basis=weekly?'전주':monthly?'전월':prior;
+ return {label:basis+' 대비 '+amount,note:prior+' '+prev.value+' '+r.unit+' · '+r.changeBasis+' '+amount};
 }
 
 function comparison(id,r){
@@ -538,8 +541,8 @@ export function trackerReference(id,input,fx,asOf){
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
  const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
  const conflict=!!(indexMismatch||conflictingMood||r.conflict);
- const closePair=closeComparison(id,r);
- const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',releaseNote(id,r,asOf),publicChange(id,r),comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const closePair=closeComparison(id,r),periodChange=publicChange(id,r);
+ const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',releaseNote(id,r,asOf),periodChange?.note,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
@@ -554,5 +557,5 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
- return {closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
+ return {changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }
