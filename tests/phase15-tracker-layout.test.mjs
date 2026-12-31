@@ -481,3 +481,17 @@ test('new public historical observations retain report date, product basis and g
  assert.deepEqual(w.rows.map(x=>[x.wip,x.wipChange]),[[29.71,35],[11.08,20]]);assert.equal(w.rows[1].total,undefined);assert.match(w.basis,/완제품 물량/);
  assert.deepEqual([n.asOf,n.published,n.epsGrowthApprox],[null,'2026-10-16',41]);assert.match(n.kind,/추정/);
 });
+
+test('Hansuk/Muse usability: QQQ uses exact-period sector ETF proxy only; SPCX reuses reported close facts',async()=>{
+ const {sectorSnapshot,publicWatchClosePoints}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const series=new Map([['XLK',[{date:'2026-06-29',close:100},{date:'2026-12-29',close:120}]]]);
+ const snap=(stale,baseline)=>sectorSnapshot('QQQ',{series,stale},'6m','2026-12-29',baseline).rows[0];
+ assert.equal(snap(new Set(),'2026-06-29').change,20);
+ assert.equal(snap(new Set(),'2026-06-30').change,null);
+ assert.equal(snap(new Set(['XLK']),'2026-06-29').change,null);
+ const rows=publicWatchClosePoints('SPCX');
+ assert.equal(rows.length,4);
+ assert.deepEqual(rows.map(p=>p.date),['2026-11-27','2026-12-22','2026-12-28','2026-12-29']);
+ assert.ok(rows.every(p=>p.kind==='보고'&&p.sourceUrl.startsWith('https://')));
+ assert.equal(rows.at(-1).value,154.5);
+});
