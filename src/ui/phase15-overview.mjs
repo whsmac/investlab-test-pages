@@ -59,7 +59,7 @@ function describe(c,row,change){
  const dl=make('dl','');
  for(const [k,v] of [
   ['조회 구간',start?stamp(start.date)+' – '+stamp(end.date):'관측 없음'],
-  ['자료 구분',m.hostedChart?'공개 원출처 · '+m.tag:m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
+  ['자료 구분',(m.hostedChart||m.publicHistory)?'공개 원출처 · '+m.tag:m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
   ['갱신 상태',m.discrete?'최근 보도 '+date(m.view.latest.published,true):stamp(m.view.latest.date)+(m.monthlySummary?' 종료월까지':'까지 관측')],
   ['출처',m.view.fxSourceTransition&&row?row.source+' · 구간별 분리 ('+m.source+')':m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
  ])dl.append(make('dt',k),make('dd',v));
@@ -240,6 +240,10 @@ function build(card,m){
  const kind=m.major?observationKind(m,m.view.latest):m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);c.dateLabel=dateLabel;info.append(provenance);
+ if(m.publicHistory&&m.publicSpec){
+  const attribution=make('a',m.publicSpec.source);attribution.href=m.publicSpec.url;attribution.target='_blank';attribution.rel='noopener noreferrer';info.append(attribution);
+  if(m.publicSpec.notice)info.append(make('p',m.publicSpec.notice));
+ }
  if(m.major){panel.classList.add('tracker-major-index');if(m.sparse)info.append(make('p','공개 관측 표본 · 미확보 거래일은 연결하지 않음'));if(m.view.latest&&!m.view.change)info.append(make('p',m.view.status));}
  if(m.separatePrimary&&(!m.hostedChart||m.separatePrimary.date!==m.view.latest?.date||m.separatePrimary.value!==m.view.latest?.value)){
   const p=m.separatePrimary,line=make('small','별도 보관값 '+number(p.value,{...m,unit:m.item.unit})+' '+shownUnit({...m,unit:m.item.unit})+' · '+p.date);

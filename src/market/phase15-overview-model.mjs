@@ -10,6 +10,7 @@ import {gpuMonths} from './phase15-account-gpu.mjs';
 import {TRACKER_LAYOUT} from './phase15-tracker-layout.mjs';
 import {dashboardReference} from './phase15-dashboard-reference.mjs';
 import {hostedIndexReference,publicIndexReference,PUBLIC_TGA_ROWS,PUBLIC_TGA_SOURCE,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from './phase15-index-public-history.mjs';
+import {PUBLIC_SCALAR_HISTORY} from './phase15-public-scalar-history.mjs';
 export const MAJOR_INDEX_IDS=TRACKER_LAYOUT.find(x=>x.key==='indices').ids;
 const aliases={
  'giw-nasdaq-b195':'giwcomp','giw-nasdaq-b171':'giwcomp','giw-sox-b195':'giwsox','giw-sox-b171':'giwsox',
@@ -157,6 +158,18 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null,major
    view=periodView({...item,cadence:'주간'},official,period);
    if(period==='1d')view={...view,points:[official.at(-1)],change:null,status:'주간 발표 지표 · 일간 변화 미산출'};
    Object.assign(result,{view,reference:true,source:PUBLIC_TGA_SOURCE,unit:'USD 백만',tag:'수요일 잔액 · 보고',kindLabel:'보고'});
+  }
+ }
+ // Public source editions fill missing/sparse presentation only; complete native
+ // account/Phase 1 history stays in place and no mixed-source series is constructed.
+ const publicSpec=PUBLIC_SCALAR_HISTORY[item.id];
+ if(publicSpec){
+  let publicView=periodView({...item,cadence:publicSpec.cadence},publicSpec.rows,period);
+  if(publicView.latest&&(!view.latest||publicView.points.length>view.points.length&&
+     (!view.change||publicView.latest.date>=view.latest.date)||publicView.latest.date>view.latest.date&&publicView.points.length>=view.points.length)){
+   view=publicView;
+   Object.assign(result,{view,unit:publicSpec.unit,reference:true,publicHistory:true,source:publicSpec.source,publicSpec,
+      tag:publicSpec.basis,kindLabel:'보고/관측'});
   }
  }
  const scalar=view.points?.filter(valid)||[];

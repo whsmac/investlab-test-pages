@@ -1,4 +1,5 @@
 import {moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry,hostedChartView} from './phase15-scalar-chart.mjs';
+import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {appendFngDisplayPoints} from '../market/phase15-fng-public-reference.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,BNP_FORWARD_PE_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
@@ -366,7 +367,20 @@ export function longCard(c,key,releases=[]){
  if(key==='sentiment'&&item.id==='vix'&&item.binding?.route==='yvix'&&item.rows?.length){rows=item.rows;latest=rows.at(-1);source=item.binding.source;}
  if(key==='pe'&&m.longRows?.length){rows=m.longRows;latest=rows.at(-1);source=latest.source||source;url=latest.sourceUrl||url;}
  if(ref?.points?.length&&(!rows.length||item.id==='margin_debt')){rows=ref.points;latest=rows.at(-1);unit=ref.unit;source=ref.source;url=ref.url;}
+ if(h.publicHistory&&h.publicSpec){source=h.publicSpec.source;url=h.publicSpec.url;}
  if(key==='sentiment')rows=recent(rows,120);
+ const hostedRisk=PUBLIC_HOSTED_RISK[item.id];
+ if(hostedRisk&&rows.length<(item.id==='vix'?60:200)&&['sentiment','credit'].includes(key)){
+  // Cboe and ICE raw series are not publicly redistributed. Retain a single
+  // publisher-hosted chart with the exact corresponding latest close.
+  card.append(el('strong','tracker-big',num(hostedRisk.value)+' '+hostedRisk.unit),
+   el('small','muted',hostedRisk.date+' · '+hostedRisk.kind),
+   el('small','muted','직전 종가 대비 '+(item.id==='hy_spread'?signed((hostedRisk.value-hostedRisk.prior)*100,0)+' bp':signed(hostedRisk.value-hostedRisk.prior,2)+' pt')),
+   hostedChartView(hostedRiskChart(hostedRisk)));
+  const d=details('관측값·출처 및 기준 상세');addSource(d,hostedRisk.source,hostedRiskChart(hostedRisk).url);
+  d.append(el('p','muted','해당 원출처 이력과 동일 대표값 · 다른 출처의 기존 관측은 상세 참고이며 결합하지 않음'),c.panel);card.append(d);return card;
+ }
+
  if(key==='pe'&&item.id==='sp500_forward_pe'&&rows.length<24&&!item.rows?.length&&!m.longRows?.length){
   const url='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-asset-valuations.htm#xfig1-4';
   const table='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4';
@@ -438,6 +452,7 @@ export function longCard(c,key,releases=[]){
   else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;if(item.id==='sp500_forward_pe'&&rows.length===8)opts.connect=false;
  }else if(key==='buying'){opts.bar=true;card.append(el('p',last?.value>0?'tracker-buy':'tracker-sell',last?(last.value>0?'매수 방향':last.value<0?'매도 방향':'보합')+' · '+(h.tag||'공표 기준'):'비교 이력 미확보'));}
  if(!ndxReported&&!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+(money?moneyChangeLabel(last.value-prev.value,money):signed(last.value-prev.value,key==='pe'?1:2)+' '+unit)));
+ if(item.id==='fear_greed'&&h.publicHistory){addSource(card,h.publicSpec.source,h.publicSpec.url);}
  if(rows.length>=2&&!ndxReported)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
  else card.append(el('p','muted',ndxReported?'동일 기준 최신 관측일 미확인 · 추이 상세 참고':'동일 기준 비교 이력 '+(rows.length?'1점':'미확보')+' · 추이 미산출'));
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
@@ -466,7 +481,7 @@ export function longCard(c,key,releases=[]){
   if(['nasdaq100_forward_pe','sox_forward_pe'].includes(item.id))bnpPeReference(detail,item.id);
   const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(detail,ext.source,ext.url);detail.append(c.panel);card.append(detail);return card;
  }
- addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
+ if(!(item.id==='fear_greed'&&h.publicHistory))addSource(card,source,url);if(h.publicHistory&&h.publicSpec?.notice)card.append(el('small','muted',h.publicSpec.notice));if(ref?.note&&!h.publicHistory)card.append(el('small','muted',ref.note));if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
 }
 function earningsCard(c,releases){
  const card=el('article','il-panel tracker-compact-card'),m=c.model;card.append(el('h3','',m.item.label));

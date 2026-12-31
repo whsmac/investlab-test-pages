@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {INDICATORS,PERIODS,SECTIONS,byId} from '../src/market/phase15-registry.mjs';
+import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
 import {overviewModel,atObservation} from '../src/market/phase15-overview-model.mjs';
 import {DAILY,closeDay,dailyUrl,validRecord} from '../src/market/phase15-account-daily.mjs';
 import {readReleases,reconcileReleases} from '../src/market/phase15-account-history.mjs';
@@ -20,7 +21,7 @@ test('B198 inventory, periods, and original body stay available without new obse
  assert.equal((INDICATORS.length-1+SECTIONS.length)*6,354);
  for(const {id} of PERIODS)for(const item of INDICATORS){
   const m=overviewModel({...item,rows:[]},id);
-  assert.equal(m.item.id,item.id);if(item.id==='tga'){assert.ok(m.points.length>=1);assert.equal(m.view.latest.date,'2026-12-23');}else assert.deepEqual(m.points,[]);
+  assert.equal(m.item.id,item.id);if(item.id==='tga'){assert.ok(m.points.length>=1);assert.equal(m.view.latest.date,'2026-12-23');}else if(PUBLIC_SCALAR_HISTORY[item.id]){assert.equal(m.publicHistory,true);assert.equal(m.view.latest.date,PUBLIC_SCALAR_HISTORY[item.id].rows.at(-1).date);assert.ok(m.points.every(r=>PUBLIC_SCALAR_HISTORY[item.id].rows.some(p=>p.date===r.date&&p.value===r.value)));}else assert.deepEqual(m.points,[]);
  }
  const html=await readFile(new URL('../market-trends.html',import.meta.url),'utf8');
  for(const selector of ['il-quick','indicatorGrid','indicatorPeriod','phase15LocalBatchFiles','phase15Briefings','accountHistoryStatus','il-sample'])
