@@ -3,7 +3,7 @@
 export const TRACKER_LAYOUT=Object.freeze([
  ['summary','기간별 시장 핵심 요약',[]],
  ['fed','기간별 연준 브리핑 · 정책 동향',['on_rrp','srf','sofr','fed_assets','fed_treasuries','bank_reserves','tga','fed_target_range']],
- ['indices','기간별 주요 지수',['sp500','dow','nasdaq','nasdaq100','sox','us2y','us10y','usdkrw','wti','btc','nasdaq100_futures']],
+ ['indices','기간별 주요 지수',['sp500','dow','nasdaq','nasdaq100','sox','us2y','us10y','usdkrw','wti','btc','nasdaq100_futures','gold']],
  ['chip-prices','반도체 가격',['dram_price','nand_price','hbm_price','gpu_price']],
  ['contracts','서버 D램 · 기업용 SSD 계약가격과 재고 변화',[]],
  ['watch','관심종목 변화',[]],
@@ -16,5 +16,5 @@ export const TRACKER_LAYOUT=Object.freeze([
  ['buying','매수 추세',['retail_buying','institutional_buying','pension_buying','algo_buying']]
 ].map(([key,title,ids])=>Object.freeze({key,title,ids:Object.freeze(ids)})));
 export const BUYING_SUPPLEMENT_IDS=Object.freeze(['btc_etf']);
-export const AUXILIARY_IDS=Object.freeze(['gold']);
+export const AUXILIARY_IDS=Object.freeze([]);
 export const INFLATION_PAIRS=Object.freeze([['CPI','cpi_headline','cpi_core'],['PPI','ppi_headline','ppi_core'],['PCE','pce_headline','pce_core']]);
