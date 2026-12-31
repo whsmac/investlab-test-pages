@@ -940,3 +940,66 @@ test('overview cards and public fallback plots use the same readable money scale
   }
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
+
+
+test('flow geometry uses real dates, a single bounded bar width, exact heights and a readable zero-inclusive axis',async()=>{
+ const {flowBarGeometry}=await import('../src/ui/phase15-scalar-chart.mjs');
+ const {RETAIL_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,ctaComparablePoints,ctaForecastSeries}=await import('../src/market/phase15-use-followup.mjs');
+ const series=[RETAIL_REPORT.points,[PENSION_PRIOR_REPORTS.quarter,...PENSION_REPORTS].map(r=>({date:r.publishedOn,value:r.value})),ctaForecastSeries(ctaComparablePoints(),'weekly'),ctaForecastSeries(ctaComparablePoints(),'monthly'),[{date:'2026-10-13',value:5.27},{date:'2026-11-03',value:-4.41},{date:'2026-11-17',value:9.86},{date:'2026-12-01',value:-3.54}], [{date:'2026-12-01',value:0},{date:'2026-12-02',value:0}], [{date:'2026-12-01',value:-.02},{date:'2026-12-02',value:.03}], [{date:'2026-01-01',value:1},{date:'2026-01-01',value:2},{date:'2026-01-02',value:-1}]];
+ for(const points of series){
+  for(const [left,right,top,bottom] of [[70,402,12,112],[7,230,13,115]]){
+   const g=flowBarGeometry(points,{left,right,top,bottom,factor:10,maxWidth:18});
+   assert.ok(g.width>0&&g.width<=18);assert.ok(g.ticks.includes(0));assert.ok(g.ticks.length<=6);
+   assert.equal(new Set(g.ticks.map(g.tickLabel)).size,g.ticks.length);
+   assert.equal(g.tickLabel(0),'0');
+   if(points.every(p=>p.value>=0))assert.equal(g.min,0);
+   if(points.every(p=>p.value<=0)&&points.some(p=>p.value<0))assert.equal(g.max,0);
+   const bars=points.map(g.rect).sort((a,b)=>a.x-b.x);
+   for(const [i,b] of bars.entries()){
+    assert.ok(b.x>=left&&b.x+b.width<=right);assert.equal(b.width,g.width);
+    assert.ok(b.y>=top-1e-8&&b.y+b.height<=bottom+1e-8);
+    if(i)assert.ok(b.x>=bars[i-1].x+bars[i-1].width-1e-8,'bars do not overlap');
+   }
+   for(const p of points){const b=g.rect(p);assert.ok(Math.abs(b.height-Math.abs(g.y(p.value)-g.y(0)))<1e-8);}
+   const days=[...new Set(points.map(p=>p.date))].sort();
+   for(const d of days.slice(1,-1))assert.ok(Math.abs((g.x(d)-g.x(days[0]))/(g.x(days.at(-1))-g.x(days[0]))-(Date.parse(d)-Date.parse(days[0]))/(Date.parse(days.at(-1))-Date.parse(days[0])))<1e-8,'real date distance');
+  }
+ }
+ const retail=flowBarGeometry(RETAIL_REPORT.points,{left:70,right:402,top:12,bottom:112,factor:10});
+ assert.deepEqual(retail.ticks.map(retail.tickLabel),['0','500','1,000','1,500','2,000']);
+});
+
+test('all four buying cards and sparse public comparison charts render separate zero lines and unclipped same-width bars',async()=>{
+ const {longCard}=await import('../src/ui/phase15-tracker-layout.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)},configurable:true});
+ try{
+  let chartCount=0;
+  for(const id of ['retail_buying','institutional_buying','pension_buying','algo_buying']){
+   const points=id==='algo_buying'?[{date:'2026-10-13',value:5.27},{date:'2026-11-03',value:-4.41},{date:'2026-11-17',value:9.86},{date:'2026-12-01',value:-3.54}]:Array.from({length:12},(_,i)=>({date:new Date(Date.UTC(2023,11+i*3+1,0)).toISOString().slice(0,10),value:(i%3===0?-10000:200000+i*4000)}));
+   const unit=id==='algo_buying'?'십억 USD':'USD 백만·분기(계절조정)';
+   const panel=new Node('article'),item={id,label:id,unit,cadence:id==='algo_buying'?'비정기':'분기',rows:points,references:[]};
+   const card=longCard({model:{item,history:{points,unit,view:{latest:points.at(-1)},tag:'추정'}},panel},'buying');
+   const charts=descendants(card).filter(n=>n.tag==='svg'&&descendants(n).some(c=>c.attrs.class==='tracker-bar'));
+   assert.ok(charts.length>=2,id);
+   for(const svg of charts){
+    chartCount++;
+    assert.match(svg.attrs['aria-label'],/억 달러/);
+    const nodes=descendants(svg),bars=nodes.filter(n=>n.attrs.class==='tracker-bar'),zeros=nodes.filter(n=>n.attrs.class==='tracker-zero-line');
+    assert.equal(zeros.length,1);assert.equal(zeros[0].attrs['stroke-width'],'1.6');
+    assert.ok(nodes.some(n=>n.attrs.class==='tracker-bar-y-tick'&&n.textContent==='0'));
+    const bw=Number(bars[0].attrs.width),zero=Number(zeros[0].attrs.y1);
+    for(const [i,b] of bars.entries()){
+     const {x,y,width,height,fill}=b.attrs;
+     assert.ok(+x>=70&&+x+ +width<=402&&+width===bw&&bw<=18,id);
+     assert.ok(i===0||+x>=+bars[i-1].attrs.x+ +bars[i-1].attrs.width-1e-8,id);
+     assert.ok(Math.abs((fill==='#ff796f'?+y+ +height:+y)-zero)<1e-8,id);
+     assert.match(b.children[0].textContent,/\d{4}-\d{2}-\d{2} · .*억 달러/);
+    }
+    for(const t of nodes.filter(n=>n.attrs.class==='tracker-bar-y-tick'))assert.ok(+t.attrs.x<70);
+   }
+  }
+  assert.ok(chartCount>=12,'primary, public and collapsed subordinate charts');
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
