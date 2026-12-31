@@ -12,7 +12,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {publicValue} from '../src/phase25/public-inputs.mjs';
-import {routeDisplay} from '../src/phase25/input-routes.mjs';
+import {routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {flowReview,flowColumns,fundReview,fundColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
 import {heldReview} from './phase25-held-review.mjs';
@@ -130,6 +130,34 @@ export function scalarReview(d,asOf,gap){
   (last.date>asOf?'최신값은 기준일 이후 · ':'')+'모델 제외'];
 }
 
+// Check period exceptions against the pinned 1.5 source, independently
+// of the displayed status. Never flag a date mismatch as a price conflict.
+export function periodReview(d,history,periods){
+ const ref=d.reference;
+ const notes=ref?.comparisons?.filter(c=>c.comparisonPeriod)??[];
+ const conflicts=routeConflict(ref).summary;
+ const holds=[];
+ if(['dow','nasdaq','sox'].includes(d.id)){
+  for(const {id,label} of periods){
+   const a=history.hostedIndexReference(d.id,id).points[0];
+   const b=history.publicIndexReference(d.id,id).points[0];
+   const dateMismatch=a.date!==b.date;
+   const match=notes.filter(n=>n.comparisonPeriod===id);
+   if(!dateMismatch&&a.value===b.value){
+    if(match.length)throw Error(d.id+' 불필요한 기간 보류 '+id);
+    continue;
+   }
+   const [note]=match;
+   if(match.length!==1||note.conflictPeriod!==(dateMismatch?undefined:label)||
+      note.url!==b.sourceUrl||![a,b].every(p=>note.detail.includes(p.date+' '+p.value.toFixed(2)+' pt')))
+    throw Error(d.id+' 기간별 출처 대조 오류 '+id);
+   holds.push(label+' · '+note.detail+' · '+note.url);
+  }
+ }
+ if(holds.length!==notes.length)throw Error(d.id+' 중복 기간 또는 알 수 없는 기간');
+ return [conflicts,holds.join(' / ')];
+}
+
 export async function majorCsv(items,results,report='major'){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
@@ -196,7 +224,7 @@ export async function majorCsv(items,results,report='major'){
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
-  'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조']];
+  'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -212,7 +240,7 @@ export async function majorCsv(items,results,report='major'){
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
     ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
-    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap)]);
+    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap),...periodReview(d,history,PERIODS)]);
   }
  }
  return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);

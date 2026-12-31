@@ -82,3 +82,30 @@ test('보관 이력 중간값, 중복일과 단위 오류를 감지한다',async
  for(const p of [m2.points[0],{...m2.points[2],value:0}])
   assert.throws(()=>overlapCount(series,{...m2,points:m2.points.with(2,p)}));
 });
+
+test('SOX 6개월 충돌만 필터에 연결하고 1년 시작일 차이와 당일 변화량은 분리한다',async()=>{
+ const {inputRoutes,routeConflict,routeComparison,routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day);
+ const row=rows.find(r=>r.route.id==='sox');
+ const {summary,periods}=routeConflict(row.reference);
+ assert.equal(summary,'6개월 출처 충돌');
+ assert.equal(periods.length,1);
+ assert.match(periods[0].detail,/14246\.96 .*14026\.18/);
+ assert.ok(!row.reference.conflict);
+ assert.match(routeComparison(row).change,/-1\.94%/);
+ assert.match(routeCsv([row],'NDX',day,'v3'),/6개월 출처 충돌/);
+ assert.equal(routeConflict({comparisons:indexReferences('dow',day)}).summary,'');
+});
+
+test('기간 대조에서 누락된 근거와 시작일 차이의 충돌 오분류를 거부한다',async()=>{
+ const {periodReview}=await import('../scripts/phase25-major-audit.mjs');
+ const {PERIODS}=await import('../src/market/phase15-registry.mjs');
+ const check=comparisons=>periodReview({id:'sox',reference:{comparisons}},history,PERIODS);
+ const [close,six,year]=indexReferences('sox','2026-12-29');
+ const [summary,detail]=check([close,six,year]);
+ assert.equal(summary,'6개월 출처 충돌');
+ assert.match(detail,/1년 .*시작일 다름/);
+ assert.throws(()=>check([close,year]));
+ assert.throws(()=>check([close,six,{...year,conflictPeriod:'1년'}]));
+});

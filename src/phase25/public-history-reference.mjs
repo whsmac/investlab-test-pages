@@ -50,11 +50,14 @@ export function indexReferences(id,asOf){
  const refs=[{source:hosted.source,url:hosted.url,detail:last.date+' '+last.value.toFixed(2)+
   ' pt 종가 보고 · '+(status==='일치'?'기존 종가 대조 · 중복 집계 제외':status)+timing+' · 모델 입력 제외'}];
  for(const {id:period,label} of PERIODS){
-  if(period==='1d')continue;
+
   const {first,prior,status,change}=indexComparison(id,period);
   if(status==='일치'||status==='종료 종가 불일치')continue;
   const quote=p=>p.date+' '+p.value.toFixed(2)+' pt';
-  refs.push({source:'기존 자료 · '+label+' 출처 간 비교 보류',url:prior.sourceUrl,
+  // Different trading dates are incomparable, not conflicting quotes.
+  const conflict=first.date===prior.date&&first.value!==prior.value;
+  refs.push({comparisonPeriod:period,...(conflict?{conflictPeriod:label}:{}),
+   source:'기존 자료 · '+label+(conflict?' 출처 충돌':' 출처 간 비교 보류'),url:prior.sourceUrl,
    detail:'FRED '+quote(first)+' / 기존 자료 '+quote(prior)+' · 보고 · '+status+' · FRED 단독 '+last.date+
     ' 기준 '+(change>0?'+':'')+change.toFixed(2)+'% (보고 종가 계산)'+timing+' · 모델 입력 제외'});
  }

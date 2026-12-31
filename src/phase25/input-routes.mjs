@@ -102,6 +102,15 @@ export function routeDisplay(input,reference){
   return display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,','));
 }
 
+// A historical discrepancy must not invalidate the current close or
+// turn a date mismatch into a price conflict. Count each indicator once.
+export function routeConflict(reference){
+ const periods=(reference?.comparisons??[]).filter(c=>c.conflictPeriod);
+ const labels=[...new Set(periods.map(c=>c.conflictPeriod))];
+ const summary=[reference?.conflict&&'출처 충돌',labels.length&&labels.join('·')+' 출처 충돌'].filter(Boolean).join(' · ');
+ return {summary,periods};
+}
+
 function routeOverview(box,rows,asOf,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
@@ -124,10 +133,11 @@ function routeOverview(box,rows,asOf,selectRow){
   const status=[role==='미사용'?'모델 미사용':role];
   if(!input&&reference){
    status.push('참고');
-   if(reference.conflict)status.push('출처 충돌');
    const timing=referenceTiming(reference,asOf);
    if(timing)status.push(timing);
   }
+  const {summary}=routeConflict(reference);
+  if(summary)status.push(input?'참고 자료 '+summary:summary);
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
@@ -142,7 +152,7 @@ function routeOverview(box,rows,asOf,selectRow){
   ['직접 입력',r=>r.role==='직접 입력'],
   ['그 외',r=>r.role!=='직접 입력'],
   ['비교 보류',r=>routeComparison(r).hold],
-  ['출처 충돌',r=>!r.input&&r.reference?.conflict],
+  ['출처 충돌',r=>!!routeConflict(r.reference).summary],
   ['기준 종가 이후',r=>!r.input&&referenceTiming(r.reference,asOf)]
  ]){
   const count=rows.filter(match).length;
@@ -171,10 +181,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
- const conflicts=rows.filter(r=>r.reference?.conflict);
+ const conflicts=rows.filter(r=>routeConflict(r.reference).summary);
  if(conflicts.length){
   const notes=fold(box,'출처 충돌 상세 · '+conflicts.length+'개');
-  for(const {route,reference:r} of conflicts)el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
+  for(const {route,reference:r} of conflicts){
+   if(r.conflict)el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
+   for(const c of routeConflict(r).periods)el(notes,'p',route.label+' · '+c.conflictPeriod+' · '+c.detail);
+  }
  }
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
