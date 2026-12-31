@@ -32,13 +32,19 @@ export function referenceHistory(id,asOf){
  }
  const unit=monthly?'개월':'일';
  const range=count?first+'~'+last+' 중 '+count+unit:'기준일까지 관측 없음';
- const after=cnn?rows.slice(0,count).filter(p=>p.published>asOf).length:null;
- const p=rows[count-1]??rows[0];
+ // A report on the cutoff date does not prove it preceded the close.
+ const reports=cnn?rows.slice(0,count):[];
+ const after=cnn?reports.filter(p=>p.published>asOf).length:null;
+ const sameDay=cnn?reports.filter(p=>p.published===asOf).length:null;
+ const prior=reports.findLast(p=>p.published<asOf);
+ const p=cnn?prior:rows[count-1]??rows[0];
  const ref=PUBLIC_GAP_REFS[id];
  const source=cnn?CNN_BENZINGA_HISTORY.source:id==='us2y'?'Federal Reserve H.15 / FRED DGS2':p.source??ref?.source;
- const url=cnn?p.url:id==='us2y'?'https://fred.stlouisfed.org/data/DGS2':p.sourceUrl??ref?.url;
+ const url=cnn?p?.url:id==='us2y'?'https://fred.stlouisfed.org/data/DGS2':p.sourceUrl??ref?.url;
  const kind=cnn?'보고/2차':p.kind??ref?.kind??'보고';
- const timing=cnn?'기준일 후 보도 '+after+'건 포함':'관측일과 당시 공개 시점은 별도';
+ const timing=cnn?['기준일 전 보도 '+(count-after-sameDay)+'건',
+  sameDay&&'당일 보도 '+sameDay+'건 (종가 전 공개 미확인)',after&&'기준일 후 보도 '+after+'건 포함',
+  prior&&'직전 보도 '+prior.published+' ('+prior.date+' 마감 '+prior.value+'점 · 2차 보고)'].filter(Boolean).join(' · '):'관측일과 당시 공개 시점은 별도';
  const label=['1.5 참고 이력 '+range,gaps.length&&'보관본 누락 '+gaps.join(', '),late&&'이후 '+late+unit+' 제외',timing].filter(Boolean).join(' · ');
- return {first,last,count,late,after,source,url,kind,label};
+ return {first,last,count,late,after,sameDay,prior,source,url,kind,label};
 }

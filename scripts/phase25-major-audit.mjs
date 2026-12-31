@@ -25,7 +25,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='f624ea98e98a989942f05d248e49da4bd50c150e';
+const release='4e058cb52921ae5a4048ee1e0d2b99c4ffc5197a';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -250,7 +250,7 @@ export async function majorCsv(items,results,report='major'){
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
-  '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분']];
+  '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -271,7 +271,7 @@ export async function majorCsv(items,results,report='major'){
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
     ...change,
     ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap,receipts.RECURRING_RECEIPTS),...periodReview(d,history,PERIODS),
-    h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind]);
+    h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind,h?.sameDay,h?.prior?.published,h?.prior?.date,h?.prior?.value]);
   }
  }
  if(report==='pairs'){

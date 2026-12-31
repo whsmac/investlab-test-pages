@@ -25,3 +25,30 @@ test('monthly gaps stay visible only within the observed span',()=>{
  }
  assert.doesNotMatch(referenceHistory('pce_core','2026-12-29').label,/누락/);
 });
+
+test('CNN representative link precedes cutoff even for same-day and late reports',()=>{
+ const h=referenceHistory('cnn_fear_greed','2026-12-29');
+ assert.equal(h.sameDay,1);
+ assert.equal(h.prior.date,'2026-12-24');
+ assert.equal(h.prior.published,'2026-12-28');
+ assert.equal(h.prior.value,54);
+ assert.equal(h.url,h.prior.url);
+ assert.equal(referenceHistory('cnn_fear_greed','2026-06-04').url,undefined);
+});
+
+test('daily public references require both actual sessions and keep operation scope',async()=>{
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const end='2026-12-29',start='2026-11-10';
+ const previous=new Map([[end,'2026-12-28'],['2026-11-12','2026-11-11']]);
+ const at=id=>referenceCoverage(id,previous,[{start,end},{start,end:'2026-11-12'}],end);
+ for(const id of ['on_rrp','srf','sofr']){
+  const h=at(id);
+  assert.equal(h.matchedPairs,1);
+  assert.equal(h.gaps.missing,1);
+  assert.match(h.alignment,/2026-11-11/);
+  assert.deepEqual(h.sessionRows.map(p=>p.date),['2026-12-28',end]);
+ }
+ assert.match(at('srf').pairBasis,/시험 포함/);
+ assert.deepEqual(at('fear_greed').sessionRows.map(p=>p.value),[13,12]);
+ assert.equal(at('m2'),null);
+});

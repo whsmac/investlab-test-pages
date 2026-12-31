@@ -1,3 +1,4 @@
+import {scalarSources,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {dashboardEditions} from '../src/phase25/dashboard-valuation.mjs';
 import {fundFlowAt} from '../src/phase25/fund-flow-reference.mjs';
 // Read-only date alignment, not a second forecasting or ingestion path.
@@ -122,14 +123,18 @@ export function referenceCoverage(id,previous,cases,asOf){
  if(id==='institutional_buying')return weeklyFundCoverage(cases,asOf);
  if(id==='btc_etf')return fundWindowReview(previous,cases,asOf);
  const cnn=id==='cnn_fear_greed';
- if(!cnn&&!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
- const ref=cnn?CNN_BENZINGA_HISTORY:publicIndexReference(id,'3y');
+ // Daily 1.5 display editions only. Never carry a weekly balance forward.
+ const scalar=['on_rrp','srf','sofr','fear_greed'].includes(id)?scalarSources.get(id):null;
+ if(!scalar&&!cnn&&!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
+ const ref=scalar??(cnn?CNN_BENZINGA_HISTORY:publicIndexReference(id,'3y'));
  const rates=id==='us2y';
  // Use FRED alone. Do not splice in the later Treasury observation.
- const records=rates?DGS2_ROWS:ref.points;
+ const records=rates?DGS2_ROWS:scalar?.rows??ref.points;
  const dates=new Set();
  for(const p of records){
   if(!validDay(p.date)||!Number.isFinite(p.value)||dates.has(p.date))throw Error(id+' 공개 참고 이력 오류');
+  if(scalar&&(p.estimated!==false||p.sourceUrl!==scalar.url||p.source!==scalar.source||!p.kind.startsWith('보고')))
+   throw Error(id+' 참고 판본 확인 필요');
   if(cnn&&(!validDay(p.published)||p.published<p.date||!p.url))throw Error(id+' 보도일·출처 오류');
   if(p.date<=asOf)dates.add(p.date);
  }
@@ -169,8 +174,11 @@ export function referenceCoverage(id,previous,cases,asOf){
   return {date,value:p.value,unit:cnn?'점':ref.unit,published:cnn?p.published:undefined,
    url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl};
  }):[];
+ const scope=scalar&&[scalar.basis,id==='srf'&&'정규 SRF 사용액으로 해석 금지',
+  id==='sofr'&&'금리 적용일과 발표일 구분','종가 시점 공개 미확인 · 모델 제외'].filter(Boolean).join(' · ');
  const pairBasis=!currentPair?'두 거래일 관측 미충족':
   breaks.has(asOf)?'시계열 단절 · 비교 제외':
+  scalar?[scope,...sessionRows.map(p=>nyFedReceipt(id,p.date,asOf)?.note)].filter(Boolean).join(' · '):
   cnn?sessionRows.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고 전용':'2차 보도 · 마감 전 이용 미확인':
   rates?'FRED DGS2 보고 · 최초 발표판 미확인':
   id==='btc'?'일말 종가 보고 · 장중가와 별도':
@@ -178,9 +186,9 @@ export function referenceCoverage(id,previous,cases,asOf){
  const reports=cnn?reportCoverage(records.filter(p=>p.date<=asOf),previous,eligible,asOf):null;
  return {source:rates?'Federal Reserve H.15 · FRED DGS2':ref.source,
   url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?reports.current.at(-1)?.url:records.findLast(p=>p.date<=asOf)?.sourceUrl,
-  kind:cnn?ref.kind+' · 날짜 대조 전용':'보고 · 날짜 대조 전용',reports,asOf,observations:dates.size,
+  kind:scalar?records[0].kind+' · 날짜 대조 전용':cnn?ref.kind+' · 날짜 대조 전용':'보고 · 날짜 대조 전용',reports,asOf,observations:dates.size,
   currentPair,sessionRows,pairBasis,matchedPairs:count,cases:eligible.length,gaps,disconnected,alignment,
-  limitation:cnn?'공식 종가 미확인 · 출처별 불일치 · 당일 보도 시각 미확인 시 장중 이용 가정 금지 · 모델 제외':rates?'2026-12-30 공개판 · 과거 최초 발표판 미확인':
+  limitation:scalar?scope:cnn?'공식 종가 미확인 · 출처별 불일치 · 당일 보도 시각 미확인 시 장중 이용 가정 금지 · 모델 제외':rates?'2026-12-30 공개판 · 과거 최초 발표판 미확인':
    id==='nasdaq100_futures'?'월물·정산 기준 미확인':id==='btc'?'일말 종가와 장중 보도 분리':'공개 종가 표본 · 연속 이력 미확인'};
 }
 
