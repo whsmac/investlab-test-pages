@@ -31,7 +31,7 @@ test('v3 audit rejects shifted prices, overlapping cases and changed estimates',
  const observations=Array.from({length:50},(_,i)=>({
   ticker:'NDX',date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:100
  }));
- const files=new Map([['market-index-benchmarks',{source:'fixture',observations}]]);
+ const files=new Map([['market-index-benchmarks',{source:'Yahoo Finance',observations}]]);
  const selected={model:'consensus',actual:observations.slice(-20).map(r=>({...r})),
   cases:[{start:observations[0].date,end:observations[19].date,outcomeEnd:observations[29].date,
    historyPathPct:Array(20).fill(0),futurePathPct:Array(10).fill(0)}],
@@ -39,6 +39,9 @@ test('v3 audit rejects shifted prices, overlapping cases and changed estimates',
   estimates:Array.from({length:10},(_,i)=>({session:i+1,close:100}))};
  const check=()=>verifyConsensusPath('NDX',selected,files,observations.at(-1).date);
  assert.equal(check().forecastSessions,10);
+ files.get('market-index-benchmarks').source='fixture';
+ assert.throws(check,/지수 원행 확인 필요/);
+ files.get('market-index-benchmarks').source='Yahoo Finance';
  observations[20].close=101;
  assert.throws(check,/과거 수익률/);
  observations[20].close=100;

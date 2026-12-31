@@ -19,7 +19,7 @@ import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
-import {marketPublicationDay,reportedClose} from '../src/phase25/public-inputs.mjs';
+import {marketPublicationDay,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 import {inputRoutes,routeComparison} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
@@ -52,7 +52,7 @@ function closeNumber(r){
  return typeof value==='number'||(typeof value==='string'&&value.trim())?Number(value):NaN;
 }
 function eligibleClose(id,r){
- return reportedClose(r)&&(id!=='usdkrw'||fxSourceMatches(r));
+ return id==='usdkrw'?reportedClose(r)&&fxSourceMatches(r):reportedMarketClose(r);
 }
 export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const [file,ticker]=publicSeries[row.id]??[];
@@ -64,7 +64,7 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
   const raw=closeNumber(matches[0]);
   if(matches.length!==1||!Number.isFinite(raw))
    throw Error(row.id+' 게시 원행 확인 필요 '+date);
-  if(!reportedClose(data)||!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
+  if(!(row.id==='usdkrw'?reportedClose(data):reportedMarketClose(data))||!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
   return raw;
  };
  const prior=close(row.previousDate),current=close(row.date);
@@ -133,8 +133,8 @@ export function verifyConsensusPath(symbol,selected,files,asOf){
  const rows=table.observations.filter(r=>r.ticker===symbol&&r.date<=asOf)
   .sort((a,b)=>a.date.localeCompare(b.date));
  const dates=new Map(rows.map((r,i)=>[r.date,i]));
- if(!reportedClose(table)||dates.size!==rows.length||rows.at(-1)?.date!==asOf||
-    rows.some(r=>!validDay(r.date)||!reportedClose(r)||!(closeNumber(r)>0)||!Number.isFinite(closeNumber(r))))
+ if(!reportedMarketClose(table)||dates.size!==rows.length||rows.at(-1)?.date!==asOf||
+    rows.some(r=>!validDay(r.date)||!reportedMarketClose(r)||!(closeNumber(r)>0)||!Number.isFinite(closeNumber(r))))
   throw Error(symbol+' 지수 원행 확인 필요');
  const first=rows.length-window;
  if(first<0||actual.some((p,i)=>p.date!==rows[first+i].date||p.close!==closeNumber(rows[first+i])))

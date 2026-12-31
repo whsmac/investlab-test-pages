@@ -1071,3 +1071,21 @@ test('HBM 연간 스택 추정·혼합 ASP·정성 보고는 단위와 공개 �
  assert.match(details(mu.callUrl),/2027-01-01 가격 재설정/);
  assert.match(details(mu.premiumUrl),/조건부/);
 });
+
+test('게시 행의 날짜·종가·출처가 충돌하면 화면과 v3 원행 대조 모두 보류한다',async()=>{
+ const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
+ const {reportedMarketClose,reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ const row={id:'sp500',source:series('sp500').binding.source,previousDate:date(1),date:date(2),
+  estimated:false,fields:[102],signs:[1]};
+ const observations=[1,2].map(i=>({ticker:'SPX',date:date(i),trading_date:date(i),close:100+i,
+  close_price:String(100+i),source:'Yahoo Finance'}));
+ const verify=rows=>verifyPublishedPair(row,new Map([['market-index-benchmarks',{observations:rows}]]),date(2));
+ assert.equal(verify(observations).previousValue,101);
+ assert.ok(observations.every(reportedMarketClose));
+ for(const conflict of [{date:date(0)},{close:999},{source:'다른 공급자'},{close:[101]},{close_price:true}]){
+  const bad={...observations[0],...conflict};
+  assert.equal(reportedMarketClose(bad),false);
+  assert.throws(()=>verify([bad,observations[1]]),/입력 제한|원행 확인/);
+ }
+ assert.ok(reportedClose({date:date(1),close:1300,source:'Federal Reserve H.10 DEXKOUS'}));
+});

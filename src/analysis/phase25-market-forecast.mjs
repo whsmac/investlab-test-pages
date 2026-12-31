@@ -1,4 +1,4 @@
-import {reportedClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
+import {reportedClose,reportedMarketClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
 import {rateAdjustment,breadthAdjustment,rollingBreadth,bufferedBreadth,balanceReleases} from '../phase25/rate-events.mjs';
@@ -215,12 +215,12 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
 
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
-  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose:reportedClose,
+  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose:reportedMarketClose,
     origin:phase15PublishedReadOrigin(trends.href), today, fetcher
   });
   const opts={acceptClose:reportedClose,origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
   const [quotes,fx]=context?await Promise.all([
-    loadPublishedMarketTrends(opts).catch(()=>null),loadExistingFx(opts).catch(()=>null)
+    loadPublishedMarketTrends({...opts,acceptClose:reportedMarketClose}).catch(()=>null),loadExistingFx(opts).catch(()=>null)
   ]):[];
   // As in 1.5 B220, exclude every unconfirmed futures session, even
   // when more than one trailing session was included by the publisher.

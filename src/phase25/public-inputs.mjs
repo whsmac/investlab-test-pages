@@ -17,10 +17,28 @@ function availableOnClose(row){
  const verified=timestampDay(row.verifiedAvailableAt);
  return !!verified&&verified<=day;
 }
+// Benchmarks and FX use date/close, trends use trading_date/close_price.
+// A second spelling must agree before either reader projects the raw row.
+function consistentQuote(row){
+ if(row.date!=null&&row.trading_date!=null&&row.date!==row.trading_date)return false;
+ for(const value of [row.close,row.close_price]){
+  if(value===undefined)continue;
+  if(typeof value!=='number'&&!(typeof value==='string'&&value.trim()))return false;
+  if(!Number.isFinite(Number(value)))return false;
+ }
+ return row.close===undefined||row.close_price===undefined||Number(row.close)===Number(row.close_price);
+}
+
 export function reportedClose(row){
  return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
   row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
-  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&availableOnClose(row);
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentQuote(row)&&availableOnClose(row);
+}
+
+// Yahoo index and market files declare a single provider. FX is a separate
+// publication with its own provider rules, including H.10 and KRW=X.
+export function reportedMarketClose(row){
+ return reportedClose(row)&&(row.source===undefined||row.source==='Yahoo Finance');
 }
 
 // A futures close needs a real publication day after its trading day.
