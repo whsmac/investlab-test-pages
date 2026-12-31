@@ -49,7 +49,10 @@ test('public evidence is visible as a separate read-only reference, never overri
  assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
  assert.equal(dashboardReference(item('nasdaq'),'1m').value,24936.33);
  assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-28',value:25090.63}]},'1m').asOf,'2026-12-29');
- assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-29',value:24936.33}]},'1m'),null);
+ const shortNasdaq={...item('nasdaq'),rows:[{date:'2026-12-29',value:24936.33}]};
+ assert.equal(dashboardReference(shortNasdaq,'1m').sparse,true);
+ assert.equal(dashboardReference(shortNasdaq,'1d'),null);
+ assert.equal(dashboardReference({...shortNasdaq,rows:[{date:'2026-11-29',value:24400},...shortNasdaq.rows]},'1m'),null);
  assert.equal(dashboardReference(item('cpi_core'),'1m').value,2.9);
  assert.equal(dashboardReference({...item('cpi_core'),rows:[{date:'2026-11-01',value:2.888}]},'1m'),null);
 });
