@@ -538,3 +538,36 @@ test('DDR5 호가 출처가 달라지거나 선물 월물이 불명확하면 연
  assert.ok(nq.samples.every((p,i)=>p.comparisonHold&&!p.daily&&(!i||nq.breaks[i])));
  assert.equal(nq.samples.at(-1).crossCheck.difference,180.25);
 });
+
+test('마감 후 AP 보도는 당일 연결 수에서 제외하고 다음 기준일부터 집계한다',async()=>{
+ const {referenceUseNote}=await import('../src/phase25/input-routes.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ for(const id of ['dow','nasdaq']){
+  const note=day=>referenceUseNote(referencePlot(id,day),null,null,day);
+  assert.match(note('2026-12-28'),/발표·보도일 연결 0건/);
+  assert.match(note('2026-12-29'),/발표·보도일 연결 1건/);
+ }
+});
+
+test('47개 내역은 카드와 별도로 그래프 마지막 값과 날짜별 수집·결정 원문을 보존한다',async()=>{
+ const {inputRoutes,routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day);
+ const lines=routeCsv(rows,'NDX',day,'v3').trimEnd().split('\r\n').slice(1);
+ for(const line of lines){
+  const cells=line.slice(1,-1).split('","'),id=cells[3];
+  const chart=referencePlot(id,day);
+  if(!chart)continue;
+  const p=chart.samples.at(-1),links=cells[14].split(' ');
+  assert.ok(cells[25].includes('참고 그래프 마지막 관측'),id);
+  assert.ok(cells[25].includes(chart.labels.at(-1)+' 기준'),id);
+  for(const url of [p.url,p.upperUrl,p.receipt?.url,p.decision?.url,p.release?.link,
+   p.estimateChange?.url,p.daily?.url,p.monthly?.url].filter(Boolean))
+   assert.ok(links.includes(url),id+' '+url);
+  if(id==='hbm_price'){
+   assert.equal(cells[21],'2026-10-26');
+   assert.match(cells[25],/432 USD\/스택.*2026-10-02 기준/);
+  }
+ }
+});
