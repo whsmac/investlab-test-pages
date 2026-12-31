@@ -168,3 +168,20 @@ test('Nasdaq 동일 보고판의 평가일과 공개일을 분리하고 지수�
  assert.equal(result.windows[0].date,'2026-12-15');
  assert.equal(result.windows[0].published,'2026-12-18');
 });
+
+test('coverage separates missing sessions, short histories and gaps without imputing prices',async()=>{
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const end=['2026-10-01','2026-12-24','2026-12-28','2026-12-29','2026-12-30'];
+ const cases=end.map(date=>({start:'2026-09-01',end:date}));
+ const previous=new Map([[end[0],'2026-09-30'],[end[1],'2026-12-23'],[end[2],'2026-12-23']]);
+ const ref=referenceCoverage('nasdaq100_futures',previous,cases,end[3]);
+ assert.equal(ref.cases,4);
+ assert.deepEqual(ref.gaps,{session:1,outside:1,missing:1});
+ assert.equal(ref.matchedPairs,1);
+ assert.equal(ref.disconnected,1);
+ assert.match(ref.alignment,/보관본에 없는 날짜 2026-12-24 ·/);
+ assert.match(ref.alignment,/날짜 일치 1건 .*시계열 단절 1건/);
+ const empty=referenceCoverage('dow',previous,cases,'1990-01-01');
+ assert.equal(empty.cases,0);
+ assert.match(empty.alignment,/기준일까지 관측 없음/);
+});

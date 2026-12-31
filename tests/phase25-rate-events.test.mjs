@@ -652,3 +652,25 @@ test('valuation release dates stay separate from observation and lookup dates',(
  }
  assert.match(ref('margin_debt','2026-12-29').note,/발표일 미확인/);
 });
+
+test('Treasury CMT and complete market weeks become visible only at their own cutoff',()=>{
+ const refs=day=>new Map(inputRoutes({used:[],excluded:[]},false,{},day).map(r=>[r.route.id,r.reference]));
+ const before=refs('2026-12-29'),after=refs('2026-12-30');
+ assert.equal(before.get('us2y').display,'4.85 %');
+ assert.equal(before.get('us2y').changeLabel,'2026-12-28 대비 0 bp');
+ const rate=after.get('us2y');
+ assert.equal(rate.date,'2026-12-30');
+ assert.equal(rate.display,'4.83 %');
+ assert.equal(rate.changeLabel,'2026-12-29 대비 -2 bp');
+ assert.equal(rate.kind,'보고');
+ assert.match(rate.url,/home.treasury.gov/);
+ assert.match(rate.note,/20:44 UTC/);
+ for(const [id,change] of [['dow','-0.29%'],['nasdaq','-1.20%'],['sox','-3.46%']]){
+  const weeks=ref=>ref.comparisons.filter(c=>c.detail.includes(' · 1주 '));
+  assert.equal(weeks(before.get(id)).length,0);
+  const week=weeks(after.get(id));
+  assert.equal(week.length,1);
+  assert.ok(week[0].detail.includes('1주 '+change+' · 5개 확인 종가'));
+  assert.match(week[0].detail,/2026-12-23 보고 종가 .*2026-12-30.*모델 입력 제외/);
+ }
+});

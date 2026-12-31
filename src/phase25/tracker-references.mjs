@@ -734,6 +734,16 @@ function snapshot(id,asOf){
   const latest=publicIndexReference(id,'1d');
   if(latest?.asOf>base.asOf&&latest.asOf<=asOf&&closeComparison(id,latest))return latest;
  }
+ // The 1.5 Treasury publication is the next observation of the same CMT
+ // series. Require the overlapping H.15 observation to match before rolling.
+ if(id==='us2y'&&validDay(asOf)&&asOf>base.asOf){
+  const treasury=publicIndexReference(id,'1d');
+  const [prior,current]=treasury.points;
+  if(treasury.asOf<=asOf&&prior?.date===base.asOf&&prior.value===base.value&&
+     current?.date===treasury.asOf&&current.value===treasury.value&&treasury.unit===base.unit&&
+     treasury.changeUnit==='bp'&&Math.round((current.value-prior.value)*100)===treasury.change)
+   return {...treasury,published:treasury.asOf,changeBasis:'직전 확인 관측 대비'};
+ }
  if(id==='sp500_forward_pe'&&base.asOf===FED_PE_REPORT_RECEIPT.dataClose&&base.url===FED_PE_REPORT_URL.split('#')[0])
   return {...base,published:fsrPublished,note:base.note.replace('11/13 공개',fsrPublished+' 공개')};
  if(id==='sox_forward_pe'&&base.url===WTS_SOX_REPORT.url)
@@ -817,6 +827,18 @@ export function trackerReference(id,input,fx,asOf){
  }
  const later=laterClose(id,asOf);
  if(later)comparisons.push(later);
+ // 1.5 only supplies this change for a verified market week. Keep the
+ // weekly return out of the daily change field and out of v3.
+ if(closePair&&validDay(asOf)){
+  const week=publicIndexReference(id,'1w'),start=week.points[0];
+  if(start?.sourceUrl&&start.value>0&&Number.isFinite(week.change)&&week.asOf<=asOf&&
+     week.asOf===r.asOf&&week.value===r.value&&week.url===r.url&&
+     Date.parse(week.asOf)-Date.parse(start.date)===7*86400000){
+   comparisons.push({source:week.source,url:start.sourceUrl,
+    detail:start.date+' 보고 종가 '+start.value.toFixed(2)+' pt → '+week.asOf+' '+week.value.toFixed(2)+
+     ' pt · 1주 '+(week.change>0?'+':'')+week.change.toFixed(2)+'% · '+week.points.length+'개 확인 종가 · 모델 입력 제외'});
+  }
+ }
  if(id==='dow'&&(later||r.changeBasis==='직전 확인 종가 대비')){
   const month=publicIndexReference(id,'1m'),start=month.points[0];
   if(Number.isFinite(month.change)&&start?.sourceUrl&&month.url===(later?.url??r.url)){

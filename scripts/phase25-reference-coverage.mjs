@@ -126,16 +126,36 @@ export function referenceCoverage(id,previous,cases,asOf){
  }
  const pair=(from,to)=>from<to&&to<=asOf&&dates.has(from)&&dates.has(to);
  const eligible=cases.filter(c=>validDay(c.end)&&validDay(c.start)&&c.start<c.end&&c.end<=asOf);
- const count=eligible.filter(c=>{
-  // Look up the actual preceding index session, not a calendar offset.
-  const prior=previous.get(c.end);
-  return prior&&prior>=c.start&&pair(prior,c.end);
- }).length;
+ // Retain exact date matches as a calendar diagnostic. A break can still
+ // prevent comparing the two values even when both dates are present.
+ const sorted=[...dates].sort(),first=sorted[0],last=sorted.at(-1);
+ const breaks=new Set(records.filter(p=>p.breakBefore).map(p=>p.date));
+ const gaps={session:0,outside:0,missing:0},missingDates=new Set();
+ let count=0,disconnected=0;
+ for(const {start,end} of eligible){
+  const prior=previous.get(end);
+  if(!validDay(prior)||prior<start||prior>=end)gaps.session++;
+  else if(!first||prior<first||end>last)gaps.outside++;
+  else if(!pair(prior,end)){
+   gaps.missing++;
+   for(const day of [prior,end])if(!dates.has(day))missingDates.add(day);
+  }
+  else{
+   count++;
+   if(breaks.has(end))disconnected++;
+  }
+ }
+ const alignment=[first?first+' ~ '+last:'기준일까지 관측 없음',
+  '사례 '+eligible.length+'건 중 직전 거래일 미확인·구간 밖 '+gaps.session+'건',
+  '관측 기간 밖 '+gaps.outside+'건','기간 내 관측 누락 '+gaps.missing+'건',
+  missingDates.size>0&&'보관본에 없는 날짜 '+[...missingDates].sort().join(', '),
+  '날짜 일치 '+count+'건 (그중 시계열 단절 '+disconnected+'건)',
+  breaks.has(asOf)&&pair(previous.get(asOf),asOf)&&'현재 두 날짜 사이 시계열 단절'].filter(Boolean).join(' · ');
  const reports=cnn?reportCoverage(records.filter(p=>p.date<=asOf),previous,eligible,asOf):null;
  return {source:rates?'Federal Reserve H.15 · FRED DGS2':ref.source,
   url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?reports.current.at(-1)?.url:records.findLast(p=>p.date<=asOf)?.sourceUrl,
   kind:cnn?ref.kind+' · 날짜 대조 전용':'보고 · 날짜 대조 전용',reports,asOf,observations:dates.size,
-  currentPair:pair(previous.get(asOf),asOf),matchedPairs:count,cases:cases.length,
+  currentPair:pair(previous.get(asOf),asOf),matchedPairs:count,cases:eligible.length,gaps,disconnected,alignment,
   limitation:cnn?'공식 종가 미확인 · 출처별 불일치 · 당일 보도 시각 미확인 시 장중 이용 가정 금지 · 모델 제외':rates?'2026-12-30 공개판 · 과거 최초 발표판 미확인':
    id==='nasdaq100_futures'?'월물·정산 기준 미확인':id==='btc'?'일말 종가와 장중 보도 분리':'공개 종가 표본 · 연속 이력 미확인'};
 }
@@ -163,7 +183,7 @@ export function coverageCsv(results){
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
     o?.source??r?.source,o?.url??r?.url,p.change??p.hold,h?.source,h?.url,h?.kind,h?.observations,
-    h?.currentPair==null?'':h.currentPair?'예':'아니오',h?.matchedPairs,h?.cases,[h?.current&&'현재 '+h.current,h?.limitation,h?.weeklyPair?.detail,h?.weeklyPair?.prior.url].filter(Boolean).join(' · '),
+    h?.currentPair==null?'':h.currentPair?'예':'아니오',h?.matchedPairs,h?.cases,[h?.current&&'현재 '+h.current,h?.limitation,h?.alignment,h?.weeklyPair?.detail,h?.weeklyPair?.prior.url].filter(Boolean).join(' · '),
     e?.published,e?.timing,e?.session,e?.source,e?.url,
     h?.reports?.published,h?.reports?.beforeDay,h?.reports?.lagged,
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),

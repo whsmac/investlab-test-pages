@@ -136,6 +136,7 @@ const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
 function closeLinks(id){
  const pairs=[dashboardReference({id},'1Y'),publicIndexReference(id,'1d')];
  return referenceSet([...(closePages[id]??[]),...pairs.flatMap(r=>[r?.url,...(r?.points??[]).map(p=>p.sourceUrl)]),
+  publicIndexReference(id,'1w').points[0]?.sourceUrl,
   id==='dow'?publicIndexReference(id,'1m').points[0]?.sourceUrl:null]);
 }
 function sessionLinks(id){
