@@ -301,9 +301,10 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
      link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary(chart.samples[i],asOf)].filter(Boolean).join(' · ');
-     if(monthly?.url&&monthly.url!==url){
-      const previous=el(citation,'a',' · 전월 원문 ↗');
-      previous.href=monthly.url;previous.target='_blank';previous.rel='noopener noreferrer';
+     const priorUrl=monthly?.url??daily?.url;
+     if(priorUrl&&priorUrl!==url){
+      const previous=el(citation,'a',monthly?' · 전월 원문 ↗':' · 직전 관측 원문 ↗');
+      previous.href=priorUrl;previous.target='_blank';previous.rel='noopener noreferrer';
      }
      if(receipt){
       const other=el(citation,'a',' · '+receipt.note+' ↗');

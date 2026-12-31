@@ -54,10 +54,13 @@ const morningQuotes=priorSpot.rows.filter(r=>r.sku==='DDR5 16Gb (2Gx8) 4800/5600
 }));
 const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY)];
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
+export function stackHistory(asOf){
+ return hbm.filter(p=>p.date<=asOf).map(p=>({...p}));
+}
 // Only compare the two latest reports in the same stack series. These
 // points are neither USD/Gb prices nor dates of executed contracts.
 export function stackReports(asOf){
- return hbm.filter(p=>p.date<=asOf).slice(-2).map(p=>({...p}));
+ return stackHistory(asOf).slice(-2);
 }
 function stackReportChange(){
  const [prev,last]=stackReports(hbm.at(-1).date);

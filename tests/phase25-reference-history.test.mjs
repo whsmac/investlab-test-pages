@@ -475,3 +475,23 @@ test('같은 계열 종가 보도만 비교하고 선물 표본은 월물 미확
  assert.equal(nq.labels[0],'2026-10-05');
  assert.ok(nq.breaks[1]&&nq.samples.every(p=>!p.daily));
 });
+
+test('참고 증감은 동일 판본끼리 비교하고 마감 보도가 충돌하면 보류한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const rows=id=>referencePlot(id,'2026-12-29').samples;
+ const btc=rows('btc').at(-1);
+ assert.equal(btc.daily.delta,-886.856);
+ assert.match(btc.role,/사후 참고/);
+ assert.match(btc.crossCheck.detail,/등락률 아님/);
+ assert.equal(rows('fear_greed').at(-1).daily.delta,-1);
+ const cnn=rows('cnn_fear_greed');
+ assert.equal(cnn[1].daily.url,cnn[0].url);
+ assert.ok(cnn.at(-1).crossCheck.difference);
+ assert.equal(cnn.at(-1).daily,undefined);
+ assert.match(cnn.at(-1).comparisonHold,/불일치/);
+ const nand=rows('nand_price');
+ assert.equal(nand.at(-1).daily.delta,-0.139);
+ assert.match(nand.find(p=>p.daily?.gap).daily.detail,/전주 대비 아님/);
+ assert.match(rows('institutional_buying').at(-1).daily.detail,/추정값 .*\+22.309/);
+ assert.deepEqual(rows('hbm_price').map(p=>p.value),[300,370,432]);
+});

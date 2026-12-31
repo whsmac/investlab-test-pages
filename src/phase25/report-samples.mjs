@@ -9,7 +9,7 @@ import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
-import {spotSamples,stackReports,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
+import {spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
 export function reportSamples(id,asOf){
@@ -57,7 +57,7 @@ export function reportSamples(id,asOf){
    return series(points,'Nasdaq 12개월 선행 P/E · 발표판별 표본','배','추정');
   }
   case 'hbm_price':
-   return series(stackReports(asOf).map(p=>({...p,published:p.date})),
+   return series(stackHistory(asOf).map(p=>({...p,published:p.date})),
     'HBM3E 36GB 12-Hi 장기 계약가 · 보도일 기준','USD/스택','보도 추정',{source:'VLSI Korea Market'});
   case 'dram_price':{
    const points=spotSamples(id);

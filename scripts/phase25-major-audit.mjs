@@ -311,7 +311,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 보고값','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거']];
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문']];
  const seen=new Map();
  const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
   'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한']];
@@ -383,6 +383,11 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     const lines=Object.entries(plot.lines);
     const values=lines[0][1];
     assert.equal(plot.samples.length,values.length);
+    if(id==='hbm_price'){
+     const expected=chips.get(id).points.filter(p=>p.date<=asOf);
+     assert.deepEqual(plot.samples.map(p=>[p.date,p.value,p.url,p.published]),
+      expected.map(p=>[p.date,p.value,p.url,p.date]),'1.5 HBM3E 장기 계약가 보도 추정');
+    }
     if(id==='dram_price'){
      const expected=chips.get(id).points.filter(p=>p.date<=asOf);
      const report=priorSpot.DRAM_SPOT_PRIOR_REPORT;
@@ -511,8 +516,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        priceIds.includes(id)?p.value.toFixed(1):'',p.benchmark?.average,p.benchmark?.gap,p.benchmark?.detail,p.monthly?.note,p.monthly?.url,
        p.balance?.prior,p.balance?.delta,p.balance?.week?.average,p.balance?.week?.change,
        p.balance?.week?.detail??p.balance?.detail,
-       p.daily?.prior,p.daily?.value,p.daily?.delta,p.daily?.unit,p.daily?.gap?'전일 대비 아님':'',
-       p.credit?.checked,p.credit?.spread,p.credit?.detail,p.daily?.detail??p.comparisonHold]);
+       p.daily?.prior,p.daily?.value,p.daily?.delta,p.daily?.unit,p.daily?.gap?p.daily.gapNote||'전일 대비 아님':'',
+       p.credit?.checked,p.credit?.spread,p.credit?.detail,p.daily?.detail??p.comparisonHold,p.daily?.url]);
      }
     }
    }

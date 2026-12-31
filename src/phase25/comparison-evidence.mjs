@@ -91,8 +91,8 @@ function alternate(id,chart,asOf){
    ...[a,b].map(p=>({...p,date:p.date.slice(0,7),published:p.release?.day})),
    (b.value-a.value).toFixed(1)+'%p'];
  }
- if(chart.samples.length!==2)return;
- const [a]=chart.samples;
+ if(chart.samples.length<2||id!=='hbm_price'&&chart.samples.length!==2)return;
+ const a=chart.samples.at(-2);
  if(a.value==null||b.value==null)return;
  if(id==='retail_buying'&&a.value>0&&a.date.endsWith('-11-30')&&b.date.endsWith('-11-30')&&
     Number(b.date.slice(0,4))-Number(a.date.slice(0,4))===1)

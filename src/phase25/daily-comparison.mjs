@@ -6,14 +6,21 @@ import {operationBasis} from './rate-editions.mjs';
 import {pairedReports} from './paired-reports.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
-// Each AP or Daily Silicon edition has its own article URL.
+// Match article families, since each issue has a different URL.
 const apArticle=/^https:\/\/apnews\.com\/article\/[a-f0-9]{32}$/;
 const articleSeries=new Map([
+ ['cnn_fear_greed',/^https:\/\/www\.benzinga\.com\/(markets|trading-ideas)\//],
+ ['nand_price',/^https:\/\/www\.trendforce\.com\/news\//],
  ['dow',apArticle],['nasdaq',apArticle],
  ['sox',/^https:\/\/www\.vlsi\.kr\/en\/daily-silicon-20\d\d-\d\d-\d\d-en\/$/]
 ]);
+const weekly=new Set(['institutional_buying','nand_price']);
+const waferSources=new Set(['TrendForce','TrendForce / DRAMeXchange']);
 const specs=new Map([
- ...Array.from(articleSeries.keys(),id=>[id,['pt','pt',1]]),
+ ...['dow','nasdaq','sox'].map(id=>[id,['pt','pt',1]]),
+ ['btc',['USD/BTC','USD/BTC',1]],['fear_greed',['포인트','포인트',1]],
+ ['cnn_fear_greed',['점','점',1]],['institutional_buying',['십억 USD','십억 USD',1]],
+ ['nand_price',['USD/wafer','USD/wafer',1]],
  ['sofr',['%','bp',100]],['us2y',['%','bp',100]],
  ['on_rrp',['USD 백만','USD 백만',1]],['srf',['USD 백만','USD 백만',1]],
  ['cdx_ig',['bp','bp',1]],['cdx_hy',['가격 포인트','가격 포인트',1]]
@@ -39,7 +46,7 @@ export function dailyComparisons(id,plot,asOf){
  if(!plot.lines[unit])return plot;
  // Same-day reconciliation within 1.5 is not independent corroboration.
  const ref=PUBLIC_GAP_REFS[id];
- if(!articleSeries.has(id)&&ref?.unit===unit&&ref.kind==='보고'){
+ if(['sofr','us2y','srf','on_rrp','cdx_ig','cdx_hy'].includes(id)&&ref?.unit===unit&&ref.kind==='보고'){
   const scope=operationBasis[id];
   for(const {first,second,difference} of pairedReports(plot.samples,ref.points,asOf)){
    const result=scope?scope+' · 동일 기준 비교 제외':difference?'보고값 불일치':'보고값 일치';
@@ -58,18 +65,25 @@ export function dailyComparisons(id,plot,asOf){
   if(id.startsWith('cdx_'))p.credit=creditReport(id,p,unit,asOf);
   const prior=plot.samples[i-1];
   if(!prior||!valid(prior)||prior.date>=p.date)continue;
+  if(id==='cnn_fear_greed'&&(p.crossCheck?.difference||prior.crossCheck?.difference)){
+   p.comparisonHold='출처별 마감값 불일치 · 증감 비교 보류';
+   continue;
+  }
   const articles=articleSeries.get(id);
   const sameSeries=articles?articles.test(prior.url)&&articles.test(p.url):prior.url===p.url;
-  if(prior.source!==p.source||!sameSeries){
+  const sameSource=id==='nand_price'?waferSources.has(prior.source)&&waferSources.has(p.source):
+   prior.source===p.source;
+  if(!sameSource||!sameSeries){
    if(articles)p.comparisonHold='직전 관측과 동일 보도 계열 미확인 · 증감 비교 보류';
    continue;
   }
   const delta=Number(((p.value-prior.value)*multiplier).toFixed(3));
   const gap=!!plot.breaks[i];
-  const detail=prior.date+' 관측값 '+prior.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+
+  const gapNote=gap?(weekly.has(id)?'전주 대비 아님':'전일 대비 아님'):'';
+  const detail=prior.date+(id==='institutional_buying'?' 추정값 ':' 관측값 ')+prior.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+
    (delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+changeUnit+' (계산)'+
-   (gap?' · 관측 간격 있음 · 전일 대비 아님':'');
-  p.daily={prior:prior.date,value:prior.value,delta,unit:changeUnit,gap,detail};
+   (gap?' · 관측 간격 있음 · '+gapNote:'');
+  p.daily={prior:prior.date,url:prior.url,value:prior.value,delta,unit:changeUnit,gap,gapNote,detail};
  }
  return plot;
 }
