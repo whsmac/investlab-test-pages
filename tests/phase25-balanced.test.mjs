@@ -383,6 +383,7 @@ test('explicit delayed close dates are not flattened into same-day public observ
   for(const boundary of [{availableOn:next},{sourcePublishedOn:next},{releaseDate:next},
     {publishedOn:next},{published:next},{publishedOn:'unknown'},{published:'2026-02-30'},
     {publishedOn:day,published:next},{sourcePublishedOn:day,publishedOn:next},
+    {publishedAt:day+'T16:01:00-05:00'},{verifiedAvailableAt:day+'T21:30:00Z'},
     {publishedAt:day+'T20:30:00-05:00'},{verifiedAvailableAt:next+'T01:00:00Z'},
     {verifiedAvailableAt:'invalid'},{availableOn:'unknown'},{sourcePublishedOn:day,releaseDate:next}]){
    assert.equal(reportedClose({...quote,...boundary}),false);
@@ -1210,4 +1211,17 @@ test('대안 자료의 같은 단위·출처만으로 다른 부문이나 메모
  assert.ok(alternativeInput({id:'sp500',binding:{seriesId:flow.series}}));
  assert.equal(alternativeInput({id:'fed_assets',rows:[{source:'Federal Reserve Board'}]}),false);
  assert.equal(alternativeInput({id:'dram_price',rows:[{series:BOK_MEMORY_SERIES.nand_price}]}),true);
+});
+
+test('v3는 같은 UTC 날짜의 뉴욕 장후 발표·검증을 당일 종가에 소급하지 않는다',()=>{
+ for(const field of ['publishedAt','verifiedAvailableAt']){
+  const item=series('us10y');
+  const items=new Map([[item.id,item]]);
+  const current=i=>weigh(items,matches,date(i),true).used[0].date;
+  item.rows.at(-1)[field]=date(29)+'T21:00:00Z';
+  assert.equal(current(29),date(29));
+  item.rows.at(-1)[field]=date(29)+'T21:00:01Z';
+  assert.equal(current(29),date(28));
+  assert.equal(current(32),date(29));
+ }
 });

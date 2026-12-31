@@ -1,5 +1,5 @@
 import {alternativeInput} from './alternative-editions.mjs';
-import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -83,7 +83,12 @@ function signal(def,item,balanced,asOf){
   // available until a later trading session, without moving observation dates.
   // For H.6 a release date alone does not establish availability at that close.
   const cutoff=board?.date??(def.id==='m2'&&source==='Federal Reserve Board H.6'?publishedDay:null);
-  const usable=cutoff&&known<=cutoff?new Date(Date.parse(cutoff)+day).toISOString().slice(0,10):known;
+  let usable=cutoff&&known<=cutoff?new Date(Date.parse(cutoff)+day).toISOString().slice(0,10):known;
+  for(const at of [r.publishedAt,r.verifiedAvailableAt]){
+   if(at==null)continue;
+   const boundary=closeBoundaryDay(at);
+   if(boundary>usable)usable=boundary;
+  }
   if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
   if(asOf&&usable<=asOf)anchor=r;
   const prior=rows[index-1];

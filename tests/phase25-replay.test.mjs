@@ -53,13 +53,17 @@ test('v3 audit rejects shifted prices, overlapping cases and changed estimates',
  assert.throws(check,/사례 중복/);
 });
 
-test('replay checks publication and verification in UTC before exposing an observation',()=>{
+test('replay checks publication and verification at the New York close before exposing an observation',()=>{
  const asOf='2026-12-29';
  const visible=fields=>visibleOn({date:asOf,...fields},asOf);
  assert.equal(visible({}),true);
  assert.equal(visible({availableOn:'2026-12-30'}),false);
  assert.equal(visible({verifiedAvailableAt:'2026-12-29T20:30:00-05:00'}),false);
- assert.equal(visible({verifiedAvailableAt:'2026-12-30T07:00:00+09:00'}),true);
+ assert.equal(visible({verifiedAvailableAt:'2026-12-30T07:00:00+09:00'}),false);
+ assert.equal(visible({verifiedAvailableAt:'2026-12-30T06:00:00+09:00'}),true);
+ assert.equal(visible({publishedAt:'2026-12-29T16:00:00.001-05:00'}),false);
+ assert.equal(visibleOn({date:'2026-07-08',publishedAt:'2026-07-08T20:00:01Z'},'2026-07-08'),false);
+ assert.equal(visibleOn({date:'2026-07-08',publishedAt:'2026-07-08T20:00:01Z'},'2026-07-09'),true);
  assert.equal(visible({publishedAt:'2026-12-29T23:10:00-05:00'}),false);
  assert.equal(visible({sourcePublishedOn:asOf,releaseDate:'2026-12-30'}),false);
 });

@@ -1,4 +1,4 @@
-import {pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {pendingReason,publicationDay,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -18,9 +18,7 @@ function availableOnClose(row){
  for(const date of [row.publishedOn,row.published]){
   if(date!=null&&(!validDay(date)||date>day))return false;
  }
- if(row.verifiedAvailableAt==null)return true;
- const verified=timestampDay(row.verifiedAvailableAt);
- return !!verified&&verified<=day;
+ return knownByClose(row,day);
 }
 // Benchmarks and FX use date/close, trends use trading_date/close_price.
 // A second spelling must agree before either reader projects the raw row.

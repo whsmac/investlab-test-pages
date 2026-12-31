@@ -16,6 +16,29 @@ export function timestampDay(at){
  return Number.isFinite(ms)?new Date(ms).toISOString().slice(0,10):null;
 }
 
+// A timestamp after 16:00 New York cannot have been known at that close.
+// This is an upper bound, not evidence of a full session on early-close days.
+// Preserve the publication date separately. The next actual trading date
+// is selected by the caller, even across weekends and holidays.
+const nyClock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',
+ hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
+export function closeBoundaryDay(at){
+ const utc=timestampDay(at);
+ if(!utc)return null;
+ const instant=new Date(at);
+ // Early UTC hours already belong to the next day relative to New York.
+ if(instant.getUTCHours()<20||nyClock.format(instant)<='16:00:00.000')return utc;
+ return new Date(Date.parse(utc)+86400000).toISOString().slice(0,10);
+}
+
+export function knownByClose(row,day){
+ return [row.publishedAt,row.verifiedAvailableAt].every(at=>{
+  if(at==null)return true;
+  const earliest=closeBoundaryDay(at);
+  return !!earliest&&earliest<=day;
+ });
+}
+
 // Retrospective comparisons can show an unknown release (undefined), but
 // must reject malformed dates (null). Use the last stated publication
 // boundary, never a receipt timestamp or the earliest of two editions.

@@ -158,3 +158,16 @@ test('정기 점검과 추가 대조 원문은 CSV에서 같은 주소를 재사
  assert.match(nasdaq.reviewLinks[1].label,/추가 대조 · 2026-12-28/);
  assert.ok(!csv.includes('phase15_rec_'));
 });
+
+test('뉴욕 장 마감 뒤 수집한 같은 날짜의 보관본은 최초 발표나 다음 날 수집으로 집계하지 않는다',()=>{
+ const now=new Date('2026-12-30T22:34:11.398Z'),day='2026-12-30';
+ const audit=intakeStatus(day,now);
+ const after=audit.rows.filter(r=>r.afterClose);
+ assert.equal(after.length,12);
+ assert.ok(after.every(r=>!r.later&&!r.collectedLater));
+ assert.ok(audit.rows.find(r=>r.id==='nasdaq').extra[0].afterClose);
+ assert.equal(restoredIntake(audit,new Map(),[]).rows.filter(r=>r.afterClose).length,after.length);
+ const csv=routeCsv(inputRoutes({used:[],excluded:[]},true,{},day,now),'NDX',day,'v3');
+ assert.ok(csv.includes('뉴욕 정규장 마감 후 수집'));
+ assert.ok(!intakeStatus('2026-12-29',now).rows.some(r=>r.afterClose));
+});

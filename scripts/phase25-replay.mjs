@@ -1,18 +1,18 @@
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
-import {publicationDay,timestampDay} from '../src/phase25/observation-status.mjs';
+import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {forecast,models,proposal,focusModel} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedSnapshot,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
 
-// Use the same UTC day boundaries as the tracker. Keep malformed timing
+// Use the same market close boundaries as the tracker. Keep malformed timing
 // fields for the model's rejection checks instead of falling back silently.
 export function visibleOn(row,asOf){
  if(row.date>asOf||validDay(row.availableOn)&&row.availableOn>asOf)return false;
- const published=publicationDay(row),verified=timestampDay(row.verifiedAvailableAt);
- return !(published>asOf||verified>asOf);
+ const published=publicationDay(row),verified=closeBoundaryDay(row.verifiedAvailableAt);
+ return !(published>asOf||verified>asOf||closeBoundaryDay(row.publishedAt)>asOf);
 }
 
 // The active candidate must not lose eligible windows to an archived model.

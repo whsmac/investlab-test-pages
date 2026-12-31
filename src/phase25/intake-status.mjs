@@ -3,6 +3,7 @@ import {dailyReviewView} from '../market/phase15-daily-review.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../market/phase15-curated-report-receipts.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from '../market/phase15-account-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+import {closeBoundaryDay} from './observation-status.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {el,fold} from './ui.mjs';
 
@@ -23,7 +24,8 @@ function receiptDates(record,item,completedAt,asOf){
  const later=dated&&item.observedOn>asOf;
  // A same-day receipt does not establish availability at the market close.
  const collectedLater=!!timing&&dated&&!later&&new Date(record.collectedAt).toISOString().slice(0,10)>asOf;
- return {timing,later,collectedLater};
+ const afterClose=!!timing&&dated&&!later&&!collectedLater&&closeBoundaryDay(record.collectedAt)>asOf;
+ return {timing,later,collectedLater,afterClose};
 }
 
 // Receipt-only join. Never infer a market value or eligibility from a receipt.
@@ -46,8 +48,8 @@ export function intakeStatus(asOf,now=new Date()){
    receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
    primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
   const record=fresh&&(primary||receipt||RECURRING_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey));
-  const {timing,later,collectedLater}=receiptDates(record,r,view.completedAt,asOf);
-  return {id,label,extra,timing,collectedLater,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
+  const {timing,later,collectedLater,afterClose}=receiptDates(record,r,view.completedAt,asOf);
+  return {id,label,extra,timing,collectedLater,afterClose,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,
   fresh:rows.filter(r=>r.outcome==='new-observation').length,
@@ -56,6 +58,7 @@ export function intakeStatus(asOf,now=new Date()){
 }
 
 export function receiptStatus(r){
+ if(r.afterClose)return '기준일 뉴욕 정규장 마감 후 수집 · 최초 발표 시각과 별도';
  if(r.later)return '전망 기준일 이후 관측 · 소급 제외';
  return r.collectedLater?'관측일은 기준일 이내 · 보관본은 기준일 이후 수집':'';
 }
@@ -72,7 +75,7 @@ export function intakePanel(parent,asOf,coverage,ready){
   const docs=fold(panel,'제안 v182 · 같은 날 확인한 추가 자료 '+count+'건');
   el(docs,'small','같은 지표의 다른 기준일 자료입니다. 신규 지표 수와 모델 신호에 중복으로 더하지 않습니다.');
   for(const row of audit.rows)for(const r of row.extra){
-   const a=el(docs,'a',row.label+' · '+r.date+' · '+r.kind+' · '+new URL(r.url).hostname+(r.later?' · 게시 기준일 이후':''));
+   const a=el(docs,'a',row.label+' · '+r.date+' · '+r.kind+' · '+new URL(r.url).hostname+(receiptStatus(r)?' · '+receiptStatus(r):''));
    a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
   }
  }
@@ -105,7 +108,7 @@ export function restoredIntake(audit,items,releases){
   const direct=archive.some(x=>x.date===r.date&&x.sourceUrl===r.url&&
    (r.id!=='cdx_ig'||x.kind==='보고')&&(r.id!=='cdx_hy'||x.kind==='추정'));
   const daily=!r.id.startsWith('cdx_')&&releases.some(x=>x.id===r.id&&x.asOf===r.date&&x.url===r.url&&x.state==='observation');
-  return {label:r.label,date:r.date,kind:r.kind,matched:direct||daily,later:r.later,collectedLater:r.collectedLater};
+  return {label:r.label,date:r.date,kind:r.kind,matched:direct||daily,later:r.later,collectedLater:r.collectedLater,afterClose:r.afterClose};
  });
  return {rows,matched:rows.filter(r=>r.matched).length};
 }

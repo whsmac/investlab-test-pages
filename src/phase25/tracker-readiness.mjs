@@ -1,6 +1,6 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {reportedObservation,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {reportedObservation,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,knownByClose,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -283,6 +283,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   if(item.id==='m2'&&source(r)==='Federal Reserve Board H.6'&&end<=published)return false;
   if(board&&(published!==board.date||end<=board.date))return false;
   if(r.availableOn!=null&&(!validDay(r.availableOn)||r.availableOn<published||r.availableOn>end))return false;
+  if(!knownByClose(r,end))return false;
   if(r.verifiedAvailableAt==null)return true;
   const verified=timestampDay(r.verifiedAvailableAt);
   return !!verified&&verified<=(r.availableOn??end);
