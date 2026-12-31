@@ -4,6 +4,8 @@ import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
 import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
 import {reportSamples} from './report-samples.mjs';
+import {byId} from '../market/phase15-registry.mjs';
+import {quoteBreak} from './public-breaks.mjs';
 import {issuedValue,reportedClose} from './public-inputs.mjs';
 import {DGS2_ROWS,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
@@ -73,8 +75,13 @@ export function directPlot(input,item,asOf){
     rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
     rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
      i&&p.date<=rows[i-1].date))return null;
- return {labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
-  breaks:rows.map(dailyBreak),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
+ const {binding}=byId.get(input.id);
+ const source=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
+ if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
+ const samples=rows.map(({date,value})=>({date,value,source,url:binding.sourceUrl,
+  role:date===input.date?'직접 입력 · 기준값':date===input.previousDate?'직접 입력 · 직전값':'과거 이력 · 현재 방향 산출 제외'}));
+ return {samples,labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
+  breaks:rows.map((p,i)=>i>0&&(dailyBreak(p,i,rows)||quoteBreak(rows[i-1],p))),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
 }
 
 function sampledIndex(id,asOf){
@@ -134,4 +141,20 @@ export function hostedPlot(id,asOf){
  const risk=PUBLIC_HOSTED_RISK[id];
  if(risk.date>asOf)return null;
  return {...hostedRiskChart(risk),source:risk.source,date:risk.date,kind:risk.kind};
+}
+
+// A card can quote a different edition, metric or reporting day from the
+// chart. Never subtract the two endpoints or infer a same-day conflict.
+export function chartTiming(id,reference,asOf,chart,hosted){
+ const date=reference?.date?.slice(0,10);
+ const last=chart?.labels.at(-1)??hosted?.date;
+ if(!last||!validDay(date)||!validDay(asOf)||date.startsWith(last))return '';
+ const reason={
+  fed_target_range:'결정 효력일과 일별 범위',
+  retail_buying:'추정 보도일과 누적 기간 말',
+  algo_buying:'모델 기준일과 전망 보도일',
+  sox_forward_pe:'기관별 추정 기준이 다름',
+  hbm_price:'Gb당 가격과 스택당 계약가 구분'
+ }[id];
+ return ['그래프 마지막 관측 '+last,(date>asOf?'전망일 이후 참고 ':'참고값 기준 ')+date,reason].filter(Boolean).join(' · ');
 }

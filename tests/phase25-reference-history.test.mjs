@@ -159,3 +159,30 @@ test('release evidence belongs to its exact period and cannot precede publicatio
  assert.equal(sample('2026-12-29').at(-1).release.day,'2026-12-10');
  assert.equal(sample('2026-12-29').at(-2).release,null);
 });
+
+test('direct history matches every raw close and separates the active pair',async()=>{
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const {verifyChartRows}=await import('../scripts/phase25-tracker-audit.mjs');
+ const input={id:'us10y',fields:[4.3],date:'2026-12-24',previousDate:'2026-12-23',previousValue:4.2,
+  estimated:false,unit:'%',publicSourceUrl:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'};
+ const rows=[4.1,4.2,4.3].map((value,i)=>({date:'2026-12-'+(22+i),value}));
+ const raw=rows.map(r=>({ticker:'^TNX',trading_date:r.date,close_price:r.value}));
+ const files=new Map([['market-trends-public-review',{observations:raw}]]);
+ const plot=directPlot(input,{id:input.id,unit:input.unit,rows},input.date);
+ assert.deepEqual(plot.samples.map(p=>p.role.startsWith('직접 입력')),[false,true,true]);
+ const check=()=>verifyChartRows(input.id,plot,files,input.date);
+ check();
+ raw[0].close_price=4.0;
+ assert.throws(check,/원행 불일치/);
+ raw[0].close_price=4.1;
+ raw[0].estimated=true;
+ assert.throws(check,/원행 불일치/);
+});
+
+test('reference timing separates measurement periods without implying a change',async()=>{
+ const {chartTiming}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ assert.equal(chartTiming('m2',{date:'2026-11-01'},day,{labels:['2026-11']}),'');
+ assert.match(chartTiming('vix',{date:'2026-12-30'},day,null,{date:day}),/전망일 이후 참고/);
+ assert.match(chartTiming('hbm_price',{date:'2026-10-26'},day,{labels:['2026-10-02']}),/스택당/);
+});

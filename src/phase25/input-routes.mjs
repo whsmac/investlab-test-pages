@@ -4,7 +4,7 @@ import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {reportFacts} from './report-samples.mjs';
-import {referenceHistory,referencePlot,directPlot,hostedPlot} from './reference-history.mjs';
+import {referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -258,11 +258,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,role}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
      if(upperUrl){
       const upper=el(citation,'a');
       upper.href=upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
@@ -281,6 +281,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.date+'까지 '+hosted.kind+' 그래프 ↗');
     link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
    }
+   const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
+   if(timing)el(section,'p',timing);
    const summary=!input&&!chart&&!hosted&&reportFacts(r.id,asOf);
    if(summary){
     el(section,'b',summary.basis+' · '+summary.kind);
@@ -380,6 +382,8 @@ export function routeCsv(rows,symbol,asOf,model){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
+  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,referencePlot(r.id,asOf),hostedPlot(r.id,asOf));
+  if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
   const summary=!v&&reportFacts(r.id,asOf);
   if(summary){
    const text=[summary.basis,summary.kind,...summary.facts.map(pair=>pair.join(' '))].join(' · ');

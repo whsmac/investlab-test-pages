@@ -4,7 +4,7 @@
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
-import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot} from '../src/phase25/reference-history.mjs';
+import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot,chartTiming} from '../src/phase25/reference-history.mjs';
 import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
 import {FARSIDE_B174} from '../src/market/phase15-btc-farside-audit.mjs';
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
@@ -187,7 +187,7 @@ export function periodReview(d,history,periods){
  return [conflicts,holds.join(' / ')];
 }
 
-export async function majorCsv(items,results,report='major'){
+export async function majorCsv(items,results,report='major',checkChart){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
@@ -262,7 +262,7 @@ export async function majorCsv(items,results,report='major'){
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
  const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점']];
- const seen=new Set();
+ const seen=new Map();
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
@@ -281,13 +281,17 @@ export async function majorCsv(items,results,report='major'){
    const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf);
    if(basis&&change[0])change[0]=basis+change[0];
    const h=o?null:referenceHistory(id,asOf);
-   const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,estimated:o.classification!=='보고',
+   const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
     previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf):referencePlot(id,asOf);
+   if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
-   // Both indices use the same public reference series for a given cutoff.
-   if(plot?.samples&&!seen.has(asOf+id)){
-    seen.add(asOf+id);
+   // Share observations only after confirming identical dates, values and sources.
+   if(plot?.samples&&seen.has(asOf+id)){
+    assert.deepStrictEqual(plot,seen.get(asOf+id),id+' 동일 기준일 지수 간 그래프 불일치');
+   }else if(plot?.samples){
+    if(o)checkChart(id,plot,o.date);
+    seen.set(asOf+id,plot);
     const lines=Object.entries(plot.lines);
     const values=lines[0][1];
     assert.equal(plot.samples.length,values.length);
@@ -301,7 +305,7 @@ export async function majorCsv(items,results,report='major'){
       assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
       assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
-       plot.kind,p.published??'미확인',p.source,url,'참고 · 계산 제외',scalarSources.get(id)?.notice,
+       plot.kind,p.published??'미확인',p.source,url,p.role??'참고 · 계산 제외',scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'']);
      }
     }
@@ -317,7 +321,8 @@ export async function majorCsv(items,results,report='major'){
     ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap,receipts.RECURRING_RECEIPTS),...periodReview(d,history,PERIODS),
     h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind,h?.sameDay,h?.prior?.published,h?.prior?.date,h?.prior?.value,
     plot?(o?'직접 입력 이력':'참고 이력'):hosted?'출처 그래프 링크':facts?'핵심 수치 · 시계열 보류':'그래프 보류',
-    plot?.basis??hosted?.source??(plot?d.label:d.comparison.hold??'같은 기준의 관측값 부족'),
+    [plot?.basis??hosted?.source??facts?.basis??(plot?d.label:d.comparison.hold??'같은 기준의 관측값 부족'),
+     !o&&chartTiming(id,r,asOf,plot,hosted)].filter(Boolean).join(' · '),
     plot?.labels[0],plot?.labels.at(-1)??hosted?.date,plot?.labels.length,plot?.kind??hosted?.kind??facts?.kind,links,
     facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · ')]);
   }

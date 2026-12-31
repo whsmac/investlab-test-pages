@@ -103,6 +103,26 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
  return {file:file+'.json',ticker,previousValue:prior,direction:Math.sign(current-prior)};
 }
 
+// Reconcile the full chart independently of the projected market rows.
+// Keep older observations separate from the pair that sets today's sign.
+export function verifyChartRows(id,plot,files,end){
+ const [file,ticker]=publicSeries[id];
+ const data=files.get(file);
+ const raw=publishedRows(id,data).filter(r=>r.ticker===ticker&&(r.trading_date??r.date)<=end)
+  .sort((a,b)=>(a.trading_date??a.date).localeCompare(b.trading_date??b.date));
+ const start=Math.max(0,raw.length-60);
+ const rows=raw.slice(start);
+ if(!plot?.samples||rows.length!==plot.samples.length||!rows.length||
+    start&&(raw[start-1].trading_date??raw[start-1].date)===plot.labels[0])
+  throw Error(id+' 그래프 관측 구간 불일치');
+ rows.forEach((r,i)=>{
+  const p=plot.samples[i],date=r.trading_date??r.date;
+  if(!eligibleClose(id,r)||date!==p.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
+     (i&&quoteBreak(rows[i-1],r)&&!plot.breaks[i]))
+   throw Error(id+' 그래프 원행 불일치 '+date);
+ });
+}
+
 // Reconcile historical windows against the same raw files, independently
 // of adapter projections. Missing pairs stay neutral in the original group.
 export function verifyConsensusWindows({cases,coverage},files){
@@ -289,7 +309,8 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
  }
  if(compareSamples||comparePairs||compareMajor||comparePeriods||compareFlows||compareFunds){
   const {majorCsv}=await import('./phase25-major-audit.mjs');
-  return {major:await majorCsv(items,results,compareSamples?'samples':comparePairs?'pairs':comparePeriods?'periods':compareFunds?'funds':compareFlows?'flows':'major')};
+  const report=compareSamples?'samples':comparePairs?'pairs':comparePeriods?'periods':compareFunds?'funds':compareFlows?'flows':'major';
+  return {major:await majorCsv(items,results,report,(id,plot,end)=>verifyChartRows(id,plot,filesRead,end))};
  }
  return {etfs:etfCoverage(quotes,portfolio,today),sixMonthEtfs:etfCoverage(quotes,portfolio,today,'6m'),date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
 }
