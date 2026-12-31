@@ -8,7 +8,7 @@ test('FINRA actual month rows chart and full table; unavailable periods do not f
  const item={id:'margin_debt'},panel=render(item,'1y',{expanded:new Set(['finra-primary'])});
  assert.match(panel.textContent,/1,360,714 USD 백만/);assert.match(panel.textContent,/2025-11~2026-11/);
  assert.equal(descendants(panel).filter(n=>n.tag==='tbody')[0].children.length,13);
- assert.ok(descendants(panel).some(n=>n.tag==='svg'));assert.equal(descendants(panel).find(n=>n.tag==='details').open,true);
+ assert.ok(descendants(panel).some(n=>n.tag==='svg'));assert.equal(descendants(panel).find(n=>n.tag==='details'&&n.dataset.detailKey==='finra-primary').open,true);assert.equal(descendants(render(item,'1y')).find(n=>n.tag==='details'&&n.dataset.detailKey==='finra-primary').open,false);
  assert.match(render(item,'1d').textContent,/주기상 선택 불가/);
  assert.match(render(item,'3y').textContent,/정확한 기간 시작 기준월 부족/);
 });
