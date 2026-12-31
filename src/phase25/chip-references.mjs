@@ -1,4 +1,5 @@
-// Reused from 1.5 f4904472 src/ui/phase15-tracker-layout.mjs chipPriceViews.
+import {CFM_SERVER_CONTRACT_FORECAST as cfm} from '../market/phase15-public-gap-followup.mjs';
+// Reused from 1.5 through 02613ad6 src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
 import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 // Publicly reported individual facts, not a licensed daily history. Preserve the
@@ -6,7 +7,8 @@ import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 const DRAM_HISTORY='https://tradebigdata.com/prices/dram-ddr5-16gb';
 const DRAM_CHECK='https://www.ebee.com/blog/ddr5-spot-prices-below-50-dram-contract-talks-dec-24-2026/';
 const DRAM_SECONDARY='https://iandeeptech.com/en/dram-nand-price-tracker/?lang=en';
-export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
+export const DRAM_PREVIOUS_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
+export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-31',asOf:'2026-12-31T11:00:00+08:00',value:47.729,change:-1.38,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:DRAM_PREVIOUS_PUBLIC,corroboration:'https://www.dramexchange.com/'});
 const NAND_REPORTS=[
  ['2026-09-21',19.883,'https://www.trendforce.com/news/2026/09/23/insights-memory-spot-price-update-dram-spot-prices-hold-cautious-tone-ddr4-2gx8-drops-3-6'],
  ['2026-09-28',19.396,'https://www.trendforce.com/news/2026/09/30/insights-memory-spot-price-update-dram-market-quiet-amid-holidays-nand-buying-stays-weak/'],
@@ -25,15 +27,29 @@ const p=(date,value,url)=>({date,value,url});
 const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY)];
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
 const format=rows=>rows.map(r=>r.date+' '+r.value).join(' / ');
-const latest=DRAM_LATEST_PUBLIC;
+// Keep intraday sessions distinct even when the provider reuses its URL.
+const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
+function serverForecast(product,points){
+ const series=points.map(p=>p.quarter+' '+(p.lo===p.hi?p.lo:p.lo+'~'+p.hi)+'%').join(' / ');
+ return [
+  {source:cfm.source,url:cfm.url,published:cfm.published,
+   detail:cfm.publishedAt+' · '+product+' 전분기 대비 '+series+' · '+cfm.kind+' · 실제 계약가·현물 호가 및 모델 입력과 분리'},
+  {source:cfm.source+' 원표',url:cfm.tableUrl,published:cfm.published,detail:cfm.note}
+ ];
+}
+const morning=DRAM_PREVIOUS_PUBLIC.prior;
 export const chipReferences={
  dram_price:[
-  {source:latest.source,url:latest.url,date:latest.date,
-   detail:latest.date+' 18:10 GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+latest.value+' USD/칩 보고 · 세션 대비 '+latest.change+'% · 체결가 미확인'},
-  {source:'DRAMeXchange',url:latest.corroboration,date:latest.date,
-   detail:latest.date+' 18:10 GMT+8 · 동일 세션 대조 · 추가 관측 제외'},
-  {source:latest.source,url:latest.prior.url,date:latest.date,
-   detail:latest.date+' 11:00 GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+latest.prior.value+' USD/칩 보고 · 12/29 18:10과 별도 세션 · 체결가 미확인'},
+  ...sessions.flatMap(r=>{
+   const time=r.date+' '+r.asOf.slice(11,16)+' GMT+8';
+   return [{source:r.source,url:r.url,date:r.date,
+    detail:time+' · DDR5 16Gb 4800/5600 현물 평균 '+r.value+' USD/칩 보고 · 세션 대비 '+r.change+'% · 일말 종가·체결가 미확인'},
+    {source:'DRAMeXchange',url:r.corroboration,date:r.date,
+     detail:time+' · 동일 세션 대조 · 추가 관측 제외'}];
+  }),
+  {source:DRAM_PREVIOUS_PUBLIC.source,url:morning.url,date:morning.asOf.slice(0,10),
+   detail:morning.asOf.slice(0,16).replace('T',' ')+' GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+morning.value+' USD/칩 보고 · 세션 대비 '+morning.change+'% · 12/29 18:10과 별도 세션 · 체결가 미확인'},
+  ...serverForecast('서버 DDR5 RDIMM',cfm.server),
   {source:'Ian Deep Tech · TrendForce 인용',url:DRAM_SECONDARY,date:'2026-12-04',
    detail:'2026-12-04 기준 · DDR5 16Gb 4800/5600 현물 평균 57.833 USD/칩 · 2차 보고 · 원발표 시각 미확인'},
   ...[DRAM_CHECK,DRAM_HISTORY].map(url=>({
@@ -41,10 +57,10 @@ export const chipReferences={
    date:dram.filter(r=>r.url===url).at(-1).date,detail:'DDR5 16Gb 4800/5600 현물 평균 보고 (USD/칩) · '+format(dram.filter(r=>r.url===url))+' · 관측일 기준 · 최초 게시시각 미확인'
   }))
  ],
- nand_price:NAND_REPORTS.map(([date,value,url])=>({
+ nand_price:[...serverForecast('기업용 eSSD',cfm.enterprise),...NAND_REPORTS.map(([date,value,url])=>({
   date,published:url.split('/news/')[1].slice(0,10).replaceAll('/','-'),source:'TrendForce · 주간 현물 호가',url,
   detail:date+' 기준 · 512Gb TLC 웨이퍼 현물 평균 '+value+' USD/wafer 보고 · 주간 표본 · 체결가 미확인'
- })),
+ }))],
  hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,
   detail:'HBM3E 36GB 12-Hi 장기 계약가 추정 (USD/스택) · 보도일 기준 · '+format(hbm)+
    ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'}],

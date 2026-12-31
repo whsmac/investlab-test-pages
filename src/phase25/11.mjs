@@ -203,6 +203,19 @@ export async function render(root,market){
   if(ds){
    const panel=fold(sourceGroup,'제안 v160 · 삼성전자 DS 재고 공시 대조');
    el(panel,'p',ds.text);
+   const chart=el(panel,'figure');
+   chart.className='ds-inventory';
+   el(chart,'figcaption','분기말 재고 장부금액(조 원) · 전분기 대비 '+(ds.changePct>0?'+':'')+ds.changePct.toFixed(2)+'% (계산)');
+   const peak=Math.max(...ds.rows.map(r=>r.total));
+   for(const r of ds.rows){
+    const link=el(chart,'a');
+    link.href=r.source;
+    link.title=r.date+' 보고 · '+fmt(r.total)+'백만원 · 공시 원문';
+    el(link,'span',r.date);
+    const bar=el(link,'span');
+    bar.style.width=100*r.total/peak+'%';
+    el(link,'b',(r.total/1e6).toFixed(2));
+   }
    el(panel,'p',ds.amounts);
    el(panel,'small',ds.limit);
    el(panel,'a','삼성전자 공시 원문').href=ds.url;

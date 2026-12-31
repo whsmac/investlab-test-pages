@@ -683,7 +683,7 @@ test('f4904472 keeps prior sessions and revisions until their publication day',(
  assert.equal(latest.date,'2026-12-30T18:10:00+08:00');
  assert.match(latest.display,/48[.]398 USD/);
  const nand=trackerReference('nand_price',null,null,'2026-09-22').comparisons;
- assert.equal(new Set(nand.map(r=>r.detail.slice(0,10))).size,10);
+ assert.equal(new Set(nand.filter(r=>r.source==='TrendForce · 주간 현물 호가').map(r=>r.detail.slice(0,10))).size,10);
  assert.ok(nand.some(r=>/09-21 기준.*19[.]883.*09-23 발표.*기준일 이후 공개/.test(r.detail)));
 });
 
@@ -952,4 +952,27 @@ test('BNP 표별 평가일·전망 기간과 LCH HY 검색표의 공개일을 �
   assert.ok(alternativeInput({id,rows:[{source:c.source}]}));
   assert.ok(alternativeInput({id,rows:[{sourceUrl:c.url}]}));
  }
+});
+
+test('DDR5 세션·CFM 전망·DS 재고금액의 기준과 원천을 분리한다',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {samsungInventory}=await import('../src/phase25/memory-contract.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-31');
+ const get=id=>rows.find(r=>r.route.id===id).reference;
+ const dram=get('dram_price');
+ assert.equal(dram.date,'2026-12-31T11:00:00+08:00');
+ assert.match(dram.display,/47\.729 USD/);
+ assert.match(dram.note,/세션 평균.*일말 종가 미확인/);
+ assert.equal(dram.changeLabel,'공개 호가 변동률 -1.38%');
+ for(const [id,pattern] of [['dram_price',/DDR5 RDIMM.*2027-Q1 0%.*2027-Q2 0%/],['nand_price',/eSSD.*2027-Q1 0%.*2027-Q2 -5~0%/]]){
+  const refs=get(id).comparisons.filter(r=>r.source.startsWith('CFM'));
+  assert.equal(refs.length,2);
+  assert.match(refs[0].detail,pattern);
+  for(const r of refs)assert.ok(alternativeInput({id,rows:[{sourceUrl:r.url}]}));
+  assert.ok(alternativeInput({id,rows:[{source:refs[0].source}]}));
+ }
+ const ds=samsungInventory(Date.parse('2026-12-31T03:00:00Z'));
+ assert.deepEqual(ds.rows.map(r=>r.total),[28805919,30248252,38056737,40335449]);
+ assert.equal(ds.changePct.toFixed(2),'5.99');
+ assert.equal(ds.url,ds.rows.at(-1).source);
 });

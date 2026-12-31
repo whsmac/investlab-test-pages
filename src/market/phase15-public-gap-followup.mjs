@@ -113,3 +113,23 @@ export const BNP_FORWARD_PE_REFERENCE=Object.freeze({
 
 // Public search-indexed LCH settlement-table entry; direct row could not be independently reopened.
 export const CDX_LCH_HY_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'2026-12-30',publishedAt:'10:40 UTC',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',value:1.059074,kind:'보고/공개 검색표 참고',source:'LSEG / LCH CDSClear · CDX-NAHYS47V1-5Y',url:CDX_LCH_REFERENCE.url,note:'검색에 노출된 공개표 · 원표 직접 재확인 미완료 · V1 청산가격 표시값, V2 또는 시장 스프레드와 별도'});
+
+
+// Separate analyst forecast: not a TrendForce contract observation or an actual transaction.
+export const CFM_SERVER_CONTRACT_FORECAST=Object.freeze({
+ published:'2026-12-16',publishedAt:'2026-12-16T03:16:00Z',kind:'전망/별도 참고',unit:'% QoQ',
+ source:'CFM / MemoryMarket',url:'https://memorymarket.com/a/15014',tableUrl:'https://memorymarket.com/uploads/te/2026/12/20261216072310_6b223c5e6ae1a.png',
+ server:Object.freeze([{quarter:'2027-Q1',lo:0,hi:0},{quarter:'2027-Q2',lo:0,hi:0}].map(Object.freeze)),
+ enterprise:Object.freeze([{quarter:'2027-Q1',lo:0,hi:0},{quarter:'2027-Q2',lo:-5,hi:0}].map(Object.freeze)),
+ note:'CFM 서버 DDR5 RDIMM 및 서버 eSSD 전분기 대비 전망 · 실제 계약가 및 TrendForce 동일 품목 원표와 별도'
+});
+// Official Samsung business-report division carrying amounts, KRW million; includes non-memory DS.
+export const SAMSUNG_DS_INVENTORY=Object.freeze({
+ name:'삼성전자 DS 부문',kind:'보고',unit:'KRW 백만원',note:'DS 부문 회계 재고금액 · 메모리 외 사업 포함 · 제품별 실물 재고량 아님',
+ rows:Object.freeze([
+ {date:'2025-12-31',total:28805919,finished:3308507,wip:22074106,raw:3376739,transit:46567,source:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_Half_Interim_Report.pdf#page=156'},
+ {date:'2026-03-31',total:30248252,finished:3671365,wip:22966714,raw:3581129,transit:29044,source:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_1Q_Interim_Report.pdf#page=143'},
+ {date:'2026-06-30',total:38056737,finished:4297689,wip:29710086,raw:4002333,transit:46629,source:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_Half_Interim_Report.pdf#page=156'},
+ {date:'2026-09-30',total:40335449,finished:4793254,wip:31276069,raw:4218337,transit:47789,published:'2026-11-30',source:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_3Q_Interim_Report.pdf#page=134'}
+ ].map(Object.freeze))
+});

@@ -8,7 +8,7 @@ import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 6af3cf8e, public display evidence only. Never join these snapshots
+// Phase 1.5 through 02613ad6, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
@@ -662,9 +662,9 @@ function comparison(id,r){
 }
 
 function snapshot(id,asOf){
- const latest=DRAM_LATEST_PUBLIC;
+ const latest=asOf&&asOf<DRAM_LATEST_PUBLIC.date?DRAM_LATEST_PUBLIC.prior:DRAM_LATEST_PUBLIC;
  if(id==='dram_price'&&(!asOf||asOf>=latest.date))return {...latest,unit:MEMORY_SPOT.unit,
-  note:'DDR5 16Gb (2Gx8) 4800/5600 · '+MEMORY_SPOT.scope};
+  note:'DDR5 16Gb (2Gx8) 4800/5600 · 세션 평균 · 일말 종가 미확인 · '+MEMORY_SPOT.scope};
  const revision=PENSION_REVISION_REFERENCE;
  if(id==='pension_buying'&&asOf>=revision.published)return {...revision,asOf:revision.date,unit:'십억 USD',
   note:revision.published+' 보도 · '+revision.target+' 연말 매수 수정 전망 · 실거래 아님'};

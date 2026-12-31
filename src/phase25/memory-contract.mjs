@@ -1,3 +1,4 @@
+import {SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import review from './reviewed-memory-contract.mjs';
 
 // B561 reuses the same report for both contract series. Neither the
@@ -45,11 +46,18 @@ export function inventoryFiling(now){
 // 1.5 B584, accounting disclosure only. Do not register a second observation.
 export function samsungInventory(now){
  if(!(+now>=Date.parse('2026-12-29T21:48:44Z')))return null;
+ const {rows,name,kind}=SAMSUNG_DS_INVENTORY;
+ // Check the four book-value components without adding them to consolidated stock.
+ if(rows.some(r=>r.total!==r.finished+r.wip+r.raw+r.transit))return null;
+ const latest=rows.at(-1),prior=rows.at(-2);
+ const amount=n=>n.toLocaleString('ko-KR');
  return {
-  text:'삼성전자 DS 부문 · 2026-09-30 기준 · 2026-11-30 공개 · 3분기 중간 사업보고서 C. Inventory 보고',
-  amounts:'재고 장부금액(백만원) · 합계 40,335,449 · 완제품 4,793,254 · 재공품 31,276,069 · 원재료 4,218,337 · 운송 중 재료 47,789',
+  rows,changePct:100*(latest.total/prior.total-1),
+  text:name+' · '+latest.date+' 기준 · '+latest.published+' 공개 · 3분기 중간 사업보고서 C. Inventory '+kind,
+  amounts:'재고 장부금액(백만원) · 합계 '+amount(latest.total)+' · 완제품 '+amount(latest.finished)+
+   ' · 재공품 '+amount(latest.wip)+' · 원재료 '+amount(latest.raw)+' · 운송 중 재료 '+amount(latest.transit),
   limit:'비메모리 사업도 포함합니다. 회사 전체·SK하이닉스 연결 재고와 합산하거나 제품별 물량·재고주수로 환산하지 않습니다.',
-  url:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_3Q_Interim_Report.pdf#page=134',
+  url:latest.source,
   index:'https://www.samsung.com/global/ir/reports-disclosures/public-disclosure-view.84835/'
  };
 }
