@@ -1188,3 +1188,26 @@ test('1.5 원행의 명시된 환율 방향·금리 단위·선물 규격을 투
   assert.equal(reportedClose({...row,unit:wrong}),false);
  }
 });
+
+test('대안 자료의 같은 단위·출처만으로 다른 부문이나 메모리 품목을 연결하지 않는다',async()=>{
+ const {alternativeEditions,alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {Z1_MARGIN_SOURCE}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const {Z1_FLOWS}=await import('../src/market/phase15-z1-flow-policy.mjs');
+ const {BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER,BOK_MEMORY_SERIES}=await import('../src/market/phase15-bok-memory-policy.mjs');
+ const flow=Z1_FLOWS.retail_buying;
+ const row={date:'2026-09-30',value:2,source:'Federal Reserve Board',sourceUrl:Z1_MARGIN_SOURCE,
+  seriesId:flow.series,basis:flow.basis,sourcePublishedOn:'2026-12-10'};
+ const item={id:'retail_buying',estimated:true,unit:'USD 백만·분기(계절조정)',private:true,modelEligible:false,rows:[row]};
+ assert.equal(alternativeEditions(item).series,flow.series);
+ for(const fields of [{series:Z1_FLOWS.pension_buying.series},{basis:Z1_FLOWS.institutional_buying.basis},
+   {alternativeDefinition:Z1_FLOWS.pension_buying.alternative},{releaseDate:'2026-12-11'}]){
+  assert.equal(alternativeEditions({...item,rows:[{...row,...fields}]}),null);
+ }
+ const memory={...item,id:'dram_price',estimated:false,unit:'지수 (2020=100)',rows:[{
+  source:BOK_MEMORY_PROVIDER,sourceUrl:BOK_MEMORY_SOURCE,date:'2026-10-01',value:100,series:BOK_MEMORY_SERIES.nand_price}]};
+ assert.equal(alternativeEditions(memory),null);
+ assert.ok(alternativeInput({id:'ppi_headline',rows:memory.rows}));
+ assert.ok(alternativeInput({id:'sp500',binding:{seriesId:flow.series}}));
+ assert.equal(alternativeInput({id:'fed_assets',rows:[{source:'Federal Reserve Board'}]}),false);
+ assert.equal(alternativeInput({id:'dram_price',rows:[{series:BOK_MEMORY_SERIES.nand_price}]}),true);
+});

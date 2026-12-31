@@ -4,9 +4,9 @@ import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {chipReferences,waferReport} from './chip-references.mjs';
-import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
+import {Z1_MARGIN_ALTERNATIVE,Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
-import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
+import {BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {TF_SERVER_CONTRACT_SECONDARY as tf,CFM_SERVER_CONTRACT_FORECAST,NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE as bnp,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
@@ -21,13 +21,25 @@ import {adjacentPeriods,pendingReason,publicationDay} from './observation-status
 
 const indexUnit='지수 (2020=100)';
 function definition(id){
- if(Object.hasOwn(BOK_MEMORY_SERIES,id))return {series:BOK_MEMORY_SERIES[id],monthly:true,
+ if(Object.hasOwn(BOK_MEMORY_SERIES,id))return {series:BOK_MEMORY_SERIES[id],monthly:true,description:BOK_MEMORY_ALTERNATIVE[id],
   source:BOK_MEMORY_PROVIDER,url:BOK_MEMORY_SOURCE,unit:indexUnit,note:'국내 생산자물가지수 · 달러 거래가격과 구분'};
  const flow=Object.hasOwn(Z1_FLOWS,id);
  if(!flow&&id!=='margin_debt')return null;
  return {series:flow?Z1_FLOWS[id].series:Z1_MARGIN_SERIES,flow,source:'Federal Reserve Board',
+  description:flow?Z1_FLOWS[id].alternative:Z1_MARGIN_ALTERNATIVE,
   url:Z1_MARGIN_SOURCE,unit:flow?Z1_FLOW_DISPLAY_UNIT:'USD 백만',
   note:flow?'계절조정 연율 ÷ 4 · 일별 매매와 구분 · 기관·연기금 합산 제외':'가계·비영리 분기말 부채 · FINRA 월말 잔고와 구분'};
+}
+
+const alternativeSeries=[...Object.values(BOK_MEMORY_SERIES),Z1_MARGIN_SERIES,
+ ...Object.values(Z1_FLOWS).map(r=>r.series)];
+
+// Several series share the same file and unit. Check optional identifiers
+// before attributing a restored row to a particular sector or memory type.
+function matchesDefinition(row,id,spec){
+ return [row.series,row.seriesId].every(v=>v==null||v===spec.series)&&
+  (typeof row.alternativeDefinition!=='string'||row.alternativeDefinition===spec.description)&&
+  (!spec.flow||row.basis==null||row.basis===Z1_FLOWS[id].basis);
 }
 
 // Imports may lose the alternativeDefinition flag. Never promote a known
@@ -166,9 +178,14 @@ export function alternativeInput(item){
  const spec=definition(item.id);
  const excluded=excludedReferences[item.id];
  const flowReport=item.id==='institutional_buying'||item.id==='algo_buying'||item.id==='pension_buying'||item.id==='retail_buying';
- if(!spec&&!excluded&&!flowReport)return false;
  function differs(r){
   if(!r)return false;
+  // Identify stored proxies before routing by destination ID. A misplaced
+  // ECOS row in the general PPI series must not become a model observation.
+  if(r.source===BOK_MEMORY_PROVIDER||[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
+    typeof v==='string'&&(v.startsWith(Z1_MARGIN_SOURCE)||v.startsWith(BOK_MEMORY_SOURCE)||
+     alternativeSeries.some(code=>v.includes(code)))))return true;
+  if(!spec&&!excluded&&!flowReport)return false;
   const chips=chipLinks.get(item.id);
   if(chips&&[r.source,r.sourceUrl,r.url].some(v=>chips.has(referenceKey(v))))return true;
   if((item.id==='institutional_buying'||item.id==='retail_buying')&&
@@ -177,29 +194,29 @@ export function alternativeInput(item){
   if(excluded)return [r.source,r.sourceUrl,r.url].some(v=>excluded.has(referenceKey(v)));
   if(!spec)return false;
   if((spec.monthly&&r.unit===indexUnit)||(spec.flow&&[Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT].includes(r.unit)))return true;
-  return [r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>typeof v==='string'&&(
-   v.includes(spec.series)||v.startsWith(spec.url)||
-   (item.id==='institutional_buying'&&(fundReferences.has(referenceKey(v))||/\b(?:CFTC|TFF|13874A|209742|Lipper)\b/i.test(v)))));
+  return item.id==='institutional_buying'&&[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
+   typeof v==='string'&&(fundReferences.has(referenceKey(v))||/\b(?:CFTC|TFF|13874A|209742|Lipper)\b/i.test(v)));
  }
- return differs(item)||differs(item.binding)||item.rows.some(differs);
+ return differs(item)||differs(item.binding)||!!item.rows?.some(differs);
 }
 
 // Count publication days, not reconstructed vintages. Never emit levels.
 export function alternativeEditions(item){
  if(item?.private!==true||item.modelEligible!==false||!item.rows?.length)return null;
  const {id,rows}=item,spec=definition(id);
- if(!spec||item.unit!==spec.unit)return null;
+ if(!spec||item.unit!==spec.unit||!matchesDefinition(item,id,spec))return null;
  const {series,source,url,monthly,flow,note}=spec;
  const estimated=!monthly;
  const releases=new Set();
  let pairs=0,undated=0,previous,priorRelease;
  for(const r of rows){
-  if(!r||r.source!==source||r.sourceUrl!==url||(r.estimated??item.estimated)!==estimated||
+  if(!r||!matchesDefinition(r,id,spec)||r.source!==source||r.sourceUrl!==url||(r.estimated??item.estimated)!==estimated||
      (r.unit??item.unit)!==spec.unit||!Number.isFinite(r.value)||(!flow&&r.value<=0)||
      !validDay(r.date)||(monthly?!r.date.endsWith('-01'):!Number.isFinite(quarterOrdinal(r.date)))||
      (previous&&previous.date>=r.date)||(flow&&r.rawSaar!=null&&(!Number.isSafeInteger(r.rawSaar)||r.rawSaar/4!==r.value)))return null;
   const release=publicationDay(r);
-  if(release===null||(release&&release<r.date))return null;
+  if(release===null||(release&&release<r.date)||
+     (r.releaseDate!=null&&r.sourcePublishedOn!=null&&r.releaseDate!==r.sourcePublishedOn))return null;
   if(!release)undated++;
   else releases.add(release);
   if(previous&&release&&release===priorRelease&&!r.breakBefore&&!pendingReason(r)&&!pendingReason(previous)&&
