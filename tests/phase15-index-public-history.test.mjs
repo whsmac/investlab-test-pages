@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DGS2_ROWS,US2Y_PUBLIC_ROWS,publicIndexReference,newerBtcUtcClose} from '../src/market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,US2Y_PUBLIC_ROWS,publicIndexReference,newerBtcUtcClose,newerNqRthReference} from '../src/market/phase15-index-public-history.mjs';
 import {dashboardReference} from '../src/market/phase15-dashboard-reference.mjs';
 import {byId,PERIODS} from '../src/market/phase15-registry.mjs';
 import {overviewModel} from '../src/market/phase15-overview-model.mjs';
@@ -95,4 +95,17 @@ test('DJIA monthly return uses exact already reported endpoints; interior gaps r
  const primary=[{date:'2026-12-28',value:50481.92},{date:'2026-12-30',value:49962.51}];
  assert.equal(dashboardReference(make('dow',primary),'1m').change,r.change);
  assert.equal(primary.length,2);
+});
+
+test('NQ separate RTH reference preserves 15 sparse published observations without splicing or calculating returns',()=>{
+ const r=newerNqRthReference('nasdaq100_futures','2026-12-29','2026-12-29');
+ assert.equal(r.points.length,15);assert.equal(r.value,28008);assert.equal(r.asOf,'2026-12-30');assert.ok(r.sparse&&r.discrete);
+ assert.ok(r.points.every((p,i)=>p.sourceUrl===r.url&&(!i||p.date>r.points[i-1].date)));
+ assert.equal(r.points.find(p=>p.date==='2026-12-29').value,28201.5);assert.equal(r.change,undefined);
+ assert.ok(!r.points.some(p=>p.date==='2026-12-23'));
+ assert.equal(publicIndexReference('nasdaq100_futures','3y').value,28021.25);
+ assert.equal(publicIndexReference('nasdaq100_futures','3y').points.length,20);
+ assert.equal(newerNqRthReference('nasdaq100_futures','2026-12-30','2026-12-29'),null);
+ assert.equal(newerNqRthReference('nasdaq100_futures',null,'2026-12-30'),null);
+ assert.equal(newerNqRthReference('btc',null,null),null);
 });
