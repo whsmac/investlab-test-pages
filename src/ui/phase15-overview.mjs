@@ -179,21 +179,21 @@ function appendReferencePlot(box,r){
   const coords=r.points.map(p=>[6+(day(p.date)-from)/(to-from)*288,8+(hi===lo?.5:(hi-p.value)/(hi-lo))*54]);
   const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;svg.append(n);};
   for(const y of [8,35,62])add('line',{x1:6,x2:294,y1:y,y2:y,stroke:'var(--il-grid)'});
-  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2});}
-  coords.forEach(([cx,cy],i)=>{if(r.discrete||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
+  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2,...(coords.length<=3?{'stroke-dasharray':'5 3'}:{})});}
+  coords.forEach(([cx,cy],i)=>{if(r.discrete||coords.length<=3||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
   add('text',{x:6,y:80,fill:'#bccbe0','font-size':11},r.points[0].date);add('text',{x:294,y:80,'text-anchor':'end',fill:'#bccbe0','font-size':11},r.points.at(-1).date);
   box.append(svg,make('small',r.periodNote));
  }
 }
 function referenceBlock(r){
  const box=make('div','');box.className='tracker-public-reference';
- const value=make('strong',r.display||(r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit));value.className='tracker-ref-value';
+ const value=make('strong',r.display||(r.unit==='USD 백만'?fmt(r.value/100,1)+'억 USD':r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit));value.className='tracker-ref-value';
  const meta=make('p',[r.asOf?'기준 '+r.asOf:'기준일 미확인',r.kind,r.note].join(' · '));
  const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
- box.append(make('small','별도 공개 확인값'),value);
- if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+r.change.toFixed(2)+(r.changeUnit||'%')+' · '+r.changeBasis);change.className=r.change>0?'positive':r.change<0?'negative':'muted';box.append(change);}
+ box.append(value,make('small',(r.asOf?'기준 '+r.asOf:'관측일 미확인')+' · '+r.kind+' · 공개 참고'));
+ if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(r.changeUnit===' USD 백만'?fmt(r.change/100,1)+'억 USD':r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className=r.change>0?'positive':r.change<0?'negative':'muted';box.append(change);}
  appendReferencePlot(box,r);
- const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);box.append(d);return box;
+ const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);for(const point of r.points||[]){if(point.sourceUrl&&point.sourceUrl!==r.url){const link=make('a',point.date+' 관측 출처');link.href=point.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';d.append(link);}}box.append(d);return box;
 }
 function build(card,m){
  const id=m.item.id,template=one('#il-sample'),panel=template.content.firstElementChild.cloneNode(true);
@@ -218,7 +218,7 @@ function build(card,m){
  const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);info.append(provenance);
- if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date)))dateLabel.after(referenceBlock(publicRef));
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
