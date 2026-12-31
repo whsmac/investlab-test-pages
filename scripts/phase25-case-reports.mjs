@@ -3,9 +3,29 @@
 import {reportSamples} from '../src/phase25/report-samples.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
+import {VIX_B185_SOURCE_AUDIT as vix,VIX_CBOE_HISTORY,VIX_FRED_SERIES} from '../src/market/phase15-vix-policy.mjs';
+import {FRED_LOCAL_SOURCES} from '../src/market/phase15-fred-local-history.mjs';
+import {disposition} from '../src/phase25/source-gaps.mjs';
+import review from '../src/phase25/gap-snapshot.mjs';
+
+// Review dates describe source availability, not historical publication dates.
+const gaps=disposition(Date.parse(review.preparedAt));
+export function reviewColumns(id){
+ if(id==='vix')return [vix.reviewedOn,'Cboe / FRED VIXCLS 보고 종가',
+  vix.first+'~'+vix.commonThrough+' · '+vix.matchingCloses+'일 일치 기록 · 원자료 미보존',VIX_CBOE_HISTORY+' '+VIX_FRED_SERIES];
+ if(id==='hy_spread'){
+  const spec=FRED_LOCAL_SOURCES[id],r=spec.additionalReceipts.find(p=>p.batch==='B194');
+  return [r.retrievedAt.slice(0,10),spec.label+' · '+spec.symbol+' 보고',
+   r.first+'~'+r.last+' · 원본 식별 기록만으로 관측값 복원 불가',spec.url];
+ }
+ const item=gaps.items.find(p=>p.id===id);
+ return item?[gaps.checkedOn,item.required,item.label+' · '+item.reason,
+  item.constraints.map(c=>c.checkedOn+' '+c.label+' '+c.url).join(' · ')]:['','','',''];
+}
+
 const limits=new Map([
- ['vix','VIX 종가 두 거래일의 동일 출처 이력 미확인'],
- ['hy_spread','동일 ICE BofA HY OAS 관측일 쌍 미확인'],
+ ['vix','VIX 종가 대조 기록만 보존 · 사례별 종가 미확인'],
+ ['hy_spread','ICE BofA HY OAS 원본 식별 기록 · 사례별 수치 미확인'],
  ['pension_buying','동일 기관·목표일의 연금 매수 전망판 미확인'],
  ['sp500_growth_margin','동일 전망 연도의 S&P 500 성장률·순이익률 발표판 미확인'],
  ['nasdaq100_growth_margin','동일 전망 연도의 나스닥100 성장률·순이익률 발표판 미확인']
@@ -50,4 +70,33 @@ export function caseReports(d,asOf){
   return {...point,source:a.source===b.source?b.source:a.source+' / '+b.source,
    from:a.date,fromValue:a.value,fromUrl:a.url,fromEdition:a.published};
  };
+}
+
+// These flags describe the evidence, not the date a revised value first existed.
+export function caseTiming(id,w,end){
+ if(w.reason)return '비교 보류';
+ if(id==='sofr'&&w.to===end)return '종료일 이후 공표 · 다음 영업일';
+ const dates=[w.fromEdition,w.toEdition].filter(validDay);
+ if(dates.some(day=>day>end))return '종료일 이후 발표·보도';
+ if(dates.includes(end))return '종료일 발표·보도 · 마감 전 여부 미확인';
+ if(dates.length===(w.from?2:1))return '종료일 전 발표·보도';
+ if(w.status==='v3 비교')return '기존 v3 관측일 대조 · 최초 게시 시각 미확인';
+ return '사후 참고 · 당시 공개 여부 미확인';
+}
+
+// Fixed third and second preceding trading dates only. Do not search
+// backwards for a favorable pair or substitute for the original observations.
+export function earlierCase(id,session,previous,records){
+ const {start,end}=session;
+ const prior=previous.get(end),to=previous.get(prior),from=previous.get(to);
+ if(![from,to,prior].every(validDay)||from<start||!(from<to&&to<prior&&prior<end))
+  return {note:'선행 거래일 미확인'};
+ const a=records.get(from),b=records.get(to);
+ if(!a||!b||b.breakBefore)return {note:'선행 관측 누락 또는 단절'};
+ const cnn=id==='cnn_fear_greed';
+ if(cnn&&[a,b].some(p=>!validDay(p.published)||p.published>=end))
+  return {note:'종료일 전 보도 미확인'};
+ return {from,to,fromValue:a.value,toValue:b.value,fromUrl:cnn?a.url:a.sourceUrl,
+  toUrl:cnn?b.url:b.sourceUrl,fromEdition:a.published,toEdition:b.published,
+  note:cnn?'종료일 전 보도 · 2차 자료':'선행 적용일 · 실제 공표 시각 미확인'};
 }

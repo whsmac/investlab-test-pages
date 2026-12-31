@@ -494,3 +494,20 @@ test('보관판 사례는 종료월·후속 발표·불연속 호가·사례 밖
  const cta=read('algo_buying','2026-10-09','2026-11-05');
  assert.deepEqual([cta.fromValue,cta.toValue,cta.kind],[5.27,-4.41,'추정']);
 });
+
+test('사례 당일 대조와 선행 두 거래일의 공개 범위는 서로 대체하지 않는다',async()=>{
+ const {earlierCase,caseTiming,reviewColumns}=await import('../scripts/phase25-case-reports.mjs');
+ const [from,to,prior,end]=['2026-12-23','2026-12-24','2026-12-28','2026-12-29'];
+ const previous=new Map([[end,prior],[prior,to],[to,from]]);
+ const records=new Map([[from,{value:0,published:to}],[to,{value:1,published:prior}]]);
+ const pair=()=>earlierCase('cnn_fear_greed',{start:from,end},previous,records);
+ assert.equal(pair().fromValue,0);
+ records.get(to).published=end;
+ assert.equal(pair().from,undefined);
+ records.delete(to);
+ assert.equal(pair().from,undefined);
+ assert.match(caseTiming('sofr',{to:end},end),/이후 공표/);
+ assert.match(caseTiming('cnn_fear_greed',{from:prior,fromEdition:prior,toEdition:end},end),/마감 전 여부 미확인/);
+ assert.match(reviewColumns('vix')[2],/원자료 미보존/);
+ assert.match(reviewColumns('hy_spread')[1],/BAMLH0A0HYM2/);
+});

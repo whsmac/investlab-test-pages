@@ -1,4 +1,4 @@
-import {caseReports} from './phase25-case-reports.mjs';
+import {caseReports,caseTiming,earlierCase,reviewColumns} from './phase25-case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {scalarSources,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {dashboardEditions} from '../src/phase25/dashboard-valuation.mjs';
@@ -165,6 +165,10 @@ export function referenceCoverage(id,previous,cases,asOf){
   const url=p=>rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl;
   return {end,from,to:end,fromValue:a.value,toValue:b.value,fromUrl:url(a),toUrl:url(b),
    fromEdition:a.published,toEdition:b.published,unit:cnn?'점':ref.unit};
+ });
+ if(cnn||id==='sofr')daily.forEach((w,i)=>{
+  w.earlier=earlierCase(id,eligible[i],previous,indexed);
+  if(w.earlier.from)w.unit=cnn?'점':ref.unit;
  });
  const alignment=[first?first+' ~ '+last:'기준일까지 관측 없음',
   '사례 '+eligible.length+'건 중 직전 거래일 미확인·구간 밖 '+gaps.session+'건',
@@ -359,7 +363,8 @@ function caseRecord(d,session,inputs,reports){
 
 function caseMatrixRows(results){
  const rows=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B',
-  '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일']];
+  '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일','사례 종료일 기준 공개 구분',
+  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)']];
  for(const [symbol,{asOf,definitions,sessionMap,verifiedWindows,caseInputs}] of Object.entries(results)){
   if(!verifiedWindows||verifiedWindows!==sessionMap.length||new Set(sessionMap.map(s=>s.end)).size!==verifiedWindows||
    definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 대조 범위 확인 필요');
@@ -369,11 +374,12 @@ function caseMatrixRows(results){
    .map(d=>[d.id,caseReports(d,asOf)]));
   for(const session of sessionMap)for(const d of definitions){
    const {start,end,prior}=session;
-   const w=caseRecord(d,session,inputs,reports);
+   const w=caseRecord(d,session,inputs,reports),p=w.earlier;
    const value=v=>v==null?'':typeof v==='number'?v:v.lower+'~'+v.upper;
    rows.push([symbol,asOf,start,end,d.id,d.label,w.status??(w.reason?'참고 보류':'참고 대조'),
     w.from,value(w.fromValue),w.to,value(w.toValue),w.unit,w.kind,w.source,w.fromUrl,w.fromEdition,
-    w.toUrl,w.toEdition,w.upperUrl,w.reason,w.note,prior]);
+    w.toUrl,w.toEdition,w.upperUrl,w.reason,w.note,prior,caseTiming(d.id,w,end),
+    p?.note,p?.from,p?.fromValue,p?.fromEdition,p?.fromUrl,p?.to,p?.toValue,p?.toEdition,p?.toUrl]);
   }
  }
  return rows;
@@ -390,14 +396,18 @@ export function caseSummaryCsv(results){
  for(const row of caseMatrixRows(results).slice(1)){
   const [symbol,asOf,,end,id,label,status]=row;
   const key=symbol+'|'+id;
-  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map()});
+  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),timings:new Map(),earlier:0});
   const {counts,holds}=summary.get(key),i=states.indexOf(status);
   if(i<0)throw Error(id+' 분류 확인 필요 '+end);
   counts[i]++;
+  const entry=summary.get(key),timing=row[22];
+  entry.timings.set(timing,(entry.timings.get(timing)??0)+1);
+  if(row[24]&&row[28])entry.earlier++;
   const reason=row[19];
   if(reason)holds.set(reason,(holds.get(reason)??0)+1);
  }
- return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유'],
-  ...Array.from(summary.values(),({base,counts,holds})=>[...base,...counts,
-   Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · ')])]);
+ return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약'],
+  ...Array.from(summary.values(),({base,counts,holds,timings,earlier})=>[...base,...counts,
+   Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · '),
+   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2])])]);
 }
