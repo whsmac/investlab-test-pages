@@ -9,7 +9,7 @@ import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
 import {referenceTiming,routeDisplay} from '../src/phase25/input-routes.mjs';
-import {reportingCalendar} from '../src/phase25/receipt-calendar.mjs';
+import {reportingCalendar,referenceRelease} from '../src/phase25/receipt-calendar.mjs';
 import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 
 // Match the observation period as well as the series. A publication on
@@ -20,18 +20,10 @@ export function releaseLookup(rows){
   if(!period)return null;
   for(const day of sessions){
    const event=day.events.find(e=>e.period===period&&e.ids.includes(id));
-   if(event)return {published:event.date,source:event.source,url:event.url,
+   if(event)return {published:event.date,source:event.source,url:event.url,afterClose:event.afterClose,
     timing:event.afterClose?'장 마감 후 · 다음 거래일':'발표일',session:day.date};
   }
-  if(reference?.date===period&&validDay(reference.report?.published)&&reference.report.source&&reference.report.url)
-   return {...reference.report,timing:'재확인 보도일 · 최초 게시일 미확인',session:null};
-  // A dated reference is evidence of publication only, not a trading session.
-  // A press report must not stand in for the original model's release.
-  if(reference?.date===period&&validDay(reference?.published)&&reference.source&&reference.url){
-   return {published:reference.published,source:reference.source,url:reference.url,
-    timing:reference.publicationKind+'일 · 참고 전용',session:null};
-  }
-  return null;
+  return reference?.date===period?referenceRelease(id,reference):null;
  };
 }
 

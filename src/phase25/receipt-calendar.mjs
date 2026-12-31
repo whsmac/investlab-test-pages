@@ -64,3 +64,28 @@ export function h6Calendar(asOf){
  }
  return calendar;
 }
+
+// A release can be documented even when the following market session
+// is not in the saved price file. Never synthesize a trading date.
+export function referenceRelease(id,ref){
+ if(!ref?.date)return null;
+ const matches=reportingCalendar.filter(([ids,period])=>ids.includes(id)&&period===ref.date);
+ if(matches.length>1)return null;
+ if(matches.length){
+  const [,,published,source,url,afterClose]=matches[0];
+  return {published,source,url,afterClose:!!afterClose,timing:afterClose?'장 마감 후 · 다음 거래일':'발표일',session:null};
+ }
+ const report=ref.report;
+ if(validDay(report?.published)&&report.source&&report.url)
+  return {...report,timing:'재확인 보도일 · 최초 게시일 미확인',session:null};
+ if(!validDay(ref.published)||!ref.source||!ref.url||!['발표','보도'].includes(ref.publicationKind))return null;
+ return {published:ref.published,source:ref.source,url:ref.url,timing:ref.publicationKind+'일 · 참고 전용',session:null};
+}
+
+export function releaseBoundary(event,asOf){
+ if(!validDay(event?.published)||!validDay(asOf))return '';
+ if(event.published>asOf)return '기준일 이후 · 참고 전용';
+ if(event.published===asOf)return event.afterClose?
+  '기준일 장 마감 후 · 참고 전용':'기준일 당일 · 종가 전 공개 미확인';
+ return '';
+}

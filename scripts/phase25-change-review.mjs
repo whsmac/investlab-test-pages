@@ -1,3 +1,4 @@
+import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
 // Align with the forecast's two dates, not necessarily the last two points
 // in a later release. Never infer a prior observation from a published change.
 export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip},asOf){
@@ -7,7 +8,8 @@ export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip},as
  const published=id==='fed_target_range'||id==='dram_price';
  const date=published?reference.date:a.period;
  const late=[date,reference?.published,d.connection?.release?.published].some(day=>day?.slice(0,10)>asOf);
- const timing=late?'기준일 이후 · 참고 전용':'기준일 이내 관측';
+ const timing=late?'기준일 이후 · 참고 전용':reference?.lateRelease?'기준일 장 마감 후 · 참고 전용':
+  releaseBoundary(d.connection?.release,asOf)||'기준일 이내 관측';
  const output=status=>[status,a.old,a.before,date,a.after,a.valueUnit,a.amount,a.unit,a.priorUrl,timing];
  if(id==='fed_target_range'){
   const ref=dashboard.dashboardReference({id},'1Y');

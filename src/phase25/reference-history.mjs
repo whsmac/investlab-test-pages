@@ -196,7 +196,7 @@ export function chartTiming(id,reference,asOf,chart,hosted){
  if(!last||!validDay(date)||!validDay(asOf)||date.startsWith(last))return '';
  const reason={
   fed_target_range:'결정 효력일과 일별 범위',
-  retail_buying:'추정 보도일과 누적 기간 말',
+  retail_buying:'Vanda 1~11월 누적과 Goldman Sachs 연간 누적 추정은 별도 · 직접 비교 제외',
   algo_buying:'모델 기준일과 전망 보도일',
   sox_forward_pe:'기관별 추정 기준이 다름',
   hbm_price:'Gb당 가격과 스택당 계약가 구분'

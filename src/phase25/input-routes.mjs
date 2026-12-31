@@ -1,3 +1,4 @@
+import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
 import {publicComparison,publicValue} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
@@ -81,7 +82,13 @@ export function referenceTiming(reference,asOf){
  return reference.lateRelease?'기준 종가 이후 발표':'';
 }
 
-// Match the screen and the offline audit, even when a published file is missing.
+function releaseCitation(id,ref,asOf){
+ const event=referenceRelease(id,ref);
+ if(!event)return null;
+ const detail=[event.published,event.timing,releaseBoundary(event,asOf)].filter(Boolean).join(' · ');
+ return {source:event.source,url:event.url,detail};
+}
+
 export function routeComparison({input,reference}){
  if(input)return input.changeLabel?{change:input.changeLabel}:{hold:'직접 입력의 직전 보고값 대조 보류'};
  if(reference?.comparisonHold)return {hold:reference.comparisonHold};
@@ -269,7 +276,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
      if(receipt){
       const other=el(citation,'a',' · '+receipt.note+' ↗');
       other.href=receipt.url;other.target='_blank';other.rel='noopener noreferrer';
@@ -324,7 +331,9 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note||!input)el(section,'small',input?reference.note:comparisonText(selected,reference.note));
-    const comparisons=reference.comparisons??[];
+    const comparisons=[...(reference.comparisons??[])];
+    const event=!input&&releaseCitation(r.id,reference,asOf);
+    if(event)comparisons.unshift(event);
     const sources=comparisons.length?fold(section,'출처별 상세 대조 · '+comparisons.length+'건'):section;
     for(const {source,url,detail} of comparisons){
      const link=el(el(sources,'p'),'a',source);
@@ -397,6 +406,8 @@ export function routeCsv(rows,symbol,asOf,model){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
+  const event=!v&&releaseCitation(r.id,ref,asOf);
+  if(event)comparisons.push(event);
   const chart=!v&&ref&&referencePlot(r.id,asOf);
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
   for(const {crossCheck,receipt} of chart?.samples??[]){

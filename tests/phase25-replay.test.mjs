@@ -391,3 +391,38 @@ test('release fields on saved observations share one cutoff across replay and pu
  }
  assert.equal(publicationDay({date:day,verifiedAvailableAt:next+'T02:00:00Z'}),undefined);
 });
+
+test('release dates survive missing sessions without inventing an available close',async()=>{
+ const {releaseLookup}=await import('../scripts/phase25-reference-coverage.mjs');
+ const {releaseBoundary}=await import('../src/phase25/receipt-calendar.mjs');
+ const lookup=releaseLookup([]);
+ const ref={date:'2026-12-23'};
+ const event=lookup('fed_assets',ref.date,ref);
+ assert.equal(event.session,null);
+ assert.equal(event.published,'2026-12-28');
+ assert.match(releaseBoundary(event,'2026-12-28'),/장 마감 후/);
+ assert.equal(releaseBoundary(event,'2026-12-29'),'');
+ assert.equal(lookup('fed_assets','2026-12-16',ref),null);
+ assert.match(releaseBoundary({published:'2026-12-29'},'2026-12-29'),/종가 전 공개 미확인/);
+});
+
+test('47-row export carries the same public release sources as the cutoff audit',async()=>{
+ const {inputRoutes,routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const {releaseLookup}=await import('../scripts/phase25-reference-coverage.mjs');
+ const day='2026-12-29';
+ const routes=inputRoutes({used:[],excluded:[]},true,{},day);
+ const lines=routeCsv(routes,'NDX',day,'v3').trim().split('\r\n').slice(1);
+ assert.equal(lines.length,47);
+ const lookup=releaseLookup([]);
+ let linked=0;
+ for(const {route:{id},reference} of routes){
+  const release=lookup(id,reference?.date,reference);
+  if(!release)continue;
+  const cells=lines.find(line=>line.split('","')[3]===id).split('","');
+  assert.ok(cells[14].includes(release.url),id);
+  assert.ok(cells[25].includes(release.published+' · '+release.timing),id);
+  if(release.published===day)assert.match(cells[25],/종가 전 공개 미확인/);
+  linked++;
+ }
+ assert.equal(linked,24);
+});
