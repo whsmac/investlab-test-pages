@@ -1,3 +1,6 @@
+import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
+import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
+import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {dashboardNote} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
@@ -445,7 +448,7 @@ function releaseNote(id,r,asOf){
 
 // 1.5 release 313c40c3 supplies two reported closes, not a period series.
 function closeComparison(id,r){
- if(!['dow','nasdaq','sox'].includes(id)||r.points?.length!==2||r.changeBasis!=='직전 거래일 대비')return;
+ if(!['dow','nasdaq','sox'].includes(id)||r.points?.length!==2||!['직전 거래일 대비','직전 확인 종가 대비'].includes(r.changeBasis))return;
  const [previous,current]=r.points;
  if(previous.date>=current.date||current.date!==r.asOf||current.value!==r.value||
     ![previous.value,current.value].every(n=>Number.isFinite(n)&&n>0))return;
@@ -724,7 +727,20 @@ function snapshot(id,asOf){
   return {source:ICI_DOMESTIC.source,published:ICI_DOMESTIC.published,url:ICI_DOMESTIC.url,asOf:r.date,value:r.value,unit:'십억 USD',kind:'추정',note:ICI_DOMESTIC.published+' 발표 · 주간 ETF 순발행 · 기관 순매수와 별도 · 같은 발표판 이전 주간 추정 (십억 USD) · '+
     ICI_DOMESTIC.points.slice(0,-1).map(p=>p.date+' '+p.value).join(' / ')};
  }
- return dashboardReference({id},'1Y');
+ const base=dashboardReference({id},'1Y');
+ if(!base)return null;
+ // Use both closes from a single 1.5 publication, never splice different series.
+ if(validDay(asOf)&&['dow','nasdaq','sox'].includes(id)){
+  const latest=publicIndexReference(id,'1d');
+  if(latest?.asOf>base.asOf&&latest.asOf<=asOf&&closeComparison(id,latest))return latest;
+ }
+ if(id==='sp500_forward_pe'&&base.asOf===FED_PE_REPORT_RECEIPT.dataClose&&base.url===FED_PE_REPORT_URL.split('#')[0])
+  return {...base,published:fsrPublished,note:base.note.replace('11/13 공개',fsrPublished+' 공개')};
+ if(id==='sox_forward_pe'&&base.url===WTS_SOX_REPORT.url)
+  return {...base,published:WTS_SOX_REPORT.publishedOn};
+ if(id==='margin_debt'&&base.url===FINRA_REFERENCE.url&&!FINRA_REFERENCE.publishedOn)
+  return {...base,note:base.note+' · 발표일 미확인'};
+ return base;
 }
 
 export function trackerReference(id,input,fx,asOf){
@@ -787,6 +803,11 @@ export function trackerReference(id,input,fx,asOf){
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
  if(session)comparisons.push(...session.rows);
+ const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
+ if(closePair&&r.points[0].sourceUrl&&r.points[0].sourceUrl!==close?.fredUrl){
+  const prev=r.points[0];
+  comparisons.push({source:r.source,url:prev.sourceUrl,detail:prev.date+' 보고 종가 '+prev.value.toFixed(2)+' pt · '+r.changeBasis+' 비교 기준'});
+ }
  if(nq&&other){
   const sameDay=date+' 정규장 마감 보고 '+other.value.toFixed(2)+' pt · '+r.source+' '+r.value.toFixed(2)+' pt';
   const latest=nq.asOf>date?' · '+nq.asOf+' '+nq.value.toFixed(2)+' pt'+
@@ -796,15 +817,14 @@ export function trackerReference(id,input,fx,asOf){
  }
  const later=laterClose(id,asOf);
  if(later)comparisons.push(later);
- if(later&&id==='dow'){
+ if(id==='dow'&&(later||r.changeBasis==='직전 확인 종가 대비')){
   const month=publicIndexReference(id,'1m'),start=month.points[0];
-  if(Number.isFinite(month.change)&&start?.sourceUrl&&month.url===later.url){
+  if(Number.isFinite(month.change)&&start?.sourceUrl&&month.url===(later?.url??r.url)){
    comparisons.push({source:month.source,url:start.sourceUrl,
     detail:start.date+' 보고 종가 '+start.value.toFixed(2)+' pt → '+month.asOf+' '+month.value.toFixed(2)+
-     ' pt · 1개월 '+(month.change>0?'+':'')+month.change.toFixed(2)+'% · 중간 거래일 보간 없음 · 전망 기준일 이후 · 모델 입력 제외'});
+     ' pt · 1개월 '+(month.change>0?'+':'')+month.change.toFixed(2)+'% · 중간 거래일 보간 없음'+(later?' · 전망 기준일 이후':'')+' · 모델 입력 제외'});
   }
  }
- const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  const priorMatch=close&&input?.previousDate===CLOSE_CROSSCHECK.date&&Number.isFinite(input.previousValue)&&input.publicSourceUrl;
  const priorMismatch=priorMatch&&input.previousValue.toFixed(2)!==close.fredClose.toFixed(2);
  if(close){

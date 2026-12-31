@@ -716,7 +716,7 @@ test('secondary headlines stay separate when imported without their display note
 
 test('display-only comparison links cannot return as direct observations after CSV metadata loss',async()=>{
  const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
- const routes=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const routes=['2026-12-29','2026-12-30'].flatMap(day=>inputRoutes({used:[],excluded:[]},true,{},day));
  for(const {route:{id},reference} of routes){
   // Index overview and crypto API are checked separately from secondary reports.
   if(id==='nasdaq100'||id==='fear_greed')continue;

@@ -131,6 +131,13 @@ const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
  const ref=publicIndexReference(r.id,'1d');
  return [r.id,referenceSet(ref?[r.fredUrl,ref.url]:[r.fredUrl])];
 }));
+// CSV imports can lose the reference-only flag. Preserve both endpoints
+// of the dashboard pair and its successor, including the previous article.
+function closeLinks(id){
+ const pairs=[dashboardReference({id},'1Y'),publicIndexReference(id,'1d')];
+ return referenceSet([...(closePages[id]??[]),...pairs.flatMap(r=>[r?.url,...(r?.points??[]).map(p=>p.sourceUrl)]),
+  id==='dow'?publicIndexReference(id,'1m').points[0]?.sourceUrl:null]);
+}
 function sessionLinks(id){
  const ref=publicIndexReference(id,"1d");
  const alternate=id==='btc'?BTC_UTC_CLOSE_REFERENCE:NQ_RTH_REFERENCE;
@@ -140,7 +147,7 @@ function sessionLinks(id){
 const excludedReferences=Object.freeze({
  ...closePages,
  us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
- dow:referenceSet([...(closePages.dow??[]),publicIndexReference('dow','1d').url,publicIndexReference('dow','1m').points[0]?.sourceUrl]),
+ dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
  sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),
  sp500_growth_margin:referenceSet([annual.url]),
  btc:sessionLinks('btc'),nasdaq100_futures:sessionLinks('nasdaq100_futures'),

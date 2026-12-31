@@ -625,3 +625,30 @@ test('missing direct comparisons never inherit another source or count as zero',
  assert.deepEqual(routeComparison({input:{changeLabel:'0 bp'},reference}),{change:'0 bp'});
  assert.deepEqual(routeComparison({reference:{comparisonHold:'공백',changeLabel:'비교 제외'}}),{hold:'공백'});
 });
+
+test('public close pairs roll forward only when both endpoints are available',()=>{
+ const refs=day=>new Map(inputRoutes({used:[],excluded:[]},false,{},day).map(r=>[r.route.id,r.reference]));
+ const before=refs('2026-12-29'),after=refs('2026-12-30');
+ for(const [id,price,change] of [['dow','49962.51','-0.98%'],['nasdaq','24729.82','-0.83%'],['sox','9491.35','-1.49%']]){
+  const a=before.get(id),b=after.get(id);
+  assert.equal(a.date,'2026-12-29');
+  assert.ok(a.comparisons.some(c=>c.detail.includes(price)&&c.detail.includes('기준일 이후')));
+  assert.equal(b.date,'2026-12-30');
+  assert.equal(b.display,price+' pt');
+  assert.equal(b.changeLabel,'직전 확인 종가 대비 '+change);
+  assert.ok(b.comparisons.some(c=>c.detail.includes('2026-12-29 보고 종가')&&c.url));
+  assert.ok(!b.comparisons.some(c=>c.detail.includes('기준일 이후')));
+ }
+ assert.ok(after.get('dow').comparisons.some(c=>c.detail.includes('1개월')));
+});
+
+test('valuation release dates stay separate from observation and lookup dates',()=>{
+ const ref=(id,day)=>inputRoutes({used:[],excluded:[]},false,{},day).find(r=>r.route.id===id).reference;
+ for(const [id,day,release] of [['sp500_forward_pe','2026-11-12','2026-11-13'],['sox_forward_pe','2026-12-27','2026-12-28']]){
+  const earlier=ref(id,day);
+  assert.ok(earlier.date<day&&earlier.lateRelease);
+  assert.ok(earlier.note.includes(release)&&earlier.note.includes('기준일 이후 공개'));
+  assert.equal(ref(id,release).lateRelease,false);
+ }
+ assert.match(ref('margin_debt','2026-12-29').note,/발표일 미확인/);
+});
