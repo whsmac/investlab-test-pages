@@ -175,13 +175,19 @@ function attachProbe(c){
 function appendReferencePlot(box,r){
  if(r.points?.length>=2){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 300 90');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.periodNote);
-  const vals=r.points.map(p=>p.value),lo=Math.min(...vals),hi=Math.max(...vals),from=day(r.points[0].date),to=day(r.points.at(-1).date);
-  const coords=r.points.map(p=>[6+(day(p.date)-from)/(to-from)*288,8+(hi===lo?.5:(hi-p.value)/(hi-lo))*54]);
+  const vals=r.points.map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals),pad=r.unit==='%'?Math.max(0,(.15-(max-min))/2):0,lo=min-pad,hi=max+pad,from=day(r.points[0].date),to=day(r.points.at(-1).date);
+  if(to<=from)return;
+  const labeled=!!r.sparse||r.source?.includes('DGS2');
+  const left=7,right=labeled?242:293;
+  const coords=r.points.map(p=>[left+(day(p.date)-from)/(to-from)*(right-left),8+(hi===lo?.5:(hi-p.value)/(hi-lo))*54]);
   const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;svg.append(n);};
-  for(const y of [8,35,62])add('line',{x1:6,x2:294,y1:y,y2:y,stroke:'var(--il-grid)'});
-  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2,...(coords.length<=3?{'stroke-dasharray':'5 3'}:{})});}
-  coords.forEach(([cx,cy],i)=>{if(r.discrete||coords.length<=3||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
-  add('text',{x:6,y:80,fill:'#bccbe0','font-size':11},r.points[0].date);add('text',{x:294,y:80,'text-anchor':'end',fill:'#bccbe0','font-size':11},r.points.at(-1).date);
+  for(const [i,y] of [8,35,62].entries()){
+   add('line',{x1:left,x2:right,y1:y,y2:y,stroke:'var(--il-grid)'});
+   if(labeled&&(hi!==lo||i===1))add('text',{x:298,y:y+3,'text-anchor':'end',fill:'#bccbe0','font-size':10},(hi-(hi-lo)*i/2).toLocaleString('ko-KR',{maximumFractionDigits:Number.isInteger(lo)&&Number.isInteger(hi)?0:2})+(r.unit==='%'?'%':''));
+  }
+  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2,...(r.sparse||coords.length<=3?{'stroke-dasharray':'5 3'}:{})});}
+  coords.forEach(([cx,cy],i)=>{if(r.discrete||r.sparse||coords.length<=3||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
+  add('text',{x:left,y:80,fill:'#bccbe0','font-size':11},r.points[0].date);add('text',{x:right,y:80,'text-anchor':'end',fill:'#bccbe0','font-size':11},r.points.at(-1).date);
   box.append(svg,make('small',r.periodNote));
  }
 }
@@ -218,7 +224,13 @@ function build(card,m){
  const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);info.append(provenance);
- if(publicRef&&(!m.view.latest||id==='margin_debt'||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ if(m.separatePrimary){
+  const p=m.separatePrimary,line=make('small','별도 보관값 '+number(p.value,{...m,unit:m.item.unit})+' '+m.item.unit+' · '+p.date);
+  line.className='tracker-date-label';dateLabel.after(line);
+  info.append(make('p','위 그래프와 기간 변화는 독립 개인 참고 이력의 관측 종료일 기준이며 별도 보관값과 결합하지 않습니다.'));
+ }
+ const longPublic=period!=='1d'&&publicRef?.points?.length>m.points.length&&!m.view.change&&['dow','nasdaq','sox','us2y','btc','nasdaq100_futures'].includes(id);
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||(['dow','nasdaq'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
