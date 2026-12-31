@@ -254,7 +254,7 @@ export const NDX_KRUNGSRI_EPS=Object.freeze({source:'Krungsri Investment Intelli
 export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
- vix:{date:'2026-12-29',value:15.55,prior:15.43,priorDate:'2026-12-28',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고'},
+ vix:{date:'2026-12-30',value:16.82,prior:15.55,priorDate:'2026-12-29',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고',observedAt:'2026-12-30T15:15:01-06:00'},
  fear_greed:{date:'2026-12-30',value:10,prior:12,priorDate:'2026-12-29',source:'Alternative.me',url:'https://alternative.me/crypto/fear-and-greed-index/',kind:'보고'},
  cnn_fear_greed:{date:'2026-12-30',value:44,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/30 18:59 EST 장후 · 마감 미확정',observedAt:'2026-12-30T18:59:00-05:00',week:52,month:30,year:46}
 };
