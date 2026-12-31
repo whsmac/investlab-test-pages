@@ -503,9 +503,9 @@ test('QQQ retrospective June-to-December close facts reuse existing endpoints, n
  const now=new Date('2026-12-31T00:00:00Z');
  const base={...referenceSecPrices(secFilingView('QQQ',{now}),null,'6m',{now}),baseline:'2026-06-29',priceDate:'2026-12-29'};
  const result=supplementFilingPrices(base);
- assert.equal(result.priceCount,24);
+ assert.equal(result.priceCount,49);
  assert.equal(result.tiles.length,101);
- assert.ok(Math.abs(result.knownWeight-37.150033488877)<1e-9);
+ assert.ok(Math.abs(result.knownWeight-47.90026853058799)<1e-9);
  const mu=result.tiles.find(t=>t.ticker==='MU');
  assert.equal(mu.baselineClose,1145.28);assert.equal(mu.priceClose,712.35);
  assert.equal(mu.change,(712.35/1145.28-1)*100);
@@ -513,6 +513,8 @@ test('QQQ retrospective June-to-December close facts reuse existing endpoints, n
  assert.match(mu.priceSourceUrl,/stockanalysis.com/);
  assert.match(mu.priceEvidence,/사후 비교/);
  const spcx=result.tiles.find(t=>t.ticker==='SPCX');assert.equal(spcx.baselineClose,164.19);assert.equal(spcx.priceClose,154.5);
+ const qcom=result.tiles.find(t=>t.ticker==='QCOM');assert.equal(qcom.baselineClose,188.72);assert.equal(qcom.priceClose,163.08);
+ assert.match(qcom.baselinePriceSourceUrl,/quantellect.ai/);assert.match(qcom.priceSourceUrl,/investor.qualcomm.com/);
  assert.equal(supplementFilingPrices({...base,baseline:'2026-06-28'}).priceCount,0);
  assert.equal(supplementFilingPrices({...base,priceDate:'2026-12-30'}).priceCount,0);
  assert.equal(supplementFilingPrices({...base,version:'different'}).priceCount,0);
