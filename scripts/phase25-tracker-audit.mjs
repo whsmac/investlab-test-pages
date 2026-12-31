@@ -342,11 +342,14 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),sessionMap:process.argv[3]==='--session-map',compareMajor:process.argv[3]==='--phase15-csv'});
  if(process.argv[3]==='--session-map'){
   const {DGS2_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
-  const indices=Object.entries(data.results).map(([symbol,{asOf,sessionMap,matches,verifiedWindows}])=>{
+  const indices=Object.entries(data.results).map(([symbol,{asOf,sessionMap,matches,verifiedWindows,definitions}])=>{
    if(!matches||matches!==verifiedWindows||matches!==sessionMap.length)throw Error(symbol+' 검증된 비교 구간 필요');
-   return {symbol,asOf,sessionMap};
+   const releases=definitions.filter(d=>d.connection.release).map(({id,reference,connection,changeAudit})=>
+    ({id,release:connection.release,change:changeAudit,display:reference?.display,period:reference?.date}));
+   return {symbol,asOf,sessionMap,releases};
   });
-  console.log(JSON.stringify({indices,dgs2:DGS2_ROWS}));
+  const {sameBasisFrom}=await import('../src/phase25/m2-revisions.mjs');
+  console.log(JSON.stringify({indices,dgs2:DGS2_ROWS,sameBasisFrom}));
  }
  else if(process.argv[3]==='--phase15-csv')process.stdout.write(data.major);
  else if(['--compare-published','--compare-audit'].includes(process.argv[3])){

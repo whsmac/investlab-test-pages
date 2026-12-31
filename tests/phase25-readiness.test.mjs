@@ -395,6 +395,14 @@ test('H.6 pairs use one release after its day and respect the July definition bo
  const run=()=>archiveWindows(item,'월간',[{end:'2026-09-22'}],'2026-09-23');
  assert.equal(run().late,1);
  assert.equal(run().current.through,'2026-08-01');
+ rows[1].sourceUrl='https://www.federalreserve.gov/releases/h6/20260825/';
+ assert.equal(run().current,null);
+ rows[1].sourceUrl='https://www.federalreserve.gov/releases/h6/20260922/';
+ assert.equal(run().current.through,'2026-08-01');
+ rows[1].sourcePublishedOn='2026-08-25';
+ assert.equal(run().current,null);
+ delete rows[1].sourcePublishedOn;
+ delete rows[1].sourceUrl;
  rows[1].releaseDate='2026-08-25';
  assert.equal(run().current,null);
  rows[0].releaseDate='2026-08-25';

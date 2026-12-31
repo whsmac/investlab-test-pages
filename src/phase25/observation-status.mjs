@@ -84,8 +84,13 @@ export function boardEdition(id,source,period){
 export function sameMoneyEdition(id,source,a,b){
  if(id!=='m2'||source!=='Federal Reserve Board H.6')return true;
  const date=publicationDay(a);
- return a.date.slice(0,7)>=sameBasisFrom&&!!date&&date===publicationDay(b)&&
-  b.date.slice(0,7)<date.slice(0,7);
+ if(!date||date!==publicationDay(b)||a.date.slice(0,7)<sameBasisFrom||
+    b.date.slice(0,7)>=date.slice(0,7))return false;
+ // A later revision can mask a conflicting release date in publicationDay().
+ // Keep date-only legacy rows, but check every supplied edition identifier.
+ const url='https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/';
+ return [a,b].every(r=>(r.sourceUrl==null||r.sourceUrl===url)&&
+  [r.sourcePublishedOn,r.releaseDate,r.publishedOn].every(d=>d==null||d===date));
 }
 
 function creditMetadata(id,r){
