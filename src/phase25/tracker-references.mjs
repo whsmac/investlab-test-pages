@@ -8,13 +8,13 @@ import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through ad86438a, public display evidence only. Never join these snapshots
+// Phase 1.5 through 6af3cf8e, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
-import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
@@ -53,6 +53,24 @@ function ntmEditions(rows,index,asOf){
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
 }
+// The NTM and Forward tables are on different pages of the same report.
+// Never borrow a valuation date or horizon from the other table.
+function bnpValuations(index,asOf){
+ const b=BNP_FORWARD_PE_REFERENCE,n=b.ntm,quote=n[index];
+ const edition=month=>month+' 보고판 · 발표일 미확인'+
+  (validDay(asOf)&&month>asOf.slice(0,7)?' · 전망 기준일 이후 공개':'');
+ const record=(row,text)=>({source:b.source,url:row.url,
+  detail:text+' · '+b.kind+' · '+b.checkedOn+' 대조 · 모델 입력 제외'});
+ const ntm=record(n,edition(n.edition)+' · 평가일 미확인 · 12개월 선행 P/E 추정 '+quote.value+
+  '배 · '+n.averageYears+'년 평균 '+quote.average+'배 · 기존 평균과 분리');
+ if(index==='sox')return [ntm];
+ const m=b.monthOnly;
+ return [ntm,...b.tablePoints.map(p=>record(p,p.date+' 평가 · '+
+  (p.published?p.published+' 발표'+publicationNote(p.published,asOf):edition(p.publishedMonth))+
+  ' · Forward P/E 추정 '+p.value.toFixed(2)+'배 · 산식·전망 기간 미확인')),
+  record(m,edition(m.month)+' · 평가일 미확인 · Forward P/E 추정 '+m.value+'배 · 산식·전망 기간 미확인')];
+}
+
 // A publication, a quoted close and the model's as-of are different dates.
 // The four US flat scenarios each have two horizons, never two trades.
 function flowCitations(report,asOf){
@@ -144,7 +162,7 @@ function referenceComparisons(id,asOf){
    {source:'미 재무부 · 2년 CMT',url:treasury.url,detail:treasury.asOf+' 20:44 UTC 발표 · '+treasury.value.toFixed(2)+
     '% 보고 · DGS2 보관본과 별도 · 모델 입력 제외'+publicationNote(treasury.asOf,asOf)}];
  }
- if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf)];
+ if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf)];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
@@ -263,7 +281,13 @@ function referenceComparisons(id,asOf){
   const l=CDX_LCH_REFERENCE,t=CDX_TERMINALFIN;
   const comparisons=[{source:l.source,url:l.url,detail:l.date+' 평가 · '+l.published+' 공개 · S'+l.series+
    ' V'+l.version+' '+l.tenor+' · '+l.maturity+' 만기 · 정산가격 '+(id==='cdx_ig'?l.ig:l.hy)+
-   ' · '+l.kind+' · 원표 표시값 · 시장 스프레드(bp)로 환산하지 않음'}];
+   ' · '+l.kind+' · 원표 표시값 · 시장 스프레드(bp)로 환산하지 않음'+publicationNote(l.published,asOf)}];
+  if(id==='cdx_hy'){
+   const q=CDX_LCH_HY_FOLLOWUP;
+   comparisons.push({source:q.source,url:q.url,detail:q.date+' 평가 · '+q.published+' '+q.publishedAt+
+    ' 공개 · S'+q.series+' V'+q.version+' '+q.tenor+' · '+q.maturity+' 만기 · 정산가격 '+q.value+
+    ' · '+q.kind+' · '+q.note+' · 모델 입력 제외'+publicationNote(q.published,asOf)});
+  }
   const prior=CDX_PUBLIC_DAILY.rows.find(r=>r.id===id);
   comparisons.push({source:CDX_PUBLIC_DAILY.source,url:CDX_PUBLIC_DAILY.url,
    detail:CDX_PUBLIC_DAILY.asOf+' 기준 · '+CDX_PUBLIC_DAILY.checkedOn+' 확인 · '+prior.value+' '+prior.unit+' '+prior.kind+
@@ -301,7 +325,7 @@ function referenceComparisons(id,asOf){
     detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
    {source:'ChartRow · Nasdaq-100',url:valuationLinks.trailing,
     detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
-   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf)];
+   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf),...bnpValuations('ndx',asOf)];
  }
  if(id==='algo_buying')return ctaReports(asOf);
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];

@@ -932,3 +932,24 @@ test('ICI 합산판은 ETF 순발행과 분리하고 웹 대조판을 직접 입
   assert.ok(alternativeInput({id:'fear_greed',rows:[{sourceUrl:url}]}));
  assert.equal(alternativeInput({id:'fear_greed',rows:[{sourceUrl:crypto.comparisons[0].url}]}),false);
 });
+
+test('BNP 표별 평가일·전망 기간과 LCH HY 검색표의 공개일을 분리한다',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29');
+ const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
+ const bnp=id=>refs(id).filter(c=>c.source.startsWith('BNP Paribas'));
+ const ndx=bnp('nasdaq100_forward_pe'),sox=bnp('sox_forward_pe');
+ assert.equal(ndx.length,5);
+ assert.equal(sox.length,1);
+ assert.match(sox[0].detail,/평가일 미확인.*13\.1배.*15년 평균 17\.9배/);
+ assert.match(ndx.find(c=>c.url.endsWith('#page=2')).detail,/평가일 미확인.*17\.5배.*15년 평균 20\.8배/);
+ assert.match(ndx.find(c=>c.url.endsWith('#page=12')).detail,/2026-11-26 평가.*19\.30배.*전망 기간 미확인/);
+ assert.ok(ndx.some(c=>/2025-06 보고판.*평가일 미확인.*27\.31배/.test(c.detail)));
+ const hy=refs('cdx_hy').find(c=>c.detail.includes('1.059074'));
+ assert.match(hy.detail,/12-29 평가.*12-30 10:40 UTC.*원표 직접 재확인 미완료.*전망 기준일 이후 공개/);
+ assert.ok(!refs('cdx_ig').some(c=>c.url===hy.url&&c.detail.includes('1.059074')));
+ for(const [id,c] of [['nasdaq100_forward_pe',ndx[0]],['sox_forward_pe',sox[0]],['cdx_hy',hy]]){
+  assert.ok(alternativeInput({id,rows:[{source:c.source}]}));
+  assert.ok(alternativeInput({id,rows:[{sourceUrl:c.url}]}));
+ }
+});

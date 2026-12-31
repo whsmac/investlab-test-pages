@@ -96,3 +96,20 @@ export const CDX_NEW_REPORT={date:'2026-12-29',ig:56.45,igTrades:133,hy:105.95,h
 // Public clearing settlement references, not market spread observations.
 export const CDX_LCH_REFERENCE=Object.freeze({date:'2026-12-28',published:'2026-12-29',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',ig:1.019253,hy:1.059532,kind:'보고/참고',source:'LSEG / LCH CDSClear · Markit LCH Settlement Price',url:'https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data'});
 export const NDX_SIBLIS_REFERENCE=Object.freeze({month:'2026-11',value:19.97,kind:'보고/참고',source:'Siblis Research · NASDAQ 100 Forward P/E',url:'https://siblisresearch.com/data/nasdaq-100-pe-ratio/'});
+
+// Public institutional report tables. Keep the valuation date, edition and horizon separate.
+const bnpDec='https://privatebanking.bnpparibas.com/content/dam/wmpublicsite/global/pdfs/en/december-2026/Equity%20Focus%20Dec26%20EN%20v3%20ES.pdf';
+export const BNP_FORWARD_PE_REFERENCE=Object.freeze({
+ source:'BNP Paribas Wealth Management / Bloomberg',kind:'보고/별도 참고',checkedOn:'2026-12-31',
+ tablePoints:Object.freeze([
+  Object.freeze({date:'2024-10-07',published:'2024-10-09',value:26.70,url:'https://wealthmanagement.bnpparibas.com/content/dam/wmpublicsite/global/pdfs/en/october-2024/Equity%20Focus%20Oct24%20EN.pdf#page=22'}),
+  Object.freeze({date:'2026-03-16',publishedMonth:'2026-03',value:23.92,url:'https://wealthmanagement.bnpparibas.com/content/dam/wmpublicsite/global/pdfs/en/march-2026/Equity%20Focus%20Mar26%20EN_v2%20ES.pdf#page=10'}),
+  Object.freeze({date:'2026-11-26',publishedMonth:'2026-12',value:19.30,url:bnpDec+'#page=12'})
+ ]),
+ monthOnly:Object.freeze({month:'2025-06',date:null,value:27.31,url:'https://privatebanking.bnpparibas.com/content/dam/wmpublicsite/global/pdfs/en/june-2025/Equity%20Focus%20Jun25%20EN.pdf#page=10'}),
+ ntm:Object.freeze({edition:'2026-12',asOf:null,averageYears:15,ndx:Object.freeze({value:17.5,average:20.8}),sox:Object.freeze({value:13.1,average:17.9}),url:bnpDec+'#page=2'}),
+ note:'공개 Forward 표의 상세 산식·전망 기간 미확인. NTM 15년 평균 표와 기존 10년 평균·공식 이력은 별도.'
+});
+
+// Public search-indexed LCH settlement-table entry; direct row could not be independently reopened.
+export const CDX_LCH_HY_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'2026-12-30',publishedAt:'10:40 UTC',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',value:1.059074,kind:'보고/공개 검색표 참고',source:'LSEG / LCH CDSClear · CDX-NAHYS47V1-5Y',url:CDX_LCH_REFERENCE.url,note:'검색에 노출된 공개표 · 원표 직접 재확인 미완료 · V1 청산가격 표시값, V2 또는 시장 스프레드와 별도'});
