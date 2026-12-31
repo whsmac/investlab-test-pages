@@ -80,3 +80,22 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  // A persistent output with pointer and keyboard parity. Source links change with the selected observation.
  const details=el('details','tracker-details');details.append(el('summary','','관측점·출처'),instruction,info,sourceLink);wrap.append(details);return wrap;
 }
+
+// Presentation only: keep source observations, units, comparisons and storage intact.
+// USD million / billion aggregates are stocks (조달러) or flows (억 달러).
+export function moneySpec(unit,flow=false){
+ const match=String(unit||'').match(/^(?:USD\s*(백만|십억)|(백만|십억)\s*USD)(.*)$/);
+ if(!match)return null;
+ const base=(match[1]||match[2])==='백만'?1e6:1e9;
+ return {factor:base/(flow?1e8:1e12),unit:flow?'억 달러':'조달러',basis:match[3].replace(/^[·\s]+/,''),digits:flow?0:1};
+}
+export function moneyNumber(v,spec,{signed=false,digits=spec.digits,step=null}={}){
+ if(!Number.isFinite(v))return '—';
+ const n=v*spec.factor;
+ // Small nonzero balances/flows must not round to zero. Axes retain distinct ticks.
+ const needed=step&&Number.isFinite(step)?Math.max(0,Math.ceil(-Math.log10(Math.abs(step*spec.factor)))):0;
+ const nonzero=n&&Math.abs(n)<.5*10**(-digits)?Math.max(0,Math.ceil(-Math.log10(Math.abs(n)))):0;
+ const dp=Math.min(8,Math.max(digits,needed,nonzero));
+ return (signed&&n>0?'+':'')+n.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+}
+export function moneyLabel(v,spec,options){return moneyNumber(v,spec,options)+(spec.unit==='억 달러'?'':' ')+spec.unit;}
