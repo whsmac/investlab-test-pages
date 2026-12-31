@@ -363,3 +363,21 @@
 @media(max-width:600px){
  #il-markets-b198 #tracker-grid-indices>.tracker-major-index>.il-empty:not([hidden]){height:145px}
 }
+
+/* Graph-first contract/inventory view. Both matrices are full-width children
+   of the parent grid, with equal peers and one column on mobile. */
+#il-markets-b198 #tracker-lead-contracts>.tracker-contract-graphs,
+#il-markets-b198 #tracker-inventory>.tracker-inventory-grid{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+#il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid)>.mb-box{min-width:0;margin:0;padding:14px;border-radius:12px;display:flex;flex-direction:column;justify-content:flex-start}
+#il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid) .mb-line{flex-wrap:wrap;align-items:baseline;min-height:27px}
+#il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid) .mb-line h2{font-size:17px;line-height:1.3;margin:0}
+#il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid) .mb-chart{width:100%;height:auto;max-height:234px;margin:4px 0 0}
+#il-markets-b198 .tracker-inventory-grid .tracker-inventory-value{font-size:13px;font-weight:700}
+#il-markets-b198 .tracker-inventory-grid .tracker-inventory-dio{align-self:flex-start;font-size:13px;margin-top:0}
+#il-markets-b198 :is(.tracker-contract-evidence,.tracker-inventory-evidence){margin:0;grid-column:1/-1}
+#il-markets-b198 .tracker-inventory-evidence>.tracker-details{margin:8px 0 0}
+@media(max-width:700px){
+ #il-markets-b198 #tracker-lead-contracts>.tracker-contract-graphs,
+ #il-markets-b198 #tracker-inventory>.tracker-inventory-grid{grid-template-columns:minmax(0,1fr)}
+ #il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid)>.mb-box{padding:12px}
+}
