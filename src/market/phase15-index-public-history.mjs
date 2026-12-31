@@ -753,16 +753,24 @@ export const DGS2_ROWS=Object.freeze([
 ["2026-12-28",4.85],
 ["2026-12-29",4.85]
 ].map(([date,value])=>Object.freeze({date,value})));
+// The H.15 nominal CMT footnote names U.S. Treasury as the upstream source.
+ // 12/30 Treasury release (20:44 UTC), not yet included in FRED's 12/30 release.
+const TREASURY_SOURCE='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve';
+export const US2Y_PUBLIC_ROWS=Object.freeze([...DGS2_ROWS,Object.freeze({date:'2026-12-30',value:4.83,sourceUrl:TREASURY_SOURCE})]);
 const ap=(slug)=>'https://apnews.com/article/'+slug;
 const apRows=[
  ['2023-12-29',37689.54,15011.35,ap('c8fbba7de1750cac49d770c8c7440710')],
  ['2024-12-31',42544.22,19310.79,ap('5ad7143c471fbb104ad946b2113f0d74')],
+ ['2025-12-30',48367.06,23419.08,ap('354bf3a0138749aca7786698740e7387')],
  ['2025-12-31',48063.29,23241.99,ap('839293e00ea5829ffbc0fc6d06f1252a')],
  ['2026-06-30',52319.20,26213.72,ap('dd80324a60e6136d647524ad7eef45bf')],
  ['2026-11-30',50823.73,24479.21,ap('01d37d1c7da807972b4c6e288369340b')],
  ['2026-12-22',49781.23,24745.98,ap('81b7338f9b46570a9ce82b7cd2427304')],
+ ['2026-12-23',50106.46,25028.96,ap('e391baec6e3ee0bff2bbeaaaa1f896dd')],
+ ['2026-12-24',50539.15,25187.15,ap('dcbd87ad2f33878336d558458af1d023')],
  ['2026-12-28',50481.92,25090.63,ap('1ddfc7c05f6a6ae4723282764044f2be')],
- ['2026-12-29',50455.94,24936.33,ap('a258be904578b15928e8122c9aebd531')]
+ ['2026-12-29',50455.94,24936.33,ap('a258be904578b15928e8122c9aebd531')],
+ ['2026-12-30',49962.51,24729.82,ap('452fc0f1432ad4cb4c2f33d1ca5b34a4')]
 ];
 const soxAnnual='https://historyofmarket.com/semi/semi-price/';
 const soxJune='https://xtollo.com/2026/07/02/whiplash-without-direction/';
@@ -779,7 +787,7 @@ const evidence={
   ['2023-12-29',4175.47,soxAnnual],['2024-12-31',4979.93,soxAnnual],['2025-12-31',7083.13,soxAnnual],
   ['2026-06-03',13916.96,soxJune],['2026-06-30',14026.18,soxJune],['2026-10-30',10688.80,soxFall],['2026-11-30',9438.71,soxFall],
   ['2026-12-22',9662.63,'https://www.vlsi.kr/en/daily-silicon-2026-12-23-en/'],
-  ['2026-12-24',9743.25,soxCurrent],['2026-12-28',9825.07,'https://fred.stlouisfed.org/series/NASDAQSOX'],['2026-12-29',9634.80,soxCurrent]
+  ['2026-12-24',9743.25,soxCurrent],['2026-12-28',9825.07,'https://fred.stlouisfed.org/series/NASDAQSOX'],['2026-12-29',9634.80,soxCurrent],['2026-12-30',9491.35,'https://indexes.nasdaqomx.com/Index/Overview/SOX?promoType=Referrer']
  ]},
  btc:{source:'StatMuse · 공개 BTC 일말 가격 참고',unit:'USD/BTC',rows:[
   ['2023-12-29',42099.40,muse('bitcoin-price-chart-by-day-dec-2023')],
@@ -788,8 +796,8 @@ const evidence={
   ['2025-12-31',87508.83,muse('bitcoin-price-december')],
   ['2026-06-29',60138.38,muse('bitcoin-price-day-by-day-june')],
   ['2026-11-29',59959.48,muse('bitcoin-nov29')],
-  ['2026-12-22',47983.52,btcTail],['2026-12-24',49187.50,btcTail],['2026-12-26',49297.64,btcTail],['2026-12-28',48965.03,btcTail],['2026-12-29',48033.08,btcTail]
- ],note:'공개 일말 종가 표본 · 최근 12/24·26·28·29 Yahoo 공개 종가와 일치 · 기존 MarketWatch 12/29 18:02 UTC 장중 $48,011은 별도 · Coin Metrics UTC 기준가격과 합치지 않음'},
+  ['2026-12-22',47983.52,btcTail],['2026-12-23',46998.79,btcTail],['2026-12-24',49187.50,btcTail],['2026-12-25',49856.13,btcTail],['2026-12-26',49297.64,btcTail],['2026-12-27',49236.99,btcTail],['2026-12-28',48965.03,btcTail],['2026-12-29',48033.08,btcTail]
+ ],note:'공개 일말 종가 표본 · 12/24~29 Yahoo 공개 종가와 일치 · 12/30 일말 확정값 미대조 (장중 스냅샷 제외) · 기존 MarketWatch 12/29 18:02 UTC 장중 $48,011은 별도 · Coin Metrics UTC 기준가격과 합치지 않음'},
  nasdaq100_futures:{source:'Profitabul · NQ 정규 세션 마감 보도',unit:'pt',rows:[
   ['2026-11-30',27085,recap('2026-11-30')],['2026-12-22',27823,nq('2026-12-22')],['2026-12-28',28186.75,nq('2026-12-28')],['2026-12-29',28021.25,recap('2026-12-29')]
  ],note:'RTH 종가 공개 보고 · CME 정산 및 월물 교체 기준 미확인 · Yahoo 연속선물/Trading-Commodity 별도 · 장기 원표는 계정 이력 복원'}
@@ -798,19 +806,27 @@ const evidence={
 // current quote stays on the same basis; no selected-period return inferred.
 export function publicIndexReference(id,period){
  if(id==='us2y'){
-  const view=periodView({id,kind:'rate',unit:'%',cadence:'일간'},DGS2_ROWS,period);
+  const view=periodView({id,kind:'rate',unit:'%',cadence:'일간'},US2Y_PUBLIC_ROWS,period);
   const last=view.latest;
-  return {value:last.value,unit:'%',asOf:last.date,source:'Federal Reserve H.15 · FRED DGS2',url:DGS2_SOURCE,kind:'보고',points:view.points,gapDays:7,change:view.change?Math.round(view.change.value*100)/100:undefined,changeUnit:'bp',changeBasis:'선택 기간 · '+view.baseline+' 대비',periodNote:'공식 일별 관측 '+view.points.length+'점 · '+view.points[0].date+' ~ '+last.date,note:'미 국채 2년 만기 CMT · H.15 비계절조정 · 12/30 발표 · FRED Public Domain: Citation Requested · 개인 보관 자료나 정기수집 기록 변경 없음'};
+  return {value:last.value,unit:'%',asOf:last.date,source:'미 재무부 CMT · 연준 H.15/FRED DGS2',url:TREASURY_SOURCE,kind:'보고',points:view.points.map((p,i)=>i===0?{...p,sourceUrl:DGS2_SOURCE}:p),gapDays:7,change:view.change?Math.round(view.change.value*100)/100:undefined,changeUnit:'bp',changeBasis:'선택 기간 · '+view.baseline+' 대비',periodNote:'공식 일별 관측 '+view.points.length+'점 · '+view.points[0].date+' ~ '+last.date,note:'미 국채 2년 CMT · 12/30 재무부 원발표(20:44 UTC), H.15 출처 동일 · 12/29까지 FRED DGS2: '+DGS2_SOURCE+' · H.15 비계절조정 · 개인 보관/정기수집 변경 없음'};
  }
  const s=evidence[id];if(!s)return null;
  const all=s.rows.map(([date,value,sourceUrl])=>({date,value,sourceUrl})),last=all.at(-1);
  const start=period==='1d'?all.at(-2).date:calendarStart(last.date,period);
- const points=all.filter(p=>p.date>=start);
+ // Include the closest real prior observation only at a normal market boundary.
+ const boundary=all.findLast(p=>p.date<=start);
+ const from=boundary&&Date.parse(start)-Date.parse(boundary.date)<=7*86400000?boundary.date:start;
+ const points=all.filter(p=>p.date>=from);
  const latestDaily=all.at(-2);
  // Daily reported close-to-close only for spot indices/BTC with same basis.
  const daily=id!=='nasdaq100_futures'&&period==='1d';
+ // Confirmed dates for the holiday-shortened US market week, and all seven
+ // elapsed BTC UTC days. Do not infer a return merely from a sparse boundary.
+ const exactWeek=id==='btc'?['2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29']:['2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30'];
+ const week=period==='1w'&&['dow','nasdaq','btc'].includes(id)&&points.map(p=>p.date).join()===exactWeek.join();
+ const compared=daily?latestDaily:week?points[0]:null;
  return {value:last.value,unit:s.unit,asOf:last.date,source:s.source,url:last.sourceUrl,kind:'보고/참고',
-  ...(daily?{change:(last.value/latestDaily.value-1)*100,changeUnit:'%',changeBasis:'직전 확인 종가 대비'}:{}),
-  points,sparse:true,gapDays:7,periodNote:'공개 종가 '+points.length+'점 · 선택 기간 연속 시계열 아님',
-  note:s.note||'공개 종가 보고 좌표 · 일별 원표와 별도 · 기간 전체 수익률 산출하지 않음'};
+  ...(compared?{change:(last.value/compared.value-1)*100,changeUnit:'%',changeBasis:daily?'직전 확인 종가 대비':'확인 종가 · '+compared.date.slice(5)+' 대비'}:{}),
+  points,sparse:true,gapDays:7,periodNote:'공개 종가 '+points.length+'점 · '+(week?'선택 기간 확인 종가':'선택 기간 연속 시계열 아님'),
+  note:s.note||'공개 종가 보고 좌표 · 일별 원표와 별도 · 장기 기간 전체 수익률 산출하지 않음'};
 }
