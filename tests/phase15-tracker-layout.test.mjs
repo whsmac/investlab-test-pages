@@ -646,3 +646,19 @@ test('SK hynix four quarter carrying amounts retain original totals and distingu
  assert.ok(sk.rows.every(r=>r.finished+r.wip<=r.total));assert.equal(sk.unit,'KRW 백만');
  const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/inventoryBreakdown\(c\)\+c.sources.map/);assert.match(ui,/연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님/);
 });
+
+test('Micron four fiscal quarter inventory extends existing carrying amounts and keeps exclusive DRAM DIO ceilings separate',async()=>{
+ const {MICRON_INVENTORY:m}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual(m.rows.map(r=>r.date),['2026-02-26','2026-05-28','2026-09-03','2026-12-03']);
+ assert.deepEqual(m.rows.map(r=>r.fiscal),['FY26 Q2','FY26 Q3','FY26 Q4','FY27 Q1']);
+ assert.deepEqual(m.rows.map(r=>r.total),[8267,8567,10372,10993]);
+ assert.deepEqual(m.rows.map(r=>r.finished),[812,621,958,1033]);
+ assert.deepEqual(m.rows.map(r=>r.wip),[6514,6960,8252,8609]);
+ assert.deepEqual(m.rows.map(r=>r.dio),[123,120,129,115]);
+ assert.deepEqual(m.rows.map(r=>r.dramDioUpperExclusive),[120,120,null,115]);
+ assert.ok(m.rows.every(r=>r.total===r.finished+r.wip+r.raw&&r.filed>=r.date&&r.dioPublished>=r.date&&r.url.startsWith('https://')&&r.dioUrl.startsWith('https://')));
+ assert.match(m.note,/제품별 실물 수량/);assert.match(m.rows.at(-1).productDirection,/DRAM·NAND DIO 모두 전분기 대비 감소/);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
+ assert.match(ui,/micronDetails='<details/);assert.match(ui,/mu.rows.map\(r=>\(\{quarter:r.fiscal,window:r.date.slice\(5\)/);
+ assert.match(ui,/Number.isFinite\(r.dramDioUpperExclusive\)/);assert.match(ui,/r.dramDioUpperExclusive\+'일 미만'/);
+});
