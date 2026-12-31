@@ -399,7 +399,9 @@ test('recurring writer and receipt reader agree on canonical UTC, real release a
   const opts={knownAt:new Date(Date.now()+1000).toISOString()};
   const r=plan.receipt;
   assert.equal(verifiedRecurringReceipts(p.id,{...opts,receipts:[r]}).length,1);
-  for(const invalid of ['fake-release','2027-01-01','2026-02-30']){
+  // A future release is relative to the synthetic receipt's actual retrieval day, not a fixed calendar date.
+  const futureRelease=new Date(Date.parse(r.retrievedOn+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+  for(const invalid of ['fake-release',futureRelease,'2026-02-30']){
    assert.throws(()=>prepareRecurring({...p,releaseId:invalid}));
    assert.equal(verifiedRecurringReceipts(p.id,{...opts,receipts:[{...r,releaseId:invalid}]}).length,0);
   }
