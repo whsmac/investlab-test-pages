@@ -51,7 +51,7 @@ test('short private primary does not hide longer independent restored history',(
 test('same-basis completed weekly coverage gives exact change; partial or long observations do not',()=>{
  for(const [id,n,from,to] of [['dow',5,50106.46,49962.51],['nasdaq',5,25028.96,24729.82],['sox',5,9831.26,9491.35],['btc',8,47983.52,48033.08]]){
   const x=publicIndexReference(id,'1w');assert.equal(x.points.length,n);assert.ok(Math.abs(x.change-(to/from-1)*100)<1e-9);
-  assert.ok(!x.periodNote.includes('연속 시계열 아님'));assert.equal(publicIndexReference(id,'1m').change,undefined);
+  assert.ok(!x.periodNote.includes('연속 시계열 아님'));if(id!=='dow')assert.equal(publicIndexReference(id,'1m').change,undefined);
  }
  assert.equal(publicIndexReference('nasdaq100_futures','1w').change,undefined);
 });
@@ -81,4 +81,18 @@ test('BTC completed alternative source quote is displayed separately only when n
  assert.equal(newerBtcUtcClose('btc',null,'2026-12-30'),null);
  assert.equal(newerBtcUtcClose('sox',null,null),null);
  const r=publicIndexReference('btc','3y');assert.equal(r.asOf,'2026-12-29');assert.equal(r.value,48033.08);assert.ok(!r.points.some(v=>v.date===x.asOf));
+});
+
+
+test('DJIA monthly return uses exact already reported endpoints; interior gaps remain visible',()=>{
+ const r=publicIndexReference('dow','1m');
+ assert.equal(r.points[0].date,'2026-11-30');assert.equal(r.points[0].value,50823.73);
+ assert.equal(r.value,49962.51);assert.equal(r.asOf,'2026-12-30');
+ assert.equal(r.change.toFixed(2),'-1.69');assert.equal(r.changeUnit,'%');
+ assert.match(r.changeBasis,/1개월/);assert.ok(r.sparse);assert.equal(r.gapDays,7);
+ assert.match(r.periodNote,/연속 시계열 아님/);assert.match(r.note,/미확보/);
+ for(const id of ['6m','1y','3y'])assert.equal(publicIndexReference('dow',id).change,undefined);
+ const primary=[{date:'2026-12-28',value:50481.92},{date:'2026-12-30',value:49962.51}];
+ assert.equal(dashboardReference(make('dow',primary),'1m').change,r.change);
+ assert.equal(primary.length,2);
 });
