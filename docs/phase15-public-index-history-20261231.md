@@ -1,0 +1,15 @@
+# 2026-12-31 KST — remaining public index history / restored-history visibility
+
+Baseline a93f01f2b8c874a38e24913935094ff6f483800f. Hansuk requested the six missing long public charts, independent account restore checks and exact missing contract/trade/product quantities. No layout/order, menu, collector, private archive, permission, acceptance or data-store change.
+
+## Hypothesis and comparator
+When short primary observations exist, the independently verified restored archive can be longer but suppressed by the primary. Prefer the longer independent history if the primary has no valid selected-period change, retaining the primary observation separately. No cross-source concatenation, no timestamp/roll inference. Falsifier: a complete primary selected window is replaced, a primary value is overwritten, or an unconfirmed futures series receives a return. Covered by synthetic tests; no real account access.
+
+## Public observations (checked Dec 31)
+- Fed H.15 DGS2: 748 unique published dates 2023-12-29 to 2026-12-29, 4.23 to 4.85%, +62 bp; FRED https://fred.stlouisfed.org/data/DGS2 (Public Domain: Citation Requested). Release Dec 30 15:16 CST; nonobservations excluded. Five existing late December points retained as same values, not a second collector.
+- Dow/COMP: eight dated individual AP closing reports each; SOX: eleven dated published close facts; BTC: eleven public dated StatMuse close facts, last four checked with public Yahoo close. A separate BTC intraday observation already retained in existing evidence. Coin Metrics UTC benchmark not substituted. Each dated point links to source. Dates/points are not full daily history; no long selected-period performance asserted or continuity between widely spaced observations.
+- NQ: four dated Profitabul RTH closes, Nov 30, Dec 22/28/29; no Dec 24 RTH report verified, no old multi-year RTH observations verified, no CME settlement or roll-adjusted return. Existing authenticated Yahoo NQ archive remains separate.
+- No private receipt rows are published. No collection job rerun; public facts are display-only. Existing long private histories and restore route reused.
+- Q2 2027 server DRAM: numeric QoQ range not confirmed in free public source; Dec 29 TrendForce 1Q conventional DRAM forecast and Nov 30 server DIMM outlook are not a Q2 server-specific numerical range. Existing explicit “수치 미공개” retained. Do not calculate or infer a range from different series/quarter.
+- HBM: published contract-price estimate is not completed trades; 2027 blended ASP forecast is not same HBM3E 36GB 12-Hi product. GPU: existing separate 180-day eight-trade summary is not daily trade rows; listing prices distinct. Supplier consolidated inventory values and estimated weeks not product-specific physical units. Exact missing data remains unconfirmed, not fabricated.
+- SPCX: offline existing mock restoration and isolation test, no real account or device validation. 13 sections / 47 indicators / 354 historical criteria unchanged. QQQ/SPY price files unchanged; no re-collection.
