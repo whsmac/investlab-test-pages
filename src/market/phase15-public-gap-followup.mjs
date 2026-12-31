@@ -46,6 +46,15 @@ export const PUBLIC_GAP_REFS=Object.freeze({
 export const MICRON_INVENTORY={source:'Micron 10-Q · 재고 주석',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',rows:[{date:'2026-09-03',total:10372,finished:958,wip:8252,raw:1162},{date:'2026-12-03',total:10993,finished:1033,wip:8609,raw:1351}],kind:'보고',unit:'USD 백만'};
 export const NDX_Q3_REFERENCE={asOf:'2026-09-30',checkedOn:'2026-12-31',membershipAsOf:'2026-12-30',source:'Filings Report · 현재 구성사 SEC 공시 합산',url:'https://www.filings.report/indices/nasdaq-100',margin:22.7,revenue:22.3,marginSample:88,revenueSample:87,total:99};
 export const ICI_DOMESTIC={source:'ICI · 미국 주식 ETF 순발행 추정',url:'https://www.ici.org/research/stats/etf_flows',published:'2026-12-29',points:pts([['2026-11-24',15.381],['2026-12-02',19.455],['2026-12-09',40.955],['2026-12-16',28.192],['2026-12-23',50.501]])};
+// ICI combined domestic equity fund net flows, one publication vintage.
+// Includes mutual fund net new cash and ETF net issuance. Not an additive
+// series with the separate ETF issuance series or an investor-type ledger.
+export const ICI_COMBINED_DOMESTIC=Object.freeze({
+ source:'ICI · 미국 국내 주식형 펀드(뮤추얼펀드+ETF)',url:'https://www.ici.org/research/stats/combined_flows',
+ published:'2026-12-30',kind:'추정/공개 발표',unit:'십억 USD',
+ note:'종료 주간 · 12/30 발표판 · ETF 순발행 포함 · 기관 실제 순매매 아님 · 기존 ETF 순발행/Lipper와 합산하지 않음',
+ points:Object.freeze(pts([['2026-11-24',-.639],['2026-12-02',7.038],['2026-12-09',1.784],['2026-12-16',-4.113],['2026-12-23',21.117]]).map(Object.freeze))
+});
 export const GS_FLOW={date:'2026-12-22',source:'Hedgeweek · Goldman Sachs 추정 인용',url:'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says',ctaWeek:2.75,ctaMonth:16.5,pension:32,retail:336.4};
 export const HBM_PUBLIC_LIMIT={source:'VLSI Korea Market',url:'https://market.vlsi.kr/markets/memory/hbm/',note:'일별·월별 공개 계약 원표 미확보 · 계약조건별 보도값만 표시'};
 export const GPU_EXECUTION_LINK={source:'CCIR · 실제 중고 거래 참고',url:'https://ccir.io/hardware',note:'12/27 기준 180일 거래 표본 8건 · 30일 집계 비공개 · 일별 체결가격 원표 없음'};
