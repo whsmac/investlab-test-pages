@@ -788,3 +788,30 @@ test('supplier inventory cards show all four amounts directly, retain units, and
  assert.match(css,/tracker-inventory-grid\{grid-column:1\/-1;[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:700px\)\{\s*#il-markets-b198 #tracker-lead-contracts>.tracker-contract-graphs,\s*#il-markets-b198 #tracker-inventory>.tracker-inventory-grid\{grid-template-columns:minmax\(0,1fr\)/);
 });
+
+test('contract price title is explicit and adjacent negative axis labels do not overlap or alter scale',async()=>{
+ const {contractsWithPublic}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {contractPresentationRows}=await import('../src/ui/phase15-mobile.mjs');
+ const {contractQuarterBars}=await import('../src/ui/phase15-mobile-charts.mjs');
+ const {server,enterprise}=contractPresentationRows(contractsWithPublic({}));
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
+ assert.match(ui,/heading\('서버 DRAM','계약가격 변화율\(전분기 대비\)'\)\+contractQuarterBars\(rows.server\)/);
+ assert.match(ui,/heading\('기업용 SSD','계약가격 변화율\(전분기 대비\)'\)\+contractQuarterBars\(rows.enterprise\)/);
+ assert.match(ui,/inventoryMain:heading\('공급사 재고'/);
+ assert.match(ui,/graphInventory\('Micron 연결 재고금액'/);
+ assert.match(ui,/graphInventory\(c.name\+' 연결 재고금액'/);
+ assert.match(ui,/graphInventory\('삼성전자 DS 부문 재고금액'/);
+ assert.match(ui,/heading\('재고 수량 · '\+s.name/);
+ const labels=chart=>Object.fromEntries([...chart.matchAll(/class="tracker-contract-axis-label" x="[^"]+" y="([^"]+)"[^>]*>(-?\d+)%<\/text>/g)].map(m=>[Number(m[2]),Number(m[1])]));
+ const ssd=contractQuarterBars(enterprise),a=labels(ssd);
+ assert.match(ssd,/aria-label="계약가격 변화율\(전분기 대비\)/);
+ assert.ok(a[-5]-a[0]>=18);
+ assert.match(ssd,/class="tracker-contract-axis-leader"/);
+ const baseline=125-96*5/65;
+ // Both the actual gridline and the low end of the -5% range stay fixed.
+ assert.ok(ssd.includes('M31 '+baseline+'H337'));
+ assert.ok(ssd.includes('M31 125H337'));
+ assert.match(ssd,/-5~0% CFM 전망/);
+ const dram=contractQuarterBars(server),b=labels(dram);
+ assert.ok(b[0]-b[Math.max(...Object.keys(b).map(Number))]>=18);assert.doesNotMatch(dram,/tracker-contract-axis-leader/);
+});
