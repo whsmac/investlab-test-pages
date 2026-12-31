@@ -565,3 +565,28 @@ test('latest Yahoo VIX close is a dated report; prior close is comparable and no
  assert.match(s.vix.url,/finance.yahoo.com/);
  assert.match(s.cnn_fear_greed.kind,/마감 미확정/);
 });
+
+test('Alternative.me dated page report reuses B250 evidence without overriding owner data or immutable receipt',async()=>{
+ const {FNG_PUBLIC,FNG_DISPLAY_PUBLIC:f,appendFngDisplayPoints}=await import('../src/market/phase15-fng-public-reference.mjs');
+ const {SENTIMENT_PUBLIC:s}=await import('../src/market/phase15-use-followup.mjs');
+ const {dashboardReference}=await import('../src/market/phase15-dashboard-reference.mjs');
+ assert.equal(FNG_PUBLIC.asOf,'2026-12-29');assert.equal(FNG_PUBLIC.value,12);assert.equal(FNG_PUBLIC.accountWrites,0);
+ assert.equal(s.fear_greed,f);
+ assert.deepEqual(f.points.map(r=>[r.date,r.value]),[['2026-12-28',13],['2026-12-29',12],['2026-12-30',10],['2026-12-31',19]]);
+ const prev=Object.freeze([Object.freeze({date:'2026-12-29',value:12})]);
+ const added=appendFngDisplayPoints(prev);
+ assert.equal(prev.length,1);assert.deepEqual(added.map(r=>r.value),[12,10,19]);assert.deepEqual(appendFngDisplayPoints(added),added);
+ const conflict=[{date:'2026-12-30',value:11}];assert.equal(appendFngDisplayPoints(conflict)[0],conflict[0]);
+ assert.deepEqual(appendFngDisplayPoints(prev,[{id:'fear_greed',asOf:'2026-12-30',state:'revision'}]).map(r=>r.value),[12,19]);
+ const r=dashboardReference({id:'fear_greed',rows:[]},'1m');assert.equal(r.asOf,'2026-12-31');assert.equal(r.change,9);assert.equal(r.points.length,4);assert.match(r.note,/API 원행\/계정 저장 확인 아님/);
+ assert.equal(dashboardReference({id:'fear_greed',rows:prev},'1m'),null);
+});
+test('ICI combined flow estimate is a separate five-week publication vintage, not ETF issuance or institutional trades',async()=>{
+ const {ICI_DOMESTIC:etf,ICI_COMBINED_DOMESTIC:r}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {LIPPER_US_EQUITY:l}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(r.published,'2026-12-30');assert.equal(r.kind,'추정/공개 발표');
+ assert.deepEqual(r.points.map(p=>p.date),etf.points.map(p=>p.date));
+ assert.deepEqual(r.points.map(p=>p.value),[-.639,7.038,1.784,-4.113,21.117]);
+ assert.equal(etf.points.at(-1).value,50.501);assert.equal(l.points.at(-1).value,34.45);assert.match(r.note,/기관 실제 순매매 아님.*합산하지 않음/);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/iciDetail=details\(/);assert.match(ui,/card.append\(iciDetail\)/);
+});
