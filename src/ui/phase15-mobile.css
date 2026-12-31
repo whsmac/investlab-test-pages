@@ -295,3 +295,44 @@
 #il-markets-b198 .tracker-sector-map{display:block;width:100%;height:auto;max-height:540px;margin:8px 0}
 #il-markets-b198 .tracker-sector-map g:focus-visible{outline:2px solid #f2f6fd}
 #il-markets-b198 .tracker-sector-selection{padding:8px 0}
+
+/* Compact decision-first dashboard; evidence is still available in disclosures. */
+#il-markets-b198 .tracker-section{margin-bottom:28px}
+#il-markets-b198 .tracker-grid{align-items:stretch;gap:12px}
+#il-markets-b198 .tracker-grid>.il-panel{min-width:0;display:flex;flex-direction:column;justify-content:flex-start}
+#il-markets-b198 .tracker-grid .il-title{min-height:0;margin-bottom:4px}
+#il-markets-b198 .tracker-grid .il-numbers{min-height:0;flex-wrap:wrap;align-items:baseline}
+#il-markets-b198 .tracker-grid .il-plot{height:170px;margin:6px 0}
+#il-markets-b198 .tracker-grid .il-line text{font-size:12px;fill:#d1dced}
+#il-markets-b198 .tracker-section :is(.muted,small,.tracker-date-label){color:#c0cfe1;font-size:13px;line-height:1.45}
+#il-markets-b198 .tracker-date-label{margin:0 0 5px}
+#il-markets-b198 .tracker-section .tracker-details>summary{font-size:14px;color:#bcd5e8;cursor:pointer}
+#il-markets-b198 .tracker-section .tracker-details:not([open])>*:not(summary){display:none}
+#il-markets-b198 #tracker-lead-summary>.mb-box:not(.mb-rate),#il-markets-b198 #tracker-lead-summary>.mb-rate,#il-markets-b198 #tracker-lead-contracts>.tracker-contract-table{grid-column:1/-1}
+#il-markets-b198 .tracker-contract-table td strong{display:block;font-size:16px}
+#il-markets-b198 .tracker-contract-table td small{display:block;font-size:12px}
+#il-markets-b198 .tracker-contract-table th,#il-markets-b198 .tracker-contract-table td{padding:9px 8px}
+#il-markets-b198 .tracker-forecast{color:#89b6ff}
+#il-markets-b198 .tracker-estimate{color:#fac47d}
+#il-markets-b198 .tracker-q-missing{color:#c0cfe1}
+#il-markets-b198 .tracker-map-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px;margin:6px 0}
+#il-markets-b198 .tracker-map-key-item{font-size:12px;text-align:left;padding:7px 8px;min-height:32px;background:#17283c;color:#e5edf8;border:1px solid #31465e;border-radius:6px}
+#il-markets-b198 .tracker-member-list{max-height:280px;overflow:auto;margin-top:8px}
+#il-markets-b198 .tracker-member-row{display:grid;grid-template-columns:minmax(0,1fr) 75px 95px;gap:8px;padding:8px 4px;border-bottom:1px solid #344660;align-items:center;font-size:14px}
+#il-markets-b198 .tracker-member-row>:not(:first-child){text-align:right}
+#il-markets-b198 .tracker-section .phase15-watch-row{display:flex;flex-direction:column;gap:6px}
+#il-markets-b198 .tracker-watch-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+#il-markets-b198 .tracker-watch-head>strong:first-child{width:100%}
+#il-markets-b198 .tracker-watch-head .tracker-watch-price{font-size:25px}
+#il-markets-b198 .phase15-watch-row .phase15-chart svg{height:auto;max-height:220px;width:100%}
+#il-markets-b198 .tracker-section .phase15-chart>.muted{font-size:13px}
+@media(min-width:1100px){
+ #il-markets-b198 #tracker-grid-fed,#il-markets-b198 #tracker-grid-chip-prices,#il-markets-b198 #tracker-grid-buying{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #il-markets-b198 #tracker-grid-fed{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #il-markets-b198 #tracker-lead-summary>.mb-comparison{grid-column:1/-1}
+}
+@media(max-width:600px){
+ #il-markets-b198 .tracker-grid .il-plot{height:145px}
+ #il-markets-b198 .tracker-map-key{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #il-markets-b198 .tracker-map-key-item{font-size:12px}
+}
