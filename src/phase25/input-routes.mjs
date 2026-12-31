@@ -431,10 +431,15 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    }
    if(reference){
     if(reference.cutoff){
-     const {detail,source,url}=reference.cutoff;
+     const {detail,source,url,prior:previous,alternate}=reference.cutoff;
      const prior=el(section,'p',detail+' · ');
      const anchor=el(prior,'a',source);
      anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
+     const second=alternate??previous;
+     if(second&&second.url!==url){
+      const link=el(prior,'a',' · '+(alternate?alternate.source:'직전 종가 원문')+' ↗');
+      link.href=second.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
     }
     const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+[referenceAvailability(r.id,reference,asOf).label,reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);
@@ -521,7 +526,11 @@ export function routeCsv(rows,symbol,asOf,model,market){
   const pair=inputPairSource(v,asOf);
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
-  if(ref?.cutoff)comparisons.unshift(ref.cutoff);
+  if(ref?.cutoff){
+   const {prior,url,source}=ref.cutoff;
+   comparisons.unshift(ref.cutoff);
+   if(prior&&prior.url!==url)comparisons.push({source,detail:prior.date+' 직전 종가 보고',url:prior.url});
+  }
   const event=!v&&releaseCitation(r.id,ref,asOf);
   if(event)comparisons.push(event);
   const chart=v&&r.id==='usdkrw'?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):

@@ -434,6 +434,9 @@ test('기준일 이후 심리 지표는 당시 관측과 후속 확인을 구분
  const at=(id,day='2026-12-29')=>trackerReference(id,null,{},day);
  const vix=at('vix');
  assert.equal(vix.cutoff.value,15.55);
+ assert.equal(vix.cutoff.delta,0.12);
+ assert.equal(vix.cutoff.prior.date,'2026-12-28');
+ assert.match(vix.changeLabel,/\+1\.27점/);
  assert.equal(vix.date,'2026-12-30');
  assert.match(vix.cutoff.detail,/후속 자료/);
  assert.equal(at('vix','2026-12-28').cutoff,undefined);
@@ -441,9 +444,13 @@ test('기준일 이후 심리 지표는 당시 관측과 후속 확인을 구분
  const cnn=at('cnn_fear_greed').cutoff;
  assert.equal(cnn.date,'2026-12-24');
  assert.equal(cnn.value,54);
+ assert.equal(cnn.delta,undefined);
+ assert.match(cnn.hold,/52점과 불일치.*변화량 보류/);
  assert.match(cnn.detail,/2026-12-28 보도/);
  const crypto=at('fear_greed').cutoff;
  assert.equal(crypto.value,12);
+ assert.equal(crypto.delta,-1);
+ assert.equal(at('fear_greed','2026-12-30').cutoff.delta,undefined);
  assert.equal(crypto.url,'https://api.alternative.me/fng/');
  assert.match(crypto.detail,/최초 공개 시각 미확인/);
  assert.equal(at('fear_greed','2026-12-27').cutoff,undefined);

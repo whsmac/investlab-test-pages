@@ -203,13 +203,14 @@ export function coverageCsv(results){
   '변화량 대조 방식','비교 시작','비교 종료','이전 값','이후 값','값 단위','이전 근거 링크','검산·공표 변동폭','변동 단위',
   '별도 참고 비교(기본 비교 보류·모델 제외)','별도 시작','별도 종료','별도 이전 값','별도 이후 값','별도 값 단위','별도 차이','별도 차이 단위','별도 이전 근거','별도 이후 근거',
   '별도 근거 보고·추정','별도 근거 시점 주의','이전 또는 A 발표·보도일','이후 또는 B 발표·보도일',
-  '병렬 대조 기준(차이 산출 제외)','A 항목·기준일·값','A 원문','B 항목·기준일·값','B 원문']];
+  '병렬 대조 기준(차이 산출 제외)','A 항목·기준일·값','A 원문','B 항목·기준일·값','B 원문',
+  '전망일까지 별도 관측(모델 제외)','관측값(점)','직전 관측일','직전값(점)','별도 변화량(점)','시점과 대조 근거','별도 출처','별도 원문','직전 원문','같은 날 상충 보고값(점)','상충 출처','상충 원문']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
    const {observation:o,reference:r,connection:c,comparison:p,changeAudit:a}=d;
    const h=c?.separateHistory,e=c?.release,s=a?.supplement,context=a?.context;
-   const pair=s??context;
+   const pair=s??context,cutoff=r?.cutoff;
    const status=pair&&comparisonStatus(d.id,[pair.a,pair.b],asOf);
    // Parallel observations can share a date or represent different measures.
    // Never populate the previous/current or change columns with them.
@@ -238,7 +239,9 @@ export function coverageCsv(results){
     s?.basis,s?.a.date,s?.b.date,s?.a.value,s?.b.value,s?.a.unit??(s?.unit==='%p'?'%':s?.unit),
     s?.amount,s?.unit,s?.a.url,s?.b.url,
     status?.kind,status?.timing,pair?.a.published,pair?.b.published,
-    context?.basis,side(context?.a),context?.a.url,side(context?.b),context?.b.url]);
+    context?.basis,side(context?.a),context?.a.url,side(context?.b),context?.b.url,
+    cutoff?.date,cutoff?.value,cutoff?.prior?.date,cutoff?.prior?.value,cutoff?.delta,cutoff?.detail,
+    cutoff?.source,cutoff?.url,cutoff?.prior?.url,cutoff?.alternate?.value,cutoff?.alternate?.source,cutoff?.alternate?.url]);
   }
  }
  return encodeCsv(rows);

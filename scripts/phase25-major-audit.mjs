@@ -45,7 +45,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -241,7 +241,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix]=await sourceModules();
  for(const key of ['SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
@@ -346,6 +346,25 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
      assert.equal(r.cutoff.date,expected.date);
      assert.equal(r.cutoff.value,expected.value);
      assert.equal(r.cutoff.url,expected.url??expected.sourceUrl);
+     const {prior,delta,hold}=r.cutoff;
+     if(id==='cnn_fear_greed'){
+      const other=follow.CNN_CLOSE_REFERENCE.points.find(p=>p.date===expected.date);
+      if(other&&other.value!==expected.value){
+       assert.ok(hold?.includes(other.value+'점과 불일치'));
+       assert.equal(r.cutoff.alternate.url,follow.CNN_CLOSE_REFERENCE.url);
+       assert.equal(r.cutoff.alternate.value,other.value);
+      }
+      assert.equal(delta,undefined);
+     }else{
+      const base=id==='vix'?yahooVix.yahooBase.map(([date,value])=>({date,value,url:yahooVix.yahooHistory})):
+       mood.points.filter(p=>p.sourceUrl===expected.sourceUrl);
+      const before=base.find(p=>Date.parse(expected.date)-Date.parse(p.date)===86400000);
+      assert.equal(!!prior,!!before,id+' 직전 보고값 연결 확인');
+      if(before){
+       assert.deepStrictEqual(prior,{date:before.date,value:before.value,url:before.url??before.sourceUrl});
+       assert.equal(delta,(Math.round(expected.value*100)-Math.round(before.value*100))/100);
+      }
+     }
      if(plot?.samples){
       assert.equal(plot.samples.at(-1).date,expected.date);
       assert.equal(plot.samples.at(-1).value,expected.value);
