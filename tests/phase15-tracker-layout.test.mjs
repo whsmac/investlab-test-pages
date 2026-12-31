@@ -641,7 +641,7 @@ test('CFM 2027 Q2 specific forecast remains distinct from confirmed TrendForce o
  assert.deepEqual(c.server.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',0,0]]);
  assert.deepEqual(c.enterprise.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',-5,0]]);
  assert.match(c.kind,/전망/);assert.match(c.note,/별도/);assert.equal(c.published,'2026-12-16');
- const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/q==='2027-Q2'&&!available\(r\)/);assert.match(ui,/TrendForce 인용 전망과 별도, 실측 아님/);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/CFM_SERVER_CONTRACT_FORECAST.enterprise.find\(r=>r.quarter===q\)/);assert.match(ui,/TrendForce 인용 전망과 별도, 실측 아님/);
 });
 test('Samsung DS division inventory reuses Q3 and preserves distinct accounting basis',async()=>{
  const {SAMSUNG_DS_INVENTORY:d}=await import('../src/market/phase15-public-gap-followup.mjs');
@@ -667,7 +667,7 @@ test('SK hynix four quarter carrying amounts retain original totals and distingu
  assert.deepEqual(sk.rows.map(r=>r.finished),[2406965,3070088,3065710,3185138]);
  assert.deepEqual(sk.rows.map(r=>r.wip),[9207437,9627923,11078802,12223473]);
  assert.ok(sk.rows.every(r=>r.finished+r.wip<=r.total));assert.equal(sk.unit,'KRW 백만');
- const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/inventoryBreakdown\(c\)\+c.sources.map/);assert.match(ui,/연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님/);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/inventoryBreakdown\(c\).*c.sources.map/);assert.match(ui,/연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님/);
 });
 
 test('Micron four fiscal quarter inventory extends existing carrying amounts and keeps exclusive DRAM DIO ceilings separate',async()=>{
@@ -682,7 +682,7 @@ test('Micron four fiscal quarter inventory extends existing carrying amounts and
  assert.ok(m.rows.every(r=>r.total===r.finished+r.wip+r.raw&&r.filed>=r.date&&r.dioPublished>=r.date&&r.url.startsWith('https://')&&r.dioUrl.startsWith('https://')));
  assert.match(m.note,/제품별 실물 수량/);assert.match(m.rows.at(-1).productDirection,/DRAM·NAND DIO 모두 전분기 대비 감소/);
  const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
- assert.match(ui,/micronDetails='<details/);assert.match(ui,/mu.rows.map\(r=>\(\{quarter:r.fiscal,window:r.date.slice\(5\)/);
+ assert.match(ui,/micronDetails='<details/);assert.match(ui,/graphInventory\('Micron 연결 재고금액',mu.rows,'USD 백만',0,1/);
  assert.match(ui,/Number.isFinite\(r.dramDioUpperExclusive\)/);assert.match(ui,/r.dramDioUpperExclusive\+'일 미만'/);
 });
 
@@ -722,8 +722,8 @@ test('Server DRAM 2027 Q2 uses one dated TrendForce secondary forecast without r
  assert.deepEqual(rows.find(r=>r.quarter==='2027-Q1'),{quarter:'2027-Q1',lo:3,hi:8,kind:'전망',label:'서버 DRAM',secondary:true});
  assert.equal(display(contractsWithPublic({}).server).find(r=>r.quarter==='2027-Q2').hi,5);
  const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
- assert.match(ui,/serverContractSecondaryFor\(q,r\)/);assert.match(ui,/11\/30 · TrendForce 인용 전망/);
- assert.match(ui,/bars\(serverContractDisplayRows\(contracts.server\)\)/);assert.match(ui,/같은 전망판의 두 인용이며 실제 체결가 아님/);
+ assert.match(ui,/serverContractDisplayRows\(contracts.server\)/);assert.match(ui,/11\/30 · TrendForce 인용 전망/);
+ assert.match(ui,/contractQuarterBars\(rows.server\)/);assert.match(ui,/같은 전망판의 두 인용이며 실제 체결가 아님/);
 });
 
 
@@ -738,4 +738,53 @@ test('HBM annual price estimates, roadshow forecasts and issuer contract directi
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),part=ui.slice(ui.indexOf('const yr=HBM4_ANNUAL_PRICE_REFERENCE'),ui.indexOf('card.append(method);',ui.indexOf('const yr=HBM4_ANNUAL_PRICE_REFERENCE')));
  assert.match(part,/2027년 HBM 가격 전망 · 실제 계약가격과 별도/);assert.match(part,/yr\.current\.value.*yr\.forecast\.value/);assert.match(part,/road\.hbm4\.forecast2027Low/);assert.match(part,/mu\.direction/);assert.doesNotMatch(part,/pointLine|\.points|\.value\s*=/);
  for(const v of [y.url,r.url,r.eventUrl,r.corroboration.url,r.prior.url,m.url,m.callUrl,m.premiumUrl])assert.match(v,/^https:\/\//);
+});
+
+test('graph-first contract presentation uses the same six quarter keys and explicit product-only forecast fallback',async()=>{
+ const {contractsWithPublic}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {contractPresentationRows,CONTRACT_QUARTERS}=await import('../src/ui/phase15-mobile.mjs');
+ const {contractQuarterBars}=await import('../src/ui/phase15-mobile-charts.mjs');
+ const source=contractsWithPublic({}),saved=structuredClone(source),r=contractPresentationRows(source);
+ assert.deepEqual(r.server.map(x=>x.quarter),CONTRACT_QUARTERS);
+ assert.deepEqual(r.enterprise.map(x=>x.quarter),CONTRACT_QUARTERS);
+ assert.deepEqual(r.enterprise.slice(-2).map(x=>[x.lo,x.hi,x.kind,x.cfm]),[[0,0,'전망',true],[-5,0,'전망',true]]);
+ assert.deepEqual(r.server.slice(-2).map(x=>[x.lo,x.hi,x.secondary]),[[3,8,true],[0,5,true]]);
+ assert.deepEqual(source,saved);
+ const primary={quarter:'2027-Q1',lo:4,hi:6,kind:'보고',label:'기업용 SSD'};
+ const withPrimary=contractPresentationRows(contractsWithPublic({enterprise:[primary]}));
+ assert.equal(withPrimary.enterprise[4],primary);
+ for(const series of [r.server,r.enterprise]){
+  const chart=contractQuarterBars(series);
+  for(const q of ['26.1Q','26.2Q','26.3Q','26.4Q','27.1Q','27.2Q'])assert.ok(chart.includes(q));
+  assert.doesNotMatch(chart,/NaN|undefined/);
+ }
+ const ssd=contractQuarterBars(r.enterprise);
+ assert.match(ssd,/0% CFM 전망/);assert.match(ssd,/-5~0% CFM 전망/);
+ assert.match(ssd,/상승폭 확대 전망/);assert.doesNotMatch(ssd,/NAND 전체/);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
+ const main=ui.slice(ui.indexOf(' const contractMain='),ui.indexOf(' const mu=MICRON_INVENTORY'));
+ assert.ok(main.indexOf('tracker-contract-graphs')<main.indexOf('tracker-contract-evidence'));
+ assert.match(main,/<summary>분기별 가격 표 · 전망 근거 및 출처<\/summary>'\+contractTable/);
+ assert.doesNotMatch(main,/<details[^>]* open/);
+ assert.match(ui,/NAND-wide numbers remain in the reference table/);
+});
+
+test('supplier inventory cards show all four amounts directly, retain units, and use balanced responsive grid',async()=>{
+ const {MICRON_INVENTORY,SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {inventoryAmountBars}=await import('../src/ui/phase15-mobile-charts.mjs');
+ for(const [c,unit,digits,divisor] of [[MICRON_INVENTORY,'USD 백만',0,1],...SUPPLIER_INVENTORY.map(s=>[s,'조원',2,1e6]),[SAMSUNG_DS_INVENTORY,'조원',2,1e6]]){
+  const chart=inventoryAmountBars(c.rows.map(r=>({date:r.date,value:r.total/divisor})),unit,digits);
+  assert.equal((chart.match(/class="tracker-inventory-value"/g)||[]).length,4);
+  for(const r of c.rows){
+   const value=(r.total/divisor).toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+   assert.ok(chart.includes('>'+value+'</text>'));assert.ok(chart.includes(r.date+' '+value+' '+unit));
+  }
+  assert.doesNotMatch(chart,/NaN|undefined/);
+ }
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8'),css=readFileSync('src/ui/phase15-mobile.css','utf8');
+ const grid=ui.slice(ui.indexOf(' const inventoryCharts='),ui.indexOf(' const inventorySources='));
+ assert.match(grid,/tracker-inventory-grid/);assert.match(grid,/SUPPLIER_INVENTORY.map/);assert.match(grid,/삼성전자 DS 부문 재고금액/);assert.doesNotMatch(grid,/<details|c.sources|\.join\(' → '\)/);
+ assert.match(ui,/inventoryCharts\+.*inventorySources\+inventoryReportsDetails/);
+ assert.match(css,/tracker-inventory-grid\{grid-column:1\/-1;[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/@media\(max-width:700px\)\{\s*#il-markets-b198 #tracker-lead-contracts>.tracker-contract-graphs,\s*#il-markets-b198 #tracker-inventory>.tracker-inventory-grid\{grid-template-columns:minmax\(0,1fr\)/);
 });
