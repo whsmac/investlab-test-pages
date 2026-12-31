@@ -147,6 +147,23 @@ test('index outage leaves public references exportable without issuing a dated f
  assert.equal(routes.find(r=>r.route.id==='usdkrw').reference,null);
 });
 
+test('FX evidence compares only the two public H.10 dates and ignores later moves',()=>{
+ const input={id:'usdkrw',source:'Federal Reserve H.10 DEXKOUS',unit:'KRW/USD',estimated:false,
+  previousDate:date(1),previousValue:1339.2,date:date(2),fields:[1333.06],signs:[-1]};
+ const quote=(day,value)=>({source:'Yahoo Finance KRW=X',date:date(day),value});
+ const evidence=[quote(3,1400),quote(2,1336.25),quote(1,1336.33),quote(4,1500)];
+ const read=(yahooEvidence,used=input)=>inputRoutes({used:[used],excluded:[]},true,{fx:{yahooEvidence}},date(3))
+  .find(r=>r.route.id==='usdkrw').reference;
+ const r=read(evidence);
+ assert.equal(r.display,'1400.00 KRW/USD');
+ assert.match(r.note,/1339[.]20 .*1336[.]33 .*1333[.]06 .*1336[.]25 .*H.10 하락 .*KRW=X 하락.*방향 계산 제외/);
+ assert.match(read([...evidence.slice(0,2),quote(1,1300)]).note,/H.10 하락 .*KRW=X 상승/);
+ assert.doesNotMatch(read(evidence.slice(0,2)).note,/반올림 전/);
+ assert.doesNotMatch(read([...evidence,quote(1,1300)]).note,/반올림 전/);
+ assert.doesNotMatch(read(evidence,{...input,private:true}).note,/1339|1333/);
+ assert.equal(read([...evidence,quote(3,1401)]),null);
+});
+
 test('public direction uses the issued observation pair, not the later display quote',()=>{
  const original=Object.freeze({id:'usdkrw',source:'Federal Reserve H.10 DEXKOUS',
   previousDate:date(1),date:date(2),fields:[1300],signs:[-1],estimated:false,comparable:18,unit:'KRW/USD'});

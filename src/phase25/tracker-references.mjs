@@ -1,3 +1,4 @@
+import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
@@ -485,14 +486,31 @@ export function trackerReference(id,input,fx,asOf){
   // 1.5 retains same-day Yahoo quotes separately, even when H.10 takes precedence.
   const source='Yahoo Finance KRW=X';
   const quotes=fx?.yahooEvidence??fx?.rows?.map(r=>({...r,value:r.close}))??[];
-  const eligible=quotes.filter(r=>r.source===source&&r.date<=asOf&&(!input||r.date>=input.date)&&Number.isFinite(r.value));
-  const row=eligible.reduce((last,r)=>!last||last.date<r.date?r:last,null);
-  if(row){
-   const same=eligible.find(r=>r.date===input?.date);
+  const byDate=new Map();
+  for(const q of quotes){
+   if(q.source!==source||!validDay(q.date)||q.date>asOf)continue;
+   // Never choose between conflicting observations or substitute a nearby date.
+   byDate.set(q.date,byDate.has(q.date)||!Number.isFinite(q.value)||q.value<=0?null:q);
+  }
+  const latest=[...byDate.keys()].filter(date=>!input||date>=input.date).sort().at(-1);
+  const row=byDate.get(latest);
+  if(row&&validDay(asOf)&&!fx.fallbackFailed){
+   const same=byDate.get(input?.date);
    const note=['보조 환율 · 연준 H.10 비교 이력에 합산하지 않음'];
-   if(same&&Number.isFinite(input.fields?.[0])){
-    note.push(same.date+' 같은 날짜 보고값 · 연준 H.10 '+input.fields[0].toFixed(2)+' / Yahoo Finance KRW=X '+same.value.toFixed(2)+' KRW/USD · 관측 시각·기준 별도');
+   if(same&&!input.private&&input.estimated!==true&&Number.isFinite(input.fields?.[0])){
+    const current=input.fields[0];
+    const compare=(q,h10)=>q.date+' 같은 날짜 보고값 · 연준 H.10 '+h10.toFixed(2)+' / Yahoo Finance KRW=X '+q.value.toFixed(2)+' KRW/USD';
+    const prior=byDate.get(input.previousDate);
+    const paired=prior&&prior.date<same.date&&input.publicSourceUrl&&Number.isFinite(input.previousValue);
+    if(paired)note.push(compare(prior,input.previousValue));
+    note.push(compare(same,current)+' · 관측 시각·기준 별도');
+    if(paired){
+     const direction=delta=>['하락','보합','상승'][Math.sign(delta)+1];
+     note.push(prior.date+' → '+same.date+' · 반올림 전 기준 · H.10 '+direction(current-input.previousValue)+
+      ' / KRW=X '+direction(same.value-prior.value));
+    }
    }
+   if(input&&row.date>input.date)note.push(row.date+' 보조 보고값은 모델 입력일 이후 · 방향 계산 제외');
    return {date:row.date,display:row.value.toFixed(2)+' KRW/USD',kind:'보고',source,
     url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json',note:note.join(' · ')};
   }
