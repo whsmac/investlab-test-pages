@@ -1,3 +1,4 @@
+import {treasuryCompatible,treasurySource} from './treasury-editions.mjs';
 import {pendingReason,publicationDay,closeReleaseDatesMatch} from './observation-status.mjs';
 import {pairReceipt} from './walk-receipts.mjs';
 import {lagComparison,lagPanel} from './walk-lag.mjs';
@@ -19,7 +20,7 @@ import {el,fold} from './ui.mjs';
 const ny='Federal Reserve Bank of New York';
 const daily=[
  ['on_rrp',ny,'USD 백만'],['srf',ny,'USD 백만'],['sofr',ny,'%'],
- ['us2y','U.S. Department of the Treasury','%'],['btc','Coin Metrics','USD/BTC']
+ ['us2y',treasurySource,'%'],['btc','Coin Metrics','USD/BTC']
 ];
 const publicIds=['us10y','usdkrw','wti','sp500','nasdaq100'];
 const pending=trackerDefinitions.filter(r=>!publicIds.includes(r.id)).map(({id})=>({id,usage:'공개 수치 미사용'}));
@@ -43,6 +44,7 @@ function pairIssue(map,start,end,origin,credit){
  if(!a||!b)return [!a&&start,!b&&end].filter(Boolean).join(' · ')+' 관측값 미확인';
  if(![start,end,origin].every(validDay)||b.breakBefore||!(start<end&&end<origin)||
     Date.parse(end)-Date.parse(start)>trackerAges['일간']*86400000)return '연속 관측 구간 미확인';
+ if(a.source===treasurySource&&(!treasuryCompatible(a)||!treasuryCompatible(b)))return '미 재무부 2년물 보관판 확인 필요';
  if(a.source!==b.source||a.unit!==b.unit||a.basis!==b.basis||a.quoteModel!==b.quoteModel)
   return '출처·단위·산출 기준 불일치';
  const cutoff=new Date(Date.parse(origin)-86400000).toISOString().slice(0,10);

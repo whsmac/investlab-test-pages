@@ -1,5 +1,5 @@
 import {alternativeEditions} from './alternative-editions.mjs';
-import {endpointReview,rateEditions} from './rate-editions.mjs';
+import {endpointReview,rateEditions,treasuryCrosscheck} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
 import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,collectionDayKst} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
@@ -213,6 +213,11 @@ export function reviewHeld(session,archive,coverage=[]){
     differences.length&&'수치 대조 필요 '+differences.join(', '),held.length&&'판정 보류 '+held.join(', '),
     missing.length&&'보관본에 없음 '+missing.join(', '),undated&&'대조일 중 보관판 발표일 미확인 '+undated+'일'].filter(Boolean).join(' · '));
   }
+  const treasury=treasuryCrosscheck(item);
+  if(treasury)issues.push(['연준 H.15 · FRED DGS2 보고 '+treasury.first+' ~ '+treasury.last,
+   '미 재무부 2년물 일치 '+treasury.matched+'일',treasury.different&&'차이 '+treasury.different+'일',
+   treasury.held&&'보류 '+treasury.held+'일',treasury.missing&&'보관본에 없음 '+treasury.missing+'일',
+   '2026-12-30 공개판 · 사후 대조 전용'].filter(Boolean).join(' · '));
   const prices=inflationEditions(item);
   if(prices){
    const {source,kind,first,last,basis,matched,pending,missing,differences}=prices;

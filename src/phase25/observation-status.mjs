@@ -1,3 +1,5 @@
+import {ARCHIVE_KEYS} from '../market/phase15-private-archive-keys.mjs';
+import {treasuryCompatible,treasurySource} from './treasury-editions.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {releases} from './release-calendar.mjs';
 import {sameBasisFrom} from './m2-revisions.mjs';
@@ -95,7 +97,7 @@ export function pendingReason(row){
 
 // A reported series can still contain individual estimates or pending corrections.
 export function reportedObservation(row,source,unit){
- return !!row&&validDay(row.date)&&row.source===source&&(row.unit??unit)===unit&&
+ return !!row&&validDay(row.date)&&row.source===source&&(source!==treasurySource||treasuryCompatible(row))&&(row.unit??unit)===unit&&
   (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&Number.isFinite(row.value);
 }
 
@@ -119,8 +121,24 @@ export function matchesWeeklyAverage(id,row){
  const basis=h41BasisReference(id,row.date);
  return !!basis&&basis.average!==basis.wednesday&&row.value===basis.average;
 }
-const h41Editions=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(r=>
- Object.hasOwn(h41Series,r.id)&&r.series==='H41/H41/'+h41Series[r.id]&&r.variant==='primary'&&
+const boardSeries=r=>isBoardBalance(r.id)&&r.series==='H41/H41/'+h41Series[r.id];
+const boardFiles=[
+ ...ARCHIVE_KEYS.filter(boardSeries).map(r=>({...r,version:r.key,url:'https://www.federalreserve.gov/releases/h41/'})),
+ ...[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(r=>boardSeries(r)&&r.variant==='primary')
+  .map(r=>({...r,version:r.rowsSha}))
+];
+// Several H.4.1 lines share a source URL. Preserve the series-specific
+// version check when moving between the historical and release files.
+export function boardCompatible(id,row){
+ if(!isBoardBalance(id))return true;
+ const series=h41Series[id];
+ if(![row.series,row.seriesId].every(v=>v==null||v===series||v==='H41/H41/'+series))return false;
+ if(row.sourceUrl==null&&row.version==null)return true;
+ return row.source==='Federal Reserve Board'&&boardFiles.some(r=>r.id===id&&
+  r.first<=row.date&&row.date<=r.last&&row.sourceUrl===r.url&&
+  (row.version==null||row.version===r.version));
+}
+const h41Editions=boardFiles.filter(r=>
  validDay(r.last)&&validDay(r.publishedOn)&&r.last<r.publishedOn&&
  r.url==='https://www.federalreserve.gov/releases/h41/'+r.publishedOn.replaceAll('-','')+'/');
 export function boardEdition(id,source,period){
@@ -167,6 +185,8 @@ export function creditEditionSummary(item){
 
 export function consecutiveEdition(id,cadence,a,b){
  if(a.basis!==b.basis||a.unit!==b.unit)return false;
+ if(isBoardBalance(id)&&(!boardCompatible(id,a)||!boardCompatible(id,b)))return false;
+ if(id==='us2y'&&(!treasuryCompatible(a)||!treasuryCompatible(b)))return false;
  if(Object.hasOwn(IRATES_CDX_KEYS,id)){
   return creditMetadata(id,a)&&creditMetadata(id,b)&&a.expiration===b.expiration;
  }

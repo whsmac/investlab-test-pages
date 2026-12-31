@@ -1,6 +1,7 @@
+import {treasuryCompatible,treasurySource} from './treasury-editions.mjs';
 import {usableNdxEstimate} from './ndx-estimate.mjs';
 import {NDX_PE_PROVIDER,NDX_PE_ALTERNATIVE} from '../market/phase15-dollarliquidity-ndx-policy.mjs';
-import {pendingReason,publicationDay} from './observation-status.mjs';
+import {pendingReason,publicationDay,boardCompatible,matchesWeeklyAverage} from './observation-status.mjs';
 import {IRATES_CDX_PROVIDER,IRATES_CDX_SOURCE,IRATES_CDX_ARCHIVE_NOTICE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
 
@@ -17,7 +18,7 @@ const specs=[
  ['fed_treasuries',fed,'USD 백만',week,1],
  ['tga',fed,'USD 백만',week,-1],
  ['m2',fed+' H.6','USD 십억',monthly,1],
- ['us2y','U.S. Department of the Treasury','%',session,-1],
+ ['us2y',treasurySource,'%',session,-1],
  ['sofr',ny,'%',session,-1],
  ['cpi_headline',bls,'%',monthly,-1],['cpi_core',bls,'%',monthly,-1],
  ['ppi_headline',bls,'%',monthly,-1],['ppi_core',bls,'%',monthly,-1],
@@ -46,6 +47,8 @@ function direction(items,[id,source,unit,dates,polarity]){
  const publications=rows.map(publicationDay);
  if(rows.some(r=>r.source!==source||!Number.isFinite(r.value))||
     publications.some((d,i)=>d===null||d<rows[i].date||d>'2026-12-28'))return null;
+ if(dates===week&&rows.some(r=>!boardCompatible(id,r)||matchesWeeklyAverage(id,r)))return null;
+ if(id==='us2y'&&!rows.every(treasuryCompatible))return null;
  if(dates===credit&&rows.some(r=>r.sourceUrl!==IRATES_CDX_SOURCE||r.expiration!==rows[0].expiration||
   !validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel])))return null;
  if(source===NDX_PE_PROVIDER&&!rows.every(r=>usableNdxEstimate(r,'2026-12-28')))return null;
