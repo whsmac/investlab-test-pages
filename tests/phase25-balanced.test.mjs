@@ -115,6 +115,10 @@ test('v3 raw window check retains missing pairs as neutral and detects shifted w
   coverage:{weights,used,groups:1}},files);
  assert.equal(check([1.5,1]),2);
  assert.throws(()=>check([1,1.5]),/가중치/);
+ used[0].windows={total:2,short:1,discontinuous:0,stale:0};
+ assert.throws(()=>check([1.5,1]),/제외 사유/);
+ used[0].windows={total:2,short:0,discontinuous:1,stale:0};
+ assert.equal(check([1.5,1]),2);
  observations[0].close=' ';
  assert.throws(()=>check([1.5,1]),/원행/);
  observations[0].close=101;
@@ -1348,4 +1352,14 @@ test('공개 입력 이력에 혼입된 종목과 공급사 코드는 v3 비교 
   Object.assign(row,{ticker,source_symbol:id==='usdkrw'?'KRW=X':'other'});
   assert.equal(run().excluded.find(r=>r.id===id).reason,'게시 경로·종목 불일치');
  }
+});
+
+test('직접 입력 과거 사례의 관측 부족·단절·시차를 구분하고 미비교는 중립으로 둔다',()=>{
+ const item=series('us10y');
+ item.rows[5].breakBefore=true;
+ const cases=[{end:date(0)},...matches,{end:date(35)}];
+ const result=weigh(new Map([[item.id,item]]),cases,date(29),true);
+ assert.equal(result.used[0].comparable,19);
+ assert.deepEqual(result.used[0].windows,{total:22,short:1,discontinuous:1,stale:1});
+ assert.deepEqual(result.weights.filter(w=>w===1),[1,1,1]);
 });

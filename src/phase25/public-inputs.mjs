@@ -187,7 +187,13 @@ export function inputPairSource(input,asOf){
  const url=fx?PORTFOLIO_PRICE_URL:binding.sourceUrl;
  const ticker=binding.symbol,file=new URL(url).pathname.split('/').at(-1);
  const prior=publicValue({...input,fields:[input.previousValue]});
+ const w=input.windows;
+ const coverage=w&&[w.total,w.short,w.discontinuous,w.stale,input.comparable].every(n=>Number.isInteger(n)&&n>=0)&&
+  w.total===input.comparable+w.short+w.discontinuous+w.stale?
+  ['과거 사례 '+w.total+'건 중 비교 '+input.comparable+'건',w.short&&'관측 쌍 부족 '+w.short+'건',
+   w.discontinuous&&'출처·기준 또는 시계열 단절 '+w.discontinuous+'건',w.stale&&'허용 간격 초과 '+w.stale+'건',
+   w.total>input.comparable&&'미비교 구간은 중립 처리'].filter(Boolean).join(' · '):'';
  const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
-  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit;
+  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'');
  return {url,file,ticker,source:file+' · '+ticker,detail};
 }

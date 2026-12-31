@@ -101,7 +101,7 @@ function signal(def,item,balanced,asOf){
     prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
   values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }
- return date=>{
+ return (date,missing)=>{
   let lo=0,hi=values.length;
   while(lo<hi){
    const mid=(lo+hi)>>1;
@@ -112,10 +112,22 @@ function signal(def,item,balanced,asOf){
   // while a different method or unit also excludes historical comparisons.
   const row=rows[lo-1];
   if(row&&((row.unit??item.unit)!==item.unit||
-     anchor&&!sameQuoteMethod(row,anchor)))return null;
-  if(!a||b.gap||b.source!==a.source||a.estimated!==b.estimated||
-     Date.parse(date)-Date.parse(b.date)>day*maxAge||
-     Date.parse(b.date)-Date.parse(a.date)>day*maxAge)return null;
+     anchor&&!sameQuoteMethod(row,anchor))){
+   if(missing)missing.discontinuous++;
+   return null;
+  }
+  if(!a){
+   if(missing)missing.short++;
+   return null;
+  }
+  if(b.gap||b.source!==a.source||a.estimated!==b.estimated){
+   if(missing)missing.discontinuous++;
+   return null;
+  }
+  if(Date.parse(date)-Date.parse(b.date)>day*maxAge||Date.parse(b.date)-Date.parse(a.date)>day*maxAge){
+   if(missing)missing.stale++;
+   return null;
+  }
   // Carry only the validated public scalar for the current comparison.
   // Never copy a history row or a retrospective account input.
   const prior=publicClose&&balanced&&date===asOf&&!b.estimated&&a.fields.length===1?
@@ -157,11 +169,16 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   }
   // Each pair must also match the current source and report type.
   // Other editions stay neutral and do not satisfy the sample minimum.
+  // Aggregate diagnostics only for the public close pairs. Do not retain
+  // historical rows or change the alignment and group weights.
+  const missing=!comparison&&Number.isFinite(current.previousValue)?
+   {total:matches.length,short:0,discontinuous:0,stale:0}:null;
   let otherEdition=0;
   const past=matches.map(m=>{
-   const previous=read(m.end);
+   const previous=comparison?read(m.end):read(m.end,missing);
    if(previous&&(previous.source!==current.source||previous.estimated!==current.estimated)){
     otherEdition++;
+    if(missing)missing.discontinuous++;
     return null;
    }
    return previous;
@@ -171,7 +188,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
    excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
   }
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
-    comparable,...current});
+    comparable,...(missing&&{windows:missing}),...current});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);

@@ -161,19 +161,24 @@ export function verifyConsensusWindows({cases,coverage},files){
    .sort((a,b)=>a.date.localeCompare(b.date));
   const anchor=rows.find(r=>r.date===input.date);
   if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
-  let count=0;
+  let count=0,short=0,discontinuous=0,stale=0;
   for(const [i,{end}] of cases.entries()){
    const j=rows.findLastIndex(r=>r.date<=end);
-   if(j<1)continue;
+   if(j<1){short++;continue;}
    const a=rows[j-1],b=rows[j];
    if(a.date===b.date||rows[j-2]?.date===a.date)throw Error(input.id+' 과거 비교 원행 중복 '+end);
-   if(anchor&&(b.basis!==anchor.basis||b.quoteModel!==anchor.quoteModel))continue;
-   if(interrupted(input.id,a,b)||!freshPair(a.date,b.date,end,age))continue;
+   if((anchor&&(b.basis!==anchor.basis||b.quoteModel!==anchor.quoteModel))||interrupted(input.id,a,b)){
+    discontinuous++;continue;
+   }
+   if(!freshPair(a.date,b.date,end,age)){stale++;continue;}
    if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
    count++;
    expected[i]+=0.5*input.signs[0]*Math.sign(b.value-a.value)/groups.get(input.group)/groups.size;
   }
+  const w=input.windows;
+  if(w&&(w.total!==cases.length||w.short!==short||w.discontinuous!==discontinuous||w.stale!==stale))
+   throw Error(input.id+' 과거 비교 제외 사유 불일치');
   if(count!==input.comparable)throw Error(input.id+' 과거 비교 가능 구간 불일치');
  }
  if(expected.some((v,i)=>!Number.isFinite(weights[i])||Math.abs(v-weights[i])>1e-12))
@@ -293,7 +298,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
    return {id,label,group,role,sessions,window,reference,connection,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
-    used:!!row,reason,
+    used:!!row,reason,comparisonWindows:row?.windows,
     observation:row?{publishedPair:verifyPublishedPair(row,filesRead,rows.at(-1).date,today),role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      confirmation:row.confirmation,classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
