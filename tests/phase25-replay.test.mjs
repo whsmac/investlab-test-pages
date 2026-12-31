@@ -535,3 +535,24 @@ test('사례 내 별도 보도 표본은 확인된 거래일만 남기고 종료
  assert.ok(w.reason);
  assert.equal(w.toValue,undefined);
 });
+
+test('별도 보고 근거는 만기·공개일·전망 대상을 보존하며 개인 원값을 노출하지 않는다',async()=>{
+ const {caseSupplements:read}=await import('../scripts/phase25-case-supplements.mjs');
+ const spring={start:'2026-03-16',end:'2026-04-13'},asOf='2026-12-29';
+ for(const id of ['cdx_ig','cdx_hy']){
+  assert.deepEqual(read(id,spring,spring.end),[]);
+  const reports=read(id,spring,asOf);
+  assert.ok(reports.length>1&&reports.every(p=>p.timing==='종료일 이후 공개'&&p.metric.includes('만기')));
+  assert.ok(reports.every(p=>p.unit===(id==='cdx_ig'?'bp':'가격 포인트')));
+ }
+ const [entry]=read('sp500_growth_margin',spring,asOf);
+ assert.equal(entry.value,null);
+ assert.match(entry.url,/#page=26$/);
+ const [pension]=read('pension_buying',{start:'2026-05-27',end:'2026-06-24'},asOf);
+ assert.equal(pension.value,-14);
+ assert.match(pension.metric,/2026-05-31/);
+ const earnings=end=>read('nasdaq100_growth_margin',{start:'2026-10-16',end},asOf)
+  .find(p=>p.date==='2026-10-23'&&p.metric.includes('EPS'));
+ assert.match(earnings('2026-11-05').timing,/마감 전 여부 미확인/);
+ assert.equal(earnings('2026-11-12').timing,'종료일 전 공개');
+});

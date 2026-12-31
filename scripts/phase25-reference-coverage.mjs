@@ -1,3 +1,4 @@
+import {caseSupplements} from './phase25-case-supplements.mjs';
 import {caseReports,caseTiming,earlierCase,reviewColumns} from './phase25-case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {scalarSources,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
@@ -373,7 +374,7 @@ function caseRecord(d,session,inputs,reports){
 function caseMatrixRows(results,visit){
  const rows=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B',
   '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일','사례 종료일 기준 공개 구분',
-  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)']];
+  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)','별도 자료(모델 제외)','수치 없는 문서 위치']];
  for(const [symbol,{asOf,definitions,sessionMap,verifiedWindows,caseInputs}] of Object.entries(results)){
   if(!verifiedWindows||verifiedWindows!==sessionMap.length||new Set(sessionMap.map(s=>s.end)).size!==verifiedWindows||
    definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 대조 범위 확인 필요');
@@ -384,14 +385,16 @@ function caseMatrixRows(results,visit){
   for(const session of sessionMap)for(const d of definitions){
    const {start,end,prior}=session;
    const w=caseRecord(d,session,inputs,reports),p=w.earlier;
-   visit?.(symbol,asOf,end,d,w);
+   const extra=caseSupplements(d.id,session,asOf);
+   visit?.(symbol,asOf,end,d,w,extra);
    const value=v=>v==null?'':typeof v==='number'?v:v.lower+'~'+v.upper;
    rows.push([symbol,asOf,start,end,d.id,d.label,w.status??(w.reason?'참고 보류':'참고 대조'),
     w.from,value(w.fromValue),w.to,value(w.toValue),w.unit,w.kind,w.source,w.fromUrl,w.fromEdition,
     w.toUrl,w.toEdition,w.upperUrl,w.reason,w.note,prior,caseTiming(d.id,w,end),
     p?.note,p?.from,p?.fromValue,p?.fromEdition,p?.fromUrl,p?.to,p?.toValue,p?.toEdition,p?.toUrl,
     w.fromVintage,w.toVintage,w.fromFirst,w.toFirst,
-    w.samples?.map(p=>p.date+' '+p.value+' '+w.unit+' '+p.url).join(' · ')]);
+    w.samples?.map(p=>p.date+' '+p.value+' '+w.unit+' '+p.url).join(' · '),
+    extra.filter(p=>p.value!==null).length,extra.filter(p=>p.value===null).length]);
   }
  }
  return rows;
@@ -408,7 +411,7 @@ export function caseSummaryCsv(results){
  for(const row of caseMatrixRows(results).slice(1)){
   const [symbol,asOf,,end,id,label,status]=row;
   const key=symbol+'|'+id;
-  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),timings:new Map(),earlier:0,sampled:0});
+  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),timings:new Map(),earlier:0,sampled:0,extra:0,links:0});
   const {counts,holds}=summary.get(key),i=states.indexOf(status);
   if(i<0)throw Error(id+' 분류 확인 필요 '+end);
   counts[i]++;
@@ -416,13 +419,15 @@ export function caseSummaryCsv(results){
   entry.timings.set(timing,(entry.timings.get(timing)??0)+1);
   if(row[24]&&row[28])entry.earlier++;
   if(row[36])entry.sampled++;
+  if(row[37])entry.extra++;
+  if(row[38])entry.links++;
   const reason=row[19];
   if(reason)holds.set(reason,(holds.get(reason)??0)+1);
  }
- return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수'],
-  ...Array.from(summary.values(),({base,counts,holds,timings,earlier,sampled})=>[...base,...counts,
+ return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수','별도 수치가 있는 사례 수(모델 제외)','문서 위치만 확인한 사례 수'],
+  ...Array.from(summary.values(),({base,counts,holds,timings,earlier,sampled,extra,links})=>[...base,...counts,
    Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · '),
-   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled])]);
+   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled,extra,links])]);
 }
 
 // Distinct public observations, not votes. Keep versions and publication dates
@@ -454,4 +459,21 @@ export function caseObservationsCsv(results){
  return encodeCsv([['지표 ID','지표','관측일 또는 월','값','단위','보고·추정','출처','원문 또는 게시 파일·코드',
   '상한 원문','발표·보도일','물가 인용판','확인된 최초 발표일','참조 횟수','지수·전망 기준일 / 사례 종료일·활용'],
   ...Array.from(unique.values(),({fields,uses})=>[...fields,uses.size,[...uses].join(' · ')])]);
+}
+
+export function caseSupplementsCsv(results){
+ const records=new Map();
+ caseMatrixRows(results,(symbol,asOf,end,d,w,extra)=>{
+  for(const p of extra){
+   const key=JSON.stringify([d.id,p.metric,p.date,p.published,p.url]);
+   if(!records.has(key))records.set(key,{p,label:d.label,uses:new Set()});
+   const row=records.get(key);
+   if(row.p.value!==p.value||row.p.unit!==p.unit)throw Error(d.id+' 별도 자료 충돌');
+   row.uses.add(symbol+' '+asOf+' / '+end+' · '+p.timing);
+  }
+ });
+ return encodeCsv([['지표 ID','지표','항목','기준일','공개일','값','단위','보고·추정','출처','원문','범위(모델 제외)',
+  '지수·전망 기준일 / 사례 종료일·공개 시점'],
+  ...Array.from(records.values(),({p,label,uses})=>[p.id,label,p.metric,p.date,p.published,p.value,
+   p.unit,p.kind,p.source,p.url,p.scope,[...uses].join(' | ')])]);
 }
