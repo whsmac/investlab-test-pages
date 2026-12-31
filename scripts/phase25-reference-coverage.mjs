@@ -185,7 +185,7 @@ export function referenceCoverage(id,previous,cases,asOf){
 }
 
 export function previousSessions(rows){
- return new Map(rows.slice(1).map((r,i)=>[r.date,rows[i].date]));
+ return new Map(rows.slice(1).flatMap((r,i)=>r.breakBefore?[]:[[r.date,rows[i].date]]));
 }
 
 // No account filenames, private values or internal receipt identifiers.

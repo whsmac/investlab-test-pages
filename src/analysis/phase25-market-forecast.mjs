@@ -1,3 +1,4 @@
+import {markIndexGaps} from '../phase25/index-sessions.mjs';
 import {reportedClose,reportedMarketClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
@@ -215,9 +216,14 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
 
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
-  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose:reportedMarketClose,
+  const declared=new Set();
+  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose(row){
+    if(row.breakBefore===true)declared.add(row.ticker+'@'+row.date);
+    return reportedMarketClose(row);
+  },
     origin:phase15PublishedReadOrigin(trends.href), today, fetcher
   });
+  markIndexGaps(indices,declared);
   const opts={acceptClose:reportedClose,origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
   const [quotes,fx]=context?await Promise.all([
     loadPublishedMarketTrends({...opts,acceptClose:reportedMarketClose}).catch(()=>null),loadExistingFx(opts).catch(()=>null)
@@ -239,6 +245,11 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   }
   const modelFx=forecastFx(fx,today.toISOString().slice(0,10));
   const items=adaptPhase1({indices,today,trends:quotes,fx:modelFx});
+  for(const item of items.values()){
+    if(item.binding?.route!=='market-indices')continue;
+    const series=indices.get(item.binding.symbol);
+    for(const [i,row] of item.rows.entries())if(series[i].breakBefore)row.breakBefore=true;
+  }
   if(context)bindCurrentSignals(items,indices,generatedOn,today,clock,quotes);
   return {indices,briefing:closeBriefing(items),items,fx,quotes,inputIssues:context?publicInputIssues(quotes,fx,modelFx):{},
     publication:{indexDay:generatedOn,marketDay:quotes?.generatedOn??null}};

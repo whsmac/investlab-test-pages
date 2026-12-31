@@ -1,3 +1,5 @@
+import {indexGap} from '../src/phase25/index-sessions.mjs';
+import {reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
 import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
@@ -16,6 +18,18 @@ export function visibleOn(row,asOf){
 }
 
 // The active candidate must not lose eligible windows to an archived model.
+// Verify realized observations separately from the forecast history.
+// A shifted or revised close must not enter either score.
+export function verifyOutcomes({files,symbol},asOf,outcomes){
+ const table=files.get('market-index-benchmarks');
+ const rows=table.observations.filter(r=>r.ticker===symbol&&r.date>asOf&&r.date<=outcomes.at(-1).date)
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ if(!reportedMarketClose(table)||rows.length!==proposal.horizon||outcomes.length!==rows.length||
+   rows.some((r,i)=>!reportedMarketClose(r)||r.breakBefore||r.date!==outcomes[i].date||
+    !(outcomes[i].close>0)||Number(r.close)!==outcomes[i].close||
+    indexGap(i?rows[i-1].date:asOf,r.date)))throw Error(symbol+' 사후 평가 종가·거래일 불일치 '+asOf);
+}
+
 export function replay(rows,items,publication){
  const windows=[],held=[];
  const {horizon}=proposal;
@@ -31,11 +45,13 @@ export function replay(rows,items,publication){
   const predictions=[{id,name,estimate:f.estimates.at(-1)?.close,inputs:evidence.map(v=>v.id),evidence}];
   if(f.estimates.length!==horizon||!Number.isFinite(predictions[0].estimate)){held.push({asOf,reason:f.coverage?.hold??'전망 표본 부족'});continue;}
   const actual=rows[end+horizon];
-  if(rows.slice(end+1,end+horizon+1).some((r,i)=>Date.parse(r.date)-Date.parse(rows[end+i].date)>7*86400000)){
+  const outcomes=rows.slice(end+1,end+horizon+1);
+  if(outcomes.some((r,i)=>r.breakBefore||indexGap(rows[end+i].date,r.date))){
    held.push({asOf,reason:'거래일 공백'});continue;
   }
   let verifiedPath;
   if(publication){
+   verifyOutcomes(publication,asOf,outcomes);
    const {symbol,files}=publication;
    for(const input of f.coverage.used)verifyPublishedPair(input,files,asOf);
    verifyConsensusWindows(f,files);
