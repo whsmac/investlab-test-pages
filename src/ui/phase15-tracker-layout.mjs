@@ -136,8 +136,8 @@ function chipPriceCard(s){
  const range=s.shown[0]?.date+' ~ '+s.latest.date;
  card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'확인 이력')+' · '+range+' · '+s.shown.length+'점'));
  
- const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);
- const d=details('관측값·변동 기준 상세');d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}if(s.priorSession)addSource(d,'12/30 오전 세션 기록',s.priorSession.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
+ const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
+ const d=details('관측값·변동 기준 상세');d.append(a);d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}if(s.priorSession)addSource(d,'12/30 오전 세션 기록',s.priorSession.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
  return card;
 }
 const scalarRows=m=>(m?.points||[]).filter(r=>Number.isFinite(r.value));
@@ -271,12 +271,12 @@ function inflationCard(name,ids,byId){
  const card=el('article','il-panel tracker-inflation');card.append(el('h3','',name+' 전년 대비'));
  const cs=ids.map(id=>byId.get(id)).filter(Boolean),values=el('div','tracker-inflation-values');
  const publicRefs=[];const series=cs.map((c,i)=>{const m=c.model,owned=m.item.rows?.length?m.item.rows:scalarRows(m.history),ref=!owned.length?PUBLIC_GAP_REFS[m.item.id]:null,rows=recent(owned.length?owned:(ref?.points||[]),730),r=rows.at(-1),prev=rows.at(-2),box=el('div','');
-  box.append(el('small','',i?'근원':'전체'),el('strong','',r?r.value.toFixed(1)+'%':'미확보'),el('small',prev&&r.value>prev.value?'negative':'muted',prev?signed(r.value-prev.value)+'%p · 이전 발표 대비':'비교 미확보'),el('small','muted',(r?.date.slice(0,7)||'기준일 미확인')+(ref?' · '+ref.kind:'')));if(ref){addSource(box,ref.source,ref.url);publicRefs.push({ref,label:i?'근원':'전체'});}values.append(box);
+  box.append(el('small','',i?'근원':'전체'),el('strong','',r?r.value.toFixed(1)+'%':'미확보'),el('small',prev&&r.value>prev.value?'negative':'muted',prev?signed(r.value-prev.value)+'%p · 이전 발표 대비':'비교 미확보'),el('small','muted',(r?.date.slice(0,7)||'기준일 미확인')+(ref?' · '+ref.kind:'')));if(ref){publicRefs.push({ref,label:i?'근원':'전체'});}values.append(box);
   return {label:i?'근원':'전체',points:rows,color:i?'#e3eaf7':'#44d5ba'};});
  card.append(values,pointLine(series,{label:name+' 전체·근원 전년 대비',unit:'%',reference:2,referenceLabel:name==='PCE'?'연준 목표 2%':'연준 PCE 목표 2% (참고)',gapDays:45,compact:true}));
- card.append(el('small','muted','최근 2년 목표 · 월별 발표 · 미확인 월 공백 · 보관 이력 복원 시 확대'));
+ card.append(el('small','muted','최근 2년 · 월별 관측 · 미확인 월 공백'));
  const d=details('전체·근원 개별 자료와 출처');
- for(const {ref,label} of publicRefs){d.append(el('p','muted',label+' · '+ref.note));for(const url of new Set(ref.points.map(p=>p.sourceUrl).filter(Boolean)))addSource(d,label+' · '+ref.points.filter(p=>p.sourceUrl===url).map(p=>p.date.slice(0,7)).filter((_,i,a)=>i===0||i===a.length-1).join('~'),url);}
+ for(const {ref,label} of publicRefs){d.append(el('p','muted',label+' · '+ref.note));addSource(d,label+' · '+ref.source,ref.url);for(const url of new Set(ref.points.map(p=>p.sourceUrl).filter(Boolean)))addSource(d,label+' · '+ref.points.filter(p=>p.sourceUrl===url).map(p=>p.date.slice(0,7)).filter((_,i,a)=>i===0||i===a.length-1).join('~'),url);}
  d.append(...cs.map(c=>c.panel));card.append(d);return card;
 }
 function longCard(c,key,releases=[]){
@@ -441,7 +441,7 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
   const target=grid(key);target.replaceChildren();if(key==='chip-prices'){
    const displayPrices=period=>chipPriceViews(period,releases);
    for(const price of displayPrices(['1d','1w','1m'].includes(period)?'6m':period)){
-    const card=chipPriceCard(price);
+    const card=chipPriceCard(price),primaryCount=card.children.length;
     if(price.id==='gpu_price'){
      const monthly=gpuDisplayMonths(byId.get(price.id)?.model.gpuMonthly||[]);
      card.append(el('small','muted','12/30 보도 재확인 · 12/25 표본 유지'),el('h4','','종료월 호가 요약 · 일별 호가와 별도'));
@@ -465,11 +465,13 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
      for(const r of HBM_GB_REPORTS)addSource(card,r.source,r.url);card.append(el('small','muted',HBM_PUBLIC_LIMIT.note));addSource(card,HBM_PUBLIC_LIMIT.source,HBM_PUBLIC_LIMIT.url);
      const method=details('HBM 공개 가격 이력 한계');const range=HBM_LTA_RANGE_REFERENCE;method.append(el('p','tracker-insight','계약가격 보도 범위 $'+num(range.low)+'~$'+num(range.high)+' / 36GB 스택'),el('small','muted',range.published+' 원 보도 · 계약 기준일 미확인 · '+range.kind+' · '+range.basis));addSource(method,range.source,range.url);addSource(method,range.originalSource,range.originalURL);const spot=HBM_SPOT_REPORT;method.append(el('p','tracker-insight','별도 현물 보도 $'+num(spot.value)+' / 36GB 스택'),el('small','muted',spot.published+' 보도 · '+spot.kind+' · '+spot.basis));addSource(method,spot.source,spot.url);addSource(method,spot.corroboration.source+' '+spot.corroboration.published,spot.corroboration.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.published+' 보고 · '+HBM_PUBLIC_METHOD.note));addSource(method,HBM_PUBLIC_METHOD.source,HBM_PUBLIC_METHOD.url);method.append(el('small','muted',HBM_PUBLIC_METHOD.excludedNote));addSource(method,'MemoryIndex · 공개 차트 방법',HBM_PUBLIC_METHOD.excludedURL);card.append(method);
     }
+    if(card.children.length>primaryCount){const supplemental=details('추가 가격 자료 및 비교 그래프');for(const node of [...card.children].slice(primaryCount))supplemental.append(node);card.append(supplemental);}
     target.append(card);
    }
   }else if(key==='inflation'){
    for(const [name,...pair] of INFLATION_PAIRS)target.append(inflationCard(name,pair,byId));
   }else for(const id of ids){const c=byId.get(id);if(c){target.append(key==='earnings'?earningsCard(c,releases):['sentiment','pe','credit','buying'].includes(key)?longCard(c,key,releases):c.panel);}}
+  if(['sentiment','pe','credit','buying','earnings'].includes(key))for(const card of target.children){const links=[...card.children].filter(n=>n.tagName==='A'&&n.textContent.startsWith('출처:'));if(links.length){const evidence=details('출처 상세');evidence.append(...links);card.append(evidence);}}
  }
  let chipDetails=$('tracker-chip-alternatives');
  if(!chipDetails){chipDetails=details('보조 지수 및 기존 보관 가격 자료');chipDetails.id='tracker-chip-alternatives';section('chip-prices').append(chipDetails);}
