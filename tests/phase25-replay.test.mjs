@@ -448,3 +448,16 @@ test('기준일 이후 심리 지표는 당시 관측과 후속 확인을 구분
  assert.match(crypto.detail,/최초 공개 시각 미확인/);
  assert.equal(at('fear_greed','2026-12-27').cutoff,undefined);
 });
+
+test('reference cards separate release day uncertainty and late collection from confirmed later reports',async()=>{
+ const {referenceAvailability}=await import('../src/phase25/input-routes.mjs');
+ const day='2026-12-29';
+ const ref={date:'2026-12-25',published:day,publicationKind:'보도',source:'report',url:'https://example.org'};
+ const status=asOf=>referenceAvailability('gpu_price',ref,asOf);
+ assert.equal(status('2026-12-28').later,true);
+ assert.deepEqual(status(day),{label:'기준일 당일 · 종가 전 공개 미확인',later:false});
+ assert.equal(status('2026-12-30').label,'');
+ for(const id of ['on_rrp','srf'])
+  assert.deepEqual(referenceAvailability(id,{date:day},day),{label:'종가 후 수집 · 발표 시각 미확인',later:false});
+ assert.equal(referenceAvailability('nand_price',{date:ref.date,report:ref},'2026-12-28').later,false);
+});

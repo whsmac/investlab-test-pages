@@ -1,5 +1,6 @@
 import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
 import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
@@ -84,6 +85,24 @@ export function referenceTiming(reference,asOf){
  if(/^\d{4}-\d{2}$/.test(date)&&date>asOf.slice(0,7))return '기준일 이후';
  if(/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)return '기준일 이후';
  return reference.lateRelease?'기준 종가 이후 발표':'';
+}
+
+// Observation, publication and ingestion are separate clocks. Only confirmed
+// later observations or releases belong in the after-close filter.
+export function referenceAvailability(id,ref,asOf){
+ const label=referenceTiming(ref,asOf);
+ if(label)return {label,later:true};
+ const event=referenceRelease(id,ref);
+ const boundary=releaseBoundary(event,asOf);
+ if(boundary){
+  const later=event.published>asOf||!!event.afterClose;
+  if(ref.report&&event.published===ref.report.published)
+   return {label:'재확인 보도 · 최초 공개 시각 미확인',later:false};
+  return {label:boundary,later};
+ }
+ if(ref?.date===asOf&&nyFedReceipt(id,ref.date,asOf)?.late)
+  return {label:'종가 후 수집 · 발표 시각 미확인',later:false};
+ return {label:'',later:false};
 }
 
 function releaseCitation(id,ref,asOf){
@@ -198,7 +217,7 @@ function routeOverview(box,rows,asOf,selectRow){
   const status=[role==='미사용'?'모델 미사용':role];
   if(!input&&reference){
    status.push('참고');
-   const timing=referenceTiming(reference,asOf);
+   const timing=referenceAvailability(route.id,reference,asOf).label;
    if(timing)status.push(timing);
   }
   const {summary}=routeConflict(reference);
@@ -218,7 +237,7 @@ function routeOverview(box,rows,asOf,selectRow){
   ['그 외',r=>r.role!=='직접 입력'],
   ['비교 보류',r=>routeComparison(r).hold],
   ['출처 충돌',r=>!!routeConflict(r.reference).summary],
-  ['기준 종가 이후',r=>!r.input&&referenceTiming(r.reference,asOf)]
+  ['기준 종가 이후',r=>!r.input&&referenceAvailability(r.route.id,r.reference,asOf).later]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;
@@ -416,7 +435,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      const anchor=el(prior,'a',source);
      anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
     }
-    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+[referenceTiming(reference,asOf),reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
+    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+[referenceAvailability(r.id,reference,asOf).label,reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note||!input)el(section,'small',input?reference.note:comparisonText(selected,reference.note));
@@ -551,7 +570,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceTiming(ref,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);
+   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label].filter(Boolean).join(' · '),comparisons,urls)]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

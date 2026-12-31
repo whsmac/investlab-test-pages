@@ -8,7 +8,7 @@ import {FARSIDE_B174,farsideB174Disposition} from '../src/market/phase15-btc-far
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-import {referenceTiming,routeDisplay} from '../src/phase25/input-routes.mjs';
+import {referenceAvailability,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {reportingCalendar,referenceRelease} from '../src/phase25/receipt-calendar.mjs';
 import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 
@@ -216,7 +216,7 @@ export function coverageCsv(results){
     h?.reports?.published,h?.reports?.beforeDay,h?.reports?.lagged,
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),
     h?.reports?.current.map(r=>r.url).join(' / '),
-    o?'':referenceTiming(r,asOf),!o&&r?.conflict?'출처 충돌':'',
+    o?'':referenceAvailability(d.id,r,asOf).label,!o&&r?.conflict?'출처 충돌':'',
     c.reviewLinks?.map(link=>link.label+' · '+link.timing).join(' / '),
     c.reviewLinks?.map(link=>link.url).join(' / '),
     routeDisplay(o&&{id:d.id,fields:o.values,unit:o.unit},r),
@@ -249,7 +249,7 @@ export function heldCsv(results){
     supplement?'별도 변화량':context?'병렬 대조 · 차이 산출 제외':'별도 자료 미확인',pair?.basis,
     ...point(pair?.a,'이전'),...point(pair?.b,'이후'),
     pair?.a.unit??(supplement?.unit==='%p'?'%':supplement?.unit),supplement?.amount,supplement?.unit,
-    context?.afterCutoff?'전망 기준일 이후 보도 포함 · 사후 대조 전용':referenceTiming(r,asOf)]);
+    [context?.afterCutoff&&'전망 기준일 이후 보도 포함 · 사후 대조 전용',referenceAvailability(id,r,asOf).label].filter(Boolean).join(' · ')]);
   }
  }
  return encodeCsv(rows);

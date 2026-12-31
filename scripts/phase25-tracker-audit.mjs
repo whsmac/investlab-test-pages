@@ -1,7 +1,7 @@
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {checkChange} from './phase25-change-audit.mjs';
-import {releaseLookup,referenceCoverage,previousSessions,coverageCsv,heldCsv} from './phase25-reference-coverage.mjs';
+import {releaseLookup,referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
 import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
@@ -460,7 +460,6 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   }
   console.log(JSON.stringify({basis:saved?'saved-audit':'published-files',files,results},null,2));
  }else if(process.argv[3]==='--coverage-csv')process.stdout.write(coverageCsv(data.results));
- else if(process.argv[3]==='--held-csv')process.stdout.write(heldCsv(data.results));
  else if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
  else if(process.argv[3]==='--compare-roles'){
   if(!process.argv[4])throw Error('이전 --roles 결과 파일 필요');

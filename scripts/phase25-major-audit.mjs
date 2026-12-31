@@ -25,7 +25,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {publicValue,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
-import {routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
+import {referenceAvailability,routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {flowReview,flowColumns,fundReview,fundColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
 import {sourcePairs} from './phase25-conflict-audit.mjs';
@@ -314,13 +314,13 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문']];
  const seen=new Map();
  const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
-  'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한']];
+  'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한','기본 참고값 시점 주의']];
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
   '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)',
-  '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)']];
+  '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)','기본 참고값 시점 주의']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -365,7 +365,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
      assert.equal(p.published,original.published,id);
     }
     held.push([release,symbol,asOf,id,d.label,d.comparison.hold,evidence.type,evidence.basis,evidence.unit,
-     ...evidence.points.flatMap(p=>[p.text,p.date,p.value,p.published??'미확인',p.url]),evidence.change,evidence.timing]);
+     ...evidence.points.flatMap(p=>[p.text,p.date,p.value,p.published??'미확인',p.url]),evidence.change,evidence.timing,referenceAvailability(id,r,asOf).label]);
     if(d.changeAudit.context)assert.equal(evidence.change,undefined);
     else{
      assert.equal(parseFloat(evidence.change.replace('약 ','')),pair.amount,id);
@@ -551,7 +551,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     [plot?.basis??hosted?.source??facts?.basis??(plot?d.label:d.comparison.hold??'같은 기준의 관측값 부족'),
      !o&&chartTiming(id,r,asOf,plot,hosted)].filter(Boolean).join(' · '),
     plot?.labels[0],plot?.labels.at(-1)??hosted?.date,plot?.labels.length,plot?.kind??hosted?.kind??facts?.kind,links,
-    facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · ')]);
+    facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · '),o?'':referenceAvailability(id,r,asOf).label]);
   }
  }
  if(report==='held')return encodeCsv(held);
