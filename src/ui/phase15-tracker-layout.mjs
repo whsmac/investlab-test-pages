@@ -72,7 +72,8 @@ function makeDashboard(root){
 const DRAM_HISTORY='https://tradebigdata.com/prices/dram-ddr5-16gb';
 const DRAM_SECONDARY='https://iandeeptech.com/en/dram-nand-price-tracker/?lang=en';
 // Official session update replaces only the same day's chart point; earlier session is retained in detail.
-export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
+export const DRAM_PREVIOUS_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
+export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-31',asOf:'2026-12-31T11:00:00+08:00',value:47.729,change:-1.38,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:DRAM_PREVIOUS_PUBLIC,corroboration:'https://www.dramexchange.com/'});
 const DRAM_CHECK='https://www.ebee.com/blog/ddr5-spot-prices-below-50-dram-contract-talks-dec-24-2026/';
 const NAND_REPORTS=[
  ['2026-09-21',19.883,'https://www.trendforce.com/news/2026/09/23/insights-memory-spot-price-update-dram-spot-prices-hold-cautious-tone-ddr4-2gx8-drops-3-6'],
@@ -107,8 +108,8 @@ export function chipPriceViews(period,releases=[]){
  }
  const data=[
   {id:'dram_price',title:'DRAM 가격',spec:'DDR5 16Gb (2Gx8) 4800/5600 현물 평균',unit:'USD/칩',kind:'보고',digits:2,reportedChange:dramNew.change,basis:'세션 대비',source:'TrendForce / DRAMeXchange',url:dramNew.url,
-   points:[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-04',57.833,DRAM_SECONDARY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY),p(dram.date,dram.value,MEMORY_SPOT.url),p(dramNew.date,dramNew.value,dramNew.url)],
-   note:'동일 규격 공개 세션 평균 · 12/30 18:10 GMT+8 보고 · 오전 11:00 $49.141(0%)는 이전 세션으로 보존, 같은 날 그래프 좌표 중복 금지 · 12/04는 TrendForce 인용 2차 보도 · 일간 원표 전체가 아닌 확인 표본',priorSession:dramNew.prior},
+   points:[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-04',57.833,DRAM_SECONDARY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY),p(dram.date,dram.value,MEMORY_SPOT.url),p(DRAM_PREVIOUS_PUBLIC.date,DRAM_PREVIOUS_PUBLIC.value,DRAM_PREVIOUS_PUBLIC.url),p(dramNew.date,dramNew.value,dramNew.url)],
+   note:'동일 규격 공개 세션 평균 · 12/31 11:00 GMT+8 보고(일말 확정 아님) · 12/30 오후 $48.398(-1.51%) 및 오전 $49.141(0%) 보존 · 하루 한 그래프 좌표 · 12/04는 TrendForce 인용 2차 보도 · 일간 원표 전체가 아닌 확인 표본',priorSession:dramNew.prior},
   {id:'nand_price',title:'NAND 가격',spec:'512Gb TLC 웨이퍼 현물 평균',unit:'USD/wafer 게시 단가',kind:'보고',digits:3,reportedChange:nand.change,basis:'전주 대비',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com.tw/price/flash/wafer_spot',
    points:[...NAND_REPORTS.map(([d,v,u])=>p(d,v,u)),p(nand.date,nand.value,'https://www.trendforce.com.tw/price/flash/wafer_spot')],note:'주간 공개 호가 표본 · 12/21 14:40 GMT+8 · 칩 및 SSD 계약가격 제외 · 11/09 날짜에 14.267(2차)과 14.238(11/18 공식 보도) 충돌로 제외 · 11/16 13.786은 11/25 공식 원문 날짜 유지, 임의 날짜 이동 안 함',conflictSource:'https://www.trendforce.com/news/2026/11/18/insights-memory-spot-price-update-nand-spot-contract-price-gap-exceeds-20-amid-weak-demand/'},
   {id:'hbm_price',title:'HBM 가격',spec:'HBM3E 36GB 12-Hi 스택 계약가격(LTA)',unit:'USD/스택',kind:'추정',digits:0,source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,
@@ -138,7 +139,7 @@ function chipPriceCard(s){
  card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'확인 이력')+' · '+range+' · '+s.shown.length+'점'));
  
  const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
- const d=details('관측값·변동 기준 상세');d.append(a);d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}if(s.priorSession)addSource(d,'12/30 오전 세션 기록',s.priorSession.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
+ const d=details('관측값·변동 기준 상세');d.append(a);d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}for(let prior=s.priorSession;prior;prior=prior.prior)addSource(d,prior.asOf+' 세션 기록',prior.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
  return card;
 }
 const scalarRows=m=>(m?.points||[]).filter(r=>Number.isFinite(r.value));
