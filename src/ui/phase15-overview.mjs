@@ -1,6 +1,6 @@
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
-import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel} from './phase15-scalar-chart.mjs';
+import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,majorIndexModel,MAJOR_INDEX_IDS,atObservation} from '../market/phase15-overview-model.mjs';
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
@@ -95,7 +95,7 @@ function update(c){
  shade.setAttribute('x',Math.max(c.x(start),x));shade.setAttribute('width',Math.max(0,c.x(last)-Math.max(c.x(start),x)+3));
  shade.setAttribute('visibility',selected&&d<last?'visible':'hidden');
  pin.setAttribute('visibility',selected&&inRange?'visible':'hidden');pin.setAttribute('transform','translate('+x+' 0)');
- tip.setAttribute('visibility',scalar&&inRange?'visible':'hidden');
+ tip.setAttribute('visibility',scalar&&inRange&&(m.kind!=='flow'||selected)?'visible':'hidden');
  if(scalar&&inRange)tip.setAttribute('transform','translate('+x+' '+c.y(row.value)+')');
  if(m.major){const label=one('.il-last-axis',svg);if(label){label.setAttribute('visibility',scalar&&inRange?'visible':'hidden');if(scalar&&inRange){label.setAttribute('y',c.y(row.value)+4);label.textContent=number(row.value,m)+(m.unit==='%'?'%':'');}}
   for(const tick of svg.querySelectorAll('.il-axis-tick'))tick.setAttribute('visibility',scalar&&inRange&&Math.abs(Number(tick.getAttribute('y'))-(c.y(row.value)+4))<17?'hidden':'visible');}
@@ -111,30 +111,31 @@ function draw(c){
  const refs=(m.item.references||[]).filter(r=>Number.isFinite(r.value)&&r.unit===m.unit);
  const v=points.map(p=>p.value).concat(refs.map(r=>r.value),m.kind==='flow'?[0]:[]),rawLo=Math.min(...v),rawHi=Math.max(...v),padding=m.unit==='%'&&m.item.id.startsWith('us')?Math.max(0,(.15-(rawHi-rawLo))/2):0,lo=rawLo-padding,hi=rawHi+padding;
  const big=panel.classList.contains('il-zoom'),money=moneyFor(m),axisNumber=v=>money?moneyNumber(v,money,{step:(hi-lo)/(big?4:2)}):number(v,m);
- const l=7,r=w-Math.min(112,Math.max(45,(Math.max(axisNumber(hi).length,axisNumber(lo).length,axisNumber(last.value).length)+(m.major&&m.unit==='%'?1:0))*7+10)),top=13,bottom=h-32;
- const x=d=>l+(day(d)-start)/(end-start)*(r-l);
- const y=n=>bottom-(hi===lo?0.5:(n-lo)/(hi-lo))*(bottom-top);
+ const l=7,r=w-Math.min(112,Math.max(45,(Math.max(axisNumber(hi).length,axisNumber(lo).length,axisNumber(last.value).length)+(m.major&&m.unit==='%'?1:0)+(m.kind==='flow'?2:0))*7+10)),top=13,bottom=h-32;
+ const flow=m.kind==='flow'?flowBarGeometry(points,{left:l,right:r,top,bottom,factor:money?.factor||1,maxWidth:15,references:refs.map(ref=>ref.value),targetTicks:big?4:3}):null;
+ const x=flow?.x||(d=>l+(day(d)-start)/(end-start)*(r-l));
+ const y=flow?.y||(n=>bottom-(hi===lo?0.5:(n-lo)/(hi-lo))*(bottom-top));
  c.x=x;c.y=y;
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.setAttribute('aria-label',m.item.label+' '+date(first.date,true)+'부터 '+date(last.date,true)+'까지 · 최저 '+axisNumber(lo)+' 최고 '+axisNumber(hi)+' '+shownUnit(m));
  const id='il-fill-'+m.item.id;
  let markup='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--trend)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--trend)" stop-opacity=".008"/></linearGradient></defs>';
- for(const ratio of big&&hi!==lo?[0,.25,.5,.75,1]:[0,.5,1]){
+ if(flow){
+  for(const tick of flow.ticks){const py=y(tick),zero=tick===0;markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="'+(zero?'#aabdd1':'var(--il-grid)')+'" stroke-width="'+(zero?1.6:1)+'" fill="none"/><text class="il-axis-tick" x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+flow.tickLabel(tick)+'</text>';}
+ }else for(const ratio of big&&hi!==lo?[0,.25,.5,.75,1]:[0,.5,1]){
   const py=top+ratio*(bottom-top);
   markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="var(--il-grid)" stroke-width="1" fill="none"/>';
   if(hi!==lo||ratio===.5)markup+='<text class="il-axis-tick" x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+axisNumber(hi-(hi-lo)*ratio)+(m.major&&m.unit==='%'?'%':'')+'</text>';
  }
  for(const ref of refs)markup+='<path d="M'+l+' '+y(ref.value)+'H'+r+'" stroke="#fac47d" stroke-dasharray="4 4" fill="none"/>';
- if(m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
+ if(!flow&&m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
  const groups=[];
  for(const p of points){
   if(!groups.length||p.breakBefore||m.discrete||m.sparse||m.kind==='flow')groups.push([]);
   groups.at(-1).push([x(p.date),y(p.value)]);
  }
- if(m.kind==='flow'){
-  const bw=Math.max(2,Math.min(15,(r-l)/points.length*.65)),zero=y(0);
-  markup+='<path d="M'+l+' '+zero+'H'+r+'" stroke="var(--il-mid)" fill="none"/>';
-  for(const p of points){const py=y(p.value);markup+='<rect x="'+(x(p.date)-bw/2)+'" y="'+Math.min(py,zero)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(py-zero))+'" fill="'+(p.value>=0?'var(--il-up)':'var(--il-down)')+'"/>';}
+ if(flow){
+  for(const p of points){const b=flow.rect(p);markup+=p.value===0?'<path d="M'+b.x+' '+b.y+'h'+b.width+'" stroke="#e4edf8" stroke-width="2"/>':'<rect x="'+b.x+'" y="'+b.y+'" width="'+b.width+'" height="'+b.height+'" fill="'+(p.value>0?'#ff796f':'#79adff')+'"/>';}
  }else for(const g of groups){
   const path='M'+g.map(a=>a.join(',')).join(' L');
   markup+=g.length===1?'<circle cx="'+g[0][0]+'" cy="'+g[0][1]+'" r="3" fill="var(--trend)"/>':
