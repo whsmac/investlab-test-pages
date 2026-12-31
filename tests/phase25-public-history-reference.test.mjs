@@ -41,6 +41,8 @@ test('지수 종가 대조에서 기준일 이후 관측과 기간별 충돌을 
   assert.ok(alternativeInput({id,url:late.url}));
  }
  const [,six,year]=indexReferences('sox','2026-12-29');
+ assert.match(six.detail,/출처 간 절대 차이 220\.78 pt/);
+ assert.match(six.comparisonUrl,/fred.stlouisfed.org/);
  assert.match(six.detail,/2026-06-30 14246\.96 .*2026-06-30 14026\.18 .*시작 종가 불일치/);
  assert.match(year.detail,/2025-12-30 .*2025-12-31 .*시작일 다름/);
  assert.equal(indexComparison('sox','3y').status,'일치');

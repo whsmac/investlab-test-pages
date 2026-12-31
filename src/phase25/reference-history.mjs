@@ -1,13 +1,14 @@
 // One display edition per indicator. Observation coverage never grants v3 eligibility.
 import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
-import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
+import {pairedReports} from './paired-reports.mjs';
+import {CNN_BENZINGA_HISTORY,CNN_CLOSE_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 import {issuedValue,reportedClose} from './public-inputs.mjs';
-import {DGS2_ROWS,publicIndexReference} from '../market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {scalarSources} from './scalar-reference.mjs';
@@ -84,6 +85,18 @@ export function directPlot(input,item,asOf){
   breaks:rows.map((p,i)=>i>0&&(dailyBreak(p,i,rows)||quoteBreak(rows[i-1],p))),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
 }
 
+// Secondary reports can be checked after the forecast. Keep them out of
+// chart lines, time-series changes and model inputs, even when values match.
+function attachComparisons(samples,other,asOf,unit,limit){
+ for(const {first,second,difference} of pairedReports(samples,other.points,asOf)){
+  const timing=other.checked?(other.checked>asOf?'전망일 이후 대조 ':'대조 ')+other.checked:'공개 시각 미확인';
+  first.crossCheck={source:other.source,url:second.sourceUrl??other.url,value:second.value,
+   checked:other.checked,difference,detail:[first.date+' 마감 보고',second.value.toLocaleString('ko-KR')+' '+unit,
+    difference?'출처 간 절대 차이 '+difference.toLocaleString('ko-KR')+' '+unit:'보고값 일치',
+    timing,limit,'모델 제외'].join(' · ')};
+ }
+}
+
 function sampledIndex(id,asOf){
  if(!validDay(asOf)||!['dow','nasdaq','sox','nasdaq100_futures'].includes(id))return null;
  const ref=publicIndexReference(id,'3y');
@@ -91,6 +104,7 @@ function sampledIndex(id,asOf){
  if(rows.length<2)return null;
  const samples=rows.map(p=>({date:p.date,value:p.value,url:p.sourceUrl,
   source:id==='sox'?new URL(p.sourceUrl).hostname:ref.source}));
+ if(id==='nasdaq100_futures')attachComparisons(samples,NQ_RTH_REFERENCE,asOf,'pt','월물·정산가 미확인');
  return {samples,labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
   kind:'보고',basis:id==='nasdaq100_futures'?'정규장 마감 표본 · 정산가 미확인':'종가 표본 · 관측일만 표시'};
 }
@@ -132,6 +146,7 @@ export function referencePlot(id,asOf){
    url:cnn?p.url:p.sourceUrl??h.url,upperUrl:p.upperUrl,published:p.published,
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
+ if(cnn)attachComparisons(samples,CNN_CLOSE_REFERENCE,asOf,'점','2차 집계 · 공식 종가 미확인');
  return {lines,labels,breaks,basis,source:h.source,kind:h.kind,samples};
 }
 

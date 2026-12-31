@@ -56,9 +56,10 @@ export function indexReferences(id,asOf){
   const quote=p=>p.date+' '+p.value.toFixed(2)+' pt';
   // Different trading dates are incomparable, not conflicting quotes.
   const conflict=first.date===prior.date&&first.value!==prior.value;
-  refs.push({comparisonPeriod:period,...(conflict?{conflictPeriod:label}:{}),
+  refs.push({comparisonPeriod:period,...(conflict?{conflictPeriod:label,comparisonSource:hosted.source,comparisonUrl:hosted.url}:{}),
    source:'기존 자료 · '+label+(conflict?' 출처 충돌':' 출처 간 비교 보류'),url:prior.sourceUrl,
-   detail:'FRED '+quote(first)+' / 기존 자료 '+quote(prior)+' · 보고 · '+status+' · FRED 단독 '+last.date+
+   detail:'FRED '+quote(first)+' / 기존 자료 '+quote(prior)+' · 보고 · '+status+
+    (conflict?' · 출처 간 절대 차이 '+Math.abs(first.value-prior.value).toFixed(2)+' pt':'')+' · FRED 단독 '+last.date+
     ' 기준 '+(change>0?'+':'')+change.toFixed(2)+'% (보고 종가 계산)'+timing+' · 모델 입력 제외'});
  }
  return refs;

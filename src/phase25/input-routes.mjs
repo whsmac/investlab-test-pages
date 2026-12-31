@@ -189,7 +189,14 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
   const notes=fold(box,'출처 충돌 상세 · '+conflicts.length+'개');
   for(const {route,reference:r} of conflicts){
    if(r.conflict)el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
-   for(const c of routeConflict(r).periods)el(notes,'p',route.label+' · '+c.conflictPeriod+' · '+c.detail);
+   for(const c of routeConflict(r).periods){
+    const entry=el(notes,'p',route.label+' · '+c.conflictPeriod+' · '+c.detail);
+    for(const [source,url] of [[c.comparisonSource,c.comparisonUrl],[c.source,c.url]]){
+     if(!url)continue;
+     const link=el(entry,'a',' · '+source+' ↗');
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+   }
   }
  }
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
@@ -258,11 +265,15 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,role}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,role,crossCheck}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
      link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     if(crossCheck){
+      const other=el(citation,'a',' · '+crossCheck.source+' · '+crossCheck.detail+' ↗');
+      other.href=crossCheck.url;other.target='_blank';other.rel='noopener noreferrer';
+     }
      if(upperUrl){
       const upper=el(citation,'a');
       upper.href=upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
@@ -382,7 +393,9 @@ export function routeCsv(rows,symbol,asOf,model){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
-  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,referencePlot(r.id,asOf),hostedPlot(r.id,asOf));
+  const chart=!v&&ref&&referencePlot(r.id,asOf);
+  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
+  for(const {crossCheck} of chart?.samples??[])if(crossCheck)comparisons.push(crossCheck);
   if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
   const summary=!v&&reportFacts(r.id,asOf);
   if(summary){

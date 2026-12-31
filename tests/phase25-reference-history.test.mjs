@@ -186,3 +186,21 @@ test('reference timing separates measurement periods without implying a change',
  assert.match(chartTiming('vix',{date:'2026-12-30'},day,null,{date:day}),/전망일 이후 참고/);
  assert.match(chartTiming('hbm_price',{date:'2026-10-26'},day,{labels:['2026-10-02']}),/스택당/);
 });
+
+test('secondary closes match the selected date only and stay outside plot values',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const cnn=referencePlot('cnn_fear_greed','2026-12-29');
+ const p=cnn.samples.at(-1);
+ assert.equal(p.date,'2026-12-24');
+ assert.equal(p.crossCheck.difference,2);
+ assert.match(p.crossCheck.detail,/전망일 이후 대조 2026-12-31/);
+ assert.equal(cnn.samples.filter(x=>x.crossCheck).length,7);
+ assert.deepEqual(Object.values(cnn.lines).map(values=>values.at(-1)),[54]);
+ const nq=referencePlot('nasdaq100_futures','2026-12-29');
+ const q=nq.samples.at(-1);
+ assert.equal(q.value,28021.25);
+ assert.equal(q.crossCheck.value,28201.5);
+ assert.equal(q.crossCheck.difference,180.25);
+ assert.match(q.crossCheck.detail,/정산가 미확인/);
+ assert.ok(nq.samples.some(x=>!x.crossCheck));
+});

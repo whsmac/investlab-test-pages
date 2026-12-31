@@ -88,6 +88,9 @@ test('공통일 대조 기록은 출처 차이 및 사후 발표를 모델에서
  }
  const last=rows.find(r=>r[2]==='cnn_fear_greed'&&r[3]===day);
  assert.equal(last[6],'2026-12-30');
+ assert.equal(rows.filter(r=>r[16].includes('표시')).length,13);
+ assert.match(last[16],/기준일 이후 보도/);
+ assert.match(rows.find(r=>r[2]==='cnn_fear_greed'&&r[3]==='2026-12-28')[16],/종가 전 공개 미확인/);
  assert.match(last[15],/기준일 이후/);
  assert.match(trackerReference('btc_etf',null,{},day).note,/758일에서 전 항목 공란 16일 제외 · 742일 중 52일 합계 차이/);
 });

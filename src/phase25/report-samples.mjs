@@ -5,6 +5,7 @@ import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
+import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
@@ -84,11 +85,16 @@ export function reportSamples(id,asOf){
 export function reportFacts(id,asOf){
  if(!validDay(asOf))return null;
  if(id==='btc_etf'){
-  const a=FARSIDE_B174;
+  const a=FARSIDE_B174,receipt=BTC_ETF_HISTORY_RECEIPT;
+  if(receipt.sha!==a.coinBossSha||receipt.first!==a.first||receipt.last!==a.last||
+     receipt.count!==a.commonDateRows||a.matchedNonblankAtOneDecimal+a.differentAfterRounding!==a.nonblankRows)return null;
   if(a.checkedOn>asOf||a.matchedNonblank+a.differentDisplayedTotals!==a.nonblankRows||
      a.nonblankRows+a.allBlankCommonRows!==a.commonDateRows)return null;
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
-   citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl}],links:[a.sourceUrl],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
+   citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl},
+    {label:'CoinBoss · '+receipt.retrievedAt.slice(0,10)+' UTC 보관본 · 소수 첫째 자리 반올림 후에도 '+a.differentAfterRounding+
+     '일 불일치 · 공란은 0으로 처리하지 않음 · API 설명',url:BTC_ETF_HISTORY_DOC}],
+   links:[a.sourceUrl,BTC_ETF_HISTORY_DOC],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
  }
  if(id==='pension_buying'){
   const mid=PENSION_MID_REVISION,b=mid.alternate;
@@ -106,7 +112,7 @@ export function reportFacts(id,asOf){
   const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
   const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
   if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
-  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 기준',url}],
+  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 기준 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }
  return null;
