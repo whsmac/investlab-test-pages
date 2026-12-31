@@ -126,6 +126,30 @@ export const CDX_LCH_IG_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'202
 export const CDX_LCH_HY_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'2026-12-30',publishedAt:'10:40 UTC',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',value:1.059074,kind:'보고/공개 검색표 참고',source:'LSEG / LCH CDSClear · CDX-NAHYS47V1-5Y',url:CDX_LCH_REFERENCE.url,note:'검색에 노출된 공개표 · 원표 직접 재확인 미완료 · V1 청산가격 표시값, V2 또는 시장 스프레드와 별도'});
 
 
+// One forecast edition, two public secondary citations; never an actual price or collector observation.
+export const TF_SERVER_CONTRACT_SECONDARY=Object.freeze({
+ published:'2026-11-30',asOf:null,kind:'전망/2차 인용',unit:'% QoQ',product:'서버 DRAM 고정가',
+ source:'메리츠증권 리서치 · DRAMeXchange 인용',url:'https://opentg.ai/c/meritz_research/dramexchange-11-dram-1-45262',
+ channelUrl:'https://t.me/meritz_research/45262',primaryUrl:'https://www.trendforce.com/research/download/RP261130FX',
+ rows:Object.freeze([{quarter:'2026-Q4',lo:10,hi:15},{quarter:'2027-Q1',lo:3,hi:8},{quarter:'2027-Q2',lo:0,hi:5},{quarter:'2027-Q3',lo:0,hi:0},{quarter:'2027-Q4',lo:0,hi:0}].map(Object.freeze)),
+ corroboration:Object.freeze({published:'2026-12-01',source:'InnovestX · TrendForce 인용',url:'https://www.innovestx.co.th/cafeinvest/th/articles/memory-monthly-update-november-20261201',prior:Object.freeze([{quarter:'2027-Q1',lo:5,hi:10},{quarter:'2027-Q2',lo:3,hi:8},{quarter:'2027-Q3',lo:0,hi:5},{quarter:'2027-Q4',lo:0,hi:5}].map(Object.freeze))}),
+ note:'11/30 전망판 · 유료 상세 원표 미대조 · 두 인용은 같은 전망, 별도 관측 아님 · CFM 및 범용 DRAM과 별도 · 실제 체결가 아님'
+});
+export function serverContractSecondaryFor(quarter,primary){
+ if(primary&&(Number.isFinite(primary.lo)||Number.isFinite(primary.near)||primary.direction))return null;
+ if(!['2027-Q1','2027-Q2'].includes(quarter))return null;
+ return TF_SERVER_CONTRACT_SECONDARY.rows.find(r=>r.quarter===quarter)||null;
+}
+// Only the shared presentation gets fallback forecast bars. Never mutate restored observations.
+export function serverContractDisplayRows(rows){
+ const map=new Map(rows.map(r=>[r.quarter,r]));
+ for(const q of ['2027-Q1','2027-Q2']){
+  const fallback=serverContractSecondaryFor(q,map.get(q));
+  if(fallback)map.set(q,{...fallback,kind:'전망',label:'서버 DRAM',secondary:true});
+ }
+ return [...map.values()].sort((a,b)=>a.quarter.localeCompare(b.quarter));
+}
+
 // Separate analyst forecast: not a TrendForce contract observation or an actual transaction.
 export const CFM_SERVER_CONTRACT_FORECAST=Object.freeze({
  published:'2026-12-16',publishedAt:'2026-12-16T03:16:00Z',kind:'전망/별도 참고',unit:'% QoQ',
