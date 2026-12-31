@@ -982,7 +982,13 @@ test('HBM4 고객별 추정가와 스택당 계약 보도는 HBM3E 입력과 분
  const get=day=>trackerReference('hbm_price',null,null,day);
  const ref=get('2026-12-29');
  const reports=ref.comparisons.filter(r=>r.detail.includes('HBM4'));
- assert.equal(reports.length,3);
+ assert.equal(reports.length,5);
+ assert.match(reports[3].detail,/560 USD\/제품.*후속 요약.*새 계약 관측 아님.*2025-11-06/);
+ assert.match(reports[4].detail,/약 580 USD.*검색표 참고.*계약서 미대조.*변동률.*2025-11-11/);
+ const early=get('2025-11-06').comparisons;
+ assert.ok(early.some(r=>r.detail.includes('580 USD')&&r.detail.includes('전망 기준일 이후 공개')));
+ assert.ok(!early.find(r=>r.url===reports[3].url).detail.includes('전망 기준일 이후 공개'));
+ assert.ok(alternativeInput({id:'hbm_price',rows:[{sourceUrl:'https://www.sedaily.com/NewsView/2H0C65C1I4'}]}));
  assert.match(reports[0].detail,/08-10 보고서.*NVIDIA 32 .*Broadcom 36 .*AMD 40 USD\/GB.*계약 체결일.*미확인/);
  assert.match(reports[1].detail,/전망.*31~32.*35~36 USD\/GB/);
  assert.match(reports[2].detail,/36GB 12-Hi.*560 USD\/스택.*계약일 미확인/);

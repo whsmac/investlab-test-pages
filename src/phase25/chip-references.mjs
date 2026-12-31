@@ -1,4 +1,4 @@
-import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract} from '../market/phase15-use-followup.mjs';
+import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract,HBM4_INITIAL_LOT_REPORT as lot} from '../market/phase15-use-followup.mjs';
 import {CFM_SERVER_CONTRACT_FORECAST as cfm} from '../market/phase15-public-gap-followup.mjs';
 // Reused from 1.5 through 26cf5aab src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
@@ -41,7 +41,7 @@ function serverForecast(product,points){
 const morning=DRAM_PREVIOUS_PUBLIC.prior;
 // Customer quotes are cross-sectional. The older stack report shares a
 // source page with HBM3E, but neither the product nor the unit is the same.
-const outlook=hbm4.independent;
+const outlook=hbm4.independent,followup=contract.corroboration;
 const hbm4Reports=[
  {source:hbm4.source,url:hbm4.url,published:hbm4.published,
   detail:hbm4.reportDate+' 보고서 인용 · '+hbm4.vendor+' '+hbm4.sku+' · '+hbm4.kind+' · '+
@@ -51,7 +51,13 @@ const hbm4Reports=[
    outlook.others.join('~')+' '+hbm4.unit+' · 고객별 계약가로 확정하지 않음'},
  {source:contract.source,url:contract.url,published:contract.published,
   detail:contract.supplyYear+'년 공급분 · '+contract.sku+' · '+contract.value+' '+contract.unit+
-   ' · '+contract.kind+' · 계약일 미확인 · '+contract.basis+' · GB당 가격으로 환산하지 않음'}
+   ' · '+contract.kind+' · 계약일 미확인 · '+contract.basis+' · GB당 가격으로 환산하지 않음'},
+ {source:followup.source,url:followup.url,published:followup.published,
+  detail:'HBM4 '+followup.value+' '+followup.unit+' · '+followup.kind+' · '+contract.published+
+   ' 보도의 후속 요약 · 계약일 미확인 · '+followup.note},
+ {source:lot.source,url:lot.url,published:lot.published,
+  detail:lot.vendor+' → '+lot.buyer+' · '+lot.sku+' · 약 '+lot.value+' '+lot.unit+
+   ' · '+lot.kind+' · '+lot.note}
 ];
 export const chipReferences={
  dram_price:[
