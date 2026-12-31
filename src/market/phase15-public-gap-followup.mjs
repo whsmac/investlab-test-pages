@@ -43,7 +43,17 @@ export const PUBLIC_GAP_REFS=Object.freeze({
  // A single reported ICE level, not a redistribution of its licensed time series.
  hy_spread:{value:3.52,unit:'%',asOf:'2026-12-28',source:'ICE BofA US HY OAS · FRED 공개 표시',url:'https://fred.stlouisfed.org/series/BAMLH0A0HYM2',note:'일별 종가 공개 확인 · 원시 시계열은 개인 자료와 별도',kind:'보고'}
 });
-export const MICRON_INVENTORY={source:'Micron 10-Q · 재고 주석',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',rows:[{date:'2026-09-03',total:10372,finished:958,wip:8252,raw:1162},{date:'2026-12-03',total:10993,finished:1033,wip:8609,raw:1351}],kind:'보고',unit:'USD 백만'};
+// Same company-wide carrying-value series; DIO is a separate reported accounting metric.
+export const MICRON_INVENTORY=Object.freeze({
+ source:'Micron 10-Q · 재고 주석',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',kind:'보고',unit:'USD 백만',
+ note:'연결 재고 장부금액 · DIO는 회사 전체 회전일수 · 제품별 실물 수량/완제품 재고주수 아님',
+ rows:[
+  {date:'2026-02-26',fiscal:'FY26 Q2',filed:'2026-03-19',url:'https://micron.gcs-web.com/node/50266/xbrl-viewer',total:8267,finished:812,wip:6514,raw:941,dio:123,dramDioUpperExclusive:120,dioPublished:'2026-03-18',dioUrl:'https://micron.gcs-web.com/static-files/e089f8c0-065d-47b8-9d02-bfa863cdb357#page=8'},
+  {date:'2026-05-28',fiscal:'FY26 Q3',filed:'2026-06-25',url:'https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/mu-20260528.htm',total:8567,finished:621,wip:6960,raw:986,dio:120,dramDioUpperExclusive:120,dioPublished:'2026-06-24',dioUrl:'https://micron.gcs-web.com/static-files/631b1a32-5537-46ae-8f40-82e42fc79dfe#page=9'},
+  {date:'2026-09-03',fiscal:'FY26 Q4',filed:'2026-12-18',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',total:10372,finished:958,wip:8252,raw:1162,dio:129,dramDioUpperExclusive:null,dioPublished:'2026-09-30',dioUrl:'https://finance-nimbus-production.finance.yahoo.com/quote/MU/earnings/MU-Q4-2026-earnings_call-699706.html'},
+  {date:'2026-12-03',fiscal:'FY27 Q1',filed:'2026-12-18',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',total:10993,finished:1033,wip:8609,raw:1351,dio:115,dramDioUpperExclusive:115,dioPublished:'2026-12-17',dioUrl:'https://s25.q4cdn.com/621799436/files/doc_financials/2027/q1/Q1FY27-Prepared-Remarks.pdf#page=9',productDirection:'DRAM·NAND DIO 모두 전분기 대비 감소 · DRAM 감소폭이 더 큼'}
+ ]
+});
 export const NDX_Q3_REFERENCE={asOf:'2026-09-30',checkedOn:'2026-12-31',membershipAsOf:'2026-12-30',source:'Filings Report · 현재 구성사 SEC 공시 합산',url:'https://www.filings.report/indices/nasdaq-100',margin:22.7,revenue:22.3,marginSample:88,revenueSample:87,total:99};
 export const ICI_DOMESTIC={source:'ICI · 미국 주식 ETF 순발행 추정',url:'https://www.ici.org/research/stats/etf_flows',published:'2026-12-29',points:pts([['2026-11-24',15.381],['2026-12-02',19.455],['2026-12-09',40.955],['2026-12-16',28.192],['2026-12-23',50.501]])};
 // ICI combined domestic equity fund net flows, one publication vintage.
