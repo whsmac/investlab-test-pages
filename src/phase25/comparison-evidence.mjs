@@ -15,10 +15,17 @@ export function etfTotals(f){
  if(receipt.sha!==f.coinBossSha||receipt.count!==f.commonDateRows||receipt.first!==f.first||receipt.last!==f.last||
     f.unit!=='million_usd'||![coin,daily,footer].every(Number.isFinite)||
     Math.round(daily)!==footer||f.fullSeriesEqual!==false)return;
+ const {nonblankRows:n,allBlankCommonRows:blank,matchedNonblank:exact,matchedNonblankAtOneDecimal:rounded}=f;
+ if(!validDay(f.checkedOn)||f.checkedOn<f.last||
+    ![n,blank,exact,rounded].every(v=>Number.isInteger(v)&&v>=0)||
+    n+blank!==f.commonDateRows||blank!==receipt.zeroRows||exact>rounded||rounded>n||
+    exact+blank!==f.matchedDisplayedTotals||rounded+blank!==f.matchedAtOneDecimal||
+    n-exact!==f.differentDisplayedTotals||n-rounded!==f.differentAfterRounding)return;
  const gap=Number((coin-daily).toFixed(3));
  if(gap!==f.coinBossMinusFarsideDaily||Number((coin-footer).toFixed(3))!==f.coinBossMinusFarsideFooter)return;
  const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});
- return '보관 집계 대조 (백만 USD) · CoinBoss '+fmt(coin)+' − Farside 일별 표시 합계 '+fmt(daily)+
+ return '공란 '+blank+'일 제외 · 표시값 일치 '+exact+'일 · 반올림 후 추가 일치 '+(rounded-exact)+
+  '일 · 반올림 후 불일치 '+(n-rounded)+'일 · 보관 집계 대조 (백만 USD) · CoinBoss '+fmt(coin)+' − Farside 일별 표시 합계 '+fmt(daily)+
   ' = '+fmt(gap)+' · 표 하단 반올림 합계 '+fmt(footer)+' 제외 · 출처 간 차이로 일별 순유입 증감 아님';
 }
 
@@ -102,6 +109,22 @@ function alternate(id,chart,asOf){
   return [chart.basis+' · 보도 추정','USD/스택',a,b,(b.value-a.value)+' USD/스택'];
 }
 
+// Classification applies to the separate evidence, never the primary series.
+const kinds={
+ btc:'보고',nasdaq100_futures:'보고',cnn_fear_greed:'2차 보고',btc_etf:'대조 기록',
+ cpi_headline:'보고',cpi_core:'보고',retail_buying:'추정',pension_buying:'2차 인용 추정',
+ sox_forward_pe:'추정',sp500_growth_margin:'추정',nasdaq100_growth_margin:'자체 추정',hbm_price:'보도 추정'
+};
+export function comparisonStatus(id,points,asOf){
+ const kind=kinds[id];
+ const timing=points.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고':
+  points.some(p=>p.published===asOf)?'당일 발표·보도 · 종가 전 공개 미확인 · 참고 전용':
+  id==='btc_etf'?'대조일 '+FARSIDE_B174.checkedOn+' · 순유입 산출 제외':
+  points.every(p=>!p.published)?'발표일 미확인 · 참고 전용':
+  points.some(p=>!p.published)?'일부 발표일 미확인 · 참고 전용':'참고 전용';
+ return {kind,timing};
+}
+
 export function comparisonEvidence(id,ref,asOf,chart){
  if(!ref?.comparisonHold||!validDay(asOf))return;
  const pair=sides(id,ref,asOf)??alternate(id,chart,asOf);
@@ -118,9 +141,8 @@ export function comparisonEvidence(id,ref,asOf,chart){
  const detail=sameClose?basis+' · 같은 관측일 보도값 차이 '+Math.abs(b.value-a.value).toLocaleString('ko-KR')+
   ' '+unit+' · 등락폭 아님':basis;
  const type=change?'별도 자료 변화량':'출처·항목별 대조';
- const timing=points.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고':
-  points.some(p=>p.published===asOf)?'당일 발표·보도 · 종가 전 공개 미확인 · 참고 전용':'참고 전용';
- const describe=p=>[p.label,p.date,p.value.toLocaleString('ko-KR')+' '+unit,
-  p.edition,p.published?p.published+' 발표·보도':id==='btc_etf'?'대조 기록':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
- return {type,basis:detail,timing,unit,change:change&&parseFloat(change)>0?'+'+change:change,points:points.map(p=>({text:describe(p),url:p.url,date:p.date,value:p.value,published:p.published}))};
+ const {kind,timing}=comparisonStatus(id,points,asOf);
+ const describe=p=>[p.label,p.date,kind,p.value.toLocaleString('ko-KR')+' '+unit,
+  p.edition,p.published?p.published+' 발표·보도':id==='btc_etf'?'':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
+ return {type,kind,basis:detail,timing,unit,change:change&&parseFloat(change)>0?'+'+change:change,points:points.map(p=>({text:describe(p),url:p.url,date:p.date,value:p.value,published:p.published}))};
 }

@@ -1,3 +1,4 @@
+import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 // Check both sides against the pinned 1.5 release, independently of the display text.
 import {conflictEvidence} from './phase25-conflict-audit.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -68,7 +69,8 @@ export function heldReview(d,asOf,modules){
    check(p,{...matches[0],date:p.date,url:ref.url,published:p===b?d.connection.release?.published:undefined},'%p');
   }
  }else if(!detail)fail();
- const describe=p=>[p.label,p.date,p.value+' '+(p.unit??(supplement?.unit==='%p'?'%':supplement?.unit)),
+ const {kind,timing}=comparisonStatus(id,[a,b],asOf);
+ const describe=p=>[p.label,p.date,kind,p.value+' '+(p.unit??(supplement?.unit==='%p'?'%':supplement?.unit)),
   p.published&&'발표·보도 '+p.published].filter(Boolean).join(' ');
- return [detail||basis,link,describe(a),a.url,describe(b),b.url,after?'기준일 이후 보도 포함 · 사후 확인':'참고 전용'];
+ return [detail||basis,link,describe(a),a.url,describe(b),b.url,timing];
 }

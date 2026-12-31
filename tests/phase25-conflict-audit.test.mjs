@@ -26,7 +26,7 @@ test('ETF discrepancies are counts, blank days are excluded, receipt must match'
   {...p,value:690},{...p,value:717});
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/742일 중 표시 합계 52일 불일치 .*25일 불일치/);
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/49,129.474 − Farside 일별 표시 합계 49,145.5 = -16.026/);
- for(const patch of [{footerRounded:49145},{sumCoinBoss:49129},{coinBossMinusFarsideDaily:-16.526},{unit:'usd'}]){
+ for(const patch of [{matchedAtOneDecimal:732},{matchedDisplayedTotals:705},{footerRounded:49145},{sumCoinBoss:49129},{coinBossMinusFarsideDaily:-16.526},{unit:'usd'}]){
   assert.throws(()=>conflictEvidence(d,day,{flows:{...flows,FARSIDE_B174:{...f,...patch}},coin}),/불일치/);
  }
  assert.throws(()=>conflictEvidence(d,day,{flows,coin:{...coin,BTC_ETF_HISTORY_RECEIPT:{...coin.BTC_ETF_HISTORY_RECEIPT,sha:'other'}}}),/불일치/);
@@ -51,7 +51,7 @@ test('CNN correction describes the prior close but was published after the forec
   {date:prior.date,published:c.published,url:c.url,value:c.prior,unit:'점'});
  assert.throws(()=>heldReview(d,day,{follow}),/확인 필요/);
  d.changeAudit.context.afterCutoff=true;
- assert.match(heldReview(d,day,{follow}).at(-1),/사후 확인/);
+ assert.match(heldReview(d,day,{follow}).at(-1),/기준일 이후 보도 포함 · 사후 참고/);
  d.changeAudit.context.b.published=day;
  d.changeAudit.context.afterCutoff=false;
  assert.throws(()=>heldReview(d,day,{follow}),/확인 필요/);

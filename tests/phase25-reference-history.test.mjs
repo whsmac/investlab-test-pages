@@ -353,6 +353,10 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  }
  assert.match(at('nasdaq100_futures').basis,/보도값 차이 180.25 pt · 등락폭 아님/);
  assert.match(at('cnn_fear_greed').basis,/보도값 차이 1 점 · 등락폭 아님/);
+ assert.match(at('btc_etf').basis,/공란 16일 제외 · 표시값 일치 690일 · 반올림 후 추가 일치 27일 · 반올림 후 불일치 25일/);
+ assert.match(at('btc_etf').timing,/대조일 2026-12-29/);
+ assert.match(at('nasdaq100_growth_margin').points[0].text,/자체 추정/);
+ assert.match(at('btc').timing,/미확인/);
  assert.match(at('btc_etf').basis,/백만 USD.*-16.026/);
  assert.match(at('cnn_fear_greed').timing,/사후 참고/);
  assert.match(at('retail_buying').timing,/종가 전 공개 미확인/);
