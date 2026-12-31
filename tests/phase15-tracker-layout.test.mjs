@@ -364,6 +364,17 @@ test('CCIR H100 executed medians remain a distinct sparse dated source series',a
  assert.equal(GPU_PUBLIC_MONTHS.length,11);assert.equal(GPU_RETAIL_OFFER_REFERENCE.ebayUsed,52000);
 });
 
+test('GPU Sold reported trade sample summaries are disjoint monthly samples, not a daily price or a CCIR extension',async()=>{
+ const {GPU_SOLD_SAMPLE_MONTHS:g,GPU_EXECUTED_ROLLING:r,GPU_PUBLIC_MONTHS:m}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual(g.points.map(p=>[p.month,p.date,p.value,p.sample]),[['2026-08','2026-08-07',25445,2],['2026-09','2026-09-20',28500,2],['2026-10','2026-10-26',29280,2],['2026-11','2026-11-20',30000,3],['2026-12','2026-12-01',25880,1]]);
+ assert.equal(g.points.reduce((n,p)=>n+p.sample,0),g.sample);assert.equal(g.sample,10);assert.equal(g.latest.date,g.last);assert.equal(g.latest.value,25880);
+ assert.match(g.note,/개별 eBay 원거래 미대조.*CCIR 이동 집계와 합산 금지.*일별 시장 시세 아님/);
+ assert.equal(g.url,'https://gpusold.com/gpu/h100-80');assert.equal(r.points.length,7);assert.equal(m.length,11);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');
+ const block=ui.split('const sold=GPU_SOLD_SAMPLE_MONTHS')[1].split('card.append(soldDetail)')[0];
+ assert.match(block,/points:sold.points.*connect:false/);assert.match(block,/월 마지막 확인 거래일/);assert.match(block,/sold.kind/);assert.match(block,/sold.note/);assert.match(block,/sold.url/);
+});
+
 test('historical public observations keep missing dates and explicit report limitations',async()=>{
  const {CNN_BENZINGA_HISTORY,GPU_EXECUTED_ROLLING}=await import('../src/market/phase15-use-followup.mjs');
  const oct=CNN_BENZINGA_HISTORY.points.filter(r=>r.date.startsWith('2026-10'));
