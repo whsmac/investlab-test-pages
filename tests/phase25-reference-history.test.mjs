@@ -58,6 +58,14 @@ test('reference charts retain gaps, ranges and report cutoff without changing so
  const at=id=>referencePlot(id,'2026-12-29');
  const cpi=at('cpi_headline');
  assert.deepEqual(cpi.labels.filter((_,i)=>cpi.breaks[i]),['2025-11','2026-11']);
+ for(const id of ['cpi_headline','cpi_core']){
+  const missing=at(id).samples.filter(p=>p.monthly?.gap);
+  assert.deepEqual(missing.map(p=>p.date),['2025-11-01','2026-11-01']);
+  assert.ok(missing.every(p=>!p.monthly.url&&!p.monthly.label.includes('%p')));
+ }
+ const pce=at('pce_headline').samples.at(-1);
+ assert.equal(pce.monthly.label,'전월 대비 -0.1%p');
+ assert.notEqual(pce.value,3.8);
  assert.equal(at('cnn_fear_greed').labels.at(-1),'2026-12-24');
  const bitcoin=at('btc');
  assert.equal(bitcoin.labels.at(-1),'2026-12-29');
@@ -122,7 +130,11 @@ test('1.5 report samples retain units, dates and separate estimates from reporte
  assert.equal(at('algo_buying').samples.at(-1).value,2.75);
  assert.equal(at('institutional_buying').samples.at(-1).value,50.501);
  assert.equal(at('nasdaq100_forward_pe').samples.at(-1).value,16.86);
- assert.equal(at('sox_forward_pe').samples.at(-1).value,21.89);
+ const sox=at('sox_forward_pe').samples;
+ assert.equal(sox.at(-1).value,21.89);
+ assert.equal(sox.filter(p=>p.benchmark.repeated).length,4);
+ assert.match(sox.at(-1).benchmark.detail,/5년 평균 22.12배 대비 -1.04%.*직전 표시판과 동일/);
+ assert.match(at('nasdaq100_forward_pe').samples.at(-1).benchmark.detail,/10년 평균 23.12배 대비 -27.08%/);
  assert.equal(at('nand_price').samples.at(-1).value,9.236);
  assert.equal(at('gpu_price').kind,'추정');
  assert.equal(at('hbm_price').lines['USD/스택'].at(-1),432);
@@ -198,6 +210,7 @@ test('direct history matches every raw close and separates the active pair',asyn
 test('reference timing separates measurement periods without implying a change',async()=>{
  const {chartTiming}=await import('../src/phase25/reference-history.mjs');
  const day='2026-12-29';
+ assert.match(chartTiming('btc',{date:day},day,{labels:[day]}),/장중 보도와 UTC 일말/);
  assert.equal(chartTiming('m2',{date:'2026-11-01'},day,{labels:['2026-11']}),'');
  assert.match(chartTiming('vix',{date:'2026-12-30'},day,null,{date:day}),/전망일 이후 참고/);
  assert.match(chartTiming('hbm_price',{date:'2026-10-26'},day,{labels:['2026-10-02']}),/스택당/);

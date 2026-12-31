@@ -621,6 +621,21 @@ function supplementalBasis(id,r,asOf,gap){
  }
 }
 
+function missingMonth(latest,prefix){
+ const month=new Date(latest.date);
+ month.setUTCMonth(month.getUTCMonth()-1,1);
+ return {gap:true,label:'전월 공표 공백 · 비교 제외',note:prefix+month.toISOString().slice(0,7)+' 공표 공백 · 전월 비교 제외'};
+}
+
+// Compare published annual rates at the precision shown on the card.
+export function inflationComparison(prev,latest,prefix=''){
+ const prior=prev.date.slice(0,7);
+ if(!adjacentPeriods('월간',prev,latest))return missingMonth(latest,prefix);
+ const delta=(Number(latest.value.toFixed(1))-Number(prev.value.toFixed(1))).toFixed(1);
+ const label='전월 대비 '+(delta>0?'+':'')+delta+'%p';
+ return {label,note:prefix+prior+' '+prev.value.toFixed(1)+'% · 표시값 기준 '+label};
+}
+
 function publicChange(id,r,asOf){
  if(id==='hy_spread'){
   if(!validDay(asOf)||!validDay(hyPrior?.publicationDate)||hyPrior.publicationDate>asOf||r.asOf>asOf||
@@ -720,19 +735,10 @@ function publicChange(id,r,asOf){
  }
  const prior=monthly?prev.date.slice(0,7):prev.date;
  const prefix=inflation.test(id)?'전년 동월비 '+r.points.length+'개 관측월 · ':'';
- if(monthly&&!adjacentPeriods('월간',prev,latest)){
-  const month=new Date(latest.date);
-  month.setUTCMonth(month.getUTCMonth()-1,1);
-  return {gap:true,label:'전월 공표 공백 · 비교 제외',note:prefix+month.toISOString().slice(0,7)+' 공표 공백 · 전월 비교 제외'};
- }
+ if(inflation.test(id))return inflationComparison(prev,latest,prefix);
+ if(monthly&&!adjacentPeriods('월간',prev,latest))return missingMonth(latest,prefix);
  if(weekly&&!adjacentPeriods('주간',prev,latest))return {gap:true,label:'전주 관측 공백 · 비교 제외',note:'전주 관측 공백 · 전주 비교 제외'};
- if(inflation.test(id)){
-  // Compare the displayed rates in tenths. The underlying PCE series
-  // retains unrounded index ratios, not the rounded reported YoY change.
-  const delta=(Number(latest.value.toFixed(1))-Number(prev.value.toFixed(1))).toFixed(1);
-  const label='전월 대비 '+(delta>0?'+':'')+delta+'%p';
-  return {label,note:prefix+prior+' '+prev.value.toFixed(1)+'% · 표시값 기준 '+label};
- }
+
  const change=Number(r.change.toFixed(3));
  const amount=(change>0?'+':'')+change+' '+r.changeUnit.trim();
  const basis=weekly?'전주':monthly?'전월':prior;

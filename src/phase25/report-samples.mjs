@@ -8,7 +8,7 @@ import {annual} from './earnings.mjs';
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
-import {dashboardEditions} from './dashboard-valuation.mjs';
+import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {spotSamples,stackReports,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
@@ -16,7 +16,7 @@ export function reportSamples(id,asOf){
  if(!validDay(asOf))return null;
  function series(rows,basis,unit,kind,origin={},interval=0){
   const samples=rows.map(p=>({date:p.date,value:p.value,session:p.session,source:p.source??origin.source,
-   url:p.url??origin.url,published:p.published??origin.published}))
+   url:p.url??origin.url,published:p.published??origin.published,...(p.benchmark&&{benchmark:p.benchmark})}))
    .filter(p=>p.date<=asOf&&(!p.published||p.published<=asOf))
    .sort((a,b)=>a.date.localeCompare(b.date));
   if(samples.length<2||samples.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||
@@ -43,10 +43,19 @@ export function reportSamples(id,asOf){
    return series(ctaComparablePoints().map(p=>({...p,published:p.date,value:p.weekly})),
     'CTA 1주 매수 전망 · 보도일 기준','십억 USD','추정');
   case 'nasdaq100_forward_pe':
-  case 'sox_forward_pe':
-   return series(dashboardEditions(asOf).filter(p=>p.known).map(p=>({...p,
-    value:(id==='sox_forward_pe'?p.sox:p.ndx).value,source:'Nasdaq Global Markets Dashboard'})),
-    'Nasdaq 12개월 선행 P/E · 발표판별 표본','배','추정');
+  case 'sox_forward_pe':{
+   const key=id==='sox_forward_pe'?'sox':'ndx';
+   const editions=dashboardEditions(asOf).filter(p=>p.known);
+   const points=editions.map((p,i)=>{
+    const quote=p[key],prior=editions[i-1]?.[key];
+    // Compare only visible editions. A repeated quote is not a daily observation.
+    const repeated=quote.value===prior?.value&&quote.average===prior.average;
+    const benchmark={average:quote.average,gap:quote.gap,repeated,
+     detail:dashboardNote(quote,key.toUpperCase())+(repeated?' · 직전 표시판과 동일 · 일별 변동 미확인':'')};
+    return {...p,value:quote.value,benchmark,source:'Nasdaq Global Markets Dashboard'};
+   });
+   return series(points,'Nasdaq 12개월 선행 P/E · 발표판별 표본','배','추정');
+  }
   case 'hbm_price':
    return series(stackReports(asOf).map(p=>({...p,published:p.date})),
     'HBM3E 36GB 12-Hi 장기 계약가 · 보도일 기준','USD/스택','보도 추정',{source:'VLSI Korea Market'});

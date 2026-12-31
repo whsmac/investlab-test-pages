@@ -5,7 +5,7 @@ import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {reportFacts} from './report-samples.mjs';
-import {referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
+import {priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -268,16 +268,20 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     figure.className='reference-plot';
     el(figure,'b',[r.label,chart.basis,chart.kind,input?'입력값 이력':'참고 전용'].filter(Boolean).join(' · '));
     const formatValue=input?v=>publicValue({...input,fields:[v],unit:''}).trim():
-     chart.samples?v=>v.toLocaleString('ko-KR',{maximumFractionDigits:3}):undefined;
+     priceIds.includes(r.id)?v=>v.toFixed(1):chart.samples?v=>v.toLocaleString('ko-KR',{maximumFractionDigits:3}):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt,benchmark,monthly}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,benchmark?.detail,monthly?.note,role,published?'발표·보도 '+published:'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
+     if(monthly?.url&&monthly.url!==url){
+      const previous=el(citation,'a',' · 전월 원문 ↗');
+      previous.href=monthly.url;previous.target='_blank';previous.rel='noopener noreferrer';
+     }
      if(receipt){
       const other=el(citation,'a',' · '+receipt.note+' ↗');
       other.href=receipt.url;other.target='_blank';other.rel='noopener noreferrer';
