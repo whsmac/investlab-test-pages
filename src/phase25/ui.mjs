@@ -30,7 +30,7 @@ export function linkIndex(picker){
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,formatValue=fmt}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,formatValue=fmt,onRead}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
@@ -110,7 +110,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
    });
   });
   const text=details.join(' · ');
-  if(reading.textContent!==text)reading.textContent=text;
+  if(reading.textContent!==text){reading.textContent=text;onRead?.(selected);}
   canvas.setAttribute('aria-valuenow',selected);
   canvas.setAttribute('aria-valuetext',text);
  }

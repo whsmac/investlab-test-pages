@@ -1,0 +1,110 @@
+// Display-only observations from existing 1.5 reports. Never infer a close
+// or a release time from an observation date.
+import {validDay} from '../market/phase15-model.mjs';
+import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
+import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
+import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {annual} from './earnings.mjs';
+import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
+import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
+import {dashboardEditions} from './dashboard-valuation.mjs';
+import {spotSamples,stackReports,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
+import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
+
+export function reportSamples(id,asOf){
+ if(!validDay(asOf))return null;
+ function series(rows,basis,unit,kind,origin={},interval=0){
+  const samples=rows.map(p=>({date:p.date,value:p.value,session:p.session,source:p.source??origin.source,
+   url:p.url??origin.url,published:p.published??origin.published}))
+   .filter(p=>p.date<=asOf&&(!p.published||p.published<=asOf))
+   .sort((a,b)=>a.date.localeCompare(b.date));
+  if(samples.length<2||samples.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||
+   !p.source||!p.url?.startsWith('https://')||p.published&&(!validDay(p.published)||p.published<p.date)||
+   i&&samples[i-1].date===p.date))return null;
+  return {basis,kind,samples,labels:samples.map(p=>interval===31?p.date.slice(0,7):p.date),
+   lines:{[unit]:samples.map(p=>p.value)},breaks:samples.map((p,i)=>i>0&&
+    Date.parse(p.date)-Date.parse(samples[i-1].date)>interval*86400000)};
+ }
+ switch(id){
+  case 'margin_debt':
+   return series(FINRA_REFERENCE.rows.map(([month,value])=>{
+    // Month-only observations cannot be available at the start of that month.
+    const end=new Date(month+'-01');
+    end.setUTCMonth(end.getUTCMonth()+1,0);
+    return {date:end.toISOString().slice(0,10),value};
+   }),
+    'FINRA 월말 잔고 · 게시일 미확인',FINRA_REFERENCE.unit,'보고',FINRA_REFERENCE,31);
+  case 'retail_buying':
+   return series(RETAIL_REPORT.points,'Vanda 1~11월 누적 · 원차트 미대조','십억 USD','보도 추정',RETAIL_REPORT);
+  case 'institutional_buying':
+   return series(ICI_DOMESTIC.points,'ICI 미국 주식 ETF 주간 순발행 · 기관 순매수와 별도','십억 USD','추정',ICI_DOMESTIC,8);
+  case 'algo_buying':
+   return series(ctaComparablePoints().map(p=>({...p,published:p.date,value:p.weekly})),
+    'CTA 1주 매수 전망 · 보도일 기준','십억 USD','추정');
+  case 'nasdaq100_forward_pe':
+  case 'sox_forward_pe':
+   return series(dashboardEditions(asOf).filter(p=>p.known).map(p=>({...p,
+    value:(id==='sox_forward_pe'?p.sox:p.ndx).value,source:'Nasdaq Global Markets Dashboard'})),
+    'Nasdaq 12개월 선행 P/E · 발표판별 표본','배','추정');
+  case 'hbm_price':
+   return series(stackReports(asOf).map(p=>({...p,published:p.date})),
+    'HBM3E 36GB 12-Hi 장기 계약가 · 보도일 기준','USD/스택','보도 추정',{source:'VLSI Korea Market'});
+  case 'dram_price':{
+   const points=spotSamples(id);
+   // One dated snapshot per day. Label the session, never imply execution.
+   for(const r of [publicSnapshot(id,MEMORY_SPOT.checkedOn),DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC]){
+    points.push({date:r.asOf.slice(0,10),session:r.asOf.slice(11,16)+' GMT+8',value:r.value,
+     url:r.url,source:r.source});
+   }
+   return series(points,'DDR5 16Gb 4800/5600 현물 평균 호가','USD/칩','보고 · 2차 인용 포함',{},1);
+  }
+  case 'nand_price':{
+   const points=spotSamples(id),r=publicSnapshot(id,asOf);
+   if(r?.wafer&&r.report)points.push({date:r.asOf.slice(0,10),value:r.value,
+    source:r.source,url:r.report.url,published:r.report.published});
+   return series(points,'512Gb TLC 주간 현물 평균 호가','USD/wafer','보고',{},7);
+  }
+ }
+ if(!['cdx_ig','cdx_hy','gpu_price','sp500_forward_pe'].includes(id))return null;
+ const r=publicSnapshot(id,asOf);
+ if(!r)return null;
+ const last={date:r.asOf,value:r.value};
+ switch(id){
+  case 'cdx_ig':
+  case 'cdx_hy':
+   return series(r.points,'5년물 공개 거래 '+(id==='cdx_ig'?'스프레드':'가격')+' 중앙값',r.unit,'보고',r,1);
+  case 'gpu_price':
+   return series([{date:r.priorDate,value:r.prior},last],'H100 PCIe 80GB 호가 · 체결가 제외','USD','추정',r);
+  case 'sp500_forward_pe':
+   return series([fsrPrior,last],'연준 금융안정보고서 · 선행 P/E','배','선행 추정',r);
+ }
+}
+
+// Different metrics, providers and coverage counts are not time series.
+export function reportFacts(id,asOf){
+ if(!validDay(asOf))return null;
+ if(id==='btc_etf'){
+  const a=FARSIDE_B174;
+  if(a.checkedOn>asOf||a.matchedNonblank+a.differentDisplayedTotals!==a.nonblankRows||
+     a.nonblankRows+a.allBlankCommonRows!==a.commonDateRows)return null;
+  return {basis:'Farside / CoinBoss · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
+   links:[a.sourceUrl],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
+ }
+ if(id==='pension_buying'){
+  const a=PENSION_MID_REVISION,b=a.alternate;
+  if(a.target!==b.target||![a.published,b.published,a.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
+  return {basis:a.target+'까지 매수 전망 · 기관별 기준일 다름',kind:'보도 추정 · 합산 제외',links:[a.url,b.url],
+   facts:[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']]};
+ }
+ if(id==='sp500_growth_margin'&&annual.published<=asOf)
+  return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],
+   facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
+ if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
+  const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
+  const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
+  if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
+  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],
+   facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
+ }
+ return null;
+}

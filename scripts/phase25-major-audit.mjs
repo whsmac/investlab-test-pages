@@ -3,7 +3,8 @@
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
-import {referenceHistory,priceIds} from '../src/phase25/reference-history.mjs';
+import {reportFacts} from '../src/phase25/report-samples.mjs';
+import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot} from '../src/phase25/reference-history.mjs';
 import {PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
 import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
@@ -252,7 +253,8 @@ export async function majorCsv(items,results,report='major'){
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
-  '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)']];
+  '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)',
+  '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -265,6 +267,11 @@ export async function majorCsv(items,results,report='major'){
    const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf);
    if(basis&&change[0])change[0]=basis+change[0];
    const h=o?null:referenceHistory(id,asOf);
+   const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,estimated:o.classification!=='보고',
+    previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf):referencePlot(id,asOf);
+   const hosted=!o&&hostedPlot(id,asOf);
+   const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
+   const links=plot?.samples?[...new Set(plot.samples.map(p=>p.url))].join(' '):facts?.links.join(' ')??hosted?.image??o?.url??h?.url??r?.url;
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
     basis+(card.status??compareCard(d,asOf,card)),card.date,
@@ -273,7 +280,11 @@ export async function majorCsv(items,results,report='major'){
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
     ...change,
     ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap,receipts.RECURRING_RECEIPTS),...periodReview(d,history,PERIODS),
-    h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind,h?.sameDay,h?.prior?.published,h?.prior?.date,h?.prior?.value]);
+    h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind,h?.sameDay,h?.prior?.published,h?.prior?.date,h?.prior?.value,
+    plot?(o?'직접 입력 이력':'참고 이력'):hosted?'출처 그래프 링크':facts?'핵심 수치 · 시계열 보류':'그래프 보류',
+    plot?.basis??hosted?.source??(plot?d.label:d.comparison.hold??'같은 기준의 관측값 부족'),
+    plot?.labels[0],plot?.labels.at(-1)??hosted?.date,plot?.labels.length,plot?.kind??hosted?.kind??facts?.kind,links,
+    facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · ')]);
   }
  }
  if(report==='pairs'){

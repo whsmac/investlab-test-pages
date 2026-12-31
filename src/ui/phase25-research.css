@@ -106,3 +106,8 @@
 
 .reference-plot>b{display:block;font-size:17px;line-height:1.5;margin-bottom:8px}
 .reference-plot .plot-reading{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.reference-facts{display:grid;grid-template-columns:1fr;gap:10px}
+.reference-facts>div{background:#101c30;border:1px solid var(--edge);padding:12px;border-radius:10px}
+.reference-facts dt{color:#c3d2e8}
+.reference-facts dd{margin:4px 0 0;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(min-width:960px){.reference-facts{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}

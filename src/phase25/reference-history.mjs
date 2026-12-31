@@ -2,9 +2,11 @@
 import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
+import {reportSamples} from './report-samples.mjs';
 import {issuedValue,reportedClose} from './public-inputs.mjs';
 import {DGS2_ROWS,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
+import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {scalarSources} from './scalar-reference.mjs';
 
 export const priceIds=['cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core'];
@@ -85,7 +87,7 @@ function sampledIndex(id,asOf){
 
 export function referencePlot(id,asOf){
  const h=referenceHistory(id,asOf);
- if(!h?.count)return sampledIndex(id,asOf);
+ if(!h?.count)return sampledIndex(id,asOf)??reportSamples(id,asOf);
  const monthly=priceIds.includes(id)||id==='m2';
  const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
  const cnn=id==='cnn_fear_greed';
@@ -109,4 +111,12 @@ export function referencePlot(id,asOf){
   id==='srf'?'전체 담보 낙찰 합계 · 시험 포함 · 정규 SRF 사용액과 구분':
   id==='btc'?'UTC 일말 기준가격':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
  return {lines,labels,breaks,basis,source:h.source,kind:h.kind};
+}
+
+// Open only on a user's click. Do not mirror or download the underlying series.
+export function hostedPlot(id,asOf){
+ if(!validDay(asOf)||!Object.hasOwn(PUBLIC_HOSTED_RISK,id))return null;
+ const risk=PUBLIC_HOSTED_RISK[id];
+ if(risk.date>asOf)return null;
+ return {...hostedRiskChart(risk),source:risk.source,date:risk.date,kind:risk.kind};
 }

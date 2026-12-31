@@ -3,7 +3,8 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
-import {referenceHistory,referencePlot,directPlot} from './reference-history.mjs';
+import {reportFacts} from './report-samples.mjs';
+import {referenceHistory,referencePlot,directPlot,hostedPlot} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -252,8 +253,31 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const figure=el(section,'div');
     figure.className='reference-plot';
     el(figure,'b',[r.label,chart.basis,chart.kind,input?'입력값 이력':'참고 전용'].filter(Boolean).join(' · '));
-    const formatValue=input?v=>publicValue({...input,fields:[v],unit:''}).trim():undefined;
-    plot(figure,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,formatValue});
+    const formatValue=input?v=>publicValue({...input,fields:[v],unit:''}).trim():
+     chart.samples?v=>v.toLocaleString('ko-KR',{maximumFractionDigits:3}):undefined;
+    const canvasBox=el(figure,'div');
+    const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
+    const onRead=citation?i=>{
+     const {source,url,published,session}=chart.samples[i];
+     const link=citation.querySelector('a')??el(citation,'a');
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+     link.textContent=[source,chart.labels[i]+' 기준',session,chart.kind,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+    }:undefined;
+    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,formatValue,onRead});
+   }
+   const hosted=!input&&hostedPlot(r.id,asOf);
+   if(hosted){
+    const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.date+'까지 '+hosted.kind+' 그래프 ↗');
+    link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
+   }
+   const summary=!input&&!chart&&!hosted&&reportFacts(r.id,asOf);
+   if(summary){
+    el(section,'b',summary.basis+' · '+summary.kind);
+    const facts=el(section,'dl');facts.className='reference-facts';
+    for(const [name,number] of summary.facts){
+     const cell=el(facts,'div');
+     el(cell,'dt',name);el(cell,'dd',number);
+    }
    }
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
@@ -277,7 +301,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
-   if(reason)el(chart?fold(section,'직접 입력 제외 사유'):section,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
+   if(reason)el(chart||hosted||summary?fold(section,'직접 입력 제외 사유'):section,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
    const originInfo=fold(section,'1.5 수집 경로와 트래커 대조');
    el(originInfo,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(originInfo,'small',r.scope);

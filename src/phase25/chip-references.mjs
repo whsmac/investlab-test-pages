@@ -163,3 +163,13 @@ export const chipReferences={
  gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:gpuOfferPair.published,
   detail:gpuOfferPair.priorDate+' 참고 · '+gpuOfferPair.sku+' 호가 추정 '+gpuOfferPair.prior.toLocaleString('en-US')+' USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
 };
+
+// Use the same dated facts as the citations above, without deriving any
+// earlier price from a rounded percentage or mixing intraday sessions.
+export function spotSamples(id){
+ if(id==='dram_price')return dram.map(p=>({...p,source:p.url===DRAM_CHECK?'eBee':'TradeBigData'}));
+ if(id==='nand_price')return NAND_REPORTS.map(([date,value,url])=>({
+  date,value,url,source:'TrendForce',published:url.split('/news/')[1].slice(0,10).replaceAll('/','-')
+ }));
+ return [];
+}

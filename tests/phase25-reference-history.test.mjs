@@ -91,3 +91,46 @@ test('sparse index reports stay within a month and never bridge long gaps',async
   assert.ok(plot.breaks.some(Boolean));
  }
 });
+
+test('1.5 report samples retain units, dates and separate estimates from reported prices',async()=>{
+ const {reportSamples}=await import('../src/phase25/report-samples.mjs');
+ const at=id=>reportSamples(id,'2026-12-29');
+ assert.equal(at('margin_debt').labels.at(-1),'2026-11');
+ const {hostedPlot}=await import('../src/phase25/reference-history.mjs');
+ for(const id of ['vix','hy_spread']){
+  assert.equal(at(id),null);
+  assert.equal(hostedPlot(id,'2026-12-28'),null);
+  assert.match(hostedPlot(id,'2026-12-29').image,/^https:\/\/fred\.stlouisfed\.org\/graph\/fredgraph\.png.*coed=2026-12-29/);
+ }
+ assert.equal(at('cdx_ig').lines.bp.at(-1),56.4);
+ assert.equal(at('cdx_hy').lines['가격 포인트'].at(-1),105.94);
+ assert.equal(at('algo_buying').samples.at(-1).value,2.75);
+ assert.equal(at('institutional_buying').samples.at(-1).value,50.501);
+ assert.equal(at('nasdaq100_forward_pe').samples.at(-1).value,16.86);
+ assert.equal(at('sox_forward_pe').samples.at(-1).value,21.89);
+ assert.equal(at('nand_price').samples.at(-1).value,9.236);
+ assert.equal(at('gpu_price').kind,'추정');
+ assert.equal(at('hbm_price').lines['USD/스택'].at(-1),432);
+ assert.equal(at('dram_price').labels.at(-1),'2026-12-29');
+ assert.equal(at('dram_price').samples.at(-1).value,49.141);
+ assert.equal(reportSamples('dram_price','2026-12-31').samples.at(-1).session,'11:00 GMT+8');
+ assert.equal(reportSamples('margin_debt','2026-11-15').labels.at(-1),'2026-10');
+ assert.equal(at('retail_buying').samples.length,2);
+ for(const id of ['institutional_buying','retail_buying','gpu_price'])
+  assert.equal(reportSamples(id,'2026-12-28'),null);
+ assert.equal(reportSamples('sp500_forward_pe','2026-11-12'),null);
+ assert.equal(at('sp500_forward_pe').samples.at(-1).value,18.98);
+ for(const id of ['btc_etf','vix','pension_buying','sp500_growth_margin','nasdaq100_growth_margin'])
+  assert.equal(at(id),null);
+});
+
+test('non-series summaries separate provider estimates, missing margins and blank flow rows',async()=>{
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const at=id=>reportFacts(id,'2026-12-29');
+ assert.deepEqual(at('btc_etf').facts.map(p=>p[1]),['690일','52일','16일']);
+ assert.equal(at('nasdaq100_growth_margin').facts.at(-1)[1],'미확보');
+ assert.equal(at('sp500_growth_margin').facts.length,3);
+ assert.equal(at('pension_buying').links.length,2);
+ for(const id of ['btc_etf','nasdaq100_growth_margin','pension_buying','sp500_growth_margin'])
+  assert.equal(reportFacts(id,'2026-12-01'),null);
+});
