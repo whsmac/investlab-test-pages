@@ -15,7 +15,7 @@ const format = value => value.toLocaleString('ko-KR',{minimumFractionDigits:2,ma
 const label = point => point.date ?? '+'+point.session+'거래일';
 const kind = point => point.date ? '보고' : '추정';
 let points, boundary, step, marker, cursor, guide, left;
-let period=20;
+const periodKey='phase25.historyPeriod';
 const buttons=[...document.querySelectorAll('#historyPeriod button')];
 
 function svg(tag,attrs,text='') {
@@ -120,6 +120,8 @@ function show(rows,items,inputIssues,expired=false) {
   const history=rows.slice(-120);
   const start=history.findLastIndex((r,i)=>r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(history[i-1].date)>7*86400000);
   const available=history.slice(Math.max(0,start));
+  const saved=Number(sessionStorage.getItem(periodKey));
+  let period=buttons.some(b=>Number(b.value)===saved)?saved:20;
   function display(){
    const visible=available.slice(-period);
    boundary=visible.length-1;
@@ -139,7 +141,7 @@ function show(rows,items,inputIssues,expired=false) {
    probe.value=boundary;
    draw();
   }
-  for(const button of buttons)button.onclick=()=>{period=Number(button.value);display();};
+  for(const button of buttons)button.onclick=()=>{period=Number(button.value);sessionStorage.setItem(periodKey,button.value);display();};
   if(period>available.length)period=Number(buttons.filter(b=>Number(b.value)<=available.length).at(-1)?.value??20);
   $('#level').textContent = format(latest.close);
   $('#asOf').textContent = latest.date+' 기준 · 보고';

@@ -71,11 +71,15 @@ export async function render(root,market){
  }
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
+ const shortcut=el(root,'button');
+ shortcut.className='indicator-shortcut';
+ shortcut.type='button';
  const items=market.items;
  const area=el(root,'section');area.className='risk-grid';
  let disposeRoutes,disposeStudy;
  function show(){
   disposeRoutes?.();disposeStudy?.();
+  shortcut.hidden=true;shortcut.onclick=null;
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items,true);
   const {estimates:path,coverage}=selected;
@@ -278,7 +282,7 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows));
+  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);

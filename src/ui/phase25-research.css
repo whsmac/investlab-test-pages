@@ -72,12 +72,12 @@
 
 /* The same 47 public rows drive the compact selector and the CSV. */
 .route-overview{display:grid;grid-template-columns:1fr;gap:10px}
-.route-overview button{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:baseline;gap:5px 8px;text-align:left;padding:12px;background:#101c30}
+.route-overview button{display:grid;grid-template-columns:1fr;align-content:start;align-items:baseline;gap:5px 8px;text-align:left;padding:12px;background:#101c30}
 .route-overview span{color:#c3d2e8;font-size:14px}
-.route-overview span:nth-child(2){text-align:right;max-width:11em}
+.route-overview span:nth-child(2){grid-row:5;word-break:keep-all}
 .route-overview b,.route-overview .route-change,.route-overview span:last-child{grid-column:1/-1}
-.route-overview span:first-child{font-size:16px;color:#f1f6ff;font-weight:650}
-.route-overview b{font-size:20px;line-height:1.35;font-variant-numeric:tabular-nums;color:#fff}
+.route-overview span:first-child{font-size:16px;color:#f1f6ff;font-weight:650;word-break:keep-all}
+.route-overview b{grid-row:2;font-size:21px;line-height:1.35;font-variant-numeric:tabular-nums;color:#fff}
 .route-overview .route-used{color:var(--blue);font-weight:700}
 @media(min-width:960px){
  .risk-grid>details:has(.route-overview){grid-column:1/-1}
@@ -121,3 +121,12 @@
 }
 #app .plot-reading{padding:10px 14px;font-size:clamp(16px,1.35vw,21px);letter-spacing:-.015em}
 #app .plot-legend{font-size:15px}
+
+#app .indicator-shortcut{margin:8px 0;color:var(--blue);font-weight:700}
+@media(min-width:960px){
+ #app .indicator-shortcut{grid-column:2;align-self:end;margin:0 0 0 auto}
+}
+.route-finder{display:flex;align-items:center;gap:12px;margin:8px 0 12px}
+.route-finder input{flex:1;max-width:480px;font-size:16px}
+.route-finder output{color:var(--blue);white-space:nowrap;font-size:15px}
+.route-overview button:is(:hover,:focus-visible){border-color:var(--blue);background:#192f49}

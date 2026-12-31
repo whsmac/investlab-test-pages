@@ -251,10 +251,32 @@ export function routeConflict(reference){
 function routeOverview(box,rows,asOf,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
+ const finder=el(overview,'div');
+ finder.className='route-finder';
+ const search=el(finder,'input');
+ search.type='search';
+ search.placeholder='지표명 · 코드 · 출처 검색';
+ search.setAttribute('aria-label',search.placeholder);
+ const total=el(finder,'output');
  const controls=el(overview,'div');
  controls.className='route-filters';
  const grid=el(overview,'div');
  grid.className='route-overview';
+ const normalize=text=>text.toLowerCase().replace(/\s+/g,'');
+ const keywords=rows.map(({route,input,reference})=>
+  normalize([route.id,route.label,route.source,input?.source,reference?.source].join(' ')));
+ let active=()=>true;
+ function refresh(){
+  const query=normalize(search.value);
+  let count=0;
+  rows.forEach((row,i)=>{
+   const visible=active(row)&&keywords[i].includes(query);
+   grid.children[i].hidden=!visible;
+   if(visible)count++;
+  });
+  total.textContent=count?count+' / '+rows.length+'개':'검색 결과 없음';
+ }
+ search.oninput=refresh;
  for(const row of rows){
   const {route,input,reference,role}=row;
   const card=el(grid,'button');
@@ -280,7 +302,7 @@ function routeOverview(box,rows,asOf,selectRow){
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
   card.onclick=()=>{
    overview.open=false;
-   selectRow(row);
+   selectRow(row,card);
   };
  }
  // Filter the existing cards without changing the detail selection or the full CSV.
@@ -299,22 +321,37 @@ function routeOverview(box,rows,asOf,selectRow){
   button.setAttribute('aria-pressed',String(name==='전체'));
   button.onclick=()=>{
    for(const item of controls.children)item.setAttribute('aria-pressed',String(item===button));
-   rows.forEach((row,i)=>{grid.children[i].hidden=!match(row);});
+   active=match;refresh();
   };
  }
  controls.hidden=controls.childElementCount<2;
+ refresh();
+ return card=>{
+  box.open=true;
+  overview.open=true;
+  const target=card&&!card.hidden?card:overview.querySelector('summary');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:target===card?'center':'start'});
+ };
 }
 
-export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous){
+export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut){
  const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
- routeOverview(box,rows,asOf,({role,route})=>{
+ let lastCard;
+ const openOverview=routeOverview(box,rows,asOf,({role,route},card)=>{
+  lastCard=card;
   filter.value=role;
   draw(route.id);
   const picker=detail.querySelector('select');
   picker.focus({preventScroll:true});
   picker.scrollIntoView({block:'center'});
  });
+ if(shortcut){
+  shortcut.hidden=false;
+  shortcut.textContent=rows.length+'개 지표 보기';
+  shortcut.onclick=()=>openOverview();
+ }
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
@@ -376,6 +413,9 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
   a.download=asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
+ const back=el(box,'button','↑ 지표 목록으로');
+ back.type='button';
+ back.onclick=()=>openOverview(lastCard);
  const detail=el(box,'div');
  const audit=routeChecks(box,rows);
  function draw(selectedId){
