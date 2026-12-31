@@ -19,14 +19,14 @@ export function trajectory(lines,{mini=false,tall=false,low=false}={}){
    if(v!==0&&Math.abs(y(v)-y(0))<12)continue;
    out+='<path d="M5 '+y(v)+'H'+right+'" stroke="#314459" stroke-dasharray="'+(v?'0':'2 3')+'"/>'+txt(W-1,y(v)+4,(v?sign(v,1):'0')+'%',undefined,'end');
   }
-  for(const i of new Set([0,Math.floor((pts.length-1)/2),pts.length-1]))
+  for(const i of new Set(pts.length<=3?[0,pts.length-1]:[0,Math.floor((pts.length-1)/2),pts.length-1]))
    out+=txt(x(i),H-9,date(pts[i].date,pts[0].date.slice(0,4)!==pts.at(-1).date.slice(0,4)),undefined,i===0?'start':i===pts.length-1?'end':'middle');
   out+='<defs><linearGradient id="mb-fade" x2="0" y2="1"><stop stop-color="#58e4c0" stop-opacity=".22"/><stop offset="1" stop-color="#58e4c0" stop-opacity="0"/></linearGradient></defs>';
  }
  lines.forEach(({points},j)=>{
   const color=colors[mini?2:j];
   const d='M'+points.map((p,i)=>x(i).toFixed(2)+' '+y(p.value).toFixed(2)).join('L');
-  if(!mini&&!j)out+='<path d="'+d+'V'+bottom+'H5Z" fill="url(#mb-fade)"/>';
+  if(!mini&&!j&&points.length>3)out+='<path d="'+d+'V'+bottom+'H5Z" fill="url(#mb-fade)"/>';
   const trough=low?Math.min(...points.map(a=>a.value)):null;
   const i=low?points.findIndex(p=>p.value===trough):points.length-1;
   out+='<path d="'+d+'" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" fill="none"/><circle cx="'+x(i)+'" cy="'+y(points[i].value)+'" r="'+(low?5:3.4)+'" fill="'+color+'" stroke="#091321"/>';
