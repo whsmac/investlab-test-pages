@@ -787,6 +787,7 @@ const evidence={
   ['2023-12-29',4175.47,soxAnnual],['2024-12-31',4979.93,soxAnnual],['2025-12-31',7083.13,soxAnnual],
   ['2026-06-03',13916.96,soxJune],['2026-06-30',14026.18,soxJune],['2026-10-30',10688.80,soxFall],['2026-11-30',9438.71,soxFall],
   ['2026-12-22',9662.63,'https://www.vlsi.kr/en/daily-silicon-2026-12-23-en/'],
+  ['2026-12-23',9831.26,'https://www.vlsi.kr/en/daily-silicon-2026-12-24-en/'],
   ['2026-12-24',9743.25,soxCurrent],['2026-12-28',9825.07,'https://fred.stlouisfed.org/series/NASDAQSOX'],['2026-12-29',9634.80,soxCurrent],['2026-12-30',9491.35,'https://indexes.nasdaqomx.com/Index/Overview/SOX?promoType=Referrer']
  ]},
  btc:{source:'StatMuse · 공개 BTC 일말 가격 참고',unit:'USD/BTC',rows:[
@@ -799,9 +800,25 @@ const evidence={
   ['2026-12-22',47983.52,btcTail],['2026-12-23',46998.79,btcTail],['2026-12-24',49187.50,btcTail],['2026-12-25',49856.13,btcTail],['2026-12-26',49297.64,btcTail],['2026-12-27',49236.99,btcTail],['2026-12-28',48965.03,btcTail],['2026-12-29',48033.08,btcTail]
  ],note:'공개 일말 종가 표본 · 12/24~29 Yahoo 공개 종가와 일치 · 12/30 일말 확정값 미대조 (장중 스냅샷 제외) · 기존 MarketWatch 12/29 18:02 UTC 장중 $48,011은 별도 · Coin Metrics UTC 기준가격과 합치지 않음'},
  nasdaq100_futures:{source:'Profitabul · NQ 정규 세션 마감 보도',unit:'pt',rows:[
-  ['2026-11-30',27085,recap('2026-11-30')],['2026-12-22',27823,nq('2026-12-22')],['2026-12-28',28186.75,nq('2026-12-28')],['2026-12-29',28021.25,recap('2026-12-29')]
- ],note:'RTH 종가 공개 보고 · CME 정산 및 월물 교체 기준 미확인 · Yahoo 연속선물/Trading-Commodity 별도 · 장기 원표는 계정 이력 복원'}
+  ['2026-10-05',31338,nq('2026-10-05')],['2026-10-30',28527.25,nq('2026-10-30')],
+  ['2026-11-06',27074.50,nq('2026-11-06')],['2026-11-13',28038,nq('2026-11-13')],['2026-11-20',25133.25,nq('2026-11-20')],['2026-11-25',26104.25,nq('2026-11-25')],
+  ['2026-11-30',27085,recap('2026-11-30')],['2026-12-01',27572.25,recap('2026-12-01')],['2026-12-04',26924.25,recap('2026-12-04')],
+  ['2026-12-10',26006,nq('2026-12-10')],['2026-12-14',25965.50,nq('2026-12-14')],
+  ['2026-12-15',26003.50,recap('2026-12-15')],['2026-12-16',26513,nq('2026-12-16')],['2026-12-17',27698,recap('2026-12-17')],['2026-12-18',28129.50,nq('2026-12-18')],
+  ['2026-12-21',28185.25,nq('2026-12-21')],['2026-12-22',27823,nq('2026-12-22')],['2026-12-23',28143.25,nq('2026-12-23')],['2026-12-28',28186.75,nq('2026-12-28')],['2026-12-29',28021.25,recap('2026-12-29')]
+ ],note:'RTH 종가 공개 보고 · 10/05~12/29 표본 · 12/24 및 12/30 마감 미확보 · CME 정산 및 월물 교체 기준 미확인 · Yahoo 연속선물/Trading-Commodity 별도 · 장기 원표는 계정 이력 복원'}
 };
+// Separate provider's UTC close. The published page explicitly labels completed
+// 12/30 Close and ongoing 12/31 N/A; never use this as a StatMuse/Yahoo row.
+export const BTC_UTC_CLOSE_REFERENCE=Object.freeze({
+ asOf:'2026-12-30',value:49962,priorDate:'2026-12-29',prior:48040,unit:'USD/BTC',
+ kind:'보고/별도 참고',source:'CoinGecko · UTC 일말 종가',url:'https://www.coingecko.com/en/coins/bitcoin/historical_data/',
+ note:'CoinGecko 복합시장 가격 · USD 정수 공개표 · 기존 StatMuse/Yahoo 및 Coin Metrics 계열과 분리 · 12/31 미완료 종가 제외'
+});
+export function newerBtcUtcClose(id,primaryDate,publicDate){
+ if(id!=='btc'||[primaryDate,publicDate].some(date=>date&&date>=BTC_UTC_CLOSE_REFERENCE.asOf))return null;
+ return BTC_UTC_CLOSE_REFERENCE;
+}
 // A sparse chart is a set of dated facts, not a daily historical series. The
 // current quote stays on the same basis; no selected-period return inferred.
 export function publicIndexReference(id,period){
@@ -811,7 +828,7 @@ export function publicIndexReference(id,period){
   return {value:last.value,unit:'%',asOf:last.date,source:'미 재무부 CMT · 연준 H.15/FRED DGS2',url:TREASURY_SOURCE,kind:'보고',points:view.points.map((p,i)=>i===0?{...p,sourceUrl:DGS2_SOURCE}:p),gapDays:7,change:view.change?Math.round(view.change.value*100)/100:undefined,changeUnit:'bp',changeBasis:'선택 기간 · '+view.baseline+' 대비',periodNote:'공식 일별 관측 '+view.points.length+'점 · '+view.points[0].date+' ~ '+last.date,note:'미 국채 2년 CMT · 12/30 재무부 원발표(20:44 UTC), H.15 출처 동일 · 12/29까지 FRED DGS2: '+DGS2_SOURCE+' · H.15 비계절조정 · 개인 보관/정기수집 변경 없음'};
  }
  const s=evidence[id];if(!s)return null;
- const all=s.rows.map(([date,value,sourceUrl])=>({date,value,sourceUrl})),last=all.at(-1);
+ const all=s.rows.map(([date,value,sourceUrl])=>({date,value,sourceUrl,...(id==='nasdaq100_futures'&&date==='2026-12-28'?{breakBefore:true}:{})})),last=all.at(-1);
  const start=period==='1d'?all.at(-2).date:calendarStart(last.date,period);
  // Include the closest real prior observation only at a normal market boundary.
  const boundary=all.findLast(p=>p.date<=start);
@@ -823,7 +840,7 @@ export function publicIndexReference(id,period){
  // Confirmed dates for the holiday-shortened US market week, and all seven
  // elapsed BTC UTC days. Do not infer a return merely from a sparse boundary.
  const exactWeek=id==='btc'?['2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29']:['2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30'];
- const week=period==='1w'&&['dow','nasdaq','btc'].includes(id)&&points.map(p=>p.date).join()===exactWeek.join();
+ const week=period==='1w'&&['dow','nasdaq','sox','btc'].includes(id)&&points.map(p=>p.date).join()===exactWeek.join();
  const compared=daily?latestDaily:week?points[0]:null;
  return {value:last.value,unit:s.unit,asOf:last.date,source:s.source,url:last.sourceUrl,kind:'보고/참고',
   ...(compared?{change:(last.value/compared.value-1)*100,changeUnit:'%',changeBasis:daily?'직전 확인 종가 대비':'확인 종가 · '+compared.date.slice(5)+' 대비'}:{}),
