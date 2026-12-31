@@ -343,3 +343,10 @@
 #il-markets-b198 .tracker-public-only~.tracker-public-reference{border-top:0;margin-top:0;padding-top:4px;gap:5px}
 #il-markets-b198 .tracker-public-only~.tracker-public-reference .tracker-ref-value{font-size:clamp(24px,2.5vw,33px)}
 #il-markets-b198 .tracker-public-reference small{font-size:13px;color:#c0cfe1}
+
+/* Hansuk real-use correction: prominent index labels, independent period changes. */
+#il-markets-b198 #indicator-dow .il-title h2,#il-markets-b198 #indicator-us10y .il-title h2{font-size:20px;font-weight:800;line-height:1.3;color:#f4f8ff;margin:0;min-width:0;white-space:normal}
+#il-markets-b198 #indicator-dow .il-title,#il-markets-b198 #indicator-us10y .il-title{flex-wrap:wrap;align-items:center;column-gap:8px}
+#il-markets-b198 #indicator-dow .tracker-ref-change{font-size:16px;font-weight:750;line-height:1.4}
+#il-markets-b198 #indicator-dow .tracker-public-reference svg{height:150px}
+#il-markets-b198 #indicator-us10y .il-chg{font-size:16px;font-weight:750}
