@@ -15,7 +15,7 @@ function pointLine(series,{label,unit,reference=null,referenceLabel='',reference
  const valid=series.map(s=>({...s,points:s.points.filter(p=>/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.value)).sort((a,b)=>a.date.localeCompare(b.date))}));
  const all=valid.flatMap(s=>s.points);
  if(!all.length){wrap.append(el('p','muted','선택 기간에 확인된 관측값 없음'));return wrap;}
- const W=420,H=compact?126:152,L=42,R=12,T=10,B=26,days=[...new Set(all.map(p=>p.date))].sort(),from=Date.parse(days[0]),to=Date.parse(days.at(-1));
+ const W=420,H=compact?126:152,L=62,R=18,T=10,B=26,days=[...new Set(all.map(p=>p.date))].sort(),from=Date.parse(days[0]),to=Date.parse(days.at(-1));
  const refs=[...references,...(Number.isFinite(reference)?[{value:reference,label:referenceLabel||num(reference)+' '+unit+' 참고선'}]:[])];const vs=all.map(p=>p.value).concat(refs.map(r=>r.value),bar?[0]:[]);
  const lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.08||Math.max(Math.abs(lo)*.03,.1),min=domain?domain[0]:lo-pad,max=domain?domain[1]:hi+pad;
  const x=d=>from===to?(L+W-R)/2:L+(Date.parse(d)-from)/(to-from)*(W-L-R),y=v=>T+(max-v)/(max-min)*(H-T-B);
@@ -29,7 +29,7 @@ function pointLine(series,{label,unit,reference=null,referenceLabel='',reference
   const last=s.points.at(-1);if(!compact)wrap.append(el('p','muted',s.label+' · '+(last?num(last.value)+' '+unit+' · '+last.date:'관측 없음')+(s.source?' · '+s.source:'')));
  });
  const ticks=[days[0]];
- if(days.length>1){for(let i=1;i<4;i++){const target=from+(to-from)*i/4;const d=days.reduce((a,b)=>Math.abs(Date.parse(b)-target)<Math.abs(Date.parse(a)-target)?b:a);if(!ticks.includes(d)&&x(d)-x(ticks.at(-1))>64&&x(days.at(-1))-x(d)>64)ticks.push(d);}ticks.push(days.at(-1));}
+ if(days.length>1){for(let i=1;i<4;i++){const target=from+(to-from)*i/4;const d=days.reduce((a,b)=>Math.abs(Date.parse(b)-target)<Math.abs(Date.parse(a)-target)?b:a);if(!ticks.includes(d)&&x(d)-x(ticks.at(-1))>78&&x(days.at(-1))-x(d)>78)ticks.push(d);}ticks.push(days.at(-1));}
  const sameYear=days[0].slice(0,4)===days.at(-1).slice(0,4);
  ticks.forEach((d,i)=>add('text',{x:x(d),y:H-7,'text-anchor':i===0?'start':i===ticks.length-1?'end':'middle',fill:'#bccbe0','font-size':12},sameYear?d.slice(5):d.slice(0,7)));
  wrap.prepend(svg);return wrap;
@@ -262,7 +262,11 @@ function ndxComparison(card){
  const sf=NDX_SIGNAL_FRESCO_PE;d.append(el('p','tracker-insight','11/3 '+num(sf.value)+'배 · 5년 평균 '+num(sf.average)+'배 · 1월 고점 '+num(sf.peak)+'배'),el('small','muted',sf.asOf+' 기준 / '+sf.published+' 공개 · '+sf.kind+' · '+sf.basis+' · 10년 평균 또는 공식 이력과 병합하지 않음'));addSource(d,sf.source,sf.url);
  const boyce=NDX_BOYCE_PE;d.append(el('p','tracker-insight','별도 Boyce 보고 · 10/6 '+num(boyce.firstValue)+'배 → 11월 '+num(boyce.lastValue)+'배'),el('small','muted',boyce.reportDate+' 분석 · '+boyce.published+' 공개 · 11월 정확 기준일 미확인, 혼합 선행 12개월 배수 · 그래프에 연결하지 않음'));addSource(d,boyce.source,boyce.url);card.append(d);
 }
-function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
+function panelDetail(card,c){
+ const d=details('관측값·출처 및 기준 상세');
+ for(const child of [...card.children])if(child.tagName==='A'||child.tagName==='SMALL'&&child.textContent.length>75)d.append(child);
+ d.append(c.panel);card.append(d);
+ }
 function inflationCard(name,ids,byId){
  const card=el('article','il-panel tracker-inflation');card.append(el('h3','',name+' 전년 대비'));
  const cs=ids.map(id=>byId.get(id)).filter(Boolean),values=el('div','tracker-inflation-values');
@@ -283,8 +287,17 @@ function longCard(c,key,releases=[]){
  if(ref?.points?.length&&(!rows.length||item.id==='margin_debt')){rows=ref.points;latest=rows.at(-1);unit=ref.unit;source=ref.source;url=ref.url;}
  if(key==='sentiment')rows=recent(rows,120);
  if(key==='pe'){
+  if(item.id==='sp500_forward_pe'&&rows.length<2){
+   const u=PUBLIC_GAP_REFS.sp500_forward_pe.url;
+   rows=[['2016-11-30',16.95],['2018-12-31',14.39],['2020-03-31',13.92],['2020-12-31',22.46],['2022-10-31',15.80],['2025-12-31',21.89],['2026-09-30',19.31],['2026-10-28',18.98]].map(([date,value])=>({date,value,sourceUrl:u}));
+   latest=rows.at(-1);unit='배';source='연준 FSR Fig.1.4 · 월말 공개 발췌';url=u;
+   card.append(el('p','muted','공개 확인 표본 8점 · 월별 전체 원표 복원 전'));
+  }
   if(item.id==='sox_forward_pe'&&!rows.length){rows=[{date:'2026-06-22',value:29.6},{date:'2026-12-07',value:13.2}];latest=rows.at(-1);source='Corgi · Bloomberg NTM 컨센서스 보도';url='https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics';}
   rows=recent(rows,3653);
+ }
+ if(key==='credit'&&item.id==='hy_spread'&&rows.length<2){
+  rows=[{date:'2026-12-24',value:3.53},{date:'2026-12-28',value:3.52}];latest=rows.at(-1);unit='%';source='ICE BofA US HY OAS · ALFRED/FRED 공개 보고';url='https://alfred.stlouisfed.org/release?rd=2026-12-25&rid=209';
  }
  if(key==='credit')rows=recent(rows,['m2','margin_debt'].includes(item.id)?1096:365);
  if(key==='buying'&&!rows.length&&trackerFlowSnapshot[item.id]){
@@ -325,7 +338,7 @@ function longCard(c,key,releases=[]){
   const fullMonthly=item.id==='sp500_forward_pe'&&rows.length>=120?rows.slice(-120):null;
   const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+num(avg.value)+'배';card.append(el('p','tracker-insight','10년 평균 '+num(avg.value)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배 · Alger/FactSet · 2016.11~2026.11 · 공급자 차이로 대비율 미산출'));}
   else if(item.id==='nasdaq100_forward_pe'){opts.reference=24;opts.referenceLabel='트래커 제시 평균 24배';card.append(el('p','muted','10년 평균 참고 24.0배 · 사용자 제공 트래커 · 원출처 미대조'));}
-  else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;
+  else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;if(item.id==='sp500_forward_pe'&&rows.length===8)opts.connect=false;
  }else if(key==='buying'){opts.bar=true;card.append(el('p',last?.value>0?'tracker-buy':'tracker-sell',last?(last.value>0?'매수 방향':last.value<0?'매도 방향':'보합')+' · '+(h.tag||'공표 기준'):'비교 이력 미확보'));}
  if(!ndxReported&&!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
  if(rows.length>=2)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
