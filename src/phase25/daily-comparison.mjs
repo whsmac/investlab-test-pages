@@ -65,8 +65,12 @@ export function dailyComparisons(id,plot,asOf){
   if(!valid(p))continue;
   if(id.startsWith('cdx_'))p.credit=creditReport(id,p,unit,asOf);
   const prior=plot.samples[i-1];
+  if(id==='cnn_fear_greed'&&(p.crossCheck?.difference||prior?.crossCheck?.difference)){
+   const conflict=p.crossCheck?.difference?p:prior;
+   p.closeConflict={previous:conflict===prior,checked:conflict.crossCheck.checked};
+  }
   if(!prior||!valid(prior)||prior.date>=p.date)continue;
-  if(id==='cnn_fear_greed'&&(p.crossCheck?.difference||prior.crossCheck?.difference)){
+  if(p.closeConflict){
    p.comparisonHold='출처별 마감값 불일치 · 증감 비교 보류';
    continue;
   }

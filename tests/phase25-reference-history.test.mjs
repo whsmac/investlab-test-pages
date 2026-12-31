@@ -617,9 +617,14 @@ test('한 발표판의 여러 관측일과 재확인 보도를 최초 공개일�
 test('selected chart readings follow the saved observation and its comparison boundary',async()=>{
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  const {observationReading}=await import('../src/phase25/input-routes.mjs');
- const notes=id=>referencePlot(id,'2026-12-29').samples.map(observationReading);
+ const day='2026-12-29';
+ const notes=id=>referencePlot(id,day).samples.map(p=>observationReading(p,day));
+ assert.match(notes('cnn_fear_greed').at(-1),/마감값 불일치 · 증감 비교 보류 · 기준일 이후 대조/);
+ assert.match(notes('sofr').at(-1),/기준 종가 후 수집/);
+ assert.doesNotMatch(notes('sofr').at(-2),/기준 종가 후 수집/);
+ const edition=' · 인용판 2026-12-29 · 종가 전 공개 미확인';
  assert.deepEqual(notes('institutional_buying').slice(-2),[
-  '2026-12-09 대비 -12.763 십억 USD','2026-12-16 대비 +22.309 십억 USD'
+  '2026-12-09 대비 -12.763 십억 USD'+edition,'2026-12-16 대비 +22.309 십억 USD'+edition
  ]);
  assert.match(notes('tga').at(-1),/-51,874 USD 백만 · 주간 평균과 방향 반대/);
  assert.deepEqual(notes('fed_target_range').filter(Boolean),['2026-12-09 대비 상·하한 각각 +25 bp']);

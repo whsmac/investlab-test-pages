@@ -137,9 +137,19 @@ function referenceValue(id,value){
 }
 
 // Keep the chart observation distinct from a card's other edition or metric.
-export function observationReading(p){
+export function observationReading(p,asOf){
  if(!p)return '';
  if(p.role?.includes('사후 참고'))return '사후 참고 · 계산 제외';
+ const {published,status,boundary}=samplePublication(p,asOf);
+ const timing=status==='sameDay'&&p.publicationKind==='공통 인용판'?
+  '인용판 '+published+' · 종가 전 공개 미확인':boundary;
+ // Collection and publication are separate events, even for the same observation.
+ return [pointChange(p),p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
+}
+
+function pointChange(p){
+ if(p.closeConflict)
+  return (p.closeConflict.previous?'직전 마감값 불일치':'마감값 불일치')+' · 증감 비교 보류';
  if(p.excludeChange||p.comparisonHold)return '증감 비교 보류';
  if(p.monthly)return p.monthly.label;
  const change=p.estimateChange??p.daily??p.bounds?.[0]??p.balance;
@@ -397,7 +407,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      }
     }:undefined;
     plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
-     readingNote:i=>observationReading(chart.samples?.[i])});
+     readingNote:i=>observationReading(chart.samples?.[i],asOf)});
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
