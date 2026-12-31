@@ -1,5 +1,7 @@
 import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
-import {dailyReviewView} from '../market/phase15-daily-review.mjs';
+import {TRACKER_FACT_RECEIPTS} from '../market/phase15-tracker-fact-receipts.mjs';
+import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
+import {dailyReviewHistory} from '../market/phase15-daily-review.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../market/phase15-curated-report-receipts.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from '../market/phase15-account-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -20,36 +22,69 @@ function receiptTiming(record,item,completedAt){
 // for the same indicator with an earlier observation and a later collection.
 function receiptDates(record,item,completedAt,asOf){
  const timing=receiptTiming(record,item,completedAt);
- const dated=validDay(item.observedOn);
- const later=dated&&item.observedOn>asOf;
+ const month=/^\d{4}-\d{2}$/.test(item.observedOn)&&validDay(item.observedOn+'-01');
+ const dated=month||validDay(item.observedOn);
+ const later=dated&&item.observedOn>(month?asOf.slice(0,7):asOf);
  // A same-day receipt does not establish availability at the market close.
  const collectedLater=!!timing&&dated&&!later&&new Date(record.collectedAt).toISOString().slice(0,10)>asOf;
  const afterClose=!!timing&&dated&&!later&&!collectedLater&&closeBoundaryDay(record.collectedAt)>asOf;
  return {timing,later,collectedLater,afterClose};
 }
 
+// Only the representative receipts validated by the 1.5 daily ledger.
+// Repeated reviews of the same receipt are not additional observations.
+const manifest=new Map([...ACCOUNT_DAY_RECEIPTS,...CURATED_REPORT_RECEIPTS,...RECURRING_RECEIPTS,
+ ...OFFICIAL_GAP_KEYS,...TRACKER_FACT_RECEIPTS].map(r=>[r.id+'|'+r.key,r]));
+const labels={
+ cdx_hy:'등가 스프레드 환산 추정',cdx_ig:'거래 중앙값 보고',
+ nasdaq100_futures:'보고 · 공식 정산 미확인',hy_spread:'추정 · 전달 자료',vix:'종가 보도 · 보고',
+ algo_buying:'시나리오 추정',sp500_growth_margin:'성장률 전망 추정',
+ hbm_price:'보도 환산 추정',gpu_price:'매물 호가 표본 보고',
+ margin_debt:'Z.1 잔액 추정',retail_buying:'Z.1 수급 추정',pension_buying:'Z.1 수급 추정',
+ institutional_buying:'Z.1 수급 추정',dram_price:'생산자물가지수 보고',nand_price:'생산자물가지수 보고'
+};
+function receiptKind(r,record){
+ if(r.outcome!=='new-observation')return r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
+ return record?.kind??labels[r.id]??(r.id.endsWith('_forward_pe')?'선행 배수 추정':'관측·보고');
+}
+function reviewTrail(history,id,asOf){
+ const seen=new Set(),editions=[];
+ for(const run of history){
+  const r=run.items.get(id);
+  if(r?.outcome!=='new-observation'||seen.has(r.receiptKey))continue;
+  const record=manifest.get(id+'|'+r.receiptKey);
+  const dates=receiptDates(record,r,run.completedAt,asOf);
+  if(!dates.timing)continue;
+  seen.add(r.receiptKey);
+  editions.push({date:r.observedOn,kind:receiptKind(r,record),url:r.sourceUrl,...dates});
+ }
+ // Review order and observation order can differ after a backfill.
+ editions.sort((a,b)=>b.date.localeCompare(a.date));
+ return {editions:editions.length,latest:editions[0],
+  byClose:editions.find(x=>!x.later&&!x.collectedLater&&!x.afterClose)};
+}
+
 // Receipt-only join. Never infer a market value or eligibility from a receipt.
 export function intakeStatus(asOf,now=new Date()){
  if(!validDay(asOf))return null;
- const view=dailyReviewView({knownAt:now.toISOString()});
- if(view.items.size!==47||trackerDefinitions.some(d=>!view.items.has(d.id)))return null;
+ const history=dailyReviewHistory({knownAt:now.toISOString()});
+ const view=history[0];
+ if(!view||view.items.size!==47||trackerDefinitions.some(d=>!view.items.has(d.id)))return null;
  const receipts=ACCOUNT_DAY_RECEIPTS.filter(c=>validAccountReceipt(c)&&
   Date.parse(c.collectedAt)<=Date.parse(view.completedAt)&&
   new Date(Date.parse(c.collectedAt)+9*3600000).toISOString().slice(0,10)===view.checkedOn);
  const rows=trackerDefinitions.map(({id,label})=>{
   const r=view.items.get(id);
   const fresh=r.outcome==='new-observation';
-  const receipt=CURATED_REPORT_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey);
+  const trail=reviewTrail(history,id,asOf);
   const primary=fresh&&receipts.find(c=>c.id===id&&c.key===r.receiptKey&&c.last===r.observedOn);
   const extra=primary?receipts.filter(c=>c.id===id&&c.last!==primary.last&&c.end===primary.end)
    .map(c=>({date:c.last,url:c.url,kind:c.kind,
     ...receiptDates(c,{observedOn:c.last,sourceUrl:c.url},view.completedAt,asOf)})):[];
-  const kind=receipt?.series==='IRATES_DTCC_CDX_NA_HY_5Y_EQUIVALENT_SPREAD_BP'?'등가 스프레드 환산 추정':
-   receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
-   primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
-  const record=fresh&&(primary||receipt||RECURRING_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey));
+  const record=fresh&&manifest.get(id+'|'+r.receiptKey);
+  const kind=receiptKind(r,record);
   const {timing,later,collectedLater,afterClose}=receiptDates(record,r,view.completedAt,asOf);
-  return {id,label,extra,timing,collectedLater,afterClose,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
+  return {id,label,extra,trail,timing,collectedLater,afterClose,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,
   fresh:rows.filter(r=>r.outcome==='new-observation').length,
@@ -94,6 +129,14 @@ export function intakePanel(parent,asOf,coverage,ready){
    if(r.url?.startsWith('https://')){
     const a=el(group,'a',new URL(r.url).hostname+' 원천');
     a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+   const {latest,byClose}=r.trail;
+   const past=r.outcome==='new-observation'?byClose:latest;
+   if(past&&(r.outcome!=='new-observation'||past!==latest)){
+    const caption=r.outcome==='new-observation'?'기준 종가까지 수집한 기록':'이전 점검 관측';
+    const a=el(group,'a',caption+' · '+past.date+' · '+past.kind+' · '+new URL(past.url).hostname);
+    a.href=past.url;a.target='_blank';a.rel='noopener noreferrer';
+    el(group,'small',[past.timing,receiptStatus(past),'현재값으로 대체하지 않음'].filter(Boolean).join(' · '));
    }
    el(group,'small',!ready?'공개 경로 보류':item?'공개 입력 · '+(item.date??'이력 비교')+' · '+item.source+' · '+(item.estimated?'추정':'보고'):'공개 수치 미사용');
   }

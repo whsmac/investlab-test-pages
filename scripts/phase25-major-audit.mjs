@@ -647,7 +647,10 @@ export async function watchCsv(report,portfolio,results,today){
 // receipt with a different cutoff. Never export a private row or receipt key.
 export function intakeCsv(results,now){
  const rows=[['1.5 원본 커밋','점검일(KST)','지수','전망 기준일','지표 ID','지표','v3 활용','점검 결과',
-  '관측일','자료 구분','원문','보관·발표 시점','기준일 대조','추가 대조(별도 집계 제외)']];
+  '관측일','자료 구분','원문','보관·발표 시점','기준일 대조','추가 대조(별도 집계 제외)',
+  '대표 수집 기록 수(중복 제거)','최근 관측일','최근 자료 구분','최근 원문','최근 수집·발표','최근 관측 시점 구분',
+  '기준 종가까지 수집된 최근 관측일','마감 내 자료 구분','마감 내 원문','마감 내 수집·발표',
+  '대조 대상','대조 기준일','보고·추정','대조 출처','대조 원문','게시 파일','종목 코드','대조 자료 시점']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   const audit=intakeStatus(asOf,now);
   const defs=new Map(definitions.map(d=>[d.id,d]));
@@ -657,8 +660,24 @@ export function intakeCsv(results,now){
    if(!d||r.outcome==='new-observation'&&(!r.timing||!r.date||!r.url))
     throw Error(symbol+' '+r.id+' 최신 점검 근거 불일치');
    const extra=r.extra.map(e=>[e.date,e.kind,e.url,e.timing,receiptStatus(e)].filter(Boolean).join(' · '));
+   const {editions,latest,byClose}=r.trail;
+   // The model can use an older observation from another provider (e.g.
+   // H.10 vs Yahoo FX). Do not derive a numerical match from a date alone.
+   const o=d.used?d.observation:d.reference;
+   const kind=d.used?o?.classification:o?.kind;
+   if(!o?.date||!kind||!o.source||!o.url?.startsWith('https://'))
+    throw Error(symbol+' '+r.id+' 입력 또는 참고 출처 확인 필요');
+   const period=o.date.slice(0,10);
+   const monthly=/^\d{4}-\d{2}$/.test(period);
+   const late=period>(monthly?asOf.slice(0,7):asOf);
+   if(d.used&&late)throw Error(symbol+' '+r.id+' 기준일 이후 입력');
+   const scope=late?'기준일 이후 · 사후 참고':monthly?'월 단위 · 발표일 별도':'기준일 이내 · 공개 시점 별도';
    rows.push([release,audit.checkedOn,symbol,asOf,r.id,r.label,d.role,r.status,r.date,r.kind,r.url,r.timing,
-    receiptStatus(r)||'점검 기록 · 입력 적격성 별도',extra.join(' | ')]);
+    receiptStatus(r)||'점검 기록 · 입력 적격성 별도',extra.join(' | '),
+    editions,latest?.date,latest?.kind,latest?.url,latest?.timing,latest&&receiptStatus(latest),
+    byClose?.date,byClose?.kind,byClose?.url,byClose?.timing,
+    d.used?'v3 직접 입력':'별도 참고 · 수치 입력 제외',o.date,kind,o.source,o.url,
+    o.publishedPair?.file,o.publishedPair?.ticker,scope]);
   }
  }
  return encodeCsv(rows);

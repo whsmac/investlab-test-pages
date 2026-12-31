@@ -186,3 +186,25 @@ test('January readback preserves December observation dates and does not backfil
  }
  assert.notEqual(intakeStatus(audit.asOf,new Date(+at-1)).checkedOn,audit.checkedOn);
 });
+
+test('점검 실패와 이전 보관 기록을 분리하고 같은 수집 건은 한 번만 센다',()=>{
+ const asOf='2026-12-29',at=new Date('2026-12-31T22:33:11.955Z');
+ const byId=new Map(intakeStatus(asOf,at).rows.map(r=>[r.id,r]));
+ const nq=byId.get('nasdaq100_futures');
+ assert.equal(nq.outcome,'failed');
+ assert.equal(nq.date,null);
+ assert.equal(nq.trail.latest.date,'2026-12-30');
+ assert.equal(nq.trail.byClose.date,'2026-12-24');
+ assert.equal(byId.get('dow').trail.editions,1);
+ assert.equal(byId.get('on_rrp').trail.editions,5);
+ assert.equal(byId.get('cpi_core').trail.latest.date,'2026-11');
+ assert.match(byId.get('hy_spread').trail.latest.kind,/추정/);
+ assert.match(byId.get('vix').trail.latest.kind,/보고/);
+ assert.equal(byId.get('wti').trail.latest,undefined);
+ for(const {trail} of byId.values()){
+  assert.doesNotMatch(JSON.stringify(trail),/phase15_|"value"|rowsSha|receiptKey/);
+  if(trail.byClose)assert.ok(!trail.byClose.afterClose&&!trail.byClose.collectedLater&&!trail.byClose.later);
+ }
+ const old=intakeStatus(asOf,new Date('2026-12-29T22:36:05.415Z'));
+ assert.ok(old.rows.every(r=>!r.trail.latest||r.trail.latest.date<=asOf));
+});
