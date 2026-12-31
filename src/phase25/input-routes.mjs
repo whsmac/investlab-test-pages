@@ -17,6 +17,7 @@ import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
 import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
+import {addTrend} from './indicator-trend.mjs';
 import {el,fold,select,plot} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
@@ -262,7 +263,7 @@ function indexButtons(parent,symbol,state,position){
  }
 }
 
-function routeOverview(box,rows,asOf,symbol,state,selectRow){
+function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
  const finder=el(overview,'div');
@@ -281,6 +282,7 @@ function routeOverview(box,rows,asOf,symbol,state,selectRow){
  const normalize=text=>text.toLowerCase().replace(/\s+/g,'');
  const keywords=rows.map(({route,input,reference})=>
   normalize([route.id,route.label,route.source,input?.source,reference?.source].join(' ')));
+ const trends=new Set();
  let active=()=>true;
  function refresh(){
   const query=normalize(search.value);
@@ -301,7 +303,8 @@ function routeOverview(box,rows,asOf,symbol,state,selectRow){
   card.dataset.id=route.id;
   el(card,'span',route.label);
   const statusLine=el(card,'span');
-  el(card,'b',routeDisplay(input,reference));
+  const display=routeDisplay(input,reference);
+  el(card,'b',display);
   const {change,hold}=routeComparison(row);
   if(hold||change)el(card,'span',hold||change).className=hold?'route-hold':'route-change';
   const date=input?input.date:reference?.date;
@@ -317,6 +320,10 @@ function routeOverview(box,rows,asOf,symbol,state,selectRow){
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
+  if(change&&!hold&&!summary&&date&&date.slice(0,10)<=asOf){
+   const chart=chartFor(row);
+   if((input||!chartTiming(route.id,reference,asOf,chart))&&addTrend(card,chart,date,display))trends.add(row);
+  }
   card.onclick=()=>{
    overview.open=false;
    selectRow(row,card);
@@ -329,7 +336,8 @@ function routeOverview(box,rows,asOf,symbol,state,selectRow){
   ['그 외',r=>r.role!=='직접 입력'],
   ['비교 보류',r=>routeComparison(r).hold],
   ['출처 충돌',r=>!!routeConflict(r.reference).summary],
-  ['기준 종가 이후',r=>!r.input&&referenceAvailability(r.route.id,r.reference,asOf).later]
+  ['기준 종가 이후',r=>!r.input&&referenceAvailability(r.route.id,r.reference,asOf).later],
+  ['추이 그래프',r=>trends.has(r)]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;
@@ -381,7 +389,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
   return plots.get(id);
  }
  const byId=new Map(rows.map(row=>[row.route.id,row]));
- const openOverview=routeOverview(box,rows,asOf,symbol,state,row=>{
+ const openOverview=routeOverview(box,rows,asOf,symbol,state,chartFor,row=>{
   selectRow(row);
   picker.focus({preventScroll:true});
   back.scrollIntoView({block:'start'});
@@ -510,6 +518,9 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
    el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=chartFor(selected);
+   const hosted=!input&&hostedPlot(r.id,asOf);
+   const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
+   if(timing)el(section,'p',timing).className='route-timing';
    if(chart){
     const figure=el(section,'div');
     figure.className='reference-plot';
@@ -589,13 +600,11 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      onRead(observed);
     };
    }
-   const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
     const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.detail+' 그래프 ↗');
     link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
    }
-   const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
-   if(timing)el(section,'p',timing);
+
    const summary=!input&&!chart&&!hosted&&reportFacts(r.id,asOf);
    if(summary){
     el(section,'b',summary.basis+' · '+summary.kind);
@@ -620,24 +629,25 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      link.href=point.url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
-   if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
+   const provenance=input||window||reference?fold(section,'수치 출처와 기준일 · 보고/추정'):section;
+   if(window)el(provenance,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
-   if(input)el(section,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
+   if(input)el(provenance,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
    const pair=inputPairSource(input,asOf);
    if(pair){
-    const receipt=fold(section,'직접 입력 근거 · '+pair.ticker);
+    const receipt=fold(provenance,'직접 입력 근거 · '+pair.ticker);
     el(receipt,'p',pair.detail);
     const file=el(receipt,'a',pair.source+' ↗');
     file.href=pair.url;file.target='_blank';file.rel='noopener noreferrer';
    }
    if(input?.publicSourceUrl){
-    const origin=el(el(section,'p'),'a','입력 출처 · '+input.source);
+    const origin=el(el(provenance,'p'),'a','입력 출처 · '+input.source);
     origin.href=input.publicSourceUrl;origin.target='_blank';origin.rel='noopener noreferrer';
    }
    if(reference){
     if(reference.cutoff){
      const {detail,source,url,prior:previous,alternate}=reference.cutoff;
-     const prior=el(section,'p',detail+' · ');
+     const prior=el(provenance,'p',detail+' · ');
      const anchor=el(prior,'a',source);
      anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
      const second=alternate??previous;
@@ -646,14 +656,14 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
       link.href=second.url;link.target='_blank';link.rel='noopener noreferrer';
      }
     }
-    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+[referenceAvailability(r.id,reference,asOf).label,reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
+    const line=el(provenance,'p','1.5 공개 참고 (입력 제외) · '+[referenceAvailability(r.id,reference,asOf).label,reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
-    if(reference.note||!input)el(section,'small',input?reference.note:comparisonText(selected,reference.note));
+    if(reference.note||!input)el(provenance,'small',input?reference.note:comparisonText(selected,reference.note));
     const comparisons=[...(reference.comparisons??[])];
     const event=!input&&releaseCitation(r.id,reference,asOf);
     if(event)comparisons.unshift(event);
-    const sources=comparisons.length?fold(section,'출처별 상세 대조 · '+comparisons.length+'건'):section;
+    const sources=comparisons.length?fold(provenance,'출처별 상세 대조 · '+comparisons.length+'건'):section;
     if(comparisons.length)sources.ontoggle=()=>{
      if(!sources.open)return;
      sources.ontoggle=null;
@@ -663,7 +673,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
       el(sources,'small',detail);
      }
     };
-    if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
+    if(reference.comparisonUrl)el(el(provenance,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason){

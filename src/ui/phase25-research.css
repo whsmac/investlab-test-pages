@@ -155,3 +155,10 @@ button+.route-indices{margin-left:8px}
  .route-detail .route-steps{margin-bottom:10px}
  .route-detail article{grid-column:1/-1;margin-top:0}
 }
+
+.route-overview button:has(.route-trace) span:nth-child(2){grid-row:7}
+.route-overview .route-trace{height:46px;width:100%;touch-action:auto;overflow:visible;color:var(--blue)}
+.route-trace path{stroke:currentColor;stroke-width:1.8;fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.route-trace circle{fill:currentColor}
+.route-overview .route-period{font-size:13px;color:#c3d2e8;font-variant-numeric:tabular-nums}
+.route-timing{font-size:15px;line-height:1.55;color:var(--gold);border-left:3px solid currentColor;padding-left:12px;word-break:keep-all}
