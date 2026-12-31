@@ -197,7 +197,12 @@ export function inputPairSource(input,asOf){
  const range=coverage&&w.short&&validDay(h?.first)&&h.first<=asOf&&Array.isArray(h.ends)&&
   h.ends.length===w.short&&h.ends.every(d=>validDay(d)&&d<h.first)?
   '게시 이력 시작 '+h.first+' · 이전 사례 종료일 '+h.ends[0]+(w.short>1?'~'+h.ends.at(-1):''):'';
+ const offsets=input.sessionOffsets;
+ const timing=coverage&&Array.isArray(offsets)&&offsets.length&&offsets.length<=input.comparable&&
+  offsets.every(p=>[p.indexPrior,p.end,p.prior,p.last].every(validDay)&&p.indexPrior<p.end&&p.prior<p.last&&p.last<=p.end&&p.end<=asOf)?
+  '지수와 관측일이 다른 비교 '+offsets.length+'건 · '+offsets.map(p=>
+   '지수 '+p.indexPrior+'→'+p.end+' / 지표 '+p.prior+'→'+p.last).join(' · '):'';
  const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
-  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'')+(range?' · '+range:'');
+  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'')+(range?' · '+range:'')+(timing?' · '+timing:'');
  return {url,file,ticker,source:file+' · '+ticker,detail};
 }

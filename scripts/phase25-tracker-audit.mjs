@@ -145,7 +145,7 @@ export function verifyChartRows(id,plot,files,end){
 
 // Reconcile historical windows against the same raw files, independently
 // of adapter projections. Missing pairs stay neutral in the original group.
-export function verifyConsensusWindows({cases,coverage},files,ledger){
+export function verifyConsensusWindows({cases,coverage},files,ledger,previous){
  const {weights,used}=coverage;
  const groups=new Map();
  for(const {group} of used)groups.set(group,(groups.get(group)??0)+1);
@@ -161,13 +161,15 @@ export function verifyConsensusWindows({cases,coverage},files,ledger){
    .sort((a,b)=>a.date.localeCompare(b.date));
   const anchor=rows.find(r=>r.date===input.date);
   if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
-  const shortEnds=[];
+  const shortEnds=[],offsets=[];
   let count=0,discontinuous=0,stale=0;
   for(const [i,{end}] of cases.entries()){
    const j=rows.findLastIndex(r=>r.date<=end);
    // Record only dates and public provenance. Never turn a later close into a prior observation.
+   const indexPrior=previous?.get(end);
+   const offset=j>=1&&indexPrior&&(indexPrior!==rows[j-1].date||end!==rows[j].date);
    const record=reason=>ledger?.push([input.id,ticker,file+'.json',input.source,'보고',rows[0]?.date,
-    cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason]);
+    cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason,...(previous?[indexPrior,!reason&&indexPrior?(offset?'관측일 다름':'일치'):'']:[])]);
    if(j<1){
     shortEnds.push(end);
     record(j<0?'게시 이력 시작 전':'관측 1건 · 직전값 없음');
@@ -181,10 +183,13 @@ export function verifyConsensusWindows({cases,coverage},files,ledger){
    if(!freshPair(a.date,b.date,end,age)){stale++;record('허용 간격 초과');continue;}
    if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
+   if(offset)offsets.push({indexPrior,end,prior:a.date,last:b.date});
    record('');
    count++;
    expected[i]+=0.5*input.signs[0]*Math.sign(b.value-a.value)/groups.get(input.group)/groups.size;
   }
+  if(previous&&JSON.stringify(offsets)!==JSON.stringify(input.sessionOffsets??[]))
+   throw Error(input.id+' 지수·지표 관측일 대조 불일치');
   const short=shortEnds.length;
   if(input.shortHistory&&(input.shortHistory.first!==rows[0]?.date||
      input.shortHistory.ends.join()!==shortEnds.sort().join()))throw Error(input.id+' 과거 사례 종료일 불일치');
@@ -275,14 +280,15 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={},pairedInputs=[];
- const windows=[['지수','전망 기준일','지표 ID','코드','1.5 게시 파일','출처','구분','게시 이력 시작','사례 시작','사례 종료','직전 관측일','마지막 관측일','활용','미비교 사유']];
+ const windows=[['지수','전망 기준일','지표 ID','코드','1.5 게시 파일','출처','구분','게시 이력 시작','사례 시작','사례 종료','직전 관측일','마지막 관측일','활용','미비교 사유','지수 직전 거래일','지수·지표 관측일 대조']];
  for(const [symbol,rows] of indices){
   // Match the screen even if another archived model can issue a forecast.
   const forecasts=(compareArchived?Object.keys(models):[focusModel]).map(key=>forecast(rows,key,items,true));
   const selected=forecasts.find(f=>f.model===focusModel);
   const issued=selected.estimates.length>0;
+  const previous=previousSessions(rows);
   const ledger=windowCsv?[]:undefined;
-  const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead,ledger):null;
+  const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead,ledger,previous):null;
   if(windowCsv){
    if(!verifiedWindows)throw Error(symbol+' 검증된 v3 사례 필요');
    for(const entry of ledger)windows.push([symbol,rows.at(-1).date,...entry]);
@@ -292,7 +298,6 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
   const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date,today).map(r=>[r.route.id,r]));
-  const previous=previousSessions(rows);
   const releaseFor=releaseLookup(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;

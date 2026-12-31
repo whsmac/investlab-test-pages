@@ -177,7 +177,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   // historical rows or change the alignment and group weights.
   const missing=!comparison&&Number.isFinite(current.previousValue)?
    {total:matches.length,short:0,discontinuous:0,stale:0}:null;
-  const shortHistory={ends:[]};
+  const shortHistory={ends:[]},sessionOffsets=[];
   let otherEdition=0;
   const past=matches.map(m=>{
    const previous=comparison?read(m.end):read(m.end,missing,shortHistory);
@@ -185,6 +185,9 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
     otherEdition++;
     if(missing)missing.discontinuous++;
     return null;
+   }
+   if(missing&&previous&&m.indexPrior&&(m.indexPrior!==previous.previousDate||m.end!==previous.date)){
+    sessionOffsets.push({indexPrior:m.indexPrior,end:m.end,prior:previous.previousDate,last:previous.date});
    }
    return previous;
   });
@@ -195,7 +198,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   shortHistory.ends.sort();
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
     comparable,...(missing&&{windows:missing}),...current,
-    ...(shortHistory.ends.length&&{shortHistory})});
+    ...(sessionOffsets.length&&{sessionOffsets}),...(shortHistory.ends.length&&{shortHistory})});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);

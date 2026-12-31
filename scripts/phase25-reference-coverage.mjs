@@ -185,9 +185,7 @@ export function referenceCoverage(id,previous,cases,asOf){
    id==='nasdaq100_futures'?'월물·정산 기준 미확인':id==='btc'?'일말 종가와 장중 보도 분리':'공개 종가 표본 · 연속 이력 미확인'};
 }
 
-export function previousSessions(rows){
- return new Map(rows.slice(1).flatMap((r,i)=>r.breakBefore?[]:[[r.date,rows[i].date]]));
-}
+export {previousSessions} from '../src/phase25/index-sessions.mjs';
 
 // No account filenames, private values or internal receipt identifiers.
 export function coverageCsv(results){

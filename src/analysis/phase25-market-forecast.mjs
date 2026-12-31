@@ -1,5 +1,5 @@
 import {publicBreaks} from '../phase25/public-breaks.mjs';
-import {markIndexGaps} from '../phase25/index-sessions.mjs';
+import {markIndexGaps,previousSessions} from '../phase25/index-sessions.mjs';
 import {reportedClose,reportedMarketClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
 import {h6Calendar} from '../phase25/receipt-calendar.mjs';
@@ -90,7 +90,10 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
   const actual = rows.slice(-window);
   if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');
   const current=currentVersions[model];
-  const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||!!current):null;
+  // Compare the actual calendar pair for disclosure only. Never fill a missing close.
+  const prior=model==='consensus'?previousSessions(rows):null;
+  const cases=prior?result.matches.map(m=>({...m,indexPrior:prior.get(m.end)})):result.matches;
+  const coverage=model!=='median'?weigh(items,cases,latest.date,model==='balanced'||model==='consensus'||!!current):null;
   const policy=model==='policyEvents';
   const downside=model==='jointDecline'||model==='rollingDecline'||model==='yearFollow';
   const forward=model==='rollingFollow'||model==='rollingDecline'||model==='yearFollow';

@@ -32,3 +32,7 @@ export function markIndexGaps(indices){
   });
  }
 }
+
+export function previousSessions(rows){
+ return new Map(rows.slice(1).flatMap((r,i)=>r.breakBefore?[]:[[r.date,rows[i].date]]));
+}

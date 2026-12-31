@@ -1382,3 +1382,16 @@ test('게시 시작 전 사례와 관측 한 건만 있는 사례는 이후 종�
  input.shortHistory.first=date(0);
  assert.throws(check,/과거 사례 종료일 불일치/);
 });
+
+test('환율의 직전 관측일과 종료일 차이는 실제 날짜로 남기고 비교 가중치를 유지한다',()=>{
+ const fx=series('usdkrw');
+ fx.rows=fx.rows.filter(r=>r.date!==date(8));
+ const items=new Map([[fx.id,fx]]);
+ const plain=weigh(items,matches,date(29),true);
+ const linked=weigh(items,matches.map((m,i)=>({...m,indexPrior:date(i)})),date(29),true);
+ assert.deepEqual(linked.weights,plain.weights);
+ assert.deepEqual(linked.used[0].sessionOffsets,[
+  {indexPrior:date(7),end:date(8),prior:date(6),last:date(7)},
+  {indexPrior:date(8),end:date(9),prior:date(7),last:date(9)}
+ ]);
+});
