@@ -122,6 +122,15 @@ export function issuedValue(input){
  return publicValue(input);
 }
 
+export function directChange(id,valueUnit,previous,current){
+ const raw=current-previous,rate=id==='us10y';
+ const delta=Number((raw*(rate?100:1)).toFixed(rate?1:2));
+ const unit=rate?'bp':valueUnit;
+ const rounded=delta===0&&raw!==0;
+ const display=rounded?(raw>0?'상승':'하락')+' (반올림 전)':(delta>0?'+':'')+delta+' '+unit;
+ return {delta:rounded?null:delta,unit,display};
+}
+
 // Enrich the display copy only. Never attach a source to an unrelated proxy
 // or infer direction from a newer reference quote.
 export function publicComparison(input,asOf){
@@ -142,11 +151,7 @@ export function publicComparison(input,asOf){
  // Use the actual model pair only. In particular, do not mix H.10 with a newer Yahoo quote.
  let changeLabel;
  if(comparable&&validDay(input.previousDate)&&validDay(input.date)){
-  const delta=input.fields[0]-previous;
-  const rate=input.id==='us10y';
-  const amount=Number((delta*(rate?100:1)).toFixed(rate?1:2));
-  const unit=rate?'bp':input.unit;
-  const display=amount===0&&delta!==0?direction+' (반올림 전)':(amount>0?'+':'')+amount+' '+unit;
+  const {display}=directChange(input.id,input.unit,previous,input.fields[0]);
   changeLabel=input.previousDate+' 대비 '+display;
  }
  return {...input,changeLabel,publicSourceUrl:sourceUrl,url:input.url??sourceUrl,description:input.description??

@@ -5,11 +5,12 @@ import {pairedReports} from './paired-reports.mjs';
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
 import {inflationComparison} from './tracker-references.mjs';
+import {dailyComparisons} from './daily-comparison.mjs';
 import {balanceComparisons} from './balance-comparison.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
-import {issuedValue,reportedClose} from './public-inputs.mjs';
+import {issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -119,8 +120,22 @@ export function directPlot(input,item,asOf,fx){
   attachComparisons(samples,{source,points,url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json'},
    input.date,input.unit,'H.10과 관측 시각·기준 별도 · 등락률 아님');
  }
+ const breaks=rows.map((p,i)=>i>0&&dailyBreak(p,i,rows));
+ for(let i=1;i<rows.length;i++){
+  const p=samples[i],prior=samples[i-1];
+  if(quoteBreak(rows[i-1],rows[i])){
+   breaks[i]=true;
+   p.comparisonHold='만기·가격 기준 또는 관측 구간 단절 · 비교 제외';
+   continue;
+  }
+  const change=directChange(input.id,input.unit,prior.value,p.value);
+  const gap=breaks[i];
+  const detail=prior.date+' 관측값 '+publicValue({...input,fields:[prior.value]})+' 대비 '+
+   change.display+' (계산)'+(gap?' · 관측 간격 있음 · 전일 대비 아님':'');
+  p.daily={prior:prior.date,value:prior.value,...change,gap,detail};
+ }
  return {samples,labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
-  breaks:rows.map((p,i)=>i>0&&(dailyBreak(p,i,rows)||quoteBreak(rows[i-1],p))),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
+  breaks,kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
 }
 
 // Secondary reports can be checked after the forecast. Keep them out of
@@ -148,8 +163,13 @@ function sampledIndex(id,asOf){
 }
 
 export function referencePlot(id,asOf){
+ const plot=observationPlot(id,asOf);
+ return dailyComparisons(id,balanceComparisons(id,plot,asOf),asOf);
+}
+
+function observationPlot(id,asOf){
  const h=referenceHistory(id,asOf);
- if(!h?.count)return sampledIndex(id,asOf)??balanceComparisons(id,reportSamples(id,asOf),asOf);
+ if(!h?.count)return sampledIndex(id,asOf)??reportSamples(id,asOf);
  const monthly=priceIds.includes(id)||id==='m2';
  const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
  const cnn=id==='cnn_fear_greed';
@@ -198,7 +218,7 @@ export function referencePlot(id,asOf){
   attachComparisons(samples,publicIndexReference('btc','3y'),asOf,unit,'UTC 일말과 산출 시점 별도 · 등락률 아님');
  }
  if(cnn)attachComparisons(samples,CNN_CLOSE_REFERENCE,asOf,'점','2차 집계 · 공식 종가 미확인');
- return balanceComparisons(id,{lines,labels,breaks,basis,notice:id==='btc'?PUBLIC_BTC_NOTICE:undefined,source:h.source,kind:h.kind,samples},asOf);
+ return {lines,labels,breaks,basis,notice:id==='btc'?PUBLIC_BTC_NOTICE:undefined,source:h.source,kind:h.kind,samples};
 }
 
 // Open only on a user's click. Do not mirror or download the underlying series.

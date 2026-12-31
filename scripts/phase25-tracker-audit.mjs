@@ -120,6 +120,15 @@ export function verifyChartRows(id,plot,files,end){
   if(!eligibleClose(id,r)||date!==p.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
      (i&&quoteBreak(rows[i-1],r)&&!plot.breaks[i]))
    throw Error(id+' 그래프 원행 불일치 '+date);
+  if(i&&quoteBreak(rows[i-1],r)){
+   if(p.daily||!p.comparisonHold)throw Error(id+' 단절 구간 비교 '+date);
+  }else if(i){
+   const prev=rows[i-1],before=closeNumber(prev),diff=p.value-before;
+   const unit={us10y:'bp',wti:'USD/배럴',usdkrw:'KRW/USD',nasdaq100:'지수 포인트',sp500:'지수 포인트'}[id];
+   const rounded=id==='us10y'?Number((diff*100).toFixed(1)):Number(diff.toFixed(2));
+   if(p.daily?.prior!==(prev.trading_date??prev.date)||p.daily.value!==before||p.daily.unit!==unit||
+      p.daily.delta!==(rounded===0&&diff!==0?null:rounded))throw Error(id+' 직전 관측 비교 불일치 '+date);
+  }
   if(id==='usdkrw'){
    const yahoo=files.get('recent-usdkrw-history');
    const matches=yahoo?.rows.filter(q=>q.date===date)??[];

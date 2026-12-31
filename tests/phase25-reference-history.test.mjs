@@ -287,3 +287,48 @@ test('월간 잔액은 인접한 기간에만 같은 단위로 비교한다',asy
   assert.equal(samples[1].balance,undefined);
  }
 });
+
+test('일별 금리와 CDX 보고가격은 증감 단위와 사후 확인일을 구분한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const at=id=>referencePlot(id,'2026-12-29').samples;
+ const sofr=at('sofr');
+ assert.equal(sofr.at(-2).daily.delta,3);
+ assert.equal(sofr.at(-1).crossCheck.difference,0);
+ assert.equal(at('us2y').filter(p=>p.crossCheck).length,5);
+ for(const id of ['srf','on_rrp']){
+  const check=at(id).at(-1).crossCheck;
+  assert.equal(check.difference,undefined);
+  assert.match(check.detail,/동일 기준 비교 제외/);
+ }
+ assert.equal(sofr.at(-2).daily.unit,'bp');
+ assert.equal(sofr.at(-1).daily.prior,'2026-12-24');
+ assert.match(sofr.at(-1).daily.detail,/전일 대비 아님/);
+ assert.equal(at('on_rrp').at(-1).daily.delta,-125);
+ assert.equal(at('srf').at(-1).daily.delta,0);
+ const ig=at('cdx_ig').at(-1),hy=at('cdx_hy');
+ assert.equal(ig.daily.delta,0.3);
+ assert.equal(ig.daily.unit,'bp');
+ assert.equal(ig.credit.spread,undefined);
+ assert.equal(hy.at(-1).daily.delta,-0.02);
+ assert.equal(hy.at(-1).daily.unit,'가격 포인트');
+ assert.equal(hy.at(-1).credit.spread,347);
+ assert.match(hy.at(-1).credit.detail,/전망 기준일 이후 확인.*환산 추정/);
+ assert.equal(hy.at(-2).credit.spread,346.7);
+ assert.ok(!hy[0].credit&&!hy[0].daily);
+});
+
+test('금리 관측 중복과 직접 입력 산정 기준 변경은 비교에서 제외한다',async()=>{
+ const {dailyComparisons}=await import('../src/phase25/daily-comparison.mjs');
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const rows=[4.1,4.2,4.3].map((value,i)=>({date:'2026-12-'+(22+i),value}));
+ const samples=[rows[0],rows[1],{...rows[1]},rows[2]];
+ dailyComparisons('us2y',{samples,lines:{'%':[]},breaks:[]},rows[2].date);
+ assert.ok(samples.every(p=>!p.daily));
+ const input={id:'us10y',fields:[4.3],date:rows[2].date,previousDate:rows[1].date,previousValue:4.2,
+  estimated:false,unit:'%',publicSourceUrl:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'};
+ rows[1].breakBefore=true;
+ const plot=directPlot(input,{id:input.id,unit:input.unit,rows},input.date);
+ assert.equal(plot.samples[1].daily,undefined);
+ assert.match(plot.samples[1].comparisonHold,/비교 제외/);
+ assert.equal(plot.samples[2].daily.delta,10);
+});
