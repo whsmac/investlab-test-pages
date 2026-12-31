@@ -466,6 +466,13 @@ export const GPU_SOLD_SAMPLE_MONTHS=Object.freeze({
  ].map(Object.freeze)),
  latest:Object.freeze({date:'2026-12-01',value:25880,sample:1,condition:'중고 · 외관 흠집 표시'})
 });
+// Public report aggregate, not six additional unique trades or an 80GB-only price series.
+export const GPU_BUYSELLRAM_SAMPLE=Object.freeze({
+ sku:'NVIDIA H100 PCIe (원표 용량 명시 없음)',unit:'USD/카드',kind:'보고/완료 거래 표본 중앙값',
+ first:'2026-08-27',last:'2026-11-25',asOf:'2026-11-26',published:null,checked:'2026-12-31',
+ value:29275,sample:6,source:'BuySellRam · eBay 완료 거래 조사',url:'https://www.buysellram.com/blog/ai-gpu-market-update/',
+ note:'신품·사기 의심·최종가 비공개 Best Offer 제외, 개봉품 포함 · 용량·배송비·PCIe 개별 거래일/영수증 미대조 · GPU Sold 및 CCIR과 표본 중복 가능, 합산 금지 · 일별 체결·월별 시계열에 사용하지 않음'
+});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.
