@@ -725,3 +725,17 @@ test('Server DRAM 2027 Q2 uses one dated TrendForce secondary forecast without r
  assert.match(ui,/serverContractSecondaryFor\(q,r\)/);assert.match(ui,/11\/30 · TrendForce 인용 전망/);
  assert.match(ui,/bars\(serverContractDisplayRows\(contracts.server\)\)/);assert.match(ui,/같은 전망판의 두 인용이며 실제 체결가 아님/);
 });
+
+
+test('HBM annual price estimates, roadshow forecasts and issuer contract direction never become actual price observations',async()=>{
+ const {HBM4_ANNUAL_PRICE_REFERENCE:y,HBM_TF_ROADSHOW_REFERENCE:r,MICRON_HBM_CONTRACT_DIRECTION:m,HBM_GB_REPORTS:g}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual([y.asOf,y.published,y.sku,y.unit,y.current.value,y.forecast.value],[null,'2026-10-01','HBM4 36GB 12-Hi','USD/스택',600,1300]);
+ assert.equal(y.current.kind,'추정');assert.equal(y.forecast.kind,'전망');assert.match(y.note,/새 체결 관측 아님/);
+ assert.deepEqual([r.asOf,r.eventDate,r.unit,r.blended.estimate2026,r.blended.forecast2027,r.blended.reportedGrowthPct,r.hbm4.estimate2026Lower,r.hbm4.forecast2027Low,r.hbm4.forecast2027High],[null,'2026-11-18','USD/Gb',1.67,3.7,122,2.05,3,5.5]);
+ assert.match(r.kind,/2차 인용/);assert.deepEqual([r.prior.published,r.prior.reportedGrowthPct],['2026-09-29',121]);assert.match(r.note,/B142 재사용.*신규 관측.*단정하지 않음/);assert.equal(r.hbm4e.kind,'초기 제시 가격');
+ assert.deepEqual([m.asOf,m.published,m.target,m.priceReset,m.value,m.unit],[null,'2026-12-17','CY2027','2027-01-01',null,null]);assert.match(m.kind,/정성/);assert.match(m.note,/조건부.*미공개/);
+ assert.equal(g.length,2);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),part=ui.slice(ui.indexOf('const yr=HBM4_ANNUAL_PRICE_REFERENCE'),ui.indexOf('card.append(method);',ui.indexOf('const yr=HBM4_ANNUAL_PRICE_REFERENCE')));
+ assert.match(part,/2027년 HBM 가격 전망 · 실제 계약가격과 별도/);assert.match(part,/yr\.current\.value.*yr\.forecast\.value/);assert.match(part,/road\.hbm4\.forecast2027Low/);assert.match(part,/mu\.direction/);assert.doesNotMatch(part,/pointLine|\.points|\.value\s*=/);
+ for(const v of [y.url,r.url,r.eventUrl,r.corroboration.url,r.prior.url,m.url,m.callUrl,m.premiumUrl])assert.match(v,/^https:\/\//);
+});
