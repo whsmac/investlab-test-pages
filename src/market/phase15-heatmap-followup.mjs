@@ -13,10 +13,11 @@ const sectorNames=new Map(MARKET_SECTORS.map(s=>[s.ticker,s.name==='임의소비
 export function sectorSnapshot(id,trends,period,priceDate,baseline){
  const fund=funds[id];if(!fund)return null;
  const rows=fund.rows.map(([code,weight])=>{
-  const sourceRows=trends?.series?.get(code);
-  const view=Array.isArray(sourceRows)&&!trends.stale?.has(code)?periodView({kind:'price',cadence:'일간'},sourceRows.map(r=>({date:r.date,value:r.close})),period):null;
+  const proxyCode=({기술:"XLK",경기소비재:"XLY",통신:"XLC",헬스케어:"XLV",산업재:"XLI",필수소비재:"XLP",소재:"XLB",유틸리티:"XLU",에너지:"XLE"})[code]||code;
+  const sourceRows=trends?.series?.get(proxyCode);
+  const view=Array.isArray(sourceRows)&&!trends.stale?.has(proxyCode)?periodView({kind:'price',cadence:'일간'},sourceRows.map(r=>({date:r.date,value:r.close})),period):null;
   const change=view?.change&&view.latest?.date===priceDate&&view.baseline===baseline?view.change.value:null;
-  return {name:sectorNames.get(code)||code,code,weight,change:Number.isFinite(change)?change:null};
+  return {name:sectorNames.get(code)||code,code,weight,change:Number.isFinite(change)?change:null,proxyCode};
  });
  const missing=Math.round((100-rows.reduce((s,r)=>s+r.weight,0))*100)/100;
  if(missing>.03)rows.push({name:'기타·미분류',code:null,weight:missing,change:null});
@@ -805,6 +806,9 @@ for(const [ticker,values] of Object.entries(crossFundCloseFacts)){
  if(!quoteFacts[ticker])quoteFacts[ticker]=values.map(v=>[v,'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/']);
 }
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
+export function publicWatchClosePoints(ticker){
+ return (quoteFacts[ticker]||[]).flatMap((r,i)=>Array.isArray(r)&&Number.isFinite(r[0])&&r[0]>0&&quoteDates[i]?[{date:quoteDates[i],value:r[0],sourceUrl:r[1],source:'공개 종가 보도',kind:'보고'}]:[]);
+}
 const wbdSource='https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-710';
 const kvueSource='https://www.sec.gov/Archives/edgar/data/55785/000110465926120990/tm2628636d1_8k.htm';
 function inactiveKenvue(data,t){
