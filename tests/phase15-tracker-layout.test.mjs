@@ -626,3 +626,23 @@ test('Samsung DS division inventory reuses Q3 and preserves distinct accounting 
  for(const r of d.rows){assert.equal(r.finished+r.wip+r.raw+r.transit,r.total);assert.match(r.source,/samsung\.com/);}
  assert.match(d.note,/제품별 실물 재고량 아님/);assert.match(readFileSync('src/ui/phase15-mobile.mjs','utf8'),/삼성전자 DS 부문 재고금액/);
 });
+
+test('HBM4 customer-specific prices remain separate reported references, with explicit units and no inferred contract dates',async()=>{
+ const {HBM4_CUSTOMER_PRICE_REFERENCE:h,HBM4_PRIOR_CONTRACT_REPORT:p}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(h.asOf,null);assert.equal(h.published,'2026-08-13');assert.equal(h.unit,'USD/GB');
+ assert.deepEqual(h.rows.map(r=>[r.buyer,r.perGB,r.perGb]),[['NVIDIA',32,4],['Broadcom',36,4.5],['AMD',40,5]]);
+ for(const r of h.rows)assert.equal(r.perGB/8,r.perGb);
+ assert.deepEqual(h.independent.nvidia,[31,32]);assert.deepEqual(h.independent.others,[35,36]);
+ assert.deepEqual([p.asOf,p.published,p.supplyYear,p.value,p.unit],[null,'2025-11-05',2026,560,'USD/스택']);
+ assert.match(h.basis,/계약 체결일.*미확인.*HBM3E LTA와 별도/);assert.match(p.basis,/계약서 및 원보도 직접 확인 미완료/);
+ assert.match(readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),/const h4=HBM4_CUSTOMER_PRICE_REFERENCE;method.append/);
+});
+test('SK hynix four quarter carrying amounts retain original totals and distinguish finished goods and WIP',async()=>{
+ const {SUPPLIER_INVENTORY:s}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const sk=s.find(r=>r.name==='SK하이닉스');
+ assert.deepEqual(sk.rows.map(r=>r.total),[14289390,15974133,17985706,19355772]);
+ assert.deepEqual(sk.rows.map(r=>r.finished),[2406965,3070088,3065710,3185138]);
+ assert.deepEqual(sk.rows.map(r=>r.wip),[9207437,9627923,11078802,12223473]);
+ assert.ok(sk.rows.every(r=>r.finished+r.wip<=r.total));assert.equal(sk.unit,'KRW 백만');
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/inventoryBreakdown\(c\)\+c.sources.map/);assert.match(ui,/연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님/);
+});
