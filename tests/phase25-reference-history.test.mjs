@@ -633,3 +633,21 @@ test('selected chart readings follow the saved observation and its comparison bo
  assert.equal(notes('sox_forward_pe').at(-1),'증감 비교 보류');
  assert.equal(observationReading({daily:{prior:'2026-12-28',delta:null,display:'하락 (반올림 전)'}}),'2026-12-28 대비 하락 (반올림 전)');
 });
+
+test('외부 그래프와 집계 자료의 날짜를 발표일로 대체하지 않는다',async()=>{
+ const {referenceUseNote}=await import('../src/phase25/input-routes.mjs');
+ const {referencePlot,hostedPlot}=await import('../src/phase25/reference-history.mjs');
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const note=(id,day='2026-12-29')=>referenceUseNote(referencePlot(id,day),hostedPlot(id,day),reportFacts(id,day),day);
+ for(const id of ['vix','hy_spread']){
+  assert.match(note(id),/12-29 종가 · 2026-12-31 KST 대조 · 전망 기준일 이후 확인/);
+  assert.doesNotMatch(note(id,'2026-12-31'),/기준일 이후 확인/);
+ }
+ assert.match(note('btc_etf'),/12-24 · Farside 자료일 2026-12-28 · 2026-12-29 대조/);
+ assert.match(note('pension_buying'),/12-18 기준 → 2026-12-23 보도/);
+ assert.match(note('pension_buying','2026-12-30'),/12-28 기준 → 2026-12-30 보도/);
+ assert.match(note('nasdaq100_growth_margin'),/산정일 미확인/);
+ assert.match(note('sp500_growth_margin'),/12-18 발표 · CY2027/);
+ assert.match(note('cnn_fear_greed'),/기준일 이후 출처 대조 7건/);
+ assert.match(note('sofr'),/기준 종가 후 수집 1건/);
+});

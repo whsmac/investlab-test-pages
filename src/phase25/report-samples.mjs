@@ -144,6 +144,7 @@ export function reportFacts(id,asOf){
   if(a.checkedOn>asOf||a.matchedNonblank+a.differentDisplayedTotals!==a.nonblankRows||
      a.nonblankRows+a.allBlankCommonRows!==a.commonDateRows)return null;
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
+   timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · 공란은 순유입 0이 아님',
    citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl},
     {label:'CoinBoss · '+receipt.retrievedAt.slice(0,10)+' UTC 보관본 · 소수 첫째 자리 반올림 후에도 '+a.differentAfterRounding+
      '일 불일치 · 공란은 0으로 처리하지 않음 · API 설명',url:BTC_ETF_HISTORY_DOC}],
@@ -156,18 +157,21 @@ export function reportFacts(id,asOf){
   if(a.target!==b.target||![a.published,b.published,mid.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
   const facts=[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']];
   return {basis:a.target+'까지 매수 전망 · 기관별 기준일 다름',kind:'보도 추정 · 합산 제외',links:[a.url,b.url],
+   timing:[a,b].map((p,i)=>facts[i][0]+' 기준 → '+p.published+' 보도').join(' · ')+' · 동일 기관의 전망 수정 아님',
    citations:[a,b,...(revised?[]:[mid.modelDateSource])].map((p,i)=>({
     label:[facts[i]?.join(' '),p.source,p.published+' 보도'].filter(Boolean).join(' · '),url:p.url})),
    facts,perSource:true};
  }
  if(id==='sp500_growth_margin'&&annual.published<=asOf)
   return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],
+   timing:annual.published+' 발표 · '+annual.target+' 연간 전망 · 이익 성장률과 순이익률은 별도 지표',
    facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
  if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
   const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
   const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
   if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
   return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
+   timing:day+' 자료 기준 · 성장률 산정일 미확인 · 컨센서스와 자체 추정 간 증감 비교 제외',
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }
  return null;

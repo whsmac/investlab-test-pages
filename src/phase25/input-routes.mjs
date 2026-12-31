@@ -121,14 +121,18 @@ export function referenceUseNote(chart,hosted,summary,asOf){
   const counts={prior:0,sameDay:0,later:0,unknown:0};
   for(const p of points)counts[samplePublication(p,asOf).status]++;
   const {prior,sameDay,later,unknown}=counts;
+  const collectedLate=points.filter(p=>p.receipt?.late).length;
+  const checkedLater=points.filter(p=>p.crossCheck?.checked>asOf).length;
   return ['참고 그래프 '+points.length+'건','발표·보도일 연결 '+(prior+sameDay)+'건',
    points.every(p=>p.publicationKind==='공통 인용판')&&'인용판 1개 · 최초 공개일과 구분',
    sameDay&&'그중 당일 종가 전 공개 미확인 '+sameDay+'건',
    later&&'기준 종가 이후 발표·보도 '+later+'건',
-   unknown&&'발표·보도일 미확인 '+unknown+'건'].filter(Boolean).join(' · ');
+   unknown&&'발표·보도일 미확인 '+unknown+'건',
+   collectedLate&&'기준 종가 후 수집 '+collectedLate+'건 (발표 시각과 별도)',
+   checkedLater&&'기준일 이후 출처 대조 '+checkedLater+'건 (계산 제외)'].filter(Boolean).join(' · ');
  }
- if(hosted)return '외부 그래프 링크 · 원시 시계열 입력 제외';
- if(summary)return '개별 집계·전망 자료 · 연속 시계열 입력 제외';
+ if(hosted)return ['외부 그래프 링크 · 원시 시계열 입력 제외',hosted.timing].filter(Boolean).join(' · ');
+ if(summary)return ['개별 집계·전망 자료 · 연속 시계열 입력 제외',summary.timing].filter(Boolean).join(' · ');
  return '';
 }
 

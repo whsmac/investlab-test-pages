@@ -14,7 +14,7 @@ import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
-import {historySeries,policyMove} from './public-history-reference.mjs';
+import {historySeries,policyMove,historyReviewDay} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 
@@ -286,7 +286,9 @@ export function hostedPlot(id,asOf){
  if(risk.date>asOf)return null;
  const chart=hostedRiskChart(risk);
  const detail=chart.start+'~'+chart.end+' · 마지막 관측 '+risk.value+' '+risk.unit+' · '+risk.kind;
- return {...chart,source:risk.source,date:risk.date,kind:risk.kind,detail};
+ const timing=[risk.date+' 종가',historyReviewDay+' KST 대조',historyReviewDay>asOf&&'전망 기준일 이후 확인',
+  '최초 공개 시각 미확인 · 외부 그래프 보관본의 직전값 날짜 미확인'].filter(Boolean).join(' · ');
+ return {...chart,source:risk.source,date:risk.date,kind:risk.kind,detail,timing};
 }
 
 // A card can quote a different edition, metric or reporting day from the
