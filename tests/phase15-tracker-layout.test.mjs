@@ -590,3 +590,24 @@ test('ICI combined flow estimate is a separate five-week publication vintage, no
  assert.equal(etf.points.at(-1).value,50.501);assert.equal(l.points.at(-1).value,34.45);assert.match(r.note,/기관 실제 순매매 아님.*합산하지 않음/);
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/iciDetail=details\(/);assert.match(ui,/card.append\(iciDetail\)/);
 });
+
+test('BNP public P/E table uses only confirmed valuation dates and keeps fifteen-year reference separate',async()=>{
+ const {BNP_FORWARD_PE_REFERENCE:b}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual(b.tablePoints.map(r=>[r.date,r.value]),[['2024-10-07',26.70],['2026-03-16',23.92],['2026-11-26',19.30]]);
+ assert.deepEqual([b.monthOnly.month,b.monthOnly.date,b.monthOnly.value],['2025-06',null,27.31]);
+ assert.equal(b.ntm.asOf,null);assert.equal(b.ntm.averageYears,15);
+ assert.deepEqual(b.ntm.ndx,{value:17.5,average:20.8});assert.deepEqual(b.ntm.sox,{value:13.1,average:17.9});
+ assert.ok(b.tablePoints.every(r=>r.url.includes('#page=')));
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');
+ assert.match(ui,/points:b.tablePoints.*connect:false/);
+ assert.match(ui,/15년 평균.*num\(v.average\)/);
+ assert.match(ui,/정확한 평가일 미확인 \(그래프 제외\)/);
+});
+
+test('new HY clearing reference preserves previous settlement and does not become official spread history',async()=>{
+ const {CDX_LCH_REFERENCE:p,CDX_LCH_HY_FOLLOWUP:h}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual([p.date,p.hy],['2026-12-28',1.059532]);
+ assert.deepEqual([h.date,h.published,h.series,h.version,h.tenor,h.value],['2026-12-29','2026-12-30',47,1,'5Y',1.059074]);
+ assert.match(h.note,/원표 직접 재확인 미완료.*시장 스프레드와 별도/);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/if\(!ig\)\{const next=CDX_LCH_HY_FOLLOWUP/);
+});
