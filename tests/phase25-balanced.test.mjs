@@ -642,7 +642,7 @@ test('CTA and pension reports remain separate by horizon, release and target in 
  const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
  const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
  const cta=refs('algo_buying'),pension=refs('pension_buying');
- assert.equal(cta.length,12);
+ assert.equal(cta.length,13);
  assert.ok(cta.some(r=>/04-14 보도.*04-13 모델 기준.*1주 43[.]5.*1개월 61/.test(r.detail)));
  assert.ok(cta.some(r=>/04-21 보도.*1주 약 20.*미국 1개월 값 미확인/.test(r.detail)));
  assert.ok(cta.some(r=>/05-27 보도.*불일치.*1주 0[.]9.*1개월 2[.]4/.test(r.detail)));
@@ -897,11 +897,12 @@ test('1.5 release 7fd0efb4 keeps post-cutoff closes and unlike estimates out of 
  assert.ok(dow.comparisons.some(c=>c.detail.includes('1개월 -1.69%')&&c.detail.includes('전망 기준일 이후')));
  assert.equal(dow.changeLabel,'직전 거래일 대비 -0.05%');
  assert.match(ref('btc').note,/2026-12-22 대비 \+0.10%/);
- for(const id of ['sp500_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hy_spread','cnn_fear_greed','btc_etf','algo_buying','pension_buying']){
+ for(const id of ['sp500_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hy_spread','cnn_fear_greed','btc_etf','pension_buying']){
   const r=ref(id);
   assert.ok(r.comparisonHold&&!r.changeLabel);
   assert.match(r.note,/별도 참고 · /);
  }
+ assert.match(ref('algo_buying').note,/별도 참고 · .*12-09 보도/);
  assert.match(ref('cnn_fear_greed').note,/52점 .*후속 보도 전일값 51점/);
  assert.match(ref('btc_etf').note,/공란 제외 742일 중 표시 합계 일치 690일/);
  assert.doesNotMatch(ref('sp500_forward_pe').display,/17.1/);
@@ -1120,4 +1121,37 @@ test('HBM stack estimates stay in their dated source note and do not lift the US
  assert.match(stack(ref),/11-05 370 .*10-02 432.*직전 보도 추정치 대비 \+62 USD\/스택 · 실제 계약가 증감 아님/);
  assert.match(ref.display,/USD\/Gb/);
  assert.ok(ref.comparisonHold&&!ref.changeLabel);
+});
+
+test('1.5 CTA weekly estimates compare by publication date and exclude the separate short-term range',()=>{
+ const read=day=>trackerReference('algo_buying',null,null,day);
+ assert.ok(read('2026-12-21').comparisonHold);
+ for(const day of ['2026-12-22','2026-12-29','2026-12-30']){
+  const ref=read(day);
+  assert.equal(ref.changeLabel,'1주 전망 보도값 차이 +6.29 십억 USD');
+  assert.equal(ref.comparisonHold,undefined);
+  assert.match(ref.note,/12-01 보도 -3.54 → 2026-12-22 보도 2.75.*실제 매매 증감 아님/);
+  assert.match(ref.note,/별도 참고.*12-09 보도.*3.4/);
+  const range=ref.comparisons.find(c=>c.detail.includes('2027-01-04까지'));
+  assert.match(range.detail,/13~\+21.*별도/);
+  assert.equal(range.detail.includes('기준일 이후'),day<'2026-12-30');
+ }
+});
+test('Vanda matched periods do not replace the annual retail estimate',()=>{
+ const read=day=>trackerReference('retail_buying',null,null,day);
+ const vanda=day=>read(day).comparisons.find(c=>c.url.includes('1308506'));
+ assert.match(vanda('2026-12-28').detail,/기준일 이후 공개/);
+ assert.match(vanda('2026-12-29').detail,/175 → 2026-11-30 약 55.*약 -69%.*분리/);
+ assert.ok(read('2026-12-29').comparisonHold);
+});
+
+test('CPI annual-rate comparisons use November reports without inventing an October release',()=>{
+ for(const [id,expected] of [['cpi_headline','2025-11 2.7% 대비 +1.0%p'],['cpi_core','2025-11 2.6% 대비 +0.3%p']]){
+  const read=day=>trackerReference(id,null,null,day);
+  assert.doesNotMatch(read('2026-12-09').note,/1년 전 같은 달/);
+  const ref=read('2026-12-10');
+  assert.ok(ref.note.includes('1년 전 같은 달 상승률 '+expected));
+  assert.match(ref.comparisonHold,/전월 공표 공백/);
+  assert.deepEqual(routeComparison({reference:ref}),{hold:ref.comparisonHold});
+ }
 });

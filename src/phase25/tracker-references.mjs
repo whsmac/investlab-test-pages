@@ -21,7 +21,7 @@ import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
+import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,ctaComparablePoints,RETAIL_REPORT,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl,chipSourceLabels} from './alternative-editions.mjs';
 import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_BUYSELLRAM_SAMPLE,GPU_SOLD_SAMPLE_MONTHS,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -97,6 +97,9 @@ function ctaReports(asOf){
  reports.push({source:separate.source,url:separate.url,detail:separate.published+' 보도 · '+kind+
   ' · '+separate.referenceDate+' 종가 참조 · 원모델 기준일 미확인 · 미국 주식 횡보 가정 · 1주 '+separate.value+
   ' '+unit+' · 1개월 값 미확인 · 다른 판본과 연결 제외'+publicationNote(separate.published,asOf)});
+ const range=CTA_PUBLIC_REFERENCE.latestRange;
+ reports.push({source:range.source,url:range.url,detail:range.published+' 보도 · '+range.kind+' · '+range.target+
+  '까지 매수 전망 +'+range.low+'~+'+range.high+' '+unit+' · '+range.basis+publicationNote(range.published,asOf)});
  return [...reports,...flowCitations(CTA_CORROBORATED_REFERENCE,asOf)];
 }
 
@@ -351,6 +354,17 @@ function referenceComparisons(id,asOf){
   detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
    '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')+publicationNote(f.publishedOn,asOf)
  }));
+ if(id==='retail_buying'){
+  const {source,url,published,points}=RETAIL_REPORT;
+  const [a,b]=points;
+  // Match only the two Vanda Jan-Nov estimates, never the Goldman YTD figure.
+  if(a.date.slice(5)==='11-30'&&b.date.slice(5)==='11-30'&&a.date<b.date&&a.value>0&&Number.isFinite(b.value)){
+   const delta=Math.round((b.value/a.value-1)*100);
+   reports.push({source,url,detail:published+' 보도 · Vanda 개인 순매수 1~11월 누적 추정 · '+
+    a.date+' 약 '+a.value+' → '+b.date+' 약 '+b.value+' 십억 USD · 전년 동기 대비 약 '+delta+
+    '% · 원차트 미대조 · Goldman 연간 누적과 분리'+publicationNote(published,asOf)});
+  }
+ }
  if(id==='institutional_buying'||id==='retail_buying'){
   const sample=BOFA_CLIENT_FLOW,d=sample.direction;
   const institution=id==='institutional_buying',key=institution?'institutional':'retail';
@@ -465,7 +479,7 @@ const comparisonLimits={
  hy_spread:'동일 기준 직전 보고값 미확인',
  cnn_fear_greed:'출처별 수치 불일치 · 종가 미확정',
  retail_buying:'연간 누적 추정의 종료일 미확인',
- algo_buying:'동일 기간·시나리오의 직전 추정 미확인',
+ algo_buying:'기준일까지 같은 조건의 1주 전망 보도 두 건 미확인',
  pension_buying:'연말 매수 전망 · 잔여 기간 일치 미확인 · 실거래 증감 아님',
  btc_etf:'공란과 출처별 순유입 합계 불일치',
  sp500_forward_pe:'같은 산식의 직전 관측값 미연결',
@@ -546,8 +560,18 @@ function supplementalBasis(id,r,asOf,gap){
   const [a,b]=r.points.slice(-2);
   if(b.date>asOf||!releases.some(([ids,key,day])=>ids.includes(id)&&key===b.date.slice(0,7)&&day<=asOf))return;
   const delta=Number((b.value.toFixed(1)-a.value.toFixed(1)).toFixed(1));
+  // A missing prior month does not invalidate a same-month comparison
+  // of reported annual rates. Never use this as the monthly change.
+  const priorMonth=(Number(b.date.slice(0,4))-1)+b.date.slice(4,7);
+  const yearly=r.points.filter(p=>p.date.slice(0,7)===priorMonth);
+  let annualNote='';
+  if(id.startsWith('cpi_')&&yearly.length===1&&Number.isFinite(yearly[0].value)){
+   const prior=yearly[0].value.toFixed(1);
+   const points=(Math.round(b.value*10)-Math.round(yearly[0].value*10))/10;
+   annualNote=' · 1년 전 같은 달 상승률 '+priorMonth+' '+prior+'% 대비 '+(points>0?'+':'')+points.toFixed(1)+'%p';
+  }
   return 'BLS 전년 동월비 보고값 · '+a.date.slice(0,7)+' '+a.value.toFixed(1)+'% → '+b.date.slice(0,7)+' '+b.value.toFixed(1)+
-   '% · 두 관측월 차이 '+(delta>0?'+':'')+delta.toFixed(1)+'%p · 전월 변화 아님';
+   '% · 두 관측월 차이 '+(delta>0?'+':'')+delta.toFixed(1)+'%p · 전월 변화 아님'+annualNote;
  }
  if(id==='sox_forward_pe'){
   const pair=SOX_NTM.filter(p=>validDay(p.published)&&p.published<=asOf&&p.date<=asOf).slice(-2);
@@ -574,6 +598,19 @@ function supplementalBasis(id,r,asOf,gap){
 }
 
 function publicChange(id,r,asOf){
+ if(id==='algo_buying'){
+  // Follow 1.5's US flat-market weekly series. Compare reported estimates
+  // by publication date, never model vintages, realized flows or other horizons.
+  if(!validDay(asOf)||r.published>asOf)return;
+  const [prev,last]=ctaComparablePoints().filter(p=>p.date<=r.published).slice(-2);
+  if(!prev||prev.date>=last.date||last.date!==r.published||last.url!==r.url||
+     last.weekly!==r.value||!Number.isFinite(prev.weekly)||prev.approximate||
+     !CTA_PUBLIC_REFERENCE.points.some(p=>p.url===prev.url&&p.date===prev.date))return;
+  const delta=Number((last.weekly-prev.weekly).toFixed(2));
+  const label='1주 전망 보도값 차이 '+(delta>0?'+':'')+delta+' '+r.unit;
+  return {label,note:'Goldman 미국 주식 횡보 가정 · '+prev.date+' 보도 '+prev.weekly+' → '+last.date+
+   ' 보도 '+last.weekly+' '+r.unit+' · '+label+' · 직전 원모델 기준일 미확인 · 실제 매매 증감 아님'};
+ }
  if(id==='gpu_price'){
   if(!validDay(asOf)||asOf<r.published||r.priorDate>=r.date||!(r.prior>0&&r.value>0))return;
   const delta=(r.value/r.prior-1)*100;
@@ -819,7 +856,7 @@ export function trackerReference(id,input,fx,asOf){
  const comparisonHold=periodChange?.gap?periodChange.label:
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
  const session=comparisonHold&&sessionEvidence(id,asOf);
- const supplement=(comparisonHold||id==='gpu_price')&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
+ const supplement=(comparisonHold||id==='gpu_price'||id==='algo_buying')&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
  const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
