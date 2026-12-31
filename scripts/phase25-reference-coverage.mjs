@@ -4,6 +4,7 @@ import {publicIndexReference,DGS2_ROWS} from '../src/market/phase15-index-public
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
+import {referenceTiming} from '../src/phase25/input-routes.mjs';
 import {reportingCalendar} from '../src/phase25/receipt-calendar.mjs';
 import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 
@@ -85,7 +86,7 @@ export function coverageCsv(results){
   '발표일','발표 시점 구분','대응 거래일(참고용)','발표 일정 출처','발표 일정 링크',
   '직전 두 거래일 모두 사례 종료일까지 보도된 사례 수','그중 종료일 전까지 보도된 사례 수',
   '종료 3·2거래일 전 마감값이 모두 전 거래일까지 보도된 사례 수',
-  '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크']];
+  '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크','참고값 시점 주의','참고값 출처 충돌 여부']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
@@ -100,7 +101,8 @@ export function coverageCsv(results){
     e?.published,e?.timing,e?.session,e?.source,e?.url,
     h?.reports?.published,h?.reports?.beforeDay,h?.reports?.lagged,
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),
-    h?.reports?.current.map(r=>r.url).join(' / ')]);
+    h?.reports?.current.map(r=>r.url).join(' / '),
+    o?'':referenceTiming(r,asOf),!o&&r?.conflict?'출처 충돌':'']);
   }
  }
  const quote=v=>{

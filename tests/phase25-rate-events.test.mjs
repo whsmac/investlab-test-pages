@@ -383,7 +383,7 @@ test('tracker CSV keeps reviewed public quotes separate from the selected model'
  assert.equal(row('srf')[18],'');
  assert.equal(row('srf')[20],'0 USD 백만');
  assert.equal(row('btc_etf')[20],'일별 순유입 미확정');
- assert.equal(row('fear_greed')[21],'2026-12-30');
+ assert.equal(row('fear_greed')[21],'2026-12-31');
  assert.equal(row('fear_greed')[18],'');
  assert.equal(row('cpi_core')[21],'2026-11');
  assert.equal(routes.filter(r=>r.input).length,1);

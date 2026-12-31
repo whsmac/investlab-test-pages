@@ -6,7 +6,7 @@ import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase1
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
@@ -49,7 +49,7 @@ const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_L
  CDX_TERMINALFIN.methodUrl,...[CDX_MATTERFACT_HISTORY,CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
 const clientReferences=referenceSet([BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.direction,BOFA_CLIENT_FLOW.weekly,BOFA_CLIENT_FLOW.ytd].flatMap(r=>[r.source,r.url]));
-const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
+const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,ICI_COMBINED_DOMESTIC.source,ICI_COMBINED_DOMESTIC.url,...fundReports.map(r=>r.url)]);
 export const valuationLinks=Object.freeze({
  nasdaq100_forward_pe:'https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe',
  sox_forward_pe:'https://dollarliquidity.com/en/valuation/semiconductor-forward-pe',
@@ -129,6 +129,7 @@ const excludedReferences=Object.freeze({
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,
  nasdaq100_growth_margin:earningsReports,cnn_fear_greed:secondaryCloses,
+ fear_greed:referenceSet([SENTIMENT_PUBLIC.fear_greed.crosscheck,SENTIMENT_PUBLIC.fear_greed.url]),
  hbm_price:hbmReferences,gpu_price:gpuReferences
 });
 export function alternativeInput(item){

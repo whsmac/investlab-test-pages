@@ -105,3 +105,12 @@ test('CNN 마감일과 보도일을 구분하고 미보도·단절 구간을 건
  const early=previousSessions(['2026-12-23','2026-12-24','2026-12-25'].map(date=>({date})));
  assert.deepEqual(check(early,'2026-12-23','2026-12-25').current,[]);
 });
+
+test('참고값 시점 표시는 같은 날의 시간 표기와 종가 이후 발표를 구분한다',async()=>{
+ const {referenceTiming}=await import('../src/phase25/input-routes.mjs');
+ const asOf='2026-12-29';
+ assert.equal(referenceTiming({date:'2026-12-29T18:10:00+08:00'},asOf),'');
+ assert.equal(referenceTiming({date:'2026-12-23',lateRelease:true},asOf),'기준 종가 이후 발표');
+ assert.equal(referenceTiming({date:'2026-12-31',lateRelease:true},asOf),'기준일 이후');
+ assert.equal(referenceTiming(null,asOf),'');
+});

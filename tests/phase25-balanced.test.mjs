@@ -533,10 +533,12 @@ test('issuer counts and Nasdaq additions stay separate from the historical filin
  assert.equal(partial.additions.prices.find(p=>p.ticker==='ANT').change,null);
 });
 
-test('Alternative.me overlapping observation is cited once without a model vote',()=>{
+test('Alternative.me API and later website observations remain separate without a model vote',()=>{
  const row=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29').find(r=>r.route.id==='fear_greed');
  assert.equal(row.role,'미사용');
- assert.match(row.reference.comparisons[0].detail,/2026-12-28 13점 → 2026-12-29 12점 .*후속판 전일값 일치/);
+ assert.match(row.reference.comparisons[0].detail,/2026-12-28 13점 → 2026-12-29 12점 .*UTC 관측일/);
+ assert.match(row.reference.comparisons[1].detail,/00:42:00Z.*12-30 10점 → 2026-12-31 19점.*전망 기준일 이후 공개/);
+ assert.equal(row.reference.changeLabel,'직전 UTC 관측 대비 +9점');
  assert.match(row.reference.note,/전망 기준일보다 늦음/);
 });
 
@@ -913,4 +915,20 @@ test('publication audit distinguishes event-only use, schedule and reason from n
  assert.deepEqual(result.changedReasons,[a.id]);
  assert.deepEqual(result.changedObservations,[]);
  assert.throws(()=>compareIndicators([a],[b,b]),/중복/);
+});
+
+test('ICI 합산판은 ETF 순발행과 분리하고 웹 대조판을 직접 입력으로 재사용하지 않는다',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29');
+ const fund=rows.find(r=>r.route.id==='institutional_buying').reference;
+ const combined=fund.comparisons.filter(c=>c.url.endsWith('/combined_flows'));
+ assert.equal(combined.length,1);
+ assert.match(combined[0].detail,/12-30 발표 · 추정.*12-16 -4\.113.*12-23 21\.117.*전주 대비 \+25\.230.*합산하지 않음.*전망 기준일 이후 공개/);
+ assert.match(fund.changeLabel,/ETF 순발행/);
+ assert.notEqual(fund.url,combined[0].url);
+ assert.ok(alternativeInput({id:'institutional_buying',rows:[{sourceUrl:combined[0].url}]}));
+ const crypto=rows.find(r=>r.route.id==='fear_greed').reference;
+ for(const url of [crypto.url,crypto.comparisons[1].url])
+  assert.ok(alternativeInput({id:'fear_greed',rows:[{sourceUrl:url}]}));
+ assert.equal(alternativeInput({id:'fear_greed',rows:[{sourceUrl:crypto.comparisons[0].url}]}),false);
 });

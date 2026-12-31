@@ -60,6 +60,15 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
  });
 }
 
+// The calendar date of an observation is not its release timestamp.
+// An empty label makes no claim that publication preceded the close.
+export function referenceTiming(reference,asOf){
+ if(!reference||!asOf)return '';
+ const date=reference.date;
+ if(/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)return '기준일 이후';
+ return reference.lateRelease?'기준 종가 이후 발표':'';
+}
+
 // Match the screen and the offline audit, even when a published file is missing.
 export function routeComparison({input,reference}){
  if(input)return input.changeLabel?{change:input.changeLabel}:{hold:'직접 입력의 직전 보고값 대조 보류'};
@@ -103,8 +112,8 @@ function routeOverview(box,rows,asOf,selectRow){
   if(!input&&reference){
    status.push('참고');
    if(reference.conflict)status.push('출처 충돌');
-   if(asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)status.push('기준일 이후');
-   else if(reference.lateRelease)status.push('기준 종가 이후 발표');
+   const timing=referenceTiming(reference,asOf);
+   if(timing)status.push(timing);
   }
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';

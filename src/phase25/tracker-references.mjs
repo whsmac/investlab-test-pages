@@ -8,13 +8,13 @@ import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through f89adfca, public display evidence only. Never join these snapshots
+// Phase 1.5 through ad86438a, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
-import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
@@ -118,10 +118,11 @@ function referenceComparisons(id,asOf){
  if(id==='dram_price'||id==='nand_price')return chip;
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
-  const overlap=r.asOf===next.priorDate&&r.source===next.source;
   return [{source:r.source,url:r.url,detail:r.priorCommittedThrough+' '+r.priorProviderReported+'점 → '+
-   r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+
-   (overlap?(next.prior===r.value?' · 후속판 전일값 일치 · 중복 집계 제외':' · 후속판 전일값 불일치 · 대조 필요'):'')}];
+   r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+publicationNote(r.checkedOn,asOf)},
+   {source:'Exchanges.com · Alternative.me 대조',url:next.crosscheck,
+    detail:next.crosscheckReadAt+' 조회 · '+next.priorDate+' '+next.prior+'점 → '+next.date+' '+next.value+
+     '점 보고 · UTC · '+next.classification+' · 공개 표시 대조 · API 수집·계정 저장과 별도'+publicationNote(next.checkedOn,asOf)}];
  }
  if(id==='sp500_forward_pe')return [{source:spxBoyce.source,url:spxBoyce.sourceUrl,
   detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
@@ -346,6 +347,14 @@ function referenceComparisons(id,asOf){
  // One article can report several observation weeks. Match the full
  // observation and edition, never discard a second date on the same URL.
  if(id==='institutional_buying'){
+  const combined=ICI_COMBINED_DOMESTIC;
+  const prior=combined.points.at(-2),latest=combined.points.at(-1);
+  const change=adjacentPeriods('주간',prior,latest)?latest.value-prior.value:null;
+  reports.push({source:combined.source,url:combined.url,
+   detail:combined.published+' 발표 · '+combined.kind+' · '+combined.unit+' · '+
+    combined.points.map(p=>p.date+' '+p.value.toFixed(3)).join(' / ')+
+    (change===null?'':' · 전주 대비 '+(change>0?'+':'')+change.toFixed(3))+
+    ' · '+combined.note+publicationNote(combined.published,asOf)});
   const l=LIPPER_US_EQUITY;
   for(const r of l.points){
    if(facts.some(f=>f.url===r.url&&f.asOf===r.date&&f.publishedOn===r.published&&
