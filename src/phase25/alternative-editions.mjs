@@ -72,7 +72,7 @@ export const hbmEstimate=Object.freeze({
   detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
 });
 export const hbmRangeSeries='https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/';
-const hbmReferences=referenceSet([hbmRangeSeries,HBM_LTA_RANGE_REFERENCE.originalURL,HBM_SPOT_REPORT.url,
+const hbmReferences=referenceSet([...chipReferences.hbm_price.map(r=>r.source),hbmRangeSeries,HBM_LTA_RANGE_REFERENCE.originalURL,HBM_SPOT_REPORT.url,
  HBM_SPOT_REPORT.corroboration.url,...HBM_GB_REPORTS.flatMap(r=>[r.source,r.url]),HBM_PUBLIC_METHOD.excludedURL,HBM_PUBLIC_METHOD.url,
  HBM_LTA_RANGE_REFERENCE.url,HBM_LTA_RANGE_REFERENCE.source,hbmEstimate.url,hbmEstimate.source]);
 // Reject source reports even when a reimport drops its forecast flag.

@@ -1,4 +1,4 @@
-import {SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
+import {SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import review from './reviewed-memory-contract.mjs';
 
 // B561 reuses the same report for both contract series. Neither the
@@ -37,9 +37,14 @@ export function contractComparison(coverage,path,now){
 export function inventoryFiling(now){
  if(!(+now>=Date.parse('2026-12-29T21:41:30.776Z')))return null;
  const root='https://www.sec.gov/Archives/edgar/data/2120882/000119312526461909/';
- return {url:root+'d166755d6k.htm',index:root+'0001193125-26-461909-index.htm',
-  text:'SK하이닉스 · 2026-09-30 기준 · 2026-11-16 SEC Form 6-K 주석 8 보고 · 미감사 중간 연결재무제표',
-  amounts:'재고 장부금액(백만원) · 연결 전체 19,355,772 · 이 중 완제품 3,185,138 · 재공품 12,223,473',
+ const company=SUPPLIER_INVENTORY.find(r=>r.name==='SK하이닉스');
+ const {rows}=company;
+ if(rows.some(r=>![r.total,r.finished,r.wip].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    r.finished+r.wip>r.total))return null;
+ const last=rows.at(-1),amount=n=>n.toLocaleString('ko-KR');
+ return {company,url:root+'d166755d6k.htm',index:root+'0001193125-26-461909-index.htm',
+  text:company.name+' · '+last.date+' 기준 · 2026-11-16 SEC Form 6-K 주석 8 보고 · 미감사 중간 연결재무제표',
+  amounts:'재고 장부금액(백만원) · 연결 전체 '+amount(last.total)+' · 이 중 완제품 '+amount(last.finished)+' · 재공품 '+amount(last.wip),
   limit:'기존 연결 재고와 중복 합산하지 않습니다. 서버 DRAM·범용 DRAM·eSSD 단독 물량이나 재고주수로 환산하지 않습니다.'};
 }
 

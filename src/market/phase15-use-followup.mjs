@@ -420,6 +420,15 @@ export const HBM_SPOT_REPORT=Object.freeze({asOf:null,published:'2026-08-31',val
 // Supplier WIP accounting values distinct from the existing consolidated inventory series.
 export const MEMORY_WIP_REPORT=Object.freeze({asOf:'2026-06-30',published:'2026-09-01',unit:'KRW 조',kind:'보고/2차 · 재고 장부가액',source:'TrendForce · 딜사이트 8/31 보도 인용',url:HBM_SPOT_REPORT.corroboration.url,rows:[{name:'삼성전자 반도체 부문',total:38.06,totalChange:32,wip:29.71,wipChange:35},{name:'SK하이닉스 연결',wip:11.08,wipChange:20}],basis:'전년말 대비 보도 증가율 · 삼성 반도체 부문과 SK 연결 범위 상이 · SK 연결 총재고는 기존 공시 자료 재사용 · 판매 가능한 완제품 물량이나 재고일수 아님'});
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
+// Customer-specific HBM4 price reports, not same-SKU HBM3E history or executed contracts.
+export const HBM4_CUSTOMER_PRICE_REFERENCE=Object.freeze({
+ asOf:null,published:'2026-08-13',reportDate:'2026-08-10',vendor:'SK하이닉스',sku:'HBM4',kind:'보고/추정 · 업계 전언',unit:'USD/GB',
+ source:'아이뉴스24 · Cantor FMS 보고 인용',url:'https://www.inews24.com/view/1994507',
+ rows:[{buyer:'NVIDIA',perGB:32,perGb:4},{buyer:'Broadcom',perGB:36,perGb:4.5},{buyer:'AMD',perGB:40,perGb:5}],
+ basis:'계약 체결일·스택 용량·공급 시점 미확인 · HBM3E LTA와 별도 · 동일 계약 단가 이력 아님',
+ independent:{published:'2026-08-13',source:'TrendForce · Fubon Research 인용',url:'https://www.trendforce.com/news/2026/08/13/news-samsung-sk-hynixs-hbm4-push-puts-hbm-general-memory-pricing-in-the-spotlight-for-2h-earnings/',kind:'전망/추정',nvidia:[31,32],others:[35,36]}
+});
+export const HBM4_PRIOR_CONTRACT_REPORT=Object.freeze({asOf:null,published:'2025-11-05',supplyYear:2026,sku:'HBM4 36GB 12-Hi',value:560,unit:'USD/스택',kind:'보고/2차',source:'VLSI Korea Market · 서울경제 인용',url:'https://market.vlsi.kr/markets/memory/hbm/',basis:'SK하이닉스 NVIDIA 공급계약 체결 보도 · 계약서 및 원보도 직접 확인 미완료 · 기존 VLSI 참고 자료 재사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
 // Dated retailer offer for matching H100 PCIe 80GB; not an execution or multi-listing average.
 export const GPU_DIRECT_OFFER=Object.freeze({asOf:'2026-12-30',checked:'2026-12-31',value:20117.67,sku:'PNY NVIDIA H100 PCIe 80GB',mpn:'NVH100TCGPU-KIT',kind:'보고/판매처 제시 호가',condition:null,source:'GPU Hardware Supply · 직접 판매처',url:'https://gpuhardwaresupply.com/product/nvidia-h100-80gb-pcie-tensor-core-gpu-pny/',datedSource:'https://gpuhardwaresupply.com/nvidia-h100-price-pcie-nvl-sxm5/'});

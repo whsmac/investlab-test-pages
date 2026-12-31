@@ -98,3 +98,8 @@
 .ds-inventory a{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.5em;align-items:center;gap:6px;min-height:40px;font-size:15px}
 .ds-inventory a span:nth-child(2){height:14px;background:var(--blue);border-radius:3px}
 .ds-inventory b{text-align:right}
+
+.inventory-breakdown{width:100%;max-width:40rem;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.inventory-breakdown caption{text-align:left;padding:10px 0;word-break:keep-all;text-wrap:balance}
+.inventory-breakdown :is(th,td){padding:8px 2px;text-align:right;border-bottom:1px solid #36465d}
+.inventory-breakdown th:first-child{text-align:left;font-weight:500}

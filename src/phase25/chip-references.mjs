@@ -1,5 +1,6 @@
+import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract} from '../market/phase15-use-followup.mjs';
 import {CFM_SERVER_CONTRACT_FORECAST as cfm} from '../market/phase15-public-gap-followup.mjs';
-// Reused from 1.5 through 02613ad6 src/ui/phase15-tracker-layout.mjs chipPriceViews.
+// Reused from 1.5 through 26cf5aab src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
 import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 // Publicly reported individual facts, not a licensed daily history. Preserve the
@@ -38,6 +39,20 @@ function serverForecast(product,points){
  ];
 }
 const morning=DRAM_PREVIOUS_PUBLIC.prior;
+// Customer quotes are cross-sectional. The older stack report shares a
+// source page with HBM3E, but neither the product nor the unit is the same.
+const outlook=hbm4.independent;
+const hbm4Reports=[
+ {source:hbm4.source,url:hbm4.url,published:hbm4.published,
+  detail:hbm4.reportDate+' 보고서 인용 · '+hbm4.vendor+' '+hbm4.sku+' · '+hbm4.kind+' · '+
+   hbm4.rows.map(r=>r.buyer+' '+r.perGB).join(' / ')+' '+hbm4.unit+' · '+hbm4.basis},
+ {source:outlook.source,url:outlook.url,published:outlook.published,
+  detail:hbm4.sku+' · '+outlook.kind+' · NVIDIA '+outlook.nvidia.join('~')+' / 기타 고객 '+
+   outlook.others.join('~')+' '+hbm4.unit+' · 고객별 계약가로 확정하지 않음'},
+ {source:contract.source,url:contract.url,published:contract.published,
+  detail:contract.supplyYear+'년 공급분 · '+contract.sku+' · '+contract.value+' '+contract.unit+
+   ' · '+contract.kind+' · 계약일 미확인 · '+contract.basis+' · GB당 가격으로 환산하지 않음'}
+];
 export const chipReferences={
  dram_price:[
   ...sessions.flatMap(r=>{
@@ -63,7 +78,7 @@ export const chipReferences={
  }))],
  hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,
   detail:'HBM3E 36GB 12-Hi 장기 계약가 추정 (USD/스택) · 보도일 기준 · '+format(hbm)+
-   ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'}],
+   ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'},...hbm4Reports],
  gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:'2026-12-29',
   detail:'2026-12-22 참고 · H100 PCIe 80GB 호가 추정 39,247 USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
 };

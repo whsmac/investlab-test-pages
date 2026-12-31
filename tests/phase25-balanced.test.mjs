@@ -976,3 +976,28 @@ test('DDR5 세션·CFM 전망·DS 재고금액의 기준과 원천을 분리한�
  assert.equal(ds.changePct.toFixed(2),'5.99');
  assert.equal(ds.url,ds.rows.at(-1).source);
 });
+
+test('HBM4 고객별 추정가와 스택당 계약 보도는 HBM3E 입력과 분리한다',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const get=day=>trackerReference('hbm_price',null,null,day);
+ const ref=get('2026-12-29');
+ const reports=ref.comparisons.filter(r=>r.detail.includes('HBM4'));
+ assert.equal(reports.length,3);
+ assert.match(reports[0].detail,/08-10 보고서.*NVIDIA 32 .*Broadcom 36 .*AMD 40 USD\/GB.*계약 체결일.*미확인/);
+ assert.match(reports[1].detail,/전망.*31~32.*35~36 USD\/GB/);
+ assert.match(reports[2].detail,/36GB 12-Hi.*560 USD\/스택.*계약일 미확인/);
+ assert.ok(get('2026-08-12').comparisons.some(r=>r.detail.includes('AMD 40')&&r.detail.includes('전망 기준일 이후 공개')));
+ assert.ok(ref.comparisonHold);
+ for(const r of reports){
+  for(const row of [{source:r.source},{sourceUrl:r.url}])assert.ok(alternativeInput({id:'hbm_price',rows:[row]}));
+ }
+});
+
+test('SK하이닉스 분기별 완제품과 재공품은 연결 총액의 일부로 표시한다',async()=>{
+ const {inventoryFiling}=await import('../src/phase25/memory-contract.mjs');
+ const {company,amounts}=inventoryFiling(Date.parse('2026-12-31T03:00:00Z'));
+ assert.deepEqual(company.rows.map(r=>r.total),[14289390,15974133,17985706,19355772]);
+ assert.deepEqual(company.rows.map(r=>r.wip),[9207437,9627923,11078802,12223473]);
+ assert.deepEqual(company.rows.map(r=>r.finished),[2406965,3070088,3065710,3185138]);
+ assert.match(amounts,/19,355,772.*3,185,138.*12,223,473/);
+});

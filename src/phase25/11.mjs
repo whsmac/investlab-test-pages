@@ -150,7 +150,19 @@ export async function render(root,market){
    el(panel,'small',filing.limit);
    el(panel,'a','SEC 공시 원문').href=filing.url;
    el(panel,'a',' 제출일 확인').href=filing.index;
-   consolidatedInventory(panel,'SK하이닉스');
+   const table=el(panel,'table');
+   table.className='inventory-breakdown';
+   el(table,'caption','분기말 연결 재고 내역 (보고 · 백만원)');
+   const head=el(el(table,'thead'),'tr');
+   for(const label of ['기준일','완제품','재공품'])el(head,'th',label).scope='col';
+   const body=el(table,'tbody');
+   for(const row of filing.company.rows){
+    const line=el(body,'tr');
+    el(line,'th',row.date).scope='row';
+    el(line,'td',fmt(row.finished));
+    el(line,'td',fmt(row.wip));
+   }
+   consolidatedInventory(panel,filing.company.name);
   }
   const ndxScope=ndxReportScope(Date.now());
   if(ndxScope){
