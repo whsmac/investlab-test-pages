@@ -737,14 +737,16 @@ test('display-only comparison links cannot return as direct observations after C
  const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
  const routes=['2026-12-29','2026-12-30'].flatMap(day=>inputRoutes({used:[],excluded:[]},true,{},day));
  for(const {route:{id},reference} of routes){
-  // Index overview and crypto API are checked separately from secondary reports.
-  if(id==='nasdaq100'||id==='fear_greed')continue;
   for(const {url} of reference?.comparisons??[]){
+   // The provider API is an original observation, unlike its web display.
+   if(id==='fear_greed'&&url==='https://api.alternative.me/fng/')continue;
    const link=new URL(url);
    link.searchParams.delete('ampMode');
    link.searchParams.set('utm_source','tracker');
    link.hash='page=2';
-   assert.ok(alternativeInput({id,rows:[{sourceUrl:link.href}]}),id+' '+url);
+   for(const sourceUrl of [link.href,' '+link.href.replace(/^https:/,'HTTPS:')+' ']){
+    assert.ok(alternativeInput({id,rows:[{sourceUrl}]}),id+' '+url);
+   }
   }
  }
 });
@@ -1295,4 +1297,24 @@ test('CNN tracker screenshot stays reference-only even without the line anchor',
  for(const row of [{source:cnnTracker.source},{sourceUrl:cnnTracker.url},{sourceUrl:cnnTracker.url.split('#')[0]}]){
   assert.ok(alternativeInput({id:'cnn_fear_greed',rows:[row]}));
  }
+});
+
+test('misplaced overview, intraday quote and reconciliation metadata cannot vote after import',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const ndx=trackerReference('nasdaq100',null,null,'2026-12-29');
+ const btc=trackerReference('btc',null,null,'2026-12-29');
+ const etf=trackerReference('btc_etf',null,null,'2026-12-29');
+ for(const [id,ref] of [['nasdaq100',ndx.comparisons[0]],['btc',btc]]){
+  for(const field of ['url','sourceUrl','source']){
+   const value=field==='source'?ref.source:' '+ref.url.replace('https:', 'HTTPS:')+'/?utm_source=test#history ';
+   assert.ok(alternativeInput({id,rows:[{[field]:value}]}));
+   assert.ok(alternativeInput({id,binding:{[field]:value}}));
+  }
+ }
+ assert.ok(alternativeInput({id:'btc_etf',rows:[{source:etf.source}]}));
+ assert.equal(alternativeInput({id:'nasdaq100',rows:[{sourceUrl:ndx.url}]}),false);
+ const item=series('nasdaq100'),items=new Map([[item.id,item]]);
+ assert.ok(weigh(items,matches,date(29),true).used.some(x=>x.id===item.id));
+ item.rows.at(-1).sourceUrl=ndx.comparisons[0].url;
+ assert.match(weigh(items,matches,date(29),true).excluded.find(x=>x.id===item.id).reason,/대안 통계/);
 });

@@ -12,7 +12,7 @@ import {Z1_MARGIN_ALTERNATIVE,Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} 
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {TF_SERVER_CONTRACT_SECONDARY as tf,CFM_SERVER_CONTRACT_FORECAST,NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE as bnp,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,TF_SERVER_CONTRACT_SECONDARY as tf,CFM_SERVER_CONTRACT_FORECAST,NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE as bnp,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,RETAIL_REPORT,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {HBM4_PRIOR_CONTRACT_REPORT,SENTIMENT_PUBLIC,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_BUYSELLRAM_SAMPLE,GPU_SOLD_SAMPLE_MONTHS,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
@@ -53,7 +53,9 @@ function referenceSet(values){
  return new Set(values.filter(Boolean).map(referenceKey));
 }
 function referenceKey(value){
- if(typeof value!=='string'||!/^https?:/.test(value))return value;
+ if(typeof value!=='string')return value;
+ value=value.trim();
+ if(!/^https?:/i.test(value))return value;
  try{
   const url=new URL(value);
   url.hash='';
@@ -109,7 +111,7 @@ const hbmReferences=referenceSet([
  HBM_LTA_RANGE_REFERENCE.url,HBM_LTA_RANGE_REFERENCE.source,hbmEstimate.url,hbmEstimate.source]);
 // Reject source reports even when a reimport drops its forecast flag.
 // Strip link fragments and tracking parameters, keeping the article path.
-const articleKey=v=>typeof v==='string'?v.split(/[?#]/,1)[0].replace(/\/$/,''):null;
+const articleKey=v=>typeof v==='string'?referenceKey(v).split(/[?#]/,1)[0].replace(/\/$/,''):null;
 const forecastArticles=new Set([
  ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying'].includes(f.id)&&f.kind?.includes('추정')).map(f=>f.url),
  GS_FLOW.url,CTA_CORROBORATED_REFERENCE.corroboration.url,CTA_CORROBORATED_REFERENCE.modelDateSource.url,
@@ -162,11 +164,20 @@ function sessionLinks(id){
  // A URL-only import can also point to an older sparse public report.
  const ref=publicIndexReference(id,'3y');
  const alternate=id==='btc'?BTC_UTC_CLOSE_REFERENCE:NQ_RTH_REFERENCE;
- const notices=id==='nasdaq100_futures'?[NQ_YAHOO_PUBLIC_ACCESS.url,NQ_YAHOO_PUBLIC_ACCESS.cmeUrl]:[];
+ const notices=id==='nasdaq100_futures'?[NQ_YAHOO_PUBLIC_ACCESS.url,NQ_YAHOO_PUBLIC_ACCESS.cmeUrl]:
+  [PUBLIC_GAP_REFS.btc.url,PUBLIC_GAP_REFS.btc.source];
  return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl),alternate.source,alternate.url,...notices]);
 }
+// Conflicting overview and provider reconciliation records are not observations.
+// Keep the daily NDX history and independently verified ETF feeds separate.
+export const ndxOverview=Object.freeze({
+ source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX'
+});
+export const etfComparisonSource='Farside / CoinBoss';
 const excludedReferences=Object.freeze({
  ...closePages,
+ nasdaq100:referenceSet([...(closePages.nasdaq100??[]),ndxOverview.source,ndxOverview.url]),
+ btc_etf:referenceSet([etfComparisonSource]),
  us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
  dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
  hy_spread:referenceSet(HY_BOUNDARY_SOURCES.filter(r=>r.asOf==='2026-12-24').map(r=>r.url)),
