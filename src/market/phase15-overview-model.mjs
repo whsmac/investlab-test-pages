@@ -7,6 +7,10 @@ import {periodView,changeBetween,calendarStart,validDay,phaseOneEvidence} from '
 import {DAILY} from './phase15-account-daily.mjs';
 import {reportRows} from './phase15-account-fsr.mjs';
 import {gpuMonths} from './phase15-account-gpu.mjs';
+import {TRACKER_LAYOUT} from './phase15-tracker-layout.mjs';
+import {dashboardReference} from './phase15-dashboard-reference.mjs';
+import {publicIndexReference} from './phase15-index-public-history.mjs';
+export const MAJOR_INDEX_IDS=TRACKER_LAYOUT.find(x=>x.key==='indices').ids;
 const aliases={
  'giw-nasdaq-b195':'giwcomp','giw-nasdaq-b171':'giwcomp','giw-sox-b195':'giwsox','giw-sox-b171':'giwsox',
  'fred-dow':'djia','fred-dow-b194':'djia','fred-hy_spread':'hy','fred-hy_spread-b194':'hy','fred-nasdaq':'comp','fred-sox':'sox',
@@ -53,7 +57,7 @@ function dailyOnly(item,releases,state){
  }
  return out;
 }
-export function overviewModel(item,period,chunks=[],releases=[],state=null){
+export function overviewModel(item,period,chunks=[],releases=[],state=null,major=false){
  let view=periodView(item,item.rows,period);
  const joined=[];
  for(const chunk of chunks){
@@ -83,6 +87,7 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
   joined.push({feed,rows,spec});
  }
  if(!joined.length)joined.push(...dailyOnly(item,releases,state));
+ if(major&&MAJOR_INDEX_IDS.includes(item.id))return majorIndexProjection(item,period,joined,releases,state);
  const longIndex=['dow','nasdaq','sox','nasdaq100_futures'].includes(item.id)&&period!=='1d';
  const newest=joined.map(c=>c.rows.at(-1).date).sort().at(-1);
  const alt=joined.sort((a,b)=>{
@@ -156,6 +161,71 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
  }
  return result;
 }
+// A major-index card selects ONE edition of history, independent of the period.
+// Existing verified sources are read only; a newer sparse report is never spliced
+// into a different provider's daily series just to update a headline.
+function majorIndexProjection(item,period,joined,releases,state){
+ const id=item.id,sourceOf=r=>r?.source||item.binding?.source||'';
+ const base={item,kind:item.kind,unit:item.unit,source:'',tag:'',reference:false,major:true};
+ const candidates=[];
+ const sessions=['sp500','nasdaq100','dow','nasdaq','sox'].includes(id)?[...indexDates(id,releases,state)].sort():[];
+ const add=(rows,meta={})=>{
+  if(!rows?.length||!rows.every((r,i)=>valid(r)&&(!i||r.date>rows[i-1].date)))return;
+  let cursor=0;
+  const points=rows.map((r,i)=>{
+   const prior=rows[i-1]?.date;
+   while(cursor<sessions.length&&sessions[cursor]<=prior)cursor++;
+   const missing=i>0&&cursor<sessions.length&&sessions[cursor]<r.date;
+   return {...r,breakBefore:!!r.breakBefore||i>0&&(missing||Date.parse(r.date)-Date.parse(prior)>(id==='btc'?1:7)*86400000)};
+  });
+  candidates.push({rows:points,...meta});
+ };
+ if(id==='usdkrw'){
+  // The Fed noon rate and Yahoo close are different observations. Select an
+  // independent known-source history before choosing a display period.
+  for(const source of ['Yahoo Finance KRW=X','Federal Reserve H.10 DEXKOUS']){
+   const rows=item.rows.filter(r=>r.source===source);
+   add(rows,{source,tag:'동일 원천',preferred:source==='Yahoo Finance KRW=X'});
+  }
+  if(!candidates.length)add(item.rows.slice(-1),{source:sourceOf(item.rows.at(-1)),tag:'원천 확인 대기',noReturn:true});
+ }else add(item.rows,{preferred:true,source:sourceOf(item.rows.at(-1)),tag:item.estimated?'추정':item.archiveCoverage?.complete===false?'일부':'',noReturn:id==='nasdaq100_futures'});
+ for(const {feed,rows,spec,partial} of joined){
+  add(rows,{unit:spec.unit,source:spec.series+(partial?' · 계정 후속 관측만':''),tag:partial?'일부 관측':caution[feed]||'개인 참고',reference:true,noReturn:id==='nasdaq100_futures'});
+ }
+ const publicLong=publicIndexReference(id,'3y');
+ if(publicLong&&!publicLong.sparse)add(publicLong.points,{unit:publicLong.unit,source:publicLong.source,tag:'공개 일별 관측',reference:true,public:true,kindLabel:publicLong.kind});
+ // Rank only comparable dates from the actual observations. Prefer a recent
+ // daily history with many points over a handful of newer, unrelated quotes.
+ const newest=candidates.map(c=>c.rows.at(-1).date).sort().at(-1);
+ const recent=c=>Date.parse(newest)-Date.parse(c.rows.at(-1).date)<=7*86400000;
+ const count=c=>c.rows.filter(r=>r.date>=calendarStart(c.rows.at(-1).date,'3y')).length;
+ candidates.sort((a,b)=>Number(recent(b))-Number(recent(a))||
+  (recent(a)&&recent(b)?count(b)-count(a):0)||b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||Number(!!b.preferred)-Number(!!a.preferred));
+ const best=candidates[0];
+ // With no daily history, show the existing dated public observations once,
+ // explicitly as a sparse fallback. Only validated endpoint returns are used.
+ const ref=publicIndexReference(id,period)||(!best?dashboardReference(item,period):null);
+ if((!best||best.rows.length<2)&&ref&&validDay(ref.asOf)&&Number.isFinite(ref.value)&&(!best||ref.asOf>=best.rows.at(-1).date)){
+  const latest={date:ref.asOf,value:ref.value,source:ref.source,sourceUrl:ref.url,kind:ref.kind};
+  const rows=(ref.points?.length?ref.points:[latest]).filter(valid).map((r,i,a)=>({...r,source:r.source||ref.source,kind:ref.kind,breakBefore:!!r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(a[i-1].date)>7*86400000}));
+  if(rows.at(-1)?.date===latest.date&&rows.at(-1)?.value===latest.value){
+   const change=Number.isFinite(ref.change)&&rows.length>=2?{value:ref.change,unit:ref.changeUnit}:null;
+   const view={latest:rows.at(-1),points:rows,baseline:change?rows[0].date:null,change,status:ref.periodNote||'공개 확인값 · 기간 이력 미확보'};
+   return {...base,view,points:rows,unit:ref.unit,source:ref.source,tag:ref.sparse?'공개 종가 표본':'공개 참고',reference:true,publicPrimary:true,sparse:!!ref.sparse,primaryReference:ref};
+  }
+ }
+ if(!best)return {...base,view:{latest:null,points:[],change:null,status:'자료 없음'},points:[]};
+ const latest=best.rows.at(-1),def={...item,cadence:'일간'},raw=periodView(def,best.rows,period);
+ const view=best.noReturn?{...raw,change:null,baseline:null,status:id==='nasdaq100_futures'?'정산·롤 기준 미확인 · 수익률 보류':raw.status}:raw;
+ const points=view.points;
+ const primary=item.rows.at(-1);
+ const separatePrimary=primary&&(primary.date!==latest.date||primary.value!==latest.value)?primary:null;
+ return {...base,view,points,source:best.source,unit:best.unit||item.unit,tag:best.tag||'',reference:!!best.reference,publicPrimary:!!best.public,kindLabel:best.kindLabel,separatePrimary};
+}
+export function majorIndexModel(item,period,chunks=[],releases=[],state=null){
+ return overviewModel(item,period,chunks,releases,state,true);
+}
+
 export function atObservation(m,date){
  const {view,kind,points}=m;
  if(!date)return {row:view.latest,change:view.change};
