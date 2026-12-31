@@ -682,7 +682,7 @@ test('Micron four fiscal quarter inventory extends existing carrying amounts and
  assert.ok(m.rows.every(r=>r.total===r.finished+r.wip+r.raw&&r.filed>=r.date&&r.dioPublished>=r.date&&r.url.startsWith('https://')&&r.dioUrl.startsWith('https://')));
  assert.match(m.note,/제품별 실물 수량/);assert.match(m.rows.at(-1).productDirection,/DRAM·NAND DIO 모두 전분기 대비 감소/);
  const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
- assert.match(ui,/micronDetails='<details/);assert.match(ui,/graphInventory\('Micron 연결 재고금액',mu.rows,'조달러',4,1e6/);
+ assert.match(ui,/micronDetails='<details/);assert.match(ui,/graphInventory\('Micron 연결 재고금액',mu.rows,'억 달러',1,100/);
  assert.match(ui,/Number.isFinite\(r.dramDioUpperExclusive\)/);assert.match(ui,/r.dramDioUpperExclusive\+'일 미만'/);
 });
 
@@ -772,7 +772,7 @@ test('graph-first contract presentation uses the same six quarter keys and expli
 test('supplier inventory cards show all four amounts directly, retain units, and use balanced responsive grid',async()=>{
  const {MICRON_INVENTORY,SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY}=await import('../src/market/phase15-public-gap-followup.mjs');
  const {inventoryAmountBars}=await import('../src/ui/phase15-mobile-charts.mjs');
- for(const [c,unit,digits,divisor] of [[MICRON_INVENTORY,'조달러',4,1e6],...SUPPLIER_INVENTORY.map(s=>[s,'조원',2,1e6]),[SAMSUNG_DS_INVENTORY,'조원',2,1e6]]){
+ for(const [c,unit,digits,divisor] of [[MICRON_INVENTORY,'억 달러',1,100],...SUPPLIER_INVENTORY.map(s=>[s,'조원',2,1e6]),[SAMSUNG_DS_INVENTORY,'조원',2,1e6]]){
   const chart=inventoryAmountBars(c.rows.map(r=>({date:r.date,value:r.total/divisor})),unit,digits);
   assert.equal((chart.match(/class="tracker-inventory-value"/g)||[]).length,4);
   for(const r of c.rows){
@@ -844,16 +844,31 @@ test('CNN tracker screenshot wins current and comparison display; one visible ch
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
 
-test('USD balance and flow presentation keeps exact raw amounts and dimensional units',async()=>{
- const {moneySpec,moneyNumber,moneyLabel}=await import('../src/ui/phase15-scalar-chart.mjs');
+test('USD balance and flow presentation selects tracker units by metric and amount',async()=>{
+ const {moneySpec,moneyNumber,moneyLabel,moneyChangeLabel}=await import('../src/ui/phase15-scalar-chart.mjs');
  const balance=moneySpec('USD 십억'),finra=moneySpec('USD 백만'),flow=moneySpec('USD 백만·분기(계절조정)',true);
  assert.equal(moneyLabel(23623.4,balance),'23.6 조달러');
- assert.equal(moneyLabel(91.3,balance,{signed:true,digits:2}),'+0.09 조달러');
+ assert.equal(moneyChangeLabel(91.3,balance),'+913억 달러');
  assert.equal(moneyLabel(1360714,finra),'1.4 조달러');
- assert.equal(moneyLabel(-87646,finra,{signed:true,digits:2}),'-0.09 조달러');
+ assert.equal(moneyChangeLabel(-87646,finra),'-876억 달러');
  assert.deepEqual([68381.25,58568.75,-16288].map(v=>moneyLabel(v,flow)),['684억 달러','586억 달러','-163억 달러']);
  assert.equal(flow.basis,'분기(계절조정)');assert.equal(moneyLabel(7.5,moneySpec('십억 USD',true)),'75억 달러');
- assert.notEqual(moneyNumber(60,finra),'0.0');
+ const rrp=moneySpec('USD 백만',false,{id:'on_rrp',value:600});
+ const srf=moneySpec('USD 백만',false,{id:'srf',value:0});
+ assert.equal(moneyLabel(600,rrp),'6억 달러');assert.equal(moneyLabel(0,srf),'0억 달러');
+ assert.equal(moneyChangeLabel(400,rrp),'+4억 달러');assert.equal(moneyChangeLabel(-40000,srf),'-400억 달러');
+ assert.equal(moneyChangeLabel(4000,finra),'+40억 달러');
+ assert.equal(moneyChangeLabel(20000,finra),'+200억 달러');
+ assert.equal(moneyChangeLabel(200000,finra),'+0.20 조달러');
+ assert.equal(moneySpec('USD 백만',false,{id:'on_rrp',value:2500000}).unit,'억 달러');
+ assert.equal(moneyLabel(10993,moneySpec('USD 백만',false,{value:10993})),'110억 달러');
+ assert.equal(moneyLabel(0,moneySpec('USD 백만',false,{value:0})),'0억 달러');
+ assert.equal(moneyNumber(25,rrp),'0.3');
+ for(const [id,v,u,expected] of [['fed_assets',6758060,'USD 백만','6.8 조달러'],['fed_treasuries',4600000,'USD 백만','4.6 조달러'],['bank_reserves',3006150,'USD 백만','3.0 조달러'],['tga',872530,'USD 백만','0.9 조달러'],['m2',23623.4,'USD 십억','23.6 조달러'],['margin_debt',1360714,'USD 백만','1.4 조달러']])assert.equal(moneyLabel(v,moneySpec(u,false,{id,value:v})),expected);
+ const mobile=readFileSync('src/ui/phase15-mobile.mjs','utf8');
+ assert.match(mobile,/ON RRP 10억 달러 미만/);assert.doesNotMatch(mobile,/0\.0+\d*조달러/);
+ assert.match(mobile,/name==='ON RRP'\?rrpMoney:moneySpec\(/);
+ assert.match(mobile,/moneyChangeLabel\(H41.rows.bank_reserves.averageWeeklyChange,stockMoney\)/);
  for(const unit of ['%','bp','USD/트로이온스','USD','KRW/USD','배','조원'])assert.equal(moneySpec(unit),null);
  assert.equal(TRACKER_LAYOUT.find(r=>r.key==='indices').ids.filter(id=>id==='gold').length,1);
  assert.ok(!AUXILIARY_IDS.includes('gold'));
@@ -880,8 +895,10 @@ test('P/E has exactly one visible representative chart and one-decimal headline;
    assert.ok(descendants(card).filter(n=>n.tag==='svg').length>1,id);
   }
   for(const [id,vs,unit,key,headline,change] of [
-   ['m2',[23532.1,23623.4],'USD 십억','credit','23.6 조달러','+0.09 조달러'],
-   ['margin_debt',[1448360,1360714],'USD 백만','credit','1.4 조달러','-0.09 조달러'],
+   ['on_rrp',[200,600],'USD 백만','credit','6억 달러','+4억 달러'],
+   ['srf',[40000,0],'USD 백만','credit','0억 달러','-400억 달러'],
+   ['m2',[23532.1,23623.4],'USD 십억','credit','23.6 조달러','+913억 달러'],
+   ['margin_debt',[1448360,1360714],'USD 백만','credit','1.4 조달러','-876억 달러'],
    ['retail_buying',[166629.75,68381.25],'USD 백만·분기(계절조정)','buying','684억 달러','-982억 달러'],
    ['institutional_buying',[73410,58568.75],'USD 백만·분기(계절조정)','buying','586억 달러','-148억 달러'],
    ['pension_buying',[6395,-16288],'USD 백만·분기(계절조정)','buying','-163억 달러','-227억 달러']
@@ -889,9 +906,37 @@ test('P/E has exactly one visible representative chart and one-decimal headline;
    const card=mount(id,vs,unit,key),shown=visible(card),svg=shown.find(n=>n.tag==='svg');
    assert.ok(shown.some(n=>n.tag==='strong'&&n.textContent===headline),id);
    assert.ok(shown.some(n=>n.tag==='small'&&n.textContent.includes(change)),id);
-   assert.match(svg.attrs['aria-label'],key==='buying'?/억 달러/:/조달러/);
+   assert.match(svg.attrs['aria-label'],key==='buying'||['on_rrp','srf'].includes(id)?/억 달러/:/조달러/);
    assert.ok(descendants(svg).some(n=>n.tag==='title'&&n.textContent.includes(headline)),id);
-   assert.ok(shown.some(n=>n.tag==='small'&&n.textContent==='단위: '+(key==='buying'?'억 달러':'조달러')),id);
+   assert.ok(shown.some(n=>n.tag==='small'&&n.textContent==='단위: '+(key==='buying'||['on_rrp','srf'].includes(id)?'억 달러':'조달러')),id);
+  }
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
+
+test('overview cards and public fallback plots use the same readable money scale for RRP and SRF',async()=>{
+ const {moneyFor,sign,referenceBlock}=await import('../src/ui/phase15-overview.mjs');
+ const {moneyLabel}=await import('../src/ui/phase15-scalar-chart.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const m=(id,value,unit='USD 백만')=>({item:{id},unit,kind:'balance',view:{latest:{date:'2026-12-30',value}}});
+ for(const [id,value,delta,amount,change] of [
+  ['on_rrp',600,400,'6억 달러','+4억 달러'],['srf',0,-40000,'0억 달러','-400억 달러'],
+  ['fed_assets',6758060,20000,'6.8 조달러','+200억 달러'],['fed_treasuries',4610000,30000,'4.6 조달러','+300억 달러'],
+  ['bank_reserves',3006150,4000,'3.0 조달러','+40억 달러'],['tga',872530,-20000,'0.9 조달러','-200억 달러']
+ ]){
+  const model=m(id,value);assert.equal(moneyLabel(value,moneyFor(model)),amount,id);
+  assert.equal(sign({value:delta,unit:'금액'},model),change,id);
+ }
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)},configurable:true});
+ try{
+  for(const [id,value,prior,expected,delta] of [['on_rrp',600,200,'6억 달러','+4억 달러'],['srf',0,40000,'0억 달러','-400억 달러']]){
+   const r={value,unit:'USD 백만',change:value-prior,changeUnit:' USD 백만',changeBasis:'직전 대비',asOf:'2026-12-30',source:'fixture',url:'https://example.com',kind:'보고',periodNote:'관측',points:[{date:'2026-12-01',value:prior},{date:'2026-12-30',value}]};
+   const card=referenceBlock(r,false,id);
+   assert.ok(descendants(card).some(n=>n.tag==='strong'&&n.textContent===expected));
+   assert.ok(card.textContent.includes(delta.replace(/^\+/,'')));
+   assert.doesNotMatch(card.textContent,/0\.0+\d*\s*조달러/);
+   const svg=descendants(card).find(n=>n.tag==='svg');assert.match(svg.attrs['aria-label'],/억 달러/);
+   assert.ok(descendants(svg).some(n=>n.tag==='text'&&n.textContent===String(value/100)));
   }
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
