@@ -556,3 +556,12 @@ test('unchanged Q3 cohort facts are rechecked with current membership date, not 
  const {NDX_Q3_REFERENCE:r}=await import('../src/market/phase15-public-gap-followup.mjs');
  assert.deepEqual([r.asOf,r.membershipAsOf,r.checkedOn,r.margin,r.revenue,r.marginSample,r.revenueSample,r.total],['2026-09-30','2026-12-30','2026-12-31',22.7,22.3,88,87,99]);
 });
+
+test('latest Yahoo VIX close is a dated report; prior close is comparable and no CNN estimate is promoted',async()=>{
+ const {SENTIMENT_PUBLIC:s}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual([s.vix.date,s.vix.value,s.vix.priorDate,s.vix.prior,s.vix.kind],['2026-12-30',16.82,'2026-12-29',15.55,'보고']);
+ assert.equal(Math.round((s.vix.value-s.vix.prior)*100),127);
+ assert.equal(s.vix.observedAt,'2026-12-30T15:15:01-06:00');
+ assert.match(s.vix.url,/finance.yahoo.com/);
+ assert.match(s.cnn_fear_greed.kind,/마감 미확정/);
+});
