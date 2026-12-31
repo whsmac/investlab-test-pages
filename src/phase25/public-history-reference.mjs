@@ -1,6 +1,7 @@
 // The saved 1.5 edition is evidence, not a point-in-time model input.
 // Do not equate effective dates, UTC end-of-day prices and release times.
 import {hostedIndexReference,publicIndexReference,PUBLIC_BTC_ROWS,PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_NOTICE} from '../market/phase15-index-public-history.mjs';
+import {PUBLIC_SCALAR_HISTORY} from '../market/phase15-public-scalar-history.mjs';
 import {PERIODS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -84,36 +85,56 @@ export function indexReferences(id,asOf){
  return refs;
 }
 
-// The UTC close for a US trading date occurs after that market's close.
-// Check the preceding UTC day at each endpoint, without filling missing days
-// or claiming the retrospective edition was published by that session.
-export function sessionEvidenceFor(id,cases,previous,asOf,rows=historySeries.get(id)){
- const btc=id==='btc';
- if(!btc&&id!=='fed_target_range')return null;
+// Retrospective observations only. H.4.1 Wednesday balances are not
+// announcement dates. Never bridge a missing week or a missing UTC close.
+const balances=new Map([
+ ['tga',PUBLIC_TGA_ROWS],
+ ...['fed_assets','fed_treasuries','bank_reserves'].map(id=>[id,PUBLIC_SCALAR_HISTORY[id].rows])
+]);
+function shift(day,n){
+ return new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
+}
+function observationDates(end,prior,weekly,btc){
+ if(weekly){
+  const to=shift(end,-((new Date(end).getUTCDay()+4)%7||7));
+  return [shift(to,-7),to];
+ }
+ return btc?[shift(prior,-1),shift(end,-1)]:[prior,end];
+}
+
+export function sessionEvidenceFor(id,cases,previous,asOf,rows){
+ const btc=id==='btc',weekly=balances.has(id);
+ if(!weekly&&!btc&&id!=='fed_target_range')return null;
  if(!cases?.length||!previous||!validDay(asOf))return null;
- const priorDay=date=>new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
- const source=historySeries.get(id)[0];
+ const archive=balances.get(id)??historySeries.get(id);
+ const source=archive[0];
  const byDate=new Map();
- for(const r of rows){
-  if(!validDay(r.date)||r.date>asOf||(btc&&r.date===asOf))continue;
+ for(const r of rows??archive){
+  if(!validDay(r.date)||r.date>asOf||((weekly||btc)&&r.date===asOf))continue;
   const valid=r.source===source.source&&r.sourceUrl===source.sourceUrl&&r.estimated===false&&
-   (btc?r.kind===source.kind&&Number.isFinite(r.value)&&r.value>0:
+   r.kind===source.kind&&(weekly?Number.isFinite(r.value)&&r.value>=0:
+    btc?Number.isFinite(r.value)&&r.value>0:
     r.upperUrl===source.upperUrl&&Number.isFinite(r.value?.lower)&&Number.isFinite(r.value?.upper)&&
     r.value.lower<=r.value.upper);
   byDate.set(r.date,valid&&!byDate.has(r.date)?r:null);
  }
- const windows=[];
+ const windows=[],missing=[];
  for(const {start,end} of cases){
   const prior=previous.get(end);
   if(!validDay(start)||!validDay(end)||!validDay(prior)||prior<start||prior>=end||end>asOf)continue;
-  const from=btc?priorDay(prior):prior,to=btc?priorDay(end):end;
+  const [from,to]=observationDates(end,prior,weekly,btc);
   const a=byDate.get(from),b=byDate.get(to);
-  if(!a||!b)continue;
+  if(!a||!b||from<start){
+   const reason=from<start?'사례 시작 전':from<source.date?'보관 시작일 이전':'관측 누락 또는 근거 불일치';
+   missing.push({end,from,to,reason});
+   continue;
+  }
   windows.push({prior,end,from,to,fromValue:a.value,toValue:b.value});
  }
- const kind=btc?source.kind:'보고';
- const basis=btc?'미국 직전·종료 거래일 각각의 전날 UTC 일말값':'직전·종료 거래일의 효력 상·하한 (결정일과 별도)';
+ const kind=source.kind??'보고';
+ const basis=weekly?'종료일 전 두 수요일 잔액(백만 달러)':btc?'미국 직전·종료 거래일 각각의 전날 UTC 일말값':'직전·종료 거래일의 효력 상·하한 (결정일과 별도)';
  const detail=source.source+' · '+kind+' · '+basis+' 대조 '+
   windows.length+'/'+cases.length+'건 · 당시 공개 시각 미확인 · 모델 제외';
- return {source:source.source,url:source.sourceUrl,upperUrl:source.upperUrl,kind,asOf,windows,detail};
+ return {source:source.source,url:source.sourceUrl,upperUrl:source.upperUrl,kind,asOf,windows,missing,
+  unit:weekly?'백만 USD':btc?'USD':'%',detail};
 }

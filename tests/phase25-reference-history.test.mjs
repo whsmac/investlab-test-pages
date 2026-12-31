@@ -707,3 +707,23 @@ test('연방기금금리 사례는 두 효력일의 상한·하한과 출처를 
  assert.deepEqual(check([a,b],prior),[]);
  assert.deepEqual(check([a,a,b]),[]);
 });
+
+test('H.4.1 대조는 종료일 전 두 수요일 실측만 사용하고 결측 주를 건너뛰지 않는다',async()=>{
+ const {sessionEvidenceFor,historySeries}=await import('../src/phase25/public-history-reference.mjs');
+ const start='2026-04-01',end='2026-04-15',prior='2026-04-14';
+ const previous=new Map([[end,prior]]);
+ const check=(id,rows)=>sessionEvidenceFor(id,[{start,end}],previous,end,rows);
+ for(const id of ['fed_assets','fed_treasuries','bank_reserves','tga']){
+  const e=check(id);
+  assert.equal(e.unit,'백만 USD');
+  assert.deepEqual(e.windows.map(w=>[w.from,w.to]),[[start,'2026-04-08']]);
+ }
+ const rows=historySeries.get('tga').filter(p=>p.date>=start&&p.date<=end);
+ const [a,b,c]=rows;
+ for(const points of [[a,c],[a,b,b],[a,{...b,estimated:true}],[a,{...b,sourceUrl:'other'}]]){
+  const e=check('tga',points);
+  assert.equal(e.windows.length,0);
+  assert.match(e.missing[0].reason,/누락/);
+ }
+ assert.equal(check('tga',[a,{...b,value:0}]).windows[0].toValue,0);
+});
