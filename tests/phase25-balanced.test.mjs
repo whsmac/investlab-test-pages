@@ -379,7 +379,10 @@ test('explicit delayed close dates are not flattened into same-day public observ
  assert.equal(reportedClose({generated_on:next,observations:[]}),true);
  for(const quote of [{date:day},{trading_date:day}]){
   assert.equal(reportedClose({...quote,availableOn:day,publishedAt:day+'T16:00:00-05:00'}),true);
+  assert.ok(reportedClose({...quote,publishedOn:day,published:day}));
   for(const boundary of [{availableOn:next},{sourcePublishedOn:next},{releaseDate:next},
+    {publishedOn:next},{published:next},{publishedOn:'unknown'},{published:'2026-02-30'},
+    {publishedOn:day,published:next},{sourcePublishedOn:day,publishedOn:next},
     {publishedAt:day+'T20:30:00-05:00'},{verifiedAvailableAt:next+'T01:00:00Z'},
     {verifiedAvailableAt:'invalid'},{availableOn:'unknown'},{sourcePublishedOn:day,releaseDate:next}]){
    assert.equal(reportedClose({...quote,...boundary}),false);

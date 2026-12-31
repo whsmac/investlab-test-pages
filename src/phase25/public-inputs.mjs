@@ -13,6 +13,11 @@ function availableOnClose(row){
  if(!validDay(day)||row.availableOn!=null&&row.availableOn!==day)return false;
  const published=publicationDay(row);
  if(published===null||published>day)return false;
+ // Phase 1.5 report and receipt dates can survive an export under either
+ // spelling. A later edition must not be projected onto the trading day.
+ for(const date of [row.publishedOn,row.published]){
+  if(date!=null&&(!validDay(date)||date>day))return false;
+ }
  if(row.verifiedAvailableAt==null)return true;
  const verified=timestampDay(row.verifiedAvailableAt);
  return !!verified&&verified<=day;

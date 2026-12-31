@@ -219,7 +219,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    const connection={route:item?.binding?.route??null,rows:item?.rows?.length??0,
     exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
     ...(reviewLinks.length?{reviewLinks}:{}),
-    release:releaseFor(id,reference?.date),
+    release:releaseFor(id,reference?.date,row?undefined:reference),
     separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
    return {id,label,group,role,sessions,window,reference,connection,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,

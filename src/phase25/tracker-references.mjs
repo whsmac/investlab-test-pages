@@ -708,7 +708,7 @@ function snapshot(id,asOf){
  }
  if(id==='hbm_price'){
   const r=HBM_GB_REPORTS.at(-1);
-  return {...r,asOf:r.date,display:r.low+'~'+r.high+' USD/Gb',kind:'보고/추정',note:'보도일 기준 · HBM3E · 규격 및 계약조건 미확인'};
+  return {...r,asOf:r.date,published:r.date,display:r.low+'~'+r.high+' USD/Gb',kind:'보고/추정',note:'보도일 기준 · HBM3E · 규격 및 계약조건 미확인'};
  }
  if(id==='gpu_price'){
   const r=DEFINITION_NOTES.find(x=>x.key==='gpu_price@value_source'&&x.corroboration);
@@ -721,7 +721,7 @@ function snapshot(id,asOf){
   return {source:GS_FLOW.source,url:GS_FLOW.url,published:GS_FLOW.date,asOf:confirmed?(report.modelAsOf??report.date):GS_FLOW.date,
    kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:(confirmed?'모델 기준 · '+GS_FLOW.date+' 보도':'보도일 기준')+' · '+flow[1]+' · 일별 실거래 아님'};
  }
- if(flow)return {source:GS_FLOW.source,url:GS_FLOW.url,asOf:GS_FLOW.date,kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:'보도일 기준 · '+flow[1]+' · 일별 실거래 아님'};
+ if(flow)return {source:GS_FLOW.source,url:GS_FLOW.url,published:GS_FLOW.date,asOf:GS_FLOW.date,kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:'보도일 기준 · '+flow[1]+' · 일별 실거래 아님'};
  if(id==='institutional_buying'){
   const r=ICI_DOMESTIC.points.at(-1);
   return {source:ICI_DOMESTIC.source,published:ICI_DOMESTIC.published,url:ICI_DOMESTIC.url,asOf:r.date,value:r.value,unit:'십억 USD',kind:'추정',note:ICI_DOMESTIC.published+' 발표 · 주간 ETF 순발행 · 기관 순매수와 별도 · 같은 발표판 이전 주간 추정 (십억 USD) · '+
@@ -790,7 +790,12 @@ export function trackerReference(id,input,fx,asOf){
  const r=snapshot(id,asOf);
  if(!r)return null;
  const monthly=/^(m2|cpi_.+|ppi_.+|pce_.+)$/.test(id);
- const date=monthly?r.asOf.slice(0,7):r.asOf??(r.note.match(/^\d{4}-\d{2}-\d{2} (발표|보도)/)?.[0]??'관측일 미확인');
+ // A dated press item can have no underlying observation date. Preserve
+ // the explicit date label and never infer publication from a quote date.
+ const datedReport=r.asOf==null?r.note?.match(/^(\d{4}-\d{2}-\d{2}) (발표|보도)/):null;
+ const date=monthly?r.asOf.slice(0,7):r.asOf??datedReport?.[0]??'관측일 미확인';
+ const published=r.published??datedReport?.[1];
+ const publicationKind=datedReport?.[2]??(['retail_buying','algo_buying','pension_buying','hbm_price','sox_forward_pe'].includes(id)?'보도':'발표');
  const value=inflation.test(id)?r.value.toFixed(1):id==='sox'?r.value.toFixed(2):r.value;
  const display=r.display??[value,r.unit].join(' ');
  const indexMismatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
@@ -856,5 +861,6 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
- return {comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
+ return {...(validDay(published)?{published,publicationKind}:{}),
+  comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }

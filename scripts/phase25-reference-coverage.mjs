@@ -15,11 +15,17 @@ import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 // a given day can describe a different observation (notably SOFR).
 export function releaseLookup(rows){
  const sessions=releaseSessions(rows,rows.length,reportingCalendar);
- return (id,period)=>{
+ return (id,period,reference)=>{
   for(const day of sessions){
    const event=day.events.find(e=>e.period===period&&e.ids.includes(id));
    if(event)return {published:event.date,source:event.source,url:event.url,
     timing:event.afterClose?'장 마감 후 · 다음 거래일':'발표일',session:day.date};
+  }
+  // A dated reference is evidence of publication only, not a trading session.
+  // A press report must not stand in for the original model's release.
+  if(reference?.date===period&&validDay(reference?.published)&&reference.source&&reference.url){
+   return {published:reference.published,source:reference.source,url:reference.url,
+    timing:reference.publicationKind+'일 · 참고 전용',session:null};
   }
   return null;
  };

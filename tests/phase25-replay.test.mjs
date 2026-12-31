@@ -185,3 +185,22 @@ test('coverage separates missing sessions, short histories and gaps without impu
  assert.equal(empty.cases,0);
  assert.match(empty.alignment,/기준일까지 관측 없음/);
 });
+
+test('dated reference evidence preserves publication provenance without assigning a session',async()=>{
+ const {releaseLookup}=await import('../scripts/phase25-reference-coverage.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const lookup=releaseLookup([]);
+ for(const [id,day,kind] of [
+  ['retail_buying','2026-12-22','보도'],['algo_buying','2026-12-22','보도'],
+  ['pension_buying','2026-12-22','보도'],['institutional_buying','2026-12-29','발표'],
+  ['sp500_forward_pe','2026-11-13','발표'],['nasdaq100_forward_pe','2026-12-18','발표'],
+  ['sox_forward_pe','2026-12-28','보도'],['sp500_growth_margin','2026-12-18','발표'],
+  ['nasdaq100_growth_margin','2026-12-04','보도'],['hbm_price','2026-10-26','보도']
+ ]){
+  const ref=trackerReference(id,null,null,'2026-12-29');
+  assert.deepEqual(lookup(id,ref.date,ref),{published:day,timing:kind+'일 · 참고 전용',source:ref.source,url:ref.url,session:null});
+  assert.equal(lookup(id,'2025-01-01',ref),null);
+ }
+ const margin=trackerReference('margin_debt',null,null,'2026-12-29');
+ assert.equal(lookup('margin_debt',margin.date,margin),null);
+});
