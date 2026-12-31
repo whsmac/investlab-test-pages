@@ -50,11 +50,13 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
    issue+' · '+excluded.get(id):issue??excluded.get(id);
   const hold=!issued?coverage.hold??'전망 보류':null;
   const btc=id==='btc_etf'&&holdSourceReview(id);
-  const reason=[hold,why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,
+  const reference=trackerReference(id,input,fx,asOf);
+  const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
+  const reason=[hold,why==='이력 없음'?missing:why,
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
-  return {route,input,window,sessions,role,reason:input?null:reason,reference:trackerReference(id,input,fx,asOf)};
+  return {route,input,window,sessions,role,reason:input?null:reason,reference};
  });
 }
 

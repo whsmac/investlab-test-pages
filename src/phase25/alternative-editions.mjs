@@ -120,6 +120,7 @@ function sessionLinks(id){
 }
 const excludedReferences=Object.freeze({
  ...closePages,
+ us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
  dow:referenceSet([...(closePages.dow??[]),publicIndexReference('dow','1d').url,publicIndexReference('dow','1m').points[0]?.sourceUrl]),
  sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),
  sp500_growth_margin:referenceSet([annual.url]),

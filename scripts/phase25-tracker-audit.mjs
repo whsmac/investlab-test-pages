@@ -1,3 +1,4 @@
+import {referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
 import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
@@ -205,6 +206,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
   const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date,today).map(r=>[r.route.id,r]));
+  const previous=previousSessions(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
@@ -212,7 +214,11 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    const {role,sessions,window,reference,reason}=roles.get(id);
    const route=routes?.items.find(r=>r.id===id);
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
-   return {id,label,group,role,sessions,window,reference,comparison:routeComparison(roles.get(id)),
+   const item=items.get(id);
+   const connection={route:item?.binding?.route??null,rows:item?.rows?.length??0,
+    exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
+    separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
+   return {id,label,group,role,sessions,window,reference,connection,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
     used:!!row,reason,
@@ -351,7 +357,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};
   }
   console.log(JSON.stringify({basis:saved?'saved-audit':'published-files',files,results},null,2));
- }else if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
+ }else if(process.argv[3]==='--coverage-csv')process.stdout.write(coverageCsv(data.results));
+ else if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
  else if(process.argv[3]==='--compare-roles'){
   if(!process.argv[4])throw Error('이전 --roles 결과 파일 필요');
   console.log(compareRoles(JSON.parse(await readFile(process.argv[4],'utf8')),publicRoles(data)));

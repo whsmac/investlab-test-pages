@@ -60,3 +60,16 @@ test('replay checks publication and verification in UTC before exposing an obser
  assert.equal(visible({publishedAt:'2026-12-29T23:10:00-05:00'}),false);
  assert.equal(visible({sourcePublishedOn:asOf,releaseDate:'2026-12-30'}),false);
 });
+
+test('1.5 reference alignment requires both exact index sessions and keeps later Treasury data separate',async()=>{
+ const {referenceCoverage,previousSessions}=await import('../scripts/phase25-reference-coverage.mjs');
+ const dates=['2026-12-23','2026-12-24','2026-12-25','2026-12-28','2026-12-29','2026-12-30'];
+ const sessions=previousSessions(dates.map(date=>({date})));
+ const cases=dates.slice(1,4).map(end=>({start:dates[0],end}));
+ const rate=referenceCoverage('us2y',sessions,cases,'2026-12-29');
+ assert.equal(rate.matchedPairs,1);
+ assert.equal(rate.currentPair,true);
+ assert.equal(rate.observations,748);
+ assert.equal(referenceCoverage('us2y',sessions,cases,'2026-12-30').currentPair,false);
+ assert.equal(referenceCoverage('us10y',sessions,cases,'2026-12-29'),null);
+});

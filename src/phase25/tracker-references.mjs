@@ -1,7 +1,7 @@
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
-import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
@@ -127,6 +127,15 @@ function referenceComparisons(id,asOf){
   detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
  if(id==='sp500_growth_margin')return [{source:annual.source,url:annual.url,
   detail:annual.published+' 발표 · '+annual.target+' 추정 · 이익 성장률 '+annual.earnings+'% · 매출 성장률 '+annual.revenue+'% · 순이익률 '+annual.margin+'% · 동일 발표판 중복 집계 제외'+publicationNote(annual.published,asOf)}];
+ if(id==='us2y'){
+  const treasury=publicIndexReference(id,'1d');
+  const last=DGS2_ROWS.at(-1);
+  return [{source:'연준 H.15 · FRED DGS2',url:'https://fred.stlouisfed.org/data/DGS2',
+   detail:DGS2_ROWS[0].date+' ~ '+last.date+' 보고 '+DGS2_ROWS.length+'개 관측 · 마지막 '+last.value.toFixed(2)+
+    '% · 2026-12-30 공개판 · 과거 최초 발표판 미확인 · 모델 입력 제외'+publicationNote('2026-12-30',asOf)},
+   {source:'미 재무부 · 2년 CMT',url:treasury.url,detail:treasury.asOf+' 20:44 UTC 발표 · '+treasury.value.toFixed(2)+
+    '% 보고 · DGS2 보관본과 별도 · 모델 입력 제외'+publicationNote(treasury.asOf,asOf)}];
+ }
  if(id==='sox_forward_pe')return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf)];
  // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md

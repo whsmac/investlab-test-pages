@@ -67,6 +67,7 @@ export function compareIndicators(previous,current){
  return {
   matchedIndicators:ids.filter(id=>before.has(id)&&after.has(id)).length,
   changedObservations:changed('observation'),changedComparisons:changed('comparison'),
+  changedConnections:changed('connection'),
   changedReferences:changed('reference'),changedInputRoles:changed('used','role'),
   changedSchedules:changed('window','sessions'),changedReasons:changed('reason'),
   comparisonHolds:current.filter(d=>d.comparison?.hold).map(d=>d.id)
