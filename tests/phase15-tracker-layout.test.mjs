@@ -24,10 +24,10 @@ test('the new continuous dashboard is mounted; private data controls remain orig
 test('confirmed chip specifications have real dated line points and explicit short-window fallback',()=>{
  for(const period of ['1d','1w','1m','6m','1y','3y']){
   const c=chipPriceViews(period);assert.deepEqual(c.map(x=>x.id),['dram_price','nand_price','hbm_price','gpu_price']);
-  assert.deepEqual(c.map(x=>x.latest.value),[48.398,9.236,432,47811]);
-  assert.deepEqual(c.map(x=>x.latest.date),['2026-12-30','2026-12-21','2026-10-02','2026-12-25']);
+  assert.deepEqual(c.map(x=>x.latest.value),[47.729,9.236,432,47811]);
+  assert.deepEqual(c.map(x=>x.latest.date),['2026-12-31','2026-12-21','2026-10-02','2026-12-25']);
   assert.ok(c.every(x=>x.shown.length>=2&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
-  assert.equal(c[0].delta,-1.51);assert.equal(c[1].delta,-1.48);
+  assert.equal(c[0].delta,-1.38);assert.equal(c[1].delta,-1.48);
   assert.ok(c[2].note.includes('실측 계약일 미확인'));assert.ok(c[3].note.includes('중복'));
   if(period==='1w')assert.equal(c[2].fallback,true);
  }
@@ -457,8 +457,9 @@ test('latest DRAM session, dated NAND public points and reused Goldman forecast 
  const {DRAM_LATEST_PUBLIC:d}=await import('../src/ui/phase15-tracker-layout.mjs');
  const {CTA_CORROBORATED_REFERENCE:a,ctaComparablePoints,PENSION_MID_REVISION:p}=await import('../src/market/phase15-use-followup.mjs');
  const {GS_FLOW}=await import('../src/market/phase15-public-gap-followup.mjs');
- assert.deepEqual([d.asOf,d.value,d.change,d.prior.value],['2026-12-30T18:10:00+08:00',48.398,-1.51,49.141]);
+ assert.deepEqual([d.asOf,d.value,d.change,d.prior.value],['2026-12-31T11:00:00+08:00',47.729,-1.38,48.398]);
  const [dram,nand]=chipPriceViews('3y');assert.equal(dram.points.filter(x=>x.date===d.date).length,1);
+ assert.equal(d.prior.prior.value,49.141);assert.equal(dram.points.filter(x=>x.date==='2026-12-30').length,1);assert.equal(dram.points.find(x=>x.date==='2026-12-30').value,48.398);
  assert.equal(dram.points.find(x=>x.date==='2026-12-04').value,57.833);
  assert.deepEqual(nand.points.slice(0,6).map(x=>x.value),[19.883,19.396,18.833,18.592,16.883,16.152]);
  assert.ok(!nand.points.some(x=>x.date==='2026-11-09'));assert.match(nand.note,/충돌/);
@@ -610,4 +611,18 @@ test('new HY clearing reference preserves previous settlement and does not becom
  assert.deepEqual([h.date,h.published,h.series,h.version,h.tenor,h.value],['2026-12-29','2026-12-30',47,1,'5Y',1.059074]);
  assert.match(h.note,/원표 직접 재확인 미완료.*시장 스프레드와 별도/);
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/if\(!ig\)\{const next=CDX_LCH_HY_FOLLOWUP/);
+});
+
+test('CFM 2027 Q2 specific forecast remains distinct from confirmed TrendForce observations',async()=>{
+ const {CFM_SERVER_CONTRACT_FORECAST:c,contractsWithPublic}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual(c.server.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',0,0]]);
+ assert.deepEqual(c.enterprise.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',-5,0]]);
+ assert.match(c.kind,/전망/);assert.match(c.note,/별도/);assert.equal(c.published,'2026-12-16');
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/q==='2027-Q2'&&!available\(r\)/);assert.match(ui,/TrendForce 동일 기준 수치 미확보, 실측 아님/);
+});
+test('Samsung DS division inventory reuses Q3 and preserves distinct accounting basis',async()=>{
+ const {SAMSUNG_DS_INVENTORY:d}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual(d.rows.map(r=>r.total),[28805919,30248252,38056737,40335449]);
+ for(const r of d.rows){assert.equal(r.finished+r.wip+r.raw+r.transit,r.total);assert.match(r.source,/samsung\.com/);}
+ assert.match(d.note,/제품별 실물 재고량 아님/);assert.match(readFileSync('src/ui/phase15-mobile.mjs','utf8'),/삼성전자 DS 부문 재고금액/);
 });
