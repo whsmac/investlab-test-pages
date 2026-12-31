@@ -23,7 +23,7 @@ const list=entries=>box(entries.map(([to,title,desc,stamp])=>btn(to,(stamp?'<b>'
 const names=['나스닥100','S&P 500'];
 const long=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일';
 const change=(a,b)=>a>0&&b>0?'두 지수 동반 상승':a<0&&b<0?'두 지수 동반 하락':a===b?'두 지수 보합':'두 지수의 흐름이 엇갈렸습니다';
-function brief(pair,rate,period,view,news){
+export function brief(pair,rate,period,view,news){
  if(!pair)return heading('핵심 브리핑')+box('같은 구간의 두 지수 종가를 확인하고 있습니다.')+btn('il-brief','시장·연준 브리핑')+btn('all','전체 지표 보기');
  const {lines,start,end,spread}=pair,[a,b]=lines,home=view==='home',low=view==='low';
  const stamp=d=>start.slice(0,4)===end.slice(0,4)?long(d):date(d,true);
@@ -35,7 +35,7 @@ function brief(pair,rate,period,view,news){
  const tech=news.some(r=>r.date>start&&r.date<=end&&r.to==='close');
  const rising=rate?.view.change?.value>0;
  const headline=pullback?'기간 상승 유지, 후반 상승폭 반납'+(tech?' · 기술주 약세'+(rising?'·국채금리 상승':''):rising?' · 국채금리 상승 동반':''):rally?stamp(a.low)+' 저점에서 반등':change(a.change,b.change)+(tech?' · 기술주 약세 보도':'');
- const why=tech?'기술주 약세가 보도됐으며'+(rising?' 같은 기간 10년물 금리도 상승했습니다.':' 금리 방향은 아래 실제 관측을 확인하세요.'):'';
+ const why=tech?'기술주 약세가 보도됐으며'+(rising?' 같은 기간 10년물 금리도 상승했습니다.':' 금리 방향은 주요 지수에서 확인하세요.'):'';
  let out=home?'<div class="mb-lead"><div class="mb-line"><em>핵심 브리핑</em><small>'+when+'</small></div><strong>'+headline+'</strong><p>'+diff+' '+why+'</p></div>':
   heading(low?'저점 이후 흐름':'두 지수 비교',when);
  const comparison='<div class="mb-pair">'+lines.map((r,i)=>'<span><small>'+names[i]+'</small>'+
@@ -59,16 +59,9 @@ function brief(pair,rate,period,view,news){
  if(close)out+='<details class="tracker-details"><summary>시장 변동 배경 및 보도 근거</summary><p>'+safe(close.text||closeStory.text)+'</p>'+link(close.url||closeStory.url,close.desc+' · '+close.date)+'</details>';
  const rows=events.map(e=>[e.to,safe(e.title),safe(e.desc),date(e.date,start.slice(0,4)!==end.slice(0,4))]);
  if(period==='1d')rows.push(['market',change(a.change,b.change),'Yahoo Finance · 직전 종가 비교',date(end)]);
- const latest=rate?.view.latest,delta=rate?.view.change;
- if(period==='1d'&&latest?.date===end&&delta)rows.push(['id:us10y','미 국채 10년물 '+fmt(latest.value,3)+'%','직전 관측일 대비 '+sign(delta.value,1)+'bp',date(end)]);
  const longTerm=['6m','1y','3y'].includes(period);
  if(!longTerm||rows.length)out+=heading(rows.length?'기간 주요 소식':'기간 최고점과 저점',events.length?'발표·보도일 기준':'관측일 기준')+list(rows.length?rows.slice(0,2):highLow);
  if(longTerm)out+=heading('기간 최고점과 저점','관측일 기준')+list(highLow);
- if(latest&&Number.isFinite(latest.value)){
-  out+=btn('id:us10y','<span>미 국채 10년물<strong>'+fmt(latest.value,3)+'%</strong></span>'+
-   trajectory([rate],{mini:true})+'<em>'+(delta?sign(delta.value,1)+'bp':'비교 보류')+'</em>','mb-box mb-rate');
-  if(latest.date!==end)out+='<small>금리 기준일 '+date(latest.date,true)+'</small>';
- }
  return out+'<small class="mb-foot">종가 기준  ·  Yahoo Finance  /  InvestLab</small>';
 }
 function newEditions(updates){
