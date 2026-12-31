@@ -514,3 +514,27 @@ test('판본별 추정값 비교는 재수록·근삿값·날짜 충돌을 건�
  for(const [id,delta] of Object.entries({sp500_forward_pe:-0.33,hbm_price:62,gpu_price:8564,retail_buying:-120}))
   assert.equal(at(id).samples.at(-1).estimateChange.delta,delta);
 });
+
+test('목표 범위 결정은 효력일에만 증감을 표시하고 적용 기간에는 원문만 연결한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const rows=referencePlot('fed_target_range','2026-12-29').samples;
+ const start=rows.find(p=>p.date==='2026-12-10');
+ assert.equal(start.release.day,'2026-12-09');
+ assert.deepEqual(start.bounds.map(c=>[c.value,c.delta,c.url]),[[3.75,25,start.url],[4,25,start.upperUrl]]);
+ assert.equal(rows.filter(p=>p.bounds).length,1);
+ assert.equal(rows.at(-1).release,null);
+ assert.equal(rows.at(-1).decision.url,start.decision.url);
+ assert.ok(!rows.find(p=>p.date==='2026-12-09').decision);
+ assert.ok(referencePlot('fed_target_range','2026-12-09').samples.every(p=>!p.decision));
+});
+
+test('DDR5 호가 출처가 달라지거나 선물 월물이 불명확하면 연속선과 증감을 보류한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const dram=referencePlot('dram_price','2026-12-29');
+ assert.deepEqual(dram.samples.filter(p=>p.daily).map(p=>p.daily.delta),[-2.067,-0.667,0]);
+ assert.ok(dram.samples.every((p,i)=>!i||p.daily||p.comparisonHold&&dram.breaks[i]));
+ assert.match(dram.samples.at(-2).daily.detail,/세션 미확인/);
+ const nq=referencePlot('nasdaq100_futures','2026-12-29');
+ assert.ok(nq.samples.every((p,i)=>p.comparisonHold&&!p.daily&&(!i||nq.breaks[i])));
+ assert.equal(nq.samples.at(-1).crossCheck.difference,180.25);
+});

@@ -311,7 +311,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문']];
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문']];
  const seen=new Map();
  const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
   'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한']];
@@ -449,6 +449,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        assert.equal(p.balance.week.change,ref.averageWeeklyChange);
       }else assert.ok(!p.balance?.week);
      }
+     if(i&&p.comparisonHold)assert.ok(plot.breaks[i],id+' 비교 보류 구간 연결선 확인 필요');
      assert.equal(lines.length,p.upperUrl?2:1);
      assert.ok(validDay(p.date)&&p.date<=asOf&&plot.labels[i]===p.date.slice(0,plot.labels[i].length));
      assert.ok(!p.published||validDay(p.published)&&p.published>=p.date&&p.published<=asOf);
@@ -504,8 +505,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        assert.equal(check.checked,other.checked);
       }
      }
-     const change=p.estimateChange??p.daily;
      if(p.estimateChange){
+      const change=p.estimateChange;
       const prior=plot.samples[i-1];
       assert.ok(prior&&prior.published<=p.published&&p.published<=asOf&&!p.benchmark?.repeated);
       assert.equal(change.url,prior.url);
@@ -513,7 +514,14 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
       assert.equal(change.delta,(Math.round(p.value*100)-Math.round(prior.value*100))/100);
      }
      for(const [j,[unit,line]] of lines.entries()){
+      const change=p.estimateChange??p.daily??p.bounds?.[j];
       const url=j?p.upperUrl:p.url;
+      if(p.bounds){
+       assert.equal(change.url,url);
+       assert.equal(change.value,line[i-1]);
+       assert.equal(change.delta,Math.round((line[i]-line[i-1])*100));
+       assert.equal(p.decision.url,gap.PUBLIC_GAP_REFS[id].url);
+      }
       assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
       assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
@@ -525,7 +533,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        p.balance?.prior,p.balance?.delta,p.balance?.week?.average,p.balance?.week?.change,
        p.balance?.week?.detail??p.balance?.detail,
        change?.prior,change?.value,change?.delta,change?.unit,p.daily?.gap?p.daily.gapNote||'전일 대비 아님':'',
-       p.credit?.checked,p.credit?.spread,p.credit?.detail,change?.detail??p.comparisonHold,change?.url]);
+       p.credit?.checked,p.credit?.spread,p.credit?.detail,change?.detail??p.comparisonHold,change?.url,p.decision?.detail,p.decision?.url]);
      }
     }
    }

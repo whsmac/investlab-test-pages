@@ -14,7 +14,7 @@ import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
-import {historySeries} from './public-history-reference.mjs';
+import {historySeries,policyMove} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 
@@ -179,14 +179,44 @@ function sampledIndex(id,asOf){
    point.session='AP 장 마감 후 보도 '+ap.reportedAt+' · 공식 종가 미확인';
   }
  }
- if(id==='nasdaq100_futures')attachComparisons(samples,NQ_RTH_REFERENCE,asOf,'pt','월물·정산가 미확인');
+ if(id==='nasdaq100_futures'){
+  attachComparisons(samples,NQ_RTH_REFERENCE,asOf,'pt','월물·정산가 미확인');
+  for(const p of samples)p.comparisonHold='월물·롤 기준 및 CME 정산가 미확인 · 증감 비교 보류';
+ }
  return {samples,labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
   kind:'보고',basis:id==='nasdaq100_futures'?'정규장 마감 표본 · 정산가 미확인':'종가 표본 · 관측일만 표시'};
 }
 
+// The decision and the effective date are separate. Carry only the source
+// of the verified decision forward, never its publication date or its delta.
+function attachPolicyDecision(samples,asOf){
+ const ref=PUBLIC_GAP_REFS.fed_target_range;
+ const move=policyMove(ref,asOf);
+ if(!move)return;
+ const {a,b,before,after,amount}=move;
+ const start=samples.findIndex(p=>p.date===b.date);
+ const day=samples[start]?.release?.day;
+ if(!day||day>b.date||!ref.url.endsWith('monetary'+day.replaceAll('-','')+'a.htm'))return;
+ for(let i=start;i<samples.length;i++){
+  const p=samples[i];
+  if(p.value.lower!==b.value.lower||p.value.upper!==b.value.upper||
+   i>start&&(p.release||Date.parse(p.date)-Date.parse(samples[i-1].date)!==86400000))break;
+  p.decision={url:ref.url,detail:'FOMC '+day+' 결정 · '+b.date+' 효력 발생'};
+  if(i!==start||samples[i-1]?.date!==a.date)continue;
+  const detail=a.date+' '+before+'% → '+after+'% · 상·하한 각각 '+(amount>0?'+':'')+amount+' bp (계산)';
+  p.bounds=['lower','upper'].map(key=>({prior:a.date,value:a.value[key],delta:amount,
+   unit:'bp',url:key==='lower'?a.sourceUrl:a.upperUrl,detail}));
+ }
+}
+
 export function referencePlot(id,asOf){
- const plot=observationPlot(id,asOf);
- return dailyComparisons(id,balanceComparisons(id,plot,asOf),asOf);
+ const plot=dailyComparisons(id,balanceComparisons(id,observationPlot(id,asOf),asOf),asOf);
+ // Preserve the individual quotes, but never draw an implied move where
+ // the two endpoints were explicitly ruled incomparable.
+ plot?.samples.forEach((p,i)=>{
+  if(i&&p.comparisonHold)plot.breaks[i]=true;
+ });
+ return plot;
 }
 
 function observationPlot(id,asOf){
@@ -226,6 +256,7 @@ function observationPlot(id,asOf){
    receipt:nyFedReceipt(id,p.date,asOf),
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
+ if(id==='fed_target_range')attachPolicyDecision(samples,asOf);
  if(priceIds.includes(id)){
   for(const p of samples)Object.assign(p,priceEdition(id,p.url,asOf,p.date));
   for(let i=1;i<samples.length;i++){

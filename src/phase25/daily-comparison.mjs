@@ -20,6 +20,7 @@ const specs=new Map([
  ...['dow','nasdaq','sox'].map(id=>[id,['pt','pt',1]]),
  ['btc',['USD/BTC','USD/BTC',1]],['fear_greed',['포인트','포인트',1]],
  ['cnn_fear_greed',['점','점',1]],['institutional_buying',['십억 USD','십억 USD',1]],
+ ['dram_price',['USD/칩','USD/칩',1]],
  ['nand_price',['USD/wafer','USD/wafer',1]],
  ['sofr',['%','bp',100]],['us2y',['%','bp',100]],
  ['on_rrp',['USD 백만','USD 백만',1]],['srf',['USD 백만','USD 백만',1]],
@@ -73,6 +74,10 @@ export function dailyComparisons(id,plot,asOf){
   const sameSeries=articles?articles.test(prior.url)&&articles.test(p.url):prior.url===p.url;
   const sameSource=id==='nand_price'?waferSources.has(prior.source)&&waferSources.has(p.source):
    prior.source===p.source;
+  if(id==='dram_price'&&(!sameSource||!sameSeries||p.session!==prior.session)){
+   p.comparisonHold='출처 또는 호가 시각이 달라 증감 비교 보류';
+   continue;
+  }
   if(!sameSource||!sameSeries){
    if(articles)p.comparisonHold='직전 관측과 동일 보도 계열 미확인 · 증감 비교 보류';
    continue;
@@ -82,7 +87,8 @@ export function dailyComparisons(id,plot,asOf){
   const gapNote=gap?(weekly.has(id)?'전주 대비 아님':'전일 대비 아님'):'';
   const detail=prior.date+(id==='institutional_buying'?' 추정값 ':' 관측값 ')+prior.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+
    (delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+changeUnit+' (계산)'+
-   (gap?' · 관측 간격 있음 · '+gapNote:'');
+   (gap?' · 관측 간격 있음 · '+gapNote:'')+
+   (id==='dram_price'?' · 호가 표본 차이'+(!p.session?' · 세션 미확인':'')+' · 체결가 아님':'');
   p.daily={prior:prior.date,url:prior.url,value:prior.value,delta,unit:changeUnit,gap,gapNote,detail};
  }
  return plot;

@@ -296,8 +296,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,edition,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold,estimateChange}=chart.samples[i];
-     const change=estimateChange??daily;
+     const {source,url,upperUrl,published,session,release,edition,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold,estimateChange,decision,bounds}=chart.samples[i];
+     const change=estimateChange??daily??bounds?.[0];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
@@ -319,6 +319,10 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
       const upper=el(citation,'a');
       upper.href=upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
       upper.textContent=' · 상한 원문 ↗';
+     }
+     if(decision){
+      const policy=el(citation,'a',' · '+decision.detail+' ↗');
+      policy.href=decision.url;policy.target='_blank';policy.rel='noopener noreferrer';
      }
      if(release){
       const event=el(citation,'a');
