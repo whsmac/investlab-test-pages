@@ -3,7 +3,7 @@
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
-import {scalarSources} from '../src/phase25/scalar-reference.mjs';
+import {scalarSources,datedSpread} from '../src/phase25/scalar-reference.mjs';
 import {historySeries,indexComparison} from '../src/phase25/public-history-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -92,7 +92,20 @@ export function compareCard(d,asOf,card){
 
 // A hosted risk chart supplies only one dated close. Its undated prior
 // cannot serve as a second observation, even if its value matches.
-export function scalarReview(d,asOf){
+export function overlapCount(spec,base){
+ const unit=spec.unit==='USD 십억'?'십억 USD':spec.unit;
+ if(!base?.points?.length||base.unit!==unit)throw Error('보관 이력 단위·관측 확인 필요');
+ const byDate=new Map(spec.rows.map(p=>[p.date,p.value]));
+ const seen=new Set();
+ for(const p of base.points){
+  if(!validDay(p.date)||seen.has(p.date)||!Number.isFinite(p.value)||byDate.get(p.date)!==p.value)
+   throw Error(spec.source+' 보관 이력 불일치 '+p.date);
+  seen.add(p.date);
+ }
+ return seen.size;
+}
+
+export function scalarReview(d,asOf,gap){
  const s=scalarSources.get(d.id);
  if(!s)return Array(7).fill('');
  const rows=s.rows??[s],last=rows.at(-1),a=d.changeAudit;
@@ -103,8 +116,18 @@ export function scalarReview(d,asOf){
  if(unit!==a.valueUnit||matches.length!==(s.rows?2:pairs.filter(([day])=>day===last.date).length)||
     !d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(last.date.slice(0,d.id==='m2'?7:10))))
   throw Error(d.id+' 공개 이력과 동일 기간 관측값 확인 필요');
- return [s.source,s.url,last.date,last.value,s.unit,last.kind,
-  (matches.length?matches.length+'개 관측 일치 · ':'동일 관측일 없음 · 직전값 날짜 미표기 · ')+(last.date>asOf?'최신값은 기준일 이후 · ':'')+'모델 제외'];
+ let detail=matches.length?matches.length+'개 관측 일치 · ':'동일 관측일 없음 · 직전값 날짜 미표기 · ';
+ if(gap&&s.rows&&d.id!=='fear_greed'){
+  detail='보관 이력 '+overlapCount(s,gap.PUBLIC_GAP_REFS[d.id])+'건 일치 (기본 대조 포함) · ';
+ }
+ if(gap&&d.id==='hy_spread'){
+  const pair=datedSpread(gap.PUBLIC_GAP_REFS.hy_spread,s);
+  if(!pair||!d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(pair)))
+   throw Error('HY 날짜별 보고값 대조 필요');
+  detail=pair+' · 기존 비교 기간과 별도 · ';
+ }
+ return [s.source,s.url,last.date,last.value,s.unit,last.kind,detail+
+  (last.date>asOf?'최신값은 기준일 이후 · ':'')+'모델 제외'];
 }
 
 export async function majorCsv(items,results,report='major'){
@@ -137,7 +160,7 @@ export async function majorCsv(items,results,report='major'){
     !MAJOR_INDEX_IDS.includes('gold')||MAJOR_INDEX_IDS.length!==12)throw Error('1.5 금 선물 배치 확인 필요');
  const layout=new Map(groups.filter(([id])=>id!=='gold'));
  if(layout.size!==47||new Set(majorIds).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
- const periods=[['1.5 배포 기준','지표','기간','시작일','시작 종가(pt)','종료일','종료 종가(pt)','구분','FRED 출처','기존 시작일','기존 시작 종가(pt)','기존 자료','대조','일치 시 등락률(%)','활용']];
+ const periods=[['1.5 배포 기준','지표','기간','시작일','시작 종가(pt)','종료일','종료 종가(pt)','구분','FRED 출처','기존 시작일','기존 시작 종가(pt)','기존 자료','대조','일치 시 등락률(%)','활용','FRED 단독 등락률(보고 종가 계산, %)','기존 종료일','기존 종료 종가(pt)','기존 종료 출처']];
  const cards=new Map(majorIds.map(id=>{
   const item=items.get(id);
   const views=PERIODS.map(period=>majorIndexModel(item,period.id));
@@ -153,15 +176,14 @@ export async function majorCsv(items,results,report='major'){
   if(['dow','nasdaq','sox'].includes(id)){
    for(const [i,m] of views.entries()){
     const period=PERIODS[i].id;
-    const {hosted,first,last,prior,status}=indexComparison(id,period);
+    const {hosted,first,last,prior,end,status,change:delta}=indexComparison(id,period);
     assert.deepStrictEqual(m.points,hosted.points,id+' '+period+' 종가 판본 불일치');
-    const delta=(last.value/first.value-1)*100;
     if(m.view.baseline!==first.date||m.view.change.value!==delta||m.view.change.unit!=='%'||
        m.source!==hosted.source||m.unit!=='pt'||m.hostedChart.url!==hosted.url||
        m.hostedChart.start!==first.date||m.hostedChart.end!==last.date||status==='종료 종가 불일치')
      throw Error(id+' '+period+' 1.5 종가와 표시 기간 확인 필요');
     periods.push([release,id,period,first.date,first.value,last.date,last.value,last.kind,hosted.url,
-     prior.date,prior.value,prior.sourceUrl,status,status==='일치'?delta.toFixed(2):'','모델 제외']);
+     prior.date,prior.value,prior.sourceUrl,status,status==='일치'?Number(delta.toFixed(2)):'','모델 제외',Number(delta.toFixed(2)),end.date,end.value,end.sourceUrl]);
    }
    const points=history.publicIndexReference(id,'3y').points;
    return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
@@ -190,7 +212,7 @@ export async function majorCsv(items,results,report='major'){
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
     ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
-    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf)]);
+    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap)]);
   }
  }
  return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);

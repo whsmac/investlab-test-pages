@@ -62,3 +62,23 @@ test('공개 이력의 0과 전망 이후 관측을 보존하고 날짜 없는 �
  d.changeAudit.after=3.51;
  assert.match(scalarReview(d,day).at(-1),/1개 관측 일치/);
 });
+
+test('HY는 같은 시리즈의 날짜 있는 두 보고값만 사용한다',async()=>{
+ const {datedSpread,scalarSources}=await import('../src/phase25/scalar-reference.mjs');
+ const {PUBLIC_GAP_REFS:{hy_spread:base}}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const latest=scalarSources.get('hy_spread');
+ assert.match(datedSpread(),/2026-12-28 3.52% → 2026-12-29 3.51% .* -1 bp/);
+ assert.equal(datedSpread(base,{...latest,prior:0}),datedSpread());
+ for(const patch of [{unit:'bp'},{kind:'추정'},{url:'other'},{asOf:latest.date}])
+  assert.equal(datedSpread({...base,...patch}),undefined);
+});
+
+test('보관 이력 중간값, 중복일과 단위 오류를 감지한다',async()=>{
+ const {overlapCount}=await import('../scripts/phase25-major-audit.mjs');
+ const {PUBLIC_GAP_REFS:{m2}}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {PUBLIC_SCALAR_HISTORY:{m2:series}}=await import('../src/market/phase15-public-scalar-history.mjs');
+ assert.equal(overlapCount(series,m2),8);
+ assert.throws(()=>overlapCount(series,{...m2,unit:'USD 백만'}));
+ for(const p of [m2.points[0],{...m2.points[2],value:0}])
+  assert.throws(()=>overlapCount(series,{...m2,points:m2.points.with(2,p)}));
+});
