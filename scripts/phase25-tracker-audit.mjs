@@ -189,7 +189,7 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date(),{compareArchived=false,compareMajor=false,sessionMap=false}={}){
+export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareMajor=false,sessionMap=false}={}){
  const filesRead=new Map();
  const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
@@ -253,6 +253,12 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareM
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
+ }
+ if(compareRates){
+  const days=Object.values(results).map(r=>r.asOf);
+  if(days.length!==2||!validDay(days[0])||days[0]!==days[1])throw Error('지수 기준일 불일치');
+  const {rateReceiptCsv}=await import('./phase25-major-audit.mjs');
+  return {rates:await rateReceiptCsv(days[0])};
  }
  if(compareMajor){
   const {majorCsv}=await import('./phase25-major-audit.mjs');
@@ -339,7 +345,7 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),sessionMap:process.argv[3]==='--session-map',compareMajor:process.argv[3]==='--phase15-csv'});
+ const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareMajor:process.argv[3]==='--phase15-csv'});
  if(process.argv[3]==='--session-map'){
   const {DGS2_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
   const indices=Object.entries(data.results).map(([symbol,{asOf,sessionMap,matches,verifiedWindows,definitions}])=>{
@@ -351,6 +357,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const {sameBasisFrom}=await import('../src/phase25/m2-revisions.mjs');
   console.log(JSON.stringify({indices,dgs2:DGS2_ROWS,sameBasisFrom}));
  }
+ else if(process.argv[3]==='--rate-receipts-csv')process.stdout.write(data.rates);
  else if(process.argv[3]==='--phase15-csv')process.stdout.write(data.major);
  else if(['--compare-published','--compare-audit'].includes(process.argv[3])){
   const saved=process.argv[3]==='--compare-audit';

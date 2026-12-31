@@ -1,0 +1,55 @@
+// Offline comparison of public observations to 1.5 normalized rows, not source bytes.
+import {createHash} from 'node:crypto';
+import {h41BasisReference} from '../src/market/phase15-h41-basis-reference.mjs';
+import {validDay} from '../src/market/phase15-model.mjs';
+import {treasurySource,treasuryEdition} from '../src/phase25/treasury-editions.mjs';
+import {boardCompatible,boardEdition,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
+
+const labels={us2y:'미 국채 2년물',fed_assets:'연준 총자산',fed_treasuries:'연준 보유 국채',bank_reserves:'은행 준비금',tga:'재무부 일반계정'};
+const fred='https://fred.stlouisfed.org/data/DGS2';
+
+function checkEdition(q,treasury){
+ const row={date:q.first,sourceUrl:q.url,version:q.rowsSha,series:q.series,
+  source:treasury?treasurySource:'Federal Reserve Board'};
+ if(treasury){
+  const edition=treasuryEdition(row);
+  return edition?.format==='XML'&&edition.url===q.url&&edition.first===q.first&&edition.last===q.last;
+ }
+ const issue=boardEdition(q.id,row.source,q.first);
+ return q.first===q.last&&issue?.date===q.publishedOn&&issue?.url===q.url&&boardCompatible(q.id,row);
+}
+
+export function rateRows(asOf,refs,yields,receipts,release){
+ const rows=[['1.5 기준','지표','관측 시작','관측 종료','건수','마지막 값','단위','구분','관측 기준','공개 대조 출처','수집 원문','원문 발표일','수집 시각','전망 기준일','시점 구분','정규화 행 대조']];
+ const seen=new Set();
+ for(const [id,label] of Object.entries(labels)){
+  const treasury=id==='us2y',ref=refs[id],points=treasury?yields:ref.points;
+  const files=receipts.filter(q=>q.id===id&&q.variant==='primary'&&q.first>=(treasury?'2023-12-29':'2026-12-16'));
+  const basis=h41BasisReference(id,ref.asOf);
+  if(basis&&(basis.sourceUrl!==ref.url||basis.wednesday!==ref.value))throw Error(label+' 수요일 잔액 불일치');
+  if(!ref.points.some(p=>p.date===ref.asOf&&p.value===ref.value)||!files.length||ref.kind!=='보고'||ref.unit!==(treasury?'%':'USD 백만')||
+    !ref.points.every(p=>points.some(r=>r.date===p.date&&r.value===p.value)))throw Error(label+' 공개 자료 불일치');
+  for(const q of files){
+   const batch=points.filter(p=>p.date>=q.first&&p.date<=q.last);
+   const last=batch.at(-1),day=q.collectedAt?closeBoundaryDay(q.collectedAt):q.publishedOn;
+   if(!validDay(day)||day<q.last||!checkEdition(q,treasury)||batch.length!==q.count||
+     batch[0]?.date!==q.first||last?.date!==q.last)throw Error(label+' 수집 범위 또는 출처 불일치 '+q.first);
+   const normalized=batch.map(({date,value})=>{
+    const key=id+' '+date;
+    if(seen.has(key)||!validDay(date)||!Number.isFinite(value)||
+      (treasury?Number(value.toFixed(2))!==value:!Number.isInteger(value)))throw Error(key+' 중복 또는 형식 오류');
+    seen.add(key);
+    return [date,treasury?value.toFixed(2):String(value)];
+   });
+   if(createHash('sha256').update(JSON.stringify(normalized)).digest('hex')!==q.rowsSha)
+    throw Error(label+' 관측값 불일치 '+q.first);
+   rows.push([release,label,q.first,q.last,q.count,last.value,ref.unit,ref.kind,treasury?'CMT 2년':basis&&basis.observation===last.date?'수요일 잔액 · 표 1 대조':'수요일 잔액',treasury?(last.sourceUrl??fred):ref.url,
+    q.url,q.publishedOn??'미기록',q.collectedAt??'미기록',asOf,
+    day>asOf?'사후 확인':q.collectedAt?'기준 마감 이내 수집':'발표일만 확인','일치']);
+  }
+  // Only these public windows have matching normalized 1.5 receipts.
+  const required=treasury?points.filter(p=>p.date>='2024-01-02'&&(p.date<'2026-01-01'||p.date>='2026-12-15')):points;
+  if(required.some(p=>!seen.has(id+' '+p.date)))throw Error(label+' 수집 구간 누락');
+ }
+ return rows;
+}

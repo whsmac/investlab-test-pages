@@ -14,13 +14,14 @@ import {compareReference} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
 const release='7e6158316b77cab1971bea93deab20201469c5a8';
-async function sourceModules(){
+async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs'],{cwd,maxBuffer:16*1024*1024});
  const dir=await mkdtemp(join(tmpdir(),'phase25-compare-'));
  try{
   execFileSync('tar',['-xf','-','-C',dir],{input:archive});
   const load=name=>import(pathToFileURL(join(dir,'src/market/phase15-'+name+'.mjs')).href);
+  if(ratesOnly)return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
    load('btc-farside-audit'),load('ndx-valuation-report'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href)]);
@@ -95,4 +96,10 @@ export async function majorCsv(items,results){
   }
  }
  return encodeCsv(rows);
+}
+
+export async function rateReceiptCsv(asOf){
+ const {rateRows}=await import('./phase25-rate-receipts.mjs');
+ const [{PUBLIC_GAP_REFS},{US2Y_PUBLIC_ROWS},{OFFICIAL_GAP_KEYS},{RECURRING_RECEIPTS}]=await sourceModules(true);
+ return encodeCsv(rateRows(asOf,PUBLIC_GAP_REFS,US2Y_PUBLIC_ROWS,[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS],release));
 }
