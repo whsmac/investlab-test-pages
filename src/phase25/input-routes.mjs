@@ -3,6 +3,7 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
+import {referenceHistory} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -62,6 +63,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
   const reference=trackerReference(id,input,fx,asOf);
   const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
   const reason=[hold,why==='이력 없음'?missing:why,
+   !input&&referenceHistory(id,asOf)?.label,
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
