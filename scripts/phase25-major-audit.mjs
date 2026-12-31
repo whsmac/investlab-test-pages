@@ -311,7 +311,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문','그래프 선택 지점 증감·주의','동일 출처 별도 기준일','동일 출처 이전 값','별도 증감(계산)','별도 비교 근거','별도 비교 원문']];
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문','그래프 선택 지점 증감·주의','동일 출처 별도 기준일','동일 출처 이전 값','별도 증감(계산)','별도 비교 근거','별도 비교 원문','1.5 입력 게시 파일','입력 종목 코드','게시 파일 링크','현재 방향 산출 구분']];
  const seen=new Map();
  const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
   'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한','기본 참고값 시점 주의']];
@@ -334,7 +334,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    if(basis&&change[0])change[0]=basis+change[0];
    const h=o?null:referenceHistory(id,asOf);
    const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
-    previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
+    previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,signs:[o.publishedPair?.direction],publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
    if(!o&&['vix','cnn_fear_greed','fear_greed'].includes(id)){
     const mood=follow.SENTIMENT_PUBLIC[id];
     const expected=r.date<=asOf?null:id==='vix'?
@@ -397,7 +397,12 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    if(plot?.samples&&seen.has(asOf+id)){
     assert.deepStrictEqual(plot,seen.get(asOf+id),id+' 동일 기준일 지수 간 그래프 불일치');
    }else if(plot?.samples){
-    if(o)checkChart(id,plot,o.date);
+    if(o){
+     checkChart(id,plot,o.date);
+     assert.equal(plot.pair.file,o.publishedPair.file);
+     assert.equal(plot.pair.ticker,o.publishedPair.ticker);
+     assert.deepEqual(plot.samples.filter(p=>p.endpoint).map(p=>p.date),[o.previousDate,o.date]);
+    }
     seen.set(asOf+id,plot);
     const lines=Object.entries(plot.lines);
     const values=lines[0][1];
@@ -560,7 +565,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        p.balance?.week?.detail??p.balance?.detail,
        change?.prior,change?.value,change?.delta,change?.unit,p.daily?.gap?p.daily.gapNote||'전일 대비 아님':'',
        p.credit?.checked,p.credit?.spread,p.credit?.detail,change?.detail??p.comparisonHold,change?.url,p.decision?.detail,p.decision?.url,observationReading(p,asOf),
-       p.sameSource?.prior,p.sameSource?.value,p.sameSource?.delta,p.sameSource?.detail,p.sameSource?.url]);
+       p.sameSource?.prior,p.sameSource?.value,p.sameSource?.delta,p.sameSource?.detail,p.sameSource?.url,
+       plot.pair?.file,plot.pair?.ticker,plot.pair?.url,plot.pair&&(p.endpoint??'과거 이력 · 현재 방향 산출 제외')]);
      }
     }
    }

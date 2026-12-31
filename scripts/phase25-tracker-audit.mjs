@@ -120,7 +120,9 @@ export function verifyChartRows(id,plot,files,end){
   if(!eligibleClose(id,r)||date!==p.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
      (i&&quoteBreak(rows[i-1],r)&&!plot.breaks[i]))
    throw Error(id+' 그래프 원행 불일치 '+date);
-  if(i&&quoteBreak(rows[i-1],r)){
+  if(i&&(id==='sp500'||id==='nasdaq100')&&plot.breaks[i]!==interrupted(id,rows[i-1],r))
+   throw Error(id+' 거래일 단절 표시 불일치 '+date);
+  if(i&&interrupted(id,rows[i-1],r)){
    if(p.daily||!p.comparisonHold)throw Error(id+' 단절 구간 비교 '+date);
   }else if(i){
    const prev=rows[i-1],before=closeNumber(prev),diff=p.value-before;

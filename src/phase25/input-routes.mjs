@@ -150,7 +150,9 @@ export function observationReading(p,asOf){
  // Collection and publication are separate events, even for the same observation.
  const credit=p.credit;
  const spread=credit?.spread!=null&&'등가 '+credit.spread+' bp ('+credit.spreadKind+')';
- return [pointChange(p),spread,credit?.checked>asOf&&'기준일 이후 확인',p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
+ const role=p.endpoint!==undefined?(p.endpoint?'직접 입력 '+p.endpoint:'과거 이력'):'';
+ const history=p.endpoint==='직전값'&&p.daily?'과거 증감 ':'';
+ return [role,history+pointChange(p),spread,credit?.checked>asOf&&'기준일 이후 확인',p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
 }
 
 function pointChange(p){
@@ -386,7 +388,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const dates=citation&&select(citation,'관측일 선택',chart.labels.map((label,i)=>
-     label+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
+     label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
     if(dates)dates.selectedIndex=chart.labels.length-1;
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
@@ -397,6 +399,10 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
      link.textContent=source+' · '+detail;
+     if(chart.pair&&chart.samples[i].endpoint&&chart.pair.url!==url){
+      const file=el(citation,'a',' · 1.5 게시 파일 '+chart.pair.source+' ↗');
+      file.href=chart.pair.url;file.target='_blank';file.rel='noopener noreferrer';
+     }
      if(priorUrl&&priorUrl!==url){
       const previous=el(citation,'a',monthly?' · 전월 원문 ↗':' · 직전 관측 원문 ↗');
       previous.href=priorUrl;previous.target='_blank';previous.rel='noopener noreferrer';

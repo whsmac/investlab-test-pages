@@ -426,7 +426,9 @@ test('직접 입력 근거는 관측 쌍과 방향이 일치하는 공개 파일
  const rows=[{date:input.previousDate,value:input.previousValue},{date:input.date,value:input.fields[0]}]
   .map(p=>({...p,ticker:'USDKRW',source:input.source}));
  const item={id:input.id,unit:input.unit,rows};
- assert.ok(directPlot(input,item,day));
+ assert.deepEqual(directPlot(input,item,day).pair,pair);
+ assert.equal(directPlot({...input,signs:[1]},item,day),null);
+ assert.equal(directPlot(input,{...item,rows:[rows[0],{...rows[1],breakBefore:true}]},day),null);
  rows[0].ticker='SPX';
  assert.equal(directPlot(input,item,day),null);
 });

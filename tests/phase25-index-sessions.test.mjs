@@ -134,3 +134,22 @@ test('method identity survives a temporary change and is independent of contract
  assert.equal(sameQuoteMethod(rows[2],rows[3]),true);
  assert.ok(rows[3].breakBefore);
 });
+
+test('직접 입력 차트는 휴장일을 건너뛰고 실제 거래일 누락은 연결하지 않는다',async()=>{
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const {byId}=await import('../src/market/phase15-registry.mjs');
+ for(const id of ['sp500','nasdaq100']){
+  const {unit,binding}=byId.get(id);
+  const plot=days=>{
+   const rows=days.map((d,i)=>({date:'2026-12-'+d,value:100+i,ticker:binding.symbol}));
+   return directPlot({id,unit,estimated:false,source:binding.source,publicSourceUrl:binding.sourceUrl,
+    date:rows[2].date,previousDate:rows[1].date,previousValue:101,fields:[102],signs:[1]},
+    {id,unit,rows},rows[2].date);
+  };
+  const chart=plot([22,24,28]);
+  assert.deepEqual(chart.breaks,[false,true,false]);
+  assert.ok(chart.samples[1].comparisonHold);
+  assert.equal(chart.samples[2].daily.gap,false);
+  assert.equal(plot([23,24,29]),null);
+ }
+});

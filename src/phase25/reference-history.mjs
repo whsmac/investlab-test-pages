@@ -11,8 +11,9 @@ import {dailyComparisons} from './daily-comparison.mjs';
 import {balanceComparisons} from './balance-comparison.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
+import {indexGap} from './index-sessions.mjs';
 import {quoteBreak} from './public-breaks.mjs';
-import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
+import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange,inputPairSource} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries,policyMove,historyReviewDay} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -112,10 +113,12 @@ export function directPlot(input,item,asOf,fx){
  if(!input||!issuedValue(input)||!input.publicSourceUrl||!validDay(asOf)||
     item?.private||item?.id!==input.id||item.unit!==input.unit||!Array.isArray(item.rows)||
     !validDay(input.date)||input.date>asOf)return null;
+ const pair=inputPairSource(input,asOf);
+ if(input.signs!==undefined&&!pair)return null;
  const {binding}=byId.get(input.id);
  const rows=item.rows.filter(p=>p.date<=input.date&&
   (input.id!=='usdkrw'||p.source==='Federal Reserve H.10 DEXKOUS')).slice(-60);
- if(rows.length<2||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
+ if(rows.length<2||quoteBreak(rows.at(-2),rows.at(-1))||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
     rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
     rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
      !matchesInputSeries(input.id,p)||
@@ -123,6 +126,7 @@ export function directPlot(input,item,asOf,fx){
  const source=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
  if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
  const samples=rows.map(({date,value})=>({date,value,source,url:binding.sourceUrl,
+  endpoint:date===input.date?'기준값':date===input.previousDate?'직전값':null,
   role:date===input.date?'직접 입력 · 기준값':date===input.previousDate?'직접 입력 · 직전값':'과거 이력 · 현재 방향 산출 제외'}));
  if(input.id==='usdkrw'&&!input.private&&!fx?.private&&!fx?.fallbackFailed&&Array.isArray(fx?.yahooEvidence)){
   const source='Yahoo Finance KRW=X';
@@ -130,10 +134,14 @@ export function directPlot(input,item,asOf,fx){
   attachComparisons(samples,{source,points,url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json'},
    input.date,input.unit,'H.10과 관측 시각·기준 별도 · 등락률 아님');
  }
- const breaks=rows.map((p,i)=>i>0&&dailyBreak(p,i,rows));
+ // Equity benchmarks follow exchange sessions. FX and futures have other calendars.
+ const benchmark=input.id==='sp500'||input.id==='nasdaq100';
+ const breaks=rows.map((p,i)=>i>0&&(benchmark&&!p.breakBefore?
+  indexGap(rows[i-1].date,p.date):dailyBreak(p,i,rows)));
+ if(benchmark&&breaks.at(-1))return null;
  for(let i=1;i<rows.length;i++){
   const p=samples[i],prior=samples[i-1];
-  if(quoteBreak(rows[i-1],rows[i])){
+  if(benchmark&&breaks[i]||quoteBreak(rows[i-1],rows[i])){
    breaks[i]=true;
    p.comparisonHold='만기·가격 기준 또는 관측 구간 단절 · 비교 제외';
    continue;
@@ -145,7 +153,7 @@ export function directPlot(input,item,asOf,fx){
   p.daily={prior:prior.date,value:prior.value,...change,gap,detail};
  }
  return {samples,labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
-  breaks,kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
+  pair,breaks,kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
 }
 
 // Secondary reports can be checked after the forecast. Keep them out of
