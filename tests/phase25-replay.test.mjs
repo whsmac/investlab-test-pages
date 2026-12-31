@@ -468,3 +468,15 @@ test('reference cards separate release day uncertainty and late collection from 
   assert.deepEqual(referenceAvailability(id,{date:day},day),{label:'종가 후 수집 · 발표 시각 미확인',later:false});
  assert.equal(referenceAvailability('nand_price',{date:ref.date,report:ref},'2026-12-28').later,false);
 });
+
+test('사례별 보관값은 단절 구간을 비우고 관측일과 사후 보도일을 분리한다',async()=>{
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const pair=(id,prior,end)=>referenceCoverage(id,new Map([[end,prior]]),[{start:prior,end}],end).daily[0];
+ const gap=pair('nasdaq100_futures','2026-12-23','2026-12-28');
+ assert.equal(gap.reason,'시계열 단절');
+ assert.equal(gap.toValue,undefined);
+ const cnn=pair('cnn_fear_greed','2026-12-28','2026-12-29');
+ assert.equal(cnn.to,'2026-12-29');
+ assert.equal(cnn.toEdition,'2026-12-30');
+ assert.ok(cnn.fromUrl!==cnn.toUrl&&Number.isFinite(cnn.fromValue)&&Number.isFinite(cnn.toValue));
+});
