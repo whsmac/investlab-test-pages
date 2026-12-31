@@ -290,6 +290,7 @@ function routeOverview(box,rows,asOf,symbol,state,selectRow){
    grid.children[i].hidden=!visible;
    if(visible)count++;
   });
+  grid.dispatchEvent(new Event('resultschange'));
   total.textContent=count?count+' / '+rows.length+'개':'검색 결과 없음';
  }
  search.oninput=()=>{state.query=search.value;refresh();};
@@ -356,18 +357,28 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
 
+ // Retain the same snapshot for the cards, selection and CSV. Build the
+ // citations and charts only when the user opens the panel.
+ let panel;
+ const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state);
+ box.ontoggle=()=>{if(box.open)prepare();};
+ if(shortcut){
+  shortcut.hidden=false;
+  shortcut.textContent=rows.length+'개 지표 보기';
+  shortcut.onclick=()=>prepare().openOverview();
+ }
+ if(state.position)prepare();
+ return ()=>{box.ontoggle=null;panel?.dispose();};
+}
+
+function renderRoutes(box,rows,symbol,asOf,model,market,state){
  const openOverview=routeOverview(box,rows,asOf,symbol,state,({role,route})=>{
   filter.value=role;
   draw(route.id);
   const picker=detail.querySelector('select');
   picker.focus({preventScroll:true});
-  picker.scrollIntoView({block:'center'});
+  back.scrollIntoView({block:'start'});
  });
- if(shortcut){
-  shortcut.hidden=false;
-  shortcut.textContent=rows.length+'개 지표 보기';
-  shortcut.onclick=()=>openOverview();
- }
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
@@ -434,9 +445,28 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  back.onclick=()=>openOverview([...box.querySelectorAll('.route-overview button')].find(b=>b.dataset.id===state.id));
  indexButtons(box,symbol,state,'detail');
  const detail=el(box,'div');
+ detail.className='route-detail';
+ const steps=el(detail,'div');
+ steps.className='route-steps';
+ const previous=el(steps,'button','‹ 이전 지표');
+ const counter=el(steps,'output');
+ const next=el(steps,'button','다음 지표 ›');
+ previous.type=next.type='button';
+ const grid=box.querySelector('.route-overview');
+ function updateSteps(){
+  const matches=[...grid.children].filter(card=>!card.hidden);
+  const i=matches.findIndex(card=>card.dataset.id===state.id);
+  steps.hidden=i<0||matches.length<2;
+  previous.disabled=i<=0;
+  next.disabled=i<0||i===matches.length-1;
+  counter.textContent=i<0?'':(i+1)+' / '+matches.length;
+  previous.onclick=()=>matches[i-1]?.click();
+  next.onclick=()=>matches[i+1]?.click();
+ }
+ grid.addEventListener('resultschange',updateSteps);
  const audit=routeChecks(box,rows);
  function draw(selectedId){
-  detail.replaceChildren();
+  detail.replaceChildren(steps);
   const list=groups.find(([role])=>role===filter.value)[1];
   const picker=select(detail,'지표 선택',Object.fromEntries(list.map(({route:r})=>[r.id,r.label])));
   if(selectedId)picker.value=selectedId;
@@ -446,7 +476,16 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
    state.id=r.id;
+   updateSteps();
    audit.select(r);
+   const head=el(section,'div');
+   head.className='route-value';
+   el(head,'strong',routeDisplay(input,reference));
+   const {change,hold}=routeComparison(selected);
+   if(change||hold)el(head,'span',change||hold).className=hold?'route-hold':'route-change';
+   const date=input?input.date:reference?.date;
+   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
+   el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=input?directPlot(input,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
    if(chart){
     const figure=el(section,'div');
@@ -627,7 +666,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
    button.scrollIntoView({block:'center'});
   });
  }
- return audit.dispose;
+ return {dispose:audit.dispose,openOverview};
 }
 
 // Excel truncates cells beyond 32,767 characters. Preserve short exports

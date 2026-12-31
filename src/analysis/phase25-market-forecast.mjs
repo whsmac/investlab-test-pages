@@ -221,16 +221,16 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
   const breaks=publicBreaks();
-  const {series:indices,generatedOn} = await loadPublishedMarketIndices({
-    includeMetadata:true,acceptClose:breaks.accept(reportedMarketClose),
-    origin:phase15PublishedReadOrigin(trends.href),today,fetcher
-  });
+  const opts={acceptClose:breaks.accept(reportedClose),origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
+  const marketOpts={...opts,acceptClose:breaks.accept(reportedMarketClose)};
+  // Independent saved files. Only the index series is mandatory.
+  const [{series:indices,generatedOn},quotes,fx]=await Promise.all([
+    loadPublishedMarketIndices({...marketOpts,includeMetadata:true}),
+    context?loadPublishedMarketTrends(marketOpts).catch(()=>null):undefined,
+    context?loadExistingFx(opts).catch(()=>null):undefined
+  ]);
   for(const [symbol,rows] of indices)breaks.apply(symbol,rows);
   markIndexGaps(indices);
-  const opts={acceptClose:breaks.accept(reportedClose),origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
-  const [quotes,fx]=context?await Promise.all([
-    loadPublishedMarketTrends({...opts,acceptClose:breaks.accept(reportedMarketClose)}).catch(()=>null),loadExistingFx(opts).catch(()=>null)
-  ]):[];
   // As in 1.5 B220, exclude every unconfirmed futures session, even
   // when more than one trailing session was included by the publisher.
   if(quotes){

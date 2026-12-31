@@ -19,8 +19,10 @@ const app=document.querySelector('#app'),status=document.querySelector('[role=st
 app.dataset.screen=view.value;
 status.textContent='자료 확인 중…';
 try{
- const screen=await import('./'+view.value+'.mjs');
- const market=await readForecast({origin:location.href,context:+view.value<=11||view.value==='13'}).catch(()=>null);
+ const [screen,market]=await Promise.all([
+  import('./'+view.value+'.mjs'),
+  readForecast({origin:location.href,context:+view.value<=11||view.value==='13'}).catch(()=>null)
+ ]);
  status.textContent=market?'':'게시 지수 확인 불가 · 지수 기반 분석 보류';
  if(market&&view.value==='13')market.model=chosenModel(sessionStorage.getItem('phase25.model'));
  if(market&&+view.value<=11){
