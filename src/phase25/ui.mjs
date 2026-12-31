@@ -58,7 +58,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   if(canvas.height!==Math.round(h*d))canvas.height=Math.round(h*d);
   const c=canvas.getContext('2d');
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
-  c.font='12px system-ui';c.lineJoin='round';
+  c.font=w>=540?'14px system-ui':'12px system-ui';c.lineJoin='round';
   const measure=text=>c.measureText(text).width;
   const top=marks.length?30:12,bottom=h-30;
   const scale=levelScale(values,bottom-top);

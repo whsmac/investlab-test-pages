@@ -111,3 +111,13 @@
 .reference-facts dt{color:#c3d2e8}
 .reference-facts dd{margin:4px 0 0;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(min-width:960px){.reference-facts{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+
+@media(min-width:1100px){
+ main:has(.screen-links)>h1{grid-column:1/-1;margin:14px 0}
+ main:has(.screen-links):has(>label)>h1{grid-column:1}
+ main:has(.screen-links)>label:has(select){grid-column:2;justify-content:flex-end;margin:8px 0}
+ #app>label:has(select){display:flex;align-items:center;gap:12px;white-space:nowrap}
+ #app>label>select{flex:1;margin:0}
+}
+#app .plot-reading{padding:10px 14px;font-size:clamp(16px,1.35vw,21px);letter-spacing:-.015em}
+#app .plot-legend{font-size:15px}
