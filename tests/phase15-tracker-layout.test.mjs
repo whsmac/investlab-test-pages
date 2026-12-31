@@ -610,7 +610,19 @@ test('new HY clearing reference preserves previous settlement and does not becom
  assert.deepEqual([p.date,p.hy],['2026-12-28',1.059532]);
  assert.deepEqual([h.date,h.published,h.series,h.version,h.tenor,h.value],['2026-12-29','2026-12-30',47,1,'5Y',1.059074]);
  assert.match(h.note,/원표 직접 재확인 미완료.*시장 스프레드와 별도/);
- const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/if\(!ig\)\{const next=CDX_LCH_HY_FOLLOWUP/);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');assert.match(ui,/const next=ig\?CDX_LCH_IG_FOLLOWUP:CDX_LCH_HY_FOLLOWUP/);
+});
+
+test('IG S47 V1 5Y search-indexed settlement remains a separate reference alongside HY',async()=>{
+ const {CDX_LCH_REFERENCE:p,CDX_LCH_IG_FOLLOWUP:i,CDX_LCH_HY_FOLLOWUP:h}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual([p.date,p.ig],['2026-12-28',1.019253]);
+ assert.deepEqual([i.date,i.published,i.publishedAt,i.series,i.version,i.tenor,i.maturity,i.value],['2026-12-29','2026-12-30','10:40 UTC',47,1,'5Y','2031-12-20',1.018994]);
+ assert.equal(i.date,h.date);assert.equal(i.maturity,h.maturity);assert.equal(i.url,p.url);
+ assert.match(i.source,/CDX-NAIGS47V1-5Y/);assert.match(i.kind,/검색표 참고/);assert.match(i.note,/원표 직접 재확인 미완료.*시장 스프레드와 별도/);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');
+ const detail=ui.split("details('청산기관 정산가격 참고')")[1].split('card.append(d);')[0];
+ assert.match(detail,/const next=ig\?CDX_LCH_IG_FOLLOWUP:CDX_LCH_HY_FOLLOWUP/);
+ assert.match(detail,/next\.value/);assert.match(detail,/next\.kind/);assert.match(detail,/next\.note/);assert.doesNotMatch(detail,/pointLine\(|10000|\*100/);
 });
 
 test('CFM 2027 Q2 specific forecast remains distinct from confirmed TrendForce observations',async()=>{
