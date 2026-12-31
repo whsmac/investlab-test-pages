@@ -828,6 +828,42 @@ function filingBasisException(data,t){
  if(!row)return null;
  return {...t,...(row[4]?{ticker:row[4]}:{}),priceUnavailableReason:row[6],priceUnavailableSourceUrl:row[7],priceUnavailableLabel:row[8]};
 }
+// Exact 2026-06-29 USD regular-session Close (not Adj. Close), checked
+// 2026-12-31; each row is tied to the QQQ September 30 NPORT security.
+// These are retrospective comparisons of disclosed constituents, NOT the
+// June 29 roster, historic ETF/sector return or a point-in-time backtest.
+const qqqJuneCloseFacts={
+ MU:["CUSIP:595112103",1145.28,"https://finance.yahoo.com/quote/MU/history/?ltr=1"],
+ AMD:["CUSIP:007903107",539.49,"https://finance.yahoo.com/quote/AMD/history/"],
+ INTC:["CUSIP:458140100",131.72,"https://finance.yahoo.com/quote/INTC/history/?p=INTC"],
+ CSCO:["CUSIP:17275R102",117.7,"https://finance.yahoo.com/quote/CSCO/history/"],
+ AMAT:["CUSIP:038222105",694.64,"https://finance.yahoo.com/quote/AMAT/history/"],
+ LRCX:["CUSIP:512807306",410.91,"https://finance.yahoo.com/quote/LRCX/history/"],
+ PANW:["CUSIP:697435105",332,"https://finance.yahoo.com/quote/PANW/history/"],
+ CRWD:["CUSIP:22788C105",185.73,"https://finance.yahoo.com/quote/CRWD/history/"],
+ TXN:["CUSIP:882508104",285.48,"https://finance.yahoo.com/quote/TXN/history/"],
+ KLAC:["CUSIP:482480100",278.39,"https://finance.yahoo.com/quote/KLAC/history/"],
+ SNDK:["CUSIP:80004C200",256.3,"https://finance.yahoo.com/quote/SNDK/history/"],
+ MRVL:["CUSIP:573874104",277.75,"https://finance.yahoo.com/quote/MRVL/history/"],
+ ADI:["CUSIP:032654105",391.78,"https://finance.yahoo.com/quote/ADI/history/"],
+ AMGN:["CUSIP:031162100",360.55,"https://ca.finance.yahoo.com/quote/AMGN/history/"],
+ GILD:["CUSIP:375558103",126.33,"https://finance.yahoo.com/quote/GILD/history/"],
+ PEP:["CUSIP:713448108",138.68,"https://finance.yahoo.com/quote/PEP/history/?ltr=1"],
+ WDC:["CUSIP:958102105",651.88,"https://finance.yahoo.com/quote/WDC/history/"],
+ STX:["CUSIP:G7997R103",968.53,"https://finance.yahoo.com/quote/STX/history/"],
+ APP:["CUSIP:03831W108",498.76,"https://ca.finance.yahoo.com/quote/APP/history/"],
+ SPCX:["CUSIP:84615Q103",164.19,"https://www.stockquote.io/stocks/SPCX/history?page=6"],
+ GOOG:["CUSIP:02079K107",351.28,"https://finance.yahoo.com/quote/GOOG/history/?p=GOOG&trk=article-ssr-frontend-pulse_little-text-block"],
+ NFLX:["CUSIP:64110L106",73.78,"https://finance.yahoo.com/quote/NFLX/history/?.tsrc=fin-srch&p=NFLX"],
+ SHOP:["CUSIP:82509L107",114.21,"https://finance.yahoo.com/quote/SHOP/history/"],
+ ASML:["CUSIP:N07059210",1883.11,"https://www.stockquote.io/stocks/ASML/history?page=6"],
+};
+function retrospectiveQqqFact(data,t,identity){
+ if(data.version!=='0001067839-26-000035'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'1067839/000106783926000035/xslFormNPORT-P_X01/primary_doc.xml'||data.baseline!=='2026-06-29'||data.priceDate!=='2026-12-29'||t.category!=='equity')return null;
+ const fact=qqqJuneCloseFacts[identity.ticker];
+ if(!fact||fact[0]!==t.securityId)return null;
+ return fact;
+}
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -842,7 +878,8 @@ export function supplementFilingPrices(data,trends){
   const tile={...t,...identity,...(renamed?{change:null,baselineClose:null,priceClose:null,priceSourceUrl:null,baselinePriceSourceUrl:null,priceEvidence:null}: {})};
   // Across the SKYD/WBD corporate action, do not create a continuous price-return pair.
   if(identity.formerTicker==='PSKY'&&validDay(baseline)&&baseline<identity.symbolEffective)return tile;
-  if(!validDay(current)||!validDay(baseline)||baseline< data.date||baseline>=current)return tile;
+  const qqqFact=retrospectiveQqqFact(data,t,identity);
+  if(!validDay(current)||!validDay(baseline)||baseline>=current||baseline<data.date&&!qqqFact)return tile;
   const sourceRows=trends?.series?.get(identity.ticker);
   // Existing price feed wins; an incomplete primary series does not silently splice.
   const primary=Array.isArray(sourceRows)&&!trends.stale?.has(identity.ticker);
@@ -853,7 +890,14 @@ export function supplementFilingPrices(data,trends){
   let baselinePriceSourceUrl=null,reportFact=false;
   if(!primary&&current==='2026-12-29'){
    const fact=quoteFacts[ticker]?.[quoteDates.indexOf(baseline)];
-   if(fact){
+   if(qqqFact){
+    [,a,baselinePriceSourceUrl]=qqqFact;
+    // Reuse the already recorded endpoint, with its existing source.
+    const end=quoteFacts[ticker]?.[3]||addedClose[ticker];
+    if(end)[b,url]=end;
+    else if(issuerClose[ticker]?.values[current]){b=issuerClose[ticker].values[current];url=issuerClose[ticker].source;}
+    reportFact=true;
+   }else if(fact){
     [a,baselinePriceSourceUrl]=fact;
     [b,url]=quoteFacts[ticker][3];reportFact=true;
    }else if(baseline==='2026-11-27'&&monthStart[ticker]){
@@ -867,7 +911,7 @@ export function supplementFilingPrices(data,trends){
   if(!(a>0)||!(b>0))return tile;
   const label=primary?'1단계 Yahoo 종가':reportFact?'공개 종가 보도/IR · 기준가 및 종료가 별도 출처':'Stock Analysis · 기존 공개 종가 참고 표본';
   const group=sourceCounts.get(url)||{count:0,label};group.count++;sourceCounts.set(url,group);
-  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceEvidence:reportFact?'보고/공개 종가 비교':null};
+  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceEvidence:qqqFact?'보고/공개 종가 · 공시 구성의 사후 비교':reportFact?'보고/공개 종가 비교':null};
  });
  for(const [url,{count,label}] of sourceCounts)priceSources.push({url,count,generatedOn:null,label});
  const known=tiles.filter(t=>Number.isFinite(t.change));
