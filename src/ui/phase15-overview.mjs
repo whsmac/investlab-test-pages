@@ -9,7 +9,7 @@ import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {newerBtcUtcClose} from '../market/phase15-index-public-history.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
-const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우존스 산업평균','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물','US10Y'],vix:['변동성 지수','VIX']};
+const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우지수','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물 금리','US10Y'],vix:['변동성 지수','VIX']};
 const priority=[...Object.keys(names),'usdkrw','wti','gold'];
 const day=d=>Date.parse(d)/86400000;
 const date=(d,y=false)=>d.slice(y?0:5).replaceAll('-','.');
@@ -82,6 +82,7 @@ function update(c){
  const rangeChange=m.kind==='range'&&!selected&&m.view.changes?.upper?.value;
  const note=m.kind==='range'&&Number.isFinite(rangeChange)?(rangeChange>0?'+':'')+fmt(rangeChange,0)+' bp':change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
  chg.textContent=change&&m.unit==='USD 백만'?(change.value>0?'+':'')+fmt(change.value/100,1)+'억 USD':sign(change,m)||note;chg.classList.toggle('il-note',!change);
+ if(!selected&&change&&period==='1m'&&['dow','us10y'].includes(m.item.id))chg.textContent='1개월 '+chg.textContent;
  const direction=change?.value;
  c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
  if(!start||!last||!c.x)return;
@@ -198,7 +199,7 @@ function referenceBlock(r){
  const meta=make('p',[r.asOf?'기준 '+r.asOf:'기준일 미확인',r.kind,r.note].join(' · '));
  const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
  box.append(value,make('small',(r.asOf?'기준 '+r.asOf:'관측일 미확인')+' · '+r.kind+' · 공개 참고'));
- if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(r.changeUnit===' USD 백만'?fmt(r.change/100,1)+'억 USD':r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className=r.change>0?'positive':r.change<0?'negative':'muted';box.append(change);}
+ if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(r.changeUnit===' USD 백만'?fmt(r.change/100,1)+'억 USD':r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className='tracker-ref-change '+(r.change>0?'positive':r.change<0?'negative':'muted');box.append(change);}
  appendReferencePlot(box,r);
  const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);for(const point of r.points||[]){if(point.sourceUrl&&point.sourceUrl!==r.url){const link=make('a',point.date+' 관측 출처');link.href=point.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';d.append(link);}}box.append(d);return box;
 }
@@ -231,7 +232,8 @@ function build(card,m){
   info.append(make('p','위 그래프와 기간 변화는 독립 개인 참고 이력의 관측 종료일 기준이며 별도 보관값과 결합하지 않습니다.'));
  }
  const longPublic=period!=='1d'&&publicRef?.points?.length>m.points.length&&!m.view.change&&['dow','nasdaq','sox','us2y','btc','nasdaq100_futures'].includes(id);
- if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ const dowMonthPublic=id==='dow'&&period==='1m'&&!m.view.change&&Number.isFinite(publicRef?.change)&&(!m.view.latest||m.view.latest.date<=publicRef.asOf);
+ if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const btcClose=newerBtcUtcClose(id,m.view.latest?.date,publicRef?.asOf);
  if(btcClose){
   const line=make('small','');line.className='tracker-date-label';
