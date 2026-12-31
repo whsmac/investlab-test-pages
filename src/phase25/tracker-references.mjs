@@ -1,3 +1,4 @@
+import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {historyReferences,indexReferences} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
@@ -203,6 +204,7 @@ function referenceComparisons(id,asOf){
  if(id==='cnn_fear_greed'){
   const excluded=CNN_BENZINGA_HISTORY.excluded;
   const secondary=SENTIMENT_PUBLIC.cnn_fear_greed;
+  const common=pairedReports(CNN_BENZINGA_HISTORY.points,CNN_CLOSE_REFERENCE.points,CNN_CLOSE_REFERENCE.asOf);
   return [
    {source:secondary.source,url:secondary.url,date:secondary.date,
     detail:secondary.date+' '+secondary.value+'점 · '+secondary.kind+' · 1주 전 '+secondary.week+'점 · 직전 마감 '+secondary.prior+'점 · 트래커 화면과 별도 · 공식 종가 미확인 · 마감 이력 제외'+publicationNote(secondary.date,asOf)},
@@ -214,7 +216,8 @@ function referenceComparisons(id,asOf){
    },{
     source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
     detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
-     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)
+     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+
+     ' · Benzinga와 '+pairSummary(common)+' · 공식 종가 미확인 · 장중값과 분리'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)
   }];
  }
  if(id==='gpu_price'){
@@ -782,8 +785,8 @@ export function publicSnapshot(id,asOf){
  if(id==='btc_etf'){
   const r=FARSIDE_B174;
   return {conflict:r.differentDisplayedTotals>0,source:etfComparisonSource,url:r.sourceUrl,asOf:r.checkedOn,display:'일별 순유입 미확정',kind:'대조 기록 · 수치 제외',
-   note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 소수 첫째 자리 반올림 후에도 '+r.differentAfterRounding+
-    '일 차이 · 공통일 중 전 항목 공란 '+r.allBlankCommonRows+'일 · 공란은 0이 아님'};
+   note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일에서 전 항목 공란 '+r.allBlankCommonRows+'일 제외 · '+r.nonblankRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 소수 첫째 자리 반올림 후에도 '+r.differentAfterRounding+
+    '일 차이 · 공란은 0이 아님'};
  }
  for(const spot of MEMORY_SPOT.groups.filter(g=>g.id===id)){
   const row=spot.rows.find(([name])=>id==='nand_price'?name==='512Gb TLC wafer':name.startsWith('DDR5 16Gb'));
@@ -920,7 +923,9 @@ export function trackerReference(id,input,fx,asOf){
   const sameDay=date+' 정규장 마감 보고 '+other.value.toFixed(2)+' pt · '+r.source+' '+r.value.toFixed(2)+' pt';
   const latest=nq.asOf>date?' · '+nq.asOf+' '+nq.value.toFixed(2)+' pt'+
    (validDay(asOf)&&nq.asOf>asOf?' (전망 기준일 이후)':''):'';
+  const shared=pairedReports(publicIndexReference(id,'3y').points,nq.points,date);
   comparisons.push({source:nq.source,url:nq.url,detail:sameDay+latest+
+   ' · '+date+'까지 '+pairSummary(shared)+' · 당일 출처 간 절대 차이 '+Math.abs(r.value-other.value).toFixed(2)+' pt'+
    ' · 월물·롤 기준 및 CME 정산가 미확인 · 수익률과 모델 입력 제외'});
  }
  const later=laterClose(id,asOf);

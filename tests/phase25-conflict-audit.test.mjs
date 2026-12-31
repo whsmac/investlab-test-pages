@@ -62,3 +62,32 @@ test('equal FactSet estimates are distinct metrics, not an unchanged time series
  d.changeAudit.context.b.label='이익 성장률';
  assert.throws(()=>heldReview(d,day,{preview2027}),/확인 필요/);
 });
+
+test('보고값은 관측일로 연결하고 중복·누락·기준일 이후 값은 제외한다',async()=>{
+ const {pairedReports}=await import('../src/phase25/paired-reports.mjs');
+ const a={date:day,value:0,published:'2026-12-30'};
+ const b={date:day,value:1},late={date:a.published,value:3};
+ assert.equal(pairedReports([a,late],[b,late],day)[0].difference,1);
+ assert.deepEqual(pairedReports([a,a],[b],day),[]);
+ assert.deepEqual(pairedReports([a],[late],day),[]);
+ assert.deepEqual(pairedReports([a],[{...b,value:null}],day),[]);
+});
+
+test('공통일 대조 기록은 출처 차이 및 사후 발표를 모델에서 구분한다',async()=>{
+ const {sourcePairs}=await import('../scripts/phase25-conflict-audit.mjs');
+ const follow=await import('../src/market/phase15-use-followup.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const rows=sourcePairs('test',day,history,follow).slice(1);
+ for(const [id,count,diff] of [['cnn_fear_greed',9,8],['nasdaq100_futures',6,6]]){
+  const subset=rows.filter(r=>r[2]===id);
+  assert.equal(subset.length,count);
+  assert.equal(subset.filter(r=>r[13]!==0).length,diff);
+  assert.ok(subset.every(r=>r[3]<=day&&r[13]===Math.abs(r[5]-r[9])&&r[15].includes('모델 제외')));
+  const ref=trackerReference(id,null,{},day);
+  assert.ok(ref.comparisons.some(r=>r.detail.includes('공통 관측 '+count+'일 중 '+diff+'일 불일치')));
+ }
+ const last=rows.find(r=>r[2]==='cnn_fear_greed'&&r[3]===day);
+ assert.equal(last[6],'2026-12-30');
+ assert.match(last[15],/기준일 이후/);
+ assert.match(trackerReference('btc_etf',null,{},day).note,/758일에서 전 항목 공란 16일 제외 · 742일 중 52일 합계 차이/);
+});

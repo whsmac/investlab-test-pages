@@ -15,6 +15,7 @@ import {publicValue} from '../src/phase25/public-inputs.mjs';
 import {routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {flowReview,flowColumns,fundReview,fundColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
+import {sourcePairs} from './phase25-conflict-audit.mjs';
 import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
@@ -242,6 +243,11 @@ export async function majorCsv(items,results,report='major'){
     ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
     ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap),...periodReview(d,history,PERIODS)]);
   }
+ }
+ if(report==='pairs'){
+  const days=new Set(Object.values(results).map(r=>r.asOf));
+  if(days.size!==1)throw Error('공통 전망 기준일 확인 필요');
+  return encodeCsv(sourcePairs(release,[...days][0],history,follow));
  }
  return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);
 }

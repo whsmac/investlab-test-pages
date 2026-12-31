@@ -50,7 +50,7 @@ export function compareReference(d,asOf,modules){
  }
  if(id==='btc_etf'){
   if(r.date!==etf.checkedOn||r.url!==etf.sourceUrl||!r.conflict||!d.comparison.hold||
-     !r.note.includes(etf.differentDisplayedTotals+'일 합계 차이'))fail();
+     !r.note.includes(etf.nonblankRows+'일 중 '+etf.differentDisplayedTotals+'일 합계 차이'))fail();
   return check({date:etf.checkedOn,source:r.source,url:etf.sourceUrl,kind:'대조 기록',value:etf.differentDisplayedTotals,
    unit:'일 합계 불일치'},'출처 충돌 확인 · 순유입액 제외');
  }

@@ -1,3 +1,5 @@
+import {validDay} from '../src/market/phase15-model.mjs';
+import {pairedReports} from '../src/phase25/paired-reports.mjs';
 // Reconcile saved reports only. Provider differences are not time-series changes.
 export function conflictEvidence(d,asOf,modules){
  const {id,reference:r,changeAudit}=d;
@@ -41,4 +43,30 @@ export function conflictEvidence(d,asOf,modules){
     r.display!=='일별 순유입 미확정'||r.kind!=='대조 기록 · 수치 제외')fail();
  return [f.first+' ~ '+f.last+' Farside / CoinBoss 대조 기록 · 공란 '+blank.length+'일 제외 '+n+
   '일 중 표시 합계 '+(n-a.value)+'일 불일치 · 소수 첫째 자리 반올림 후 '+(n-b.value)+'일 불일치 · '+review.pendingDate+' 공란 별도',url];
+}
+
+// This ledger lists shared observations only. The dates of publication and
+// review remain separate, including reports published after the forecast.
+export function sourcePairs(release,asOf,history,follow){
+ const rows=[['1.5 판본','전망 기준일','지표','관측일','출처 A','보고값 A','A 보도일','원문 A',
+  '출처 B','보고값 B','B 대조일(KST)','원문 B','단위','출처 간 절대 차이','제약','활용']];
+ const a=follow.CNN_BENZINGA_HISTORY,b=follow.CNN_CLOSE_REFERENCE;
+ const nq=history.publicIndexReference('nasdaq100_futures','3y'),rth=history.NQ_RTH_REFERENCE;
+ for(const [id,left,right,unit,note] of [
+  ['cnn_fear_greed',a,b,'점','2차 마감 보도 · 공식 종가 미확정'],
+  ['nasdaq100_futures',nq,rth,'pt','정규장 마감 보도 · 월물·롤·정산가 미확인']
+ ]){
+  const pairs=pairedReports(left.points,right.points,asOf);
+  if(!pairs.length)throw Error(id+' 공통 관측 누락');
+  for(const {date,first,second,difference} of pairs){
+   const url=first.url??first.sourceUrl;
+   if(!url||!right.url||id==='cnn_fear_greed'&&(!validDay(first.published)||first.published<date||!validDay(right.checked)))
+    throw Error(id+' 보도일·출처 확인 필요');
+   const later=first.published>asOf||right.checked>asOf;
+   rows.push([release,asOf,id,date,left.source,first.value,first.published??'미확인',url,
+    right.source,second.value,right.checked??'미확인',right.url,unit,difference,note,
+    (later?'기준일 이후 보도·대조 포함':'공개 시각 미확인')+' · 모델 제외']);
+  }
+ }
+ return rows;
 }
