@@ -1,3 +1,5 @@
+import {TF_SERVER_CONTRACT_SECONDARY as tf} from '../market/phase15-public-gap-followup.mjs';
+import {serverOutlook,serverRange} from './chip-references.mjs';
 import {DDR5_SOURCE} from '../market/phase15-server-ddr5-contract-local-report.mjs';
 import {el,fold,plot} from './ui.mjs';
 
@@ -36,7 +38,16 @@ export function productPanel(parent,{ddr,ssd,bands}){
   el(drive,'small','분기마다 비교 기준이 달라 연속 수치로 연결하지 않습니다.');
  }else el(drive,'small','기업용 SSD 보고 자료 복원 미확인');
  const releases=fold(box,'추가 발표판 · 서버 DRAM과 기업용 SSD');
- if(!bands?.length)el(releases,'small',bands?'추가 보관판 없음':'추가 보관판 조회 미완료');
+ const fallback=serverOutlook(bands??[]);
+ if(!bands)el(releases,'small','추가 보관판 조회 미완료');
+ if(fallback.length){
+  const line=el(releases,'p',tf.published+' TrendForce 전망판 · '+tf.product+' 전분기 대비 '+fallback.map(serverRange).join(' / '));
+  el(line,'span',' · '+tf.kind+' · ');
+  el(line,'a',tf.source).href=tf.url;
+  el(line,'span',' / ');
+  el(line,'a',tf.corroboration.source+' ('+tf.corroboration.published+')').href=tf.corroboration.url;
+  el(releases,'small',tf.note);
+ }
  for(const r of productBands(bands??[])){
   el(releases,'small',r.published+' 발표 · '+r.quarter+' '+(r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' '+r.kind+' · '+
    (r.conflict?'같은 날 수치 불일치 · 보류':'전분기 대비 '+r.lo+'~'+r.hi+'%'));

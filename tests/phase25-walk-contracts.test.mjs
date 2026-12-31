@@ -34,3 +34,22 @@ test('signed bands retain product and reported/forecast separation; revisions he
  assert.equal(result[0].conflict,true);
  assert.equal(result[2].hi,-3);
 });
+
+test('서버 DRAM 11월 전망판은 복원된 분기를 덮지 않고 두 인용을 한 번만 표시한다',async()=>{
+ const {serverOutlook,serverRange}=await import('../src/phase25/chip-references.mjs');
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {TF_SERVER_CONTRACT_SECONDARY:tf}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ assert.deepEqual(serverOutlook().map(serverRange),['2027-Q1 +3~8%','2027-Q2 +0~5%']);
+ const row={quarter:'2027-Q1',product:'DRAM',lo:0,hi:0,kind:'전망',published:'2026-12-29'};
+ const bands=productBands([row,{...row,hi:5},{...row,quarter:'2027-Q2',product:'SSD'}]);
+ assert.deepEqual(serverOutlook(bands).map(serverRange),['2027-Q2 +0~5%']);
+ const refs=(id,day)=>trackerReference(id,null,null,day).comparisons.filter(r=>[tf.url,tf.corroboration.url].includes(r.url));
+ const [first,second]=refs('dram_price','2026-11-30');
+ assert.match(first.detail,/전분기 대비 2027-Q1 \+3~8% .*2027-Q2 \+0~5%.*전망\/2차 인용/);
+ assert.doesNotMatch(first.detail,/기준일 이후/);
+ assert.match(second.detail,/추가 관측 제외.*종전 판본.*\+5~10%.*\+3~8%.*기준일 이후 공개/);
+ assert.equal(refs('nand_price','2026-12-29').length,0);
+ for(const source of [tf.url,tf.source,tf.corroboration.url,tf.corroboration.source,tf.channelUrl,tf.primaryUrl])
+  assert.ok(alternativeInput({id:'dram_price',rows:[{source}]}));
+});

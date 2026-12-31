@@ -1,6 +1,6 @@
 import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract,HBM4_INITIAL_LOT_REPORT as lot} from '../market/phase15-use-followup.mjs';
-import {CFM_SERVER_CONTRACT_FORECAST as cfm} from '../market/phase15-public-gap-followup.mjs';
-// Reused from 1.5 through 26cf5aab src/ui/phase15-tracker-layout.mjs chipPriceViews.
+import {CFM_SERVER_CONTRACT_FORECAST as cfm,TF_SERVER_CONTRACT_SECONDARY as tf,serverContractSecondaryFor} from '../market/phase15-public-gap-followup.mjs';
+// Reused from 1.5 through 787b9a77 src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
 import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 // Publicly reported individual facts, not a licensed daily history. Preserve the
@@ -38,6 +38,27 @@ function serverForecast(product,points){
   {source:cfm.source+' 원표',url:cfm.tableUrl,published:cfm.published,detail:cfm.note}
  ];
 }
+// One edition with two citations. Restored server rows (including disputed rows)
+// take precedence over the display-only fallback. An SSD row cannot fill this slot.
+export function serverOutlook(bands=[]){
+ return ['2027-Q1','2027-Q2'].flatMap(quarter=>{
+  const primary=bands.find(r=>r.product==='DRAM'&&r.quarter===quarter);
+  const row=serverContractSecondaryFor(quarter,primary);
+  return row?[row]:[];
+ });
+}
+export function serverRange(r){
+ return r.quarter+' +'+r.lo+'~'+r.hi+'%';
+}
+const corroboration=tf.corroboration;
+const serverCitations=[
+ {source:tf.source,url:tf.url,published:tf.published,
+  detail:'TrendForce '+tf.published+' 전망판 · '+tf.product+' 전분기 대비 '+serverOutlook().map(serverRange).join(' / ')+
+   ' · '+tf.kind+' · 실제 관측일 미확인 · '+tf.note},
+ {source:corroboration.source,url:corroboration.url,published:corroboration.published,
+  detail:tf.published+' 동일 전망판 2차 인용 · 추가 관측 제외 · 종전 전망 대비 하향 · 종전 판본 '+
+   corroboration.prior.filter(r=>serverContractSecondaryFor(r.quarter)).map(serverRange).join(' / ')}
+];
 const morning=DRAM_PREVIOUS_PUBLIC.prior;
 // Customer quotes are cross-sectional. The older stack report shares a
 // source page with HBM3E, but neither the product nor the unit is the same.
@@ -70,6 +91,7 @@ export const chipReferences={
   }),
   {source:DRAM_PREVIOUS_PUBLIC.source,url:morning.url,date:morning.asOf.slice(0,10),
    detail:morning.asOf.slice(0,16).replace('T',' ')+' GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+morning.value+' USD/칩 보고 · 세션 대비 '+morning.change+'% · 12/29 18:10과 별도 세션 · 체결가 미확인'},
+  ...serverCitations,
   ...serverForecast('서버 DDR5 RDIMM',cfm.server),
   {source:'Ian Deep Tech · TrendForce 인용',url:DRAM_SECONDARY,date:'2026-12-04',
    detail:'2026-12-04 기준 · DDR5 16Gb 4800/5600 현물 평균 57.833 USD/칩 · 2차 보고 · 원발표 시각 미확인'},
