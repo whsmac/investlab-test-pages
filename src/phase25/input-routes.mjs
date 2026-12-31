@@ -95,6 +95,13 @@ function comparisonText(row,text){
 }
 
 // Reuse the CSV rows. Never promote a reference to fill a missing model value.
+export function routeDisplay(input,reference){
+  const value=publicValue(input);
+  // Group digits without changing decimals, ranges or CSV precision.
+  const display=input?value||'수치 비교 보류':reference?.display||'수치 확인 대기';
+  return display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,','));
+}
+
 function routeOverview(box,rows,asOf,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
@@ -104,15 +111,12 @@ function routeOverview(box,rows,asOf,selectRow){
  grid.className='route-overview';
  for(const row of rows){
   const {route,input,reference,role}=row;
-  const value=publicValue(input);
   const card=el(grid,'button');
   card.type='button';
   card.dataset.id=route.id;
   el(card,'span',route.label);
   const statusLine=el(card,'span');
-  // Group digits without changing decimals, ranges or CSV precision.
-  const display=input?value||'수치 비교 보류':reference?.display||'수치 확인 대기';
-  el(card,'b',display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,',')));
+  el(card,'b',routeDisplay(input,reference));
   const {change,hold}=routeComparison(row);
   if(hold||change)el(card,'span',hold||change).className=hold?'route-hold':'route-change';
   const date=input?input.date:reference?.date;

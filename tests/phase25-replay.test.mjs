@@ -204,3 +204,20 @@ test('dated reference evidence preserves publication provenance without assignin
  const margin=trackerReference('margin_debt',null,null,'2026-12-29');
  assert.equal(lookup('margin_debt',margin.date,margin),null);
 });
+
+test('separate session evidence keeps both citations and distinguishes reports after cutoff',async()=>{
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const end='2026-12-29',prior='2026-12-28';
+ const at=id=>referenceCoverage(id,new Map([[end,prior]]),[],end);
+ for(const id of ['dow','nasdaq','sox','us2y','btc','nasdaq100_futures','cnn_fear_greed']){
+  const {sessionRows}=at(id);
+  assert.deepEqual(sessionRows.map(p=>p.date),[prior,end]);
+  assert.ok(sessionRows.every(p=>p.unit&&Number.isFinite(p.value)&&p.url.startsWith('https://')));
+ }
+ const cnn=at('cnn_fear_greed');
+ assert.deepEqual(cnn.sessionRows.map(p=>p.published),[end,'2026-12-30']);
+ assert.match(cnn.pairBasis,/기준일 이후 보도/);
+ assert.match(at('btc').pairBasis,/장중가와 별도/);
+ assert.deepEqual(referenceCoverage('btc',new Map(),[],end).sessionRows,[]);
+ assert.match(referenceCoverage('nasdaq100_futures',new Map([[prior,'2026-12-23']]),[],prior).pairBasis,/단절/);
+});

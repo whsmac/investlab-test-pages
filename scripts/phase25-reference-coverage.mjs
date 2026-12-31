@@ -7,7 +7,7 @@ import {FARSIDE_B174,farsideB174Disposition} from '../src/market/phase15-btc-far
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-import {referenceTiming} from '../src/phase25/input-routes.mjs';
+import {referenceTiming,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {reportingCalendar} from '../src/phase25/receipt-calendar.mjs';
 import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 
@@ -157,11 +157,26 @@ export function referenceCoverage(id,previous,cases,asOf){
   missingDates.size>0&&'보관본에 없는 날짜 '+[...missingDates].sort().join(', '),
   '날짜 일치 '+count+'건 (그중 시계열 단절 '+disconnected+'건)',
   breaks.has(asOf)&&pair(previous.get(asOf),asOf)&&'현재 두 날짜 사이 시계열 단절'].filter(Boolean).join(' · ');
+ // A calendar match alone does not establish availability by the close.
+ // Retain both public citations even when a change must be withheld.
+ const prior=previous.get(asOf);
+ const currentPair=pair(prior,asOf);
+ const sessionRows=currentPair?[prior,asOf].map(date=>{
+  const p=records.find(row=>row.date===date);
+  return {date,value:p.value,unit:cnn?'점':ref.unit,published:cnn?p.published:undefined,
+   url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl};
+ }):[];
+ const pairBasis=!currentPair?'두 거래일 관측 미충족':
+  breaks.has(asOf)?'시계열 단절 · 비교 제외':
+  cnn?sessionRows.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고 전용':'2차 보도 · 마감 전 이용 미확인':
+  rates?'FRED DGS2 보고 · 최초 발표판 미확인':
+  id==='btc'?'일말 종가 보고 · 장중가와 별도':
+  id==='nasdaq100_futures'?'정규장 마감 보고 · 정산가 미확인':'종가 보고 · 원문별 대조';
  const reports=cnn?reportCoverage(records.filter(p=>p.date<=asOf),previous,eligible,asOf):null;
  return {source:rates?'Federal Reserve H.15 · FRED DGS2':ref.source,
   url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?reports.current.at(-1)?.url:records.findLast(p=>p.date<=asOf)?.sourceUrl,
   kind:cnn?ref.kind+' · 날짜 대조 전용':'보고 · 날짜 대조 전용',reports,asOf,observations:dates.size,
-  currentPair:pair(previous.get(asOf),asOf),matchedPairs:count,cases:eligible.length,gaps,disconnected,alignment,
+  currentPair,sessionRows,pairBasis,matchedPairs:count,cases:eligible.length,gaps,disconnected,alignment,
   limitation:cnn?'공식 종가 미확인 · 출처별 불일치 · 당일 보도 시각 미확인 시 장중 이용 가정 금지 · 모델 제외':rates?'2026-12-30 공개판 · 과거 최초 발표판 미확인':
    id==='nasdaq100_futures'?'월물·정산 기준 미확인':id==='btc'?'일말 종가와 장중 보도 분리':'공개 종가 표본 · 연속 이력 미확인'};
 }
@@ -178,7 +193,9 @@ export function coverageCsv(results){
   '발표일','발표 시점 구분','대응 거래일(참고용)','발표 일정 출처','발표 일정 링크',
   '직전 두 거래일 모두 사례 종료일까지 보도된 사례 수','그중 종료일 전까지 보도된 사례 수',
   '종료 3·2거래일 전 마감값이 모두 전 거래일까지 보도된 사례 수',
-  '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크','참고값 시점 주의','참고값 출처 충돌 여부','1.5 별도 점검 관측·수집 기록','점검 원문 링크']];
+  '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크','참고값 시점 주의','참고값 출처 충돌 여부','1.5 별도 점검 관측·수집 기록','점검 원문 링크',
+  '화면 표시값','비교 근거','비교 추가 출처','별도 이력 대조 기준(모델 제외)',
+  '직전 거래일 관측','직전 보도일','직전 원문','기준 거래일 관측','기준일 값의 보도일','기준일 원문','직접 입력 직전 관측일','직접 입력 직전 보고값','직접 입력 게시 파일','게시 종목 코드']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
@@ -196,7 +213,14 @@ export function coverageCsv(results){
     h?.reports?.current.map(r=>r.url).join(' / '),
     o?'':referenceTiming(r,asOf),!o&&r?.conflict?'출처 충돌':'',
     c.reviewLinks?.map(link=>link.label+' · '+link.timing).join(' / '),
-    c.reviewLinks?.map(link=>link.url).join(' / ')]);
+    c.reviewLinks?.map(link=>link.url).join(' / '),
+    routeDisplay(o&&{id:d.id,fields:o.values,unit:o.unit},r),
+    o?o.description:r?.note,
+    o?'':[...new Set([r?.comparisonUrl,...(r?.comparisons??[]).map(p=>p.url)].filter(Boolean))].join(' '),
+    h?.pairBasis,...[0,1].flatMap(i=>{
+     const point=h?.sessionRows?.[i];
+     return point?[point.date+' '+point.value+' '+point.unit,point.published,point.url]:['','',''];
+    }),o?.previousDate,o?.publishedPair?.previousValue,o?.publishedPair?.file,o?.publishedPair?.ticker]);
   }
  }
  const quote=v=>{
