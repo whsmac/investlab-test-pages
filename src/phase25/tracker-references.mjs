@@ -45,9 +45,9 @@ function valuationComparison(id){
 // establish a daily history, and an unknown release must stay unknown.
 // Public samples from 1.5 d946d67c, src/ui/phase15-tracker-layout.mjs
 // lines 308–319. Never reconstruct missing sessions or load account rows.
-const hyPrior=HY_BOUNDARY_SOURCES.find(p=>p.asOf==='2026-12-24');
-const hyPriorPct=3.53;
-const fsrPrior={date:'2026-09-30',value:19.31};
+export const hyPrior=HY_BOUNDARY_SOURCES.find(p=>p.asOf==='2026-12-24');
+export const hyPriorPct=3.53;
+export const fsrPrior=Object.freeze({date:'2026-09-30',value:19.31});
 
 function publicationNote(published,asOf,prefix=' · '){
  return published&&asOf&&published>asOf?prefix+'전망 기준일 이후 공개':'';
@@ -750,7 +750,7 @@ function comparison(id,r,asOf){
  }
 }
 
-function snapshot(id,asOf){
+export function publicSnapshot(id,asOf){
  const latest=asOf&&asOf<DRAM_LATEST_PUBLIC.date?DRAM_LATEST_PUBLIC.prior:DRAM_LATEST_PUBLIC;
  if(id==='dram_price'&&(!asOf||asOf>=latest.date))return {...latest,unit:MEMORY_SPOT.unit,
   note:'DDR5 16Gb (2Gx8) 4800/5600 · 세션 평균 · 일말 종가 미확인 · '+MEMORY_SPOT.scope};
@@ -858,7 +858,7 @@ export function trackerReference(id,input,fx,asOf){
     url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json',note:note.join(' · ')};
   }
  }
- const r=snapshot(id,asOf);
+ const r=publicSnapshot(id,asOf);
  if(!r)return null;
  const monthly=/^(m2|cpi_.+|ppi_.+|pce_.+)$/.test(id);
  // A dated press item can have no underlying observation date. Preserve

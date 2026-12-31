@@ -1,3 +1,4 @@
+import {checkChange} from './phase25-change-audit.mjs';
 import {releaseLookup,referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
 import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
@@ -231,6 +232,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   });
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
+  for(const d of definitions)d.changeAudit=checkChange(d,rows.at(-1).date);
   const original=forecasts.find(f=>f.model==='rollingRelease');
   const timing=original?.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;

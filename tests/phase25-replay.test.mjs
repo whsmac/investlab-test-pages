@@ -221,3 +221,24 @@ test('separate session evidence keeps both citations and distinguishes reports a
  assert.deepEqual(referenceCoverage('btc',new Map(),[],end).sessionRows,[]);
  assert.match(referenceCoverage('nasdaq100_futures',new Map([[prior,'2026-12-23']]),[],prior).pairBasis,/단절/);
 });
+
+test('recheck public changes without filling gaps or combining different units',async()=>{
+ const {checkChange}=await import('../scripts/phase25-change-audit.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const day='2026-12-29';
+ const check=(id,change,sessionRows)=>{
+  const reference=trackerReference(id,null,null,day);
+  return checkChange({id,reference,comparison:{change:change??reference.changeLabel},
+   connection:{separateHistory:{sessionRows}}},day);
+ };
+ assert.equal(check('pce_headline').amount,-0.1);
+ assert.equal(check('hy_spread').amount,-1);
+ assert.equal(check('cdx_hy').unit,'가격 포인트');
+ assert.equal(check('gpu_price').amount,21.82);
+ assert.equal(check('nand_price').before,undefined);
+ assert.throws(()=>check('cdx_hy','2026-12-28 대비 -0.02 bp'),/불일치/);
+ assert.throws(()=>check('cpi_core','전월 대비 +0.3%p'),/불일치/);
+ assert.throws(()=>check('dow',undefined,[{date:'2026-12-28',value:0}]),/불일치/);
+ assert.throws(()=>check('hy_spread','2026-12-23 대비 -1 bp'),/불일치/);
+ assert.throws(()=>check('gpu_price','직전 보도 호가 대비 -21.82%'),/불일치/);
+});

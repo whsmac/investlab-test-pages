@@ -195,11 +195,12 @@ export function coverageCsv(results){
   '종료 3·2거래일 전 마감값이 모두 전 거래일까지 보도된 사례 수',
   '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크','참고값 시점 주의','참고값 출처 충돌 여부','1.5 별도 점검 관측·수집 기록','점검 원문 링크',
   '화면 표시값','비교 근거','비교 추가 출처','별도 이력 대조 기준(모델 제외)',
-  '직전 거래일 관측','직전 보도일','직전 원문','기준 거래일 관측','기준일 값의 보도일','기준일 원문','직접 입력 직전 관측일','직접 입력 직전 보고값','직접 입력 게시 파일','게시 종목 코드']];
+  '직전 거래일 관측','직전 보도일','직전 원문','기준 거래일 관측','기준일 값의 보도일','기준일 원문','직접 입력 직전 관측일','직접 입력 직전 보고값','직접 입력 게시 파일','게시 종목 코드',
+  '변화량 대조 방식','비교 시작','비교 종료','이전 값','이후 값','값 단위','이전 근거 링크','검산·공표 변동폭','변동 단위']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
-   const {observation:o,reference:r,connection:c,comparison:p}=d;
+   const {observation:o,reference:r,connection:c,comparison:p,changeAudit:a}=d;
    const h=c?.separateHistory,e=c?.release;
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
@@ -220,10 +221,12 @@ export function coverageCsv(results){
     h?.pairBasis,...[0,1].flatMap(i=>{
      const point=h?.sessionRows?.[i];
      return point?[point.date+' '+point.value+' '+point.unit,point.published,point.url]:['','',''];
-    }),o?.previousDate,o?.publishedPair?.previousValue,o?.publishedPair?.file,o?.publishedPair?.ticker]);
+    }),o?.previousDate,o?.publishedPair?.previousValue,o?.publishedPair?.file,o?.publishedPair?.ticker,
+    a?.basis,a?.old,a?.period,a?.before,a?.after,a?.valueUnit,a?.priorUrl,a?.amount,a?.unit]);
   }
  }
  const quote=v=>{
+  if(typeof v==='number'&&Number.isFinite(v))return '"'+v+'"';
   const text=String(v??'').replaceAll('"','""');
   return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text+'"';
  };
