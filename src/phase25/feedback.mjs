@@ -40,6 +40,8 @@ button.onclick=()=>{
   const period=document.querySelector('#historyPeriod [aria-pressed=true]');
   parts.push(ticker.value,period?.textContent,document.querySelector('#source').textContent,document.querySelector('#reading').textContent);
  }
+ const index=document.querySelector('#app select[data-public-index]')?.value;
+ if(index==='NDX'||index==='SPX')parts.push(index);
  context.textContent=parts.filter(Boolean).join(' · ');
  clearResult();
  dialog.showModal();

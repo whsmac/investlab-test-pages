@@ -102,6 +102,11 @@ export function render(root,market){
    for(const d of coverage.distribution)el(detail,'p',d.session+'거래일 후 · 하위 25% 경계 '+fmt(d.low)+'% · 중앙값 '+fmt(d.middle)+'% · 상위 25% 경계 '+fmt(d.high)+'%');
   }
  }
- ticker.onchange=period.onchange=refresh;refresh();
+ const periodKey='phase25.patternPeriod';
+ const saved=sessionStorage.getItem(periodKey);
+ if([...period.options].some(option=>option.value===saved))period.value=saved;
+ ticker.onchange=refresh;
+ period.onchange=()=>{sessionStorage.setItem(periodKey,period.value);refresh();};
+ refresh();
  watchModel(market.model,refresh);
 }

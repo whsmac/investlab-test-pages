@@ -1,6 +1,6 @@
 import {briefingLink} from '../phase25/public-news.mjs';
 import {axisTicks,levelScale} from '../phase25/chart-axis.mjs';
-import {linkIndex} from '../phase25/ui.mjs';
+import {linkIndex,pointControls} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
@@ -26,7 +26,9 @@ function svg(tag,attrs,text='') {
   return node;
 }
 
+const sync=pointControls($('#reading'),i=>inspect(i,true));
 function inspect(index,highlight=false) {
+  sync(index,points.length-1,boundary);
   probe.value = index;
   const point = points[index];
   const reading = label(point)+' · '+kind(point)+' · '+format(point.close);

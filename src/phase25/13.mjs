@@ -79,8 +79,19 @@ export function render(root,market,shareClient=null){
  }
  personal.onchange=scopeLabel;
  type.onchange=()=>{extra.hidden=extra.disabled=type.value!=='target';scopeLabel();};type.onchange();
- file.onchange=()=>{meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);scopeLabel();};
  const msg=el(upload,'p'),list=el(root,'div');list.className='report-panel';
+ msg.setAttribute('role','status');
+ submit.disabled=true;
+ file.addEventListener('change',()=>{
+  const chosen=file.files[0];
+  meta.hidden=meta.disabled=/\.json$/i.test(chosen?.name);
+  scopeLabel();
+  const limit=meta.disabled?3:2;
+  const oversized=chosen&&chosen.size>limit*1000000;
+  submit.disabled=!chosen||oversized;
+  msg.textContent=oversized?limit+'MB 이하 파일을 선택하세요.':'';
+  file.setCustomValidity(msg.textContent);
+ });
  form.onsubmit=async e=>{
   e.preventDefault();
   if(submit.disabled)return;

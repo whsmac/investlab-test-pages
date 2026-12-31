@@ -24,11 +24,41 @@ export function input(parent,label,type='text',value=''){
 export const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 export function linkIndex(picker){
  const key='phase25.index';
+ picker.dataset.publicIndex='';
  const saved=sessionStorage.getItem(key);
  if(Object.hasOwn(indices,saved))picker.value=saved;
  picker.addEventListener('change',()=>sessionStorage.setItem(key,picker.value));
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
+
+// Navigate actual samples, including sparse calendars, without interpolating dates.
+export function pointControls(reading,move){
+ const bar=document.createElement('div');
+ bar.className='point-controls';
+ bar.setAttribute('role','group');
+ bar.setAttribute('aria-label','차트 관측값 이동');
+ reading.after(bar);
+ let current,anchor,limit;
+ function action(text,title,index){
+  const button=el(bar,'button',text);
+  button.type='button';
+  button.setAttribute('aria-label',title);
+  button.onclick=()=>move(index());
+  return button;
+ }
+ const prev=action('‹','이전 지점',()=>current-1);
+ const reset=action('기준점','차트 기준점',()=>anchor);
+ const end=action('마지막','차트 마지막 지점',()=>limit);
+ const next=action('›','다음 지점',()=>current+1);
+ return (i,last,base)=>{
+  current=i;limit=last;anchor=base;
+  bar.hidden=last<1;
+  prev.disabled=i===0;
+  next.disabled=end.disabled=i===last;
+  reset.hidden=base<0||base===last;
+  reset.disabled=i===base;
+ };
+}
 
 export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead,readingNote}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
@@ -44,6 +74,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
  names.forEach((name,i)=>el(legend,'span',(i===dash?'┄ ':'━ ')+name).style.color=colors[i]);
  const ratios=positions(labels,calendar);
  const sameDate=calendar&&new Set(labels).size!==labels.length;
+ const sync=pointControls(reading,selectPoint);
  let selected=reference>0?reference:labels.length-1,pixels=[];
  canvas.tabIndex=0;
  canvas.setAttribute('role','slider');
@@ -126,7 +157,9 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   const note=readingNote?.(selected);
   if(note)details.push(note);
   const text=details.join(' · ');
-  if(reading.textContent!==text){reading.textContent=text;onRead?.(selected);}
+  if(reading.textContent!==text)reading.textContent=text;
+  if(canvas.getAttribute('aria-valuenow')!==String(selected))onRead?.(selected);
+  sync(selected,labels.length-1,reference);
   canvas.setAttribute('aria-valuenow',selected);
   canvas.setAttribute('aria-valuetext',text);
  }

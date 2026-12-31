@@ -117,3 +117,10 @@ header:has(.forecast-picker) span{white-space:nowrap}
  .forecast-side :is(#news,.more,summary){font-size:16px}
  .forecast-side #headline{white-space:normal;line-height:1.6}
 }
+
+.point-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0}
+.point-controls button{font:inherit;font-size:14px;min-width:44px;min-height:44px;padding:5px 11px;cursor:pointer;background:#12223a;color:#e3f3ff;border:1px solid #446181;border-radius:9px}
+.point-controls button:is(:first-child,:last-child){font-size:22px;line-height:1}
+.point-controls button:disabled{opacity:.55;cursor:default}
+.point-controls button:enabled:is(:hover,:focus-visible){border-color:var(--blue);color:var(--blue)}
+.forecast-layout #panel .point-controls{order:1}
