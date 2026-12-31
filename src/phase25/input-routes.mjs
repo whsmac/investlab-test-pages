@@ -273,11 +273,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt,benchmark,monthly}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt,benchmark,monthly,balance}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,benchmark?.detail,monthly?.note,role,published?'발표·보도 '+published:'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,benchmark?.detail,monthly?.note,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
      if(monthly?.url&&monthly.url!==url){
       const previous=el(citation,'a',' · 전월 원문 ↗');
       previous.href=monthly.url;previous.target='_blank';previous.rel='noopener noreferrer';
@@ -298,10 +298,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      if(release){
       const event=el(citation,'a');
       event.href=release.link;event.target='_blank';event.rel='noopener noreferrer';
-      event.textContent=' · '+release.agency+' '+release.day+(release.afterClose?' 장 마감 후':'')+' 발표 · 최초 발표값 여부 미확인 ↗';
+      event.textContent=' · '+release.agency+' '+(balance?.week?.detail??
+       release.day+(release.afterClose?' 장 마감 후':'')+' 발표')+' · 최초 발표값 여부 미확인 ↗';
      }
     }:undefined;
-    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,formatValue,onRead});
+    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead});
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
@@ -417,7 +418,8 @@ export function routeCsv(rows,symbol,asOf,model,market){
    !v&&ref&&referencePlot(r.id,asOf);
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
   if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
-  for(const {crossCheck,receipt} of chart?.samples??[]){
+  for(const {crossCheck,receipt,balance} of chart?.samples??[]){
+   if(balance?.week)comparisons.push({source:'Federal Reserve H.4.1',detail:balance.week.detail,url:balance.week.url});
    if(crossCheck)comparisons.push(crossCheck);
    if(receipt&&!comparisons.some(c=>c.detail.includes(receipt.note)))
     comparisons.push({source:'뉴욕연준 별도 수집 기록',detail:receipt.note,url:receipt.url});

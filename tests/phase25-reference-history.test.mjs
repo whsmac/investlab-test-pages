@@ -256,3 +256,34 @@ test('display cutoff respects later releases and keeps separate collection evide
   assert.equal(at(id).release,null);
  }
 });
+
+test('연준 수요일 잔액과 주간 평균 증감은 별도 근거로만 표시한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ for(const [id,delta,average,change] of [
+  ['bank_reserves',86680,2950373,-45340],['tga',-51874,900374,50698]
+ ]){
+  const plot=referencePlot(id,'2026-12-29'),last=plot.samples.at(-1);
+  assert.equal(last.balance.prior,'2026-12-16');
+  assert.equal(last.balance.delta,delta);
+  assert.equal(last.balance.week.average,average);
+  assert.equal(last.balance.week.change,change);
+  assert.equal(last.balance.week.opposite,true);
+  assert.equal(last.balance.week.url,last.release.link);
+  assert.equal(last.value,plot.lines['USD 백만'].at(-1));
+  assert.equal(plot.samples.filter(p=>p.balance?.week).length,1);
+  assert.ok(referencePlot(id,'2026-12-28').samples.every(p=>!p.balance?.week));
+ }
+});
+
+test('월간 잔액은 인접한 기간에만 같은 단위로 비교한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {balanceComparisons}=await import('../src/phase25/balance-comparison.mjs');
+ for(const [id,delta] of [['m2',91.3],['margin_debt',-87646]]){
+  const plot=referencePlot(id,'2026-12-29');
+  assert.equal(plot.samples.at(-1).balance.delta,delta);
+  assert.equal(plot.samples[0].balance,undefined);
+  const samples=[plot.samples[0],{...plot.samples[2],balance:undefined}];
+  balanceComparisons(id,{...plot,samples},'2026-12-29');
+  assert.equal(samples[1].balance,undefined);
+ }
+});

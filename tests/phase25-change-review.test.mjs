@@ -44,3 +44,16 @@ test('crypto web display cannot replace an API observation or its source',()=>{
   assert.throws(()=>compareReference({id,reference},day,{follow:changed}),/확인 필요/);
  }
 });
+
+test('목표 범위는 결정문과 효력일 전후 양쪽 금리가 모두 일치해야 한다',async()=>{
+ const {policyMove}=await import('../src/phase25/public-history-reference.mjs');
+ const ref=dashboard.dashboardReference({id:'fed_target_range'},'1Y');
+ const {a,b,amount}=policyMove(ref,day);
+ assert.equal(amount,25);
+ assert.equal(a.date,'2026-12-09');
+ assert.equal(b.date,'2026-12-10');
+ assert.equal(policyMove(ref,a.date),null);
+ for(const rows of [[a,a,b],[{...a,date:'2026-12-08'},b],[a,{...b,estimated:true}],
+  [{...a,value:{...a.value,upper:4.1}},b],[{...a,value:{...a.value,lower:3.7}},b]])
+  assert.equal(policyMove(ref,day,rows),null);
+});

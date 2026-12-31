@@ -44,7 +44,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -192,7 +192,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41]=await sourceModules();
  for(const key of ['CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
@@ -262,7 +262,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문']];
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거']];
  const seen=new Map();
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
@@ -279,7 +279,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,cnn,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
    const basis=id==='srf'?'RPONTSYD 국채 담보만 · ':id==='on_rrp'?'RRPONTSYD 국채 역레포만 · ':'';
-   const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf);
+   const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,history,chip:chips.get(id)},asOf);
    if(basis&&change[0])change[0]=basis+change[0];
    const h=o?null:referenceHistory(id,asOf);
    const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
@@ -296,7 +296,28 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     const lines=Object.entries(plot.lines);
     const values=lines[0][1];
     assert.equal(plot.samples.length,values.length);
+    const balances=id==='tga'?history.PUBLIC_TGA_ROWS:
+     id==='margin_debt'?finra.FINRA_REFERENCE.rows.map(([date,value])=>({date,value})):
+     ['fed_assets','fed_treasuries','bank_reserves','m2'].includes(id)?scalars.PUBLIC_SCALAR_HISTORY[id].rows:null;
     for(const [i,p] of plot.samples.entries()){
+     if(balances){
+      const original=balances.filter(row=>row.date===plot.labels[i]||row.date===p.date);
+      assert.equal(original.length,1,id+' 잔액 기준일');
+      assert.equal(p.value,original[0].value);
+      if(i&&!plot.breaks[i]){
+       assert.equal(p.balance.prior,plot.labels[i-1]);
+       assert.equal(p.balance.unit,lines[0][0]);
+       assert.equal(p.balance.delta,Number((p.value-values[i-1]).toFixed(1)));
+      }else assert.ok(!p.balance);
+      const ref=h41.h41BasisReference(id,p.date);
+      if(ref&&ref.checkedOn<=asOf&&ref.publication<asOf&&p.balance){
+       assert.equal(p.value,ref.wednesday);
+       assert.equal(p.release.day,ref.publication);
+       assert.equal(p.balance.week.url,ref.sourceUrl);
+       assert.equal(p.balance.week.average,ref.average);
+       assert.equal(p.balance.week.change,ref.averageWeeklyChange);
+      }else assert.ok(!p.balance?.week);
+     }
      assert.equal(lines.length,p.upperUrl?2:1);
      assert.ok(validDay(p.date)&&p.date<=asOf&&plot.labels[i]===p.date.slice(0,plot.labels[i].length));
      assert.ok(!p.published||validDay(p.published)&&p.published>=p.date&&p.published<=asOf);
@@ -357,7 +378,9 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
        check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
        p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,releaseBoundary(p,asOf),
-       priceIds.includes(id)?p.value.toFixed(1):'',p.benchmark?.average,p.benchmark?.gap,p.benchmark?.detail,p.monthly?.note,p.monthly?.url]);
+       priceIds.includes(id)?p.value.toFixed(1):'',p.benchmark?.average,p.benchmark?.gap,p.benchmark?.detail,p.monthly?.note,p.monthly?.url,
+       p.balance?.prior,p.balance?.delta,p.balance?.week?.average,p.balance?.week?.change,
+       p.balance?.week?.detail??p.balance?.detail]);
      }
     }
    }

@@ -5,6 +5,7 @@ import {pairedReports} from './paired-reports.mjs';
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
 import {inflationComparison} from './tracker-references.mjs';
+import {balanceComparisons} from './balance-comparison.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
@@ -148,7 +149,7 @@ function sampledIndex(id,asOf){
 
 export function referencePlot(id,asOf){
  const h=referenceHistory(id,asOf);
- if(!h?.count)return sampledIndex(id,asOf)??reportSamples(id,asOf);
+ if(!h?.count)return sampledIndex(id,asOf)??balanceComparisons(id,reportSamples(id,asOf),asOf);
  const monthly=priceIds.includes(id)||id==='m2';
  const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
  const cnn=id==='cnn_fear_greed';
@@ -197,7 +198,7 @@ export function referencePlot(id,asOf){
   attachComparisons(samples,publicIndexReference('btc','3y'),asOf,unit,'UTC 일말과 산출 시점 별도 · 등락률 아님');
  }
  if(cnn)attachComparisons(samples,CNN_CLOSE_REFERENCE,asOf,'점','2차 집계 · 공식 종가 미확인');
- return {lines,labels,breaks,basis,notice:id==='btc'?PUBLIC_BTC_NOTICE:undefined,source:h.source,kind:h.kind,samples};
+ return balanceComparisons(id,{lines,labels,breaks,basis,notice:id==='btc'?PUBLIC_BTC_NOTICE:undefined,source:h.source,kind:h.kind,samples},asOf);
 }
 
 // Open only on a user's click. Do not mirror or download the underlying series.

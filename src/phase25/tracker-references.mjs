@@ -1,6 +1,6 @@
 import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
-import {historyReferences,indexReferences} from './public-history-reference.mjs';
+import {historyReferences,indexReferences,policyMove} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
@@ -674,8 +674,13 @@ function publicChange(id,r,asOf){
   return {label,note:r.published+' 보도 · eBay 매물 3건 평균 추정 · '+r.priorDate+' 참고 '+
    r.prior.toLocaleString('en-US')+' → '+r.date+' '+r.value.toLocaleString('en-US')+' USD/카드 · '+label+' · 체결가 아님'};
  }
- if(id==='fed_target_range'&&r.asOf==='2026-12-10'&&r.note?.includes('+25bp 인상'))
-  return {label:'직전 결정 대비 +25 bp',note:'목표 범위 변경 · 실효금리와 별도'};
+ if(id==='fed_target_range'){
+  const move=policyMove(r,asOf);
+  if(!move)return;
+  const {amount,before,after,a,b}=move;
+  return {label:'직전 결정 대비 '+(amount>0?'+':'')+amount+' bp',
+   note:'목표 범위 변경 · 실효금리와 별도 · '+a.date+' '+before+'% → '+b.date+' '+after+'% · 상·하한 보고값 대조'};
+ }
  if((id==='dram_price'||id==='nand_price')&&Number.isFinite(r.change)){
   // The board reports a rate, not a second execution price.
   const label='공개 호가 변동률 '+(r.change>0?'+':'')+r.change.toFixed(2)+'%';

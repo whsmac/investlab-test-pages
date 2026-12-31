@@ -8,6 +8,25 @@ export const historySeries=new Map([
  ['btc',PUBLIC_BTC_ROWS],['tga',PUBLIC_TGA_ROWS],['fed_target_range',PUBLIC_RATE_ROWS]
 ]);
 export const historyReviewDay='2026-12-31';
+// An announced change must agree with BOTH independently stored bounds.
+// Do not manufacture a previous range by subtracting the announcement.
+export function policyMove(ref,asOf,rows=PUBLIC_RATE_ROWS){
+ if(!validDay(ref?.asOf)||!validDay(asOf)||ref.asOf>asOf)return null;
+ const i=rows.findIndex(p=>p.date===ref.asOf);
+ if(i<1||rows[i+1]?.date===ref.asOf)return null;
+ const a=rows[i-1],b=rows[i];
+ if(!validDay(a.date)||Date.parse(b.date)-Date.parse(a.date)!==86400000||
+    rows[i-2]?.date===a.date||!a.sourceUrl||!a.upperUrl||
+    a.sourceUrl!==b.sourceUrl||a.upperUrl!==b.upperUrl||
+    [a,b].some(p=>p.estimated!==false||!Number.isFinite(p.value?.lower)||
+     !Number.isFinite(p.value.upper)||p.value.lower>p.value.upper))return null;
+ const amount=Number(ref.note?.match(/([+-]\d+)bp/)?.[1]);
+ const range=p=>p.value.lower.toFixed(2)+'~'+p.value.upper.toFixed(2);
+ if(ref.display!==range(b)+'%'||!Number.isFinite(amount)||
+    !['lower','upper'].every(key=>Math.abs((b.value[key]-a.value[key])*100-amount)<1e-8))return null;
+ return {a,b,amount,before:range(a),after:range(b)};
+}
+
 export function historyReferences(id,asOf){
  const rows=historySeries.get(id);
  if(!rows||!validDay(asOf))return [];

@@ -30,7 +30,7 @@ export function linkIndex(picker){
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,formatValue=fmt,onRead}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
@@ -93,7 +93,11 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
    c.beginPath();
    line.forEach((v,i)=>{
     if(!Number.isFinite(v))return;
-    if(sameDate||breaks[i]||!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));else c.lineTo(x(i),y(v));
+    if(sameDate||breaks[i]||!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));
+    else{
+     if(step&&v!==line[i-1])c.lineTo(x(i),y(line[i-1]));
+     c.lineTo(x(i),y(v));
+    }
    });
    c.stroke();c.setLineDash([]);
    line.forEach((v,i)=>{

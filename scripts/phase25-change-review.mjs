@@ -1,7 +1,8 @@
+import {policyMove} from '../src/phase25/public-history-reference.mjs';
 import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
 // Align with the forecast's two dates, not necessarily the last two points
 // in a later release. Never infer a prior observation from a published change.
-export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip},asOf){
+export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip,history},asOf){
  if(d.comparison.hold)return Array(10).fill('');
  const {id,observation,reference,changeAudit:a}=d;
  const fail=()=>{throw Error(id+' 1.5 변화 근거·단위 불일치')};
@@ -14,7 +15,10 @@ export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip},as
  if(id==='fed_target_range'){
   const ref=dashboard.dashboardReference({id},'1Y');
   if(ref.asOf!==date||ref.url!==reference.url||a.unit!=='bp'||Number(ref.note.match(/([+-]\d+)bp/)?.[1])!==a.amount)fail();
-  return output('FOMC 공표 변동폭 일치');
+  const pair=policyMove(ref,asOf,history?.PUBLIC_RATE_ROWS);
+  if(!pair||pair.amount!==a.amount||reference.display!==ref.display)fail();
+  return ['FOMC 공표 변동폭 및 상·하한 일치',pair.a.date,pair.before,date,pair.after,'%',a.amount,a.unit,
+   pair.a.sourceUrl+' '+pair.a.upperUrl,timing];
  }
  if(id==='dram_price'){
   const session=sessions.find(s=>s.asOf===date);
