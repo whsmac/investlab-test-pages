@@ -504,20 +504,28 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        assert.equal(check.checked,other.checked);
       }
      }
+     const change=p.estimateChange??p.daily;
+     if(p.estimateChange){
+      const prior=plot.samples[i-1];
+      assert.ok(prior&&prior.published<=p.published&&p.published<=asOf&&!p.benchmark?.repeated);
+      assert.equal(change.url,prior.url);
+      assert.equal(change.prior,prior.date);
+      assert.equal(change.delta,(Math.round(p.value*100)-Math.round(prior.value*100))/100);
+     }
      for(const [j,[unit,line]] of lines.entries()){
       const url=j?p.upperUrl:p.url;
       assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
       assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
-       plot.kind,p.published??p.firstRelease??'미확인',p.source,url,p.role??'참고 · 계산 제외',p.edition??plot.notice??scalarSources.get(id)?.notice,
+       p.excludeChange?plot.kind+' · '+p.excludeChange:plot.kind,p.published??p.firstRelease??'미확인',p.source,url,p.role??'참고 · 계산 제외',p.edition??plot.notice??scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
        check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
        p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,releaseBoundary(p,asOf),
        priceIds.includes(id)?p.value.toFixed(1):'',p.benchmark?.average,p.benchmark?.gap,p.benchmark?.detail,p.monthly?.note,p.monthly?.url,
        p.balance?.prior,p.balance?.delta,p.balance?.week?.average,p.balance?.week?.change,
        p.balance?.week?.detail??p.balance?.detail,
-       p.daily?.prior,p.daily?.value,p.daily?.delta,p.daily?.unit,p.daily?.gap?p.daily.gapNote||'전일 대비 아님':'',
-       p.credit?.checked,p.credit?.spread,p.credit?.detail,p.daily?.detail??p.comparisonHold,p.daily?.url]);
+       change?.prior,change?.value,change?.delta,change?.unit,p.daily?.gap?p.daily.gapNote||'전일 대비 아님':'',
+       p.credit?.checked,p.credit?.spread,p.credit?.detail,change?.detail??p.comparisonHold,change?.url]);
      }
     }
    }

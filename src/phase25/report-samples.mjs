@@ -12,17 +12,53 @@ import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
+// These are differences between published estimates, never daily returns.
+// The chart may contain more history than the pair used by the summary.
+const estimateBasis=new Map([
+ ['nasdaq100_forward_pe','Nasdaq 발표판 간 차이'],
+ ['sox_forward_pe','Nasdaq 발표판 간 차이'],
+ ['sp500_forward_pe','연준 동일 보고서 내 관측값 차이'],
+ ['algo_buying','미국 주식 횡보 가정 · 1주 전망 보도값 차이 · 실제 매매 제외'],
+ ['retail_buying','1~11월 누적 전년 동기 차이 · 원차트 미대조'],
+ ['hbm_price','보도일 기준 · 실제 계약가 증감 아님'],
+ ['gpu_price','매물 평균 호가 차이 · 체결가 제외']
+]);
+
+function compareEstimates(id,samples,unit){
+ const basis=estimateBasis.get(id);
+ if(!basis)return;
+ for(let i=1;i<samples.length;i++){
+  const p=samples[i],a=samples[i-1];
+  const hold=p.excludeChange||a.excludeChange||
+   (p.benchmark?.repeated&&'동일 추정치 재수록')||
+   (!a.published||!p.published||a.published>p.published?'발표 순서 미확인':'')||
+   (id==='retail_buying'&&(!a.date.endsWith('-11-30')||!p.date.endsWith('-11-30')||
+    Number(p.date.slice(0,4))-Number(a.date.slice(0,4))!==1)&&'전년 동기 미확인');
+  if(hold){
+   p.comparisonHold=hold+' · 증감 비교 보류';
+   continue;
+  }
+  const delta=Number((p.value-a.value).toFixed(2));
+  const detail=a.date+' 추정값 '+a.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+
+   (delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+unit+' (계산) · '+basis;
+  p.estimateChange={prior:a.date,url:a.url,value:a.value,delta,unit,detail};
+ }
+}
+
 export function reportSamples(id,asOf){
  if(!validDay(asOf))return null;
  function series(rows,basis,unit,kind,origin={},interval=0){
-  const samples=rows.map(p=>({date:p.date,value:p.value,session:p.session,source:p.source??origin.source,
+  const samples=rows.map(p=>({date:p.date,value:p.value,session:p.session,excludeChange:p.excludeChange,source:p.source??origin.source,
    url:p.url??origin.url,published:p.published??origin.published,...(p.benchmark&&{benchmark:p.benchmark})}))
    .filter(p=>p.date<=asOf&&(!p.published||p.published<=asOf))
    .sort((a,b)=>a.date.localeCompare(b.date));
   if(samples.length<2||samples.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||
    !p.source||!p.url?.startsWith('https://')||p.published&&(!validDay(p.published)||p.published<p.date)||
    i&&samples[i-1].date===p.date))return null;
-  return {basis,kind,samples,labels:samples.map(p=>interval===31?p.date.slice(0,7):p.date),
+  compareEstimates(id,samples,unit);
+  const sources=samples.map(p=>p.excludeChange?unit+' · '+p.excludeChange:
+   p.benchmark?.repeated?unit+' · 직전판과 동일':undefined);
+  return {basis,kind,sources,samples,labels:samples.map(p=>interval===31?p.date.slice(0,7):p.date),
    lines:{[unit]:samples.map(p=>p.value)},breaks:samples.map((p,i)=>i>0&&
     Date.parse(p.date)-Date.parse(samples[i-1].date)>interval*86400000)};
  }
@@ -40,7 +76,11 @@ export function reportSamples(id,asOf){
   case 'institutional_buying':
    return series(ICI_DOMESTIC.points,'ICI 미국 주식 ETF 주간 순발행 · 기관 순매수와 별도','십억 USD','추정',ICI_DOMESTIC,8);
   case 'algo_buying':
-   return series(ctaComparablePoints().map(p=>({...p,published:p.date,value:p.weekly})),
+   return series(ctaComparablePoints().map(p=>{
+    const excludeChange=p.approximate?'전체 시나리오 근삿값':
+     p.basis?.includes('불일치')?'보도 날짜 불일치':'';
+    return {...p,published:p.date,value:p.weekly,excludeChange};
+   }),
     'CTA 1주 매수 전망 · 보도일 기준','십억 USD','추정');
   case 'nasdaq100_forward_pe':
   case 'sox_forward_pe':{
@@ -71,7 +111,7 @@ export function reportSamples(id,asOf){
   case 'nand_price':{
    const points=spotSamples(id),r=publicSnapshot(id,asOf);
    if(r?.wafer&&r.report)points.push({date:r.asOf.slice(0,10),value:r.value,
-    source:r.source,url:r.report.url,published:r.report.published});
+    session:r.asOf.slice(11,16)+' GMT+8',source:r.source,url:r.report.url,published:r.report.published});
    return series(points,'512Gb TLC 주간 현물 평균 호가','USD/wafer','보고',{},7);
   }
  }

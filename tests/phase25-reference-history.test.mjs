@@ -495,3 +495,22 @@ test('참고 증감은 동일 판본끼리 비교하고 마감 보도가 충돌�
  assert.match(rows('institutional_buying').at(-1).daily.detail,/추정값 .*\+22.309/);
  assert.deepEqual(rows('hbm_price').map(p=>p.value),[300,370,432]);
 });
+
+test('판본별 추정값 비교는 재수록·근삿값·날짜 충돌을 건너뛰어 연결하지 않는다',async()=>{
+ const {reportSamples}=await import('../src/phase25/report-samples.mjs');
+ const at=id=>reportSamples(id,'2026-12-29');
+ const cta=at('algo_buying');
+ assert.match(cta.sources[1],/근삿값/);
+ assert.match(cta.sources[2],/날짜 불일치/);
+ assert.ok(cta.samples.slice(1,4).every(p=>p.comparisonHold&&!p.estimateChange));
+ assert.equal(cta.samples.at(-1).estimateChange.delta,6.29);
+ assert.match(cta.samples.at(-1).estimateChange.detail,/실제 매매 제외/);
+ const sox=at('sox_forward_pe');
+ assert.ok(sox.samples.slice(-4).every(p=>p.comparisonHold&&!p.estimateChange));
+ const ndx=at('nasdaq100_forward_pe').samples;
+ assert.equal(ndx.at(-1).estimateChange.url,ndx.at(-2).url);
+ assert.equal(ndx.at(-1).estimateChange.delta,-1.26);
+ assert.equal(at('nand_price').samples.at(-1).session,'14:40 GMT+8');
+ for(const [id,delta] of Object.entries({sp500_forward_pe:-0.33,hbm_price:62,gpu_price:8564,retail_buying:-120}))
+  assert.equal(at(id).samples.at(-1).estimateChange.delta,delta);
+});

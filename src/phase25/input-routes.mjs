@@ -296,12 +296,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,edition,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,edition,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold,estimateChange}=chart.samples[i];
+     const change=estimateChange??daily;
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary(chart.samples[i],asOf)].filter(Boolean).join(' · ');
-     const priorUrl=monthly?.url??daily?.url;
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,change?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary(chart.samples[i],asOf)].filter(Boolean).join(' · ');
+     const priorUrl=monthly?.url??change?.url;
      if(priorUrl&&priorUrl!==url){
       const previous=el(citation,'a',monthly?' · 전월 원문 ↗':' · 직전 관측 원문 ↗');
       previous.href=priorUrl;previous.target='_blank';previous.rel='noopener noreferrer';
@@ -326,7 +327,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
        release.day+(release.afterClose?' 장 마감 후':'')+' 발표')+' · 최초 발표값 여부 미확인 ↗';
      }
     }:undefined;
-    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead});
+    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead});
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
