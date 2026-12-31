@@ -10,6 +10,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {publicValue} from '../src/phase25/public-inputs.mjs';
 import {routeDisplay} from '../src/phase25/input-routes.mjs';
+import {conflictEvidence} from './phase25-conflict-audit.mjs';
 import {compareReference} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
@@ -24,7 +25,7 @@ async function sourceModules(ratesOnly=false){
   if(ratesOnly)return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href)]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href)]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -59,7 +60,8 @@ export function compareCard(d,asOf,card){
 
 export async function majorCsv(items,results){
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},{FARSIDE_B174:etf},{NDX_XTB_REPORT:xtb},{chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+ const etf=flows.FARSIDE_B174;
  const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
  const chips=new Map(chipPriceViews('3y').map(c=>[c.id,c]));
  const groups=TRACKER_LAYOUT.flatMap(g=>g.ids.map(id=>[id,g.title]));
@@ -81,7 +83,7 @@ export async function majorCsv(items,results){
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
-  '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값']];
+  '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','출처 충돌 근거(모델 제외)','별도 대조 링크']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -92,7 +94,7 @@ export async function majorCsv(items,results){
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
     card.status??compareCard(d,asOf,card),card.date,
     o?publicValue({id,fields:o.values,unit:''}).trim():card.value,card.unit,card.kind,card.source,card.url,
-    d.connection.release?.published,d.connection.release?.timing,o?.values[0]]);
+    d.connection.release?.published,d.connection.release?.timing,o?.values[0],...conflictEvidence(d,asOf,{flows,history,coin})]);
   }
  }
  return encodeCsv(rows);

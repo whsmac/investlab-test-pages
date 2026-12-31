@@ -158,7 +158,8 @@ function closeLinks(id){
   id==='dow'?publicIndexReference(id,'1m').points[0]?.sourceUrl:null]);
 }
 function sessionLinks(id){
- const ref=publicIndexReference(id,"1d");
+ // A URL-only import can also point to an older sparse public report.
+ const ref=publicIndexReference(id,'3y');
  const alternate=id==='btc'?BTC_UTC_CLOSE_REFERENCE:NQ_RTH_REFERENCE;
  const notices=id==='nasdaq100_futures'?[NQ_YAHOO_PUBLIC_ACCESS.url,NQ_YAHOO_PUBLIC_ACCESS.cmeUrl]:[];
  return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl),alternate.source,alternate.url,...notices]);
