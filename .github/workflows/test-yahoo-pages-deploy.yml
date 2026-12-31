@@ -73,7 +73,7 @@ on:
     - cron: '17 1 * * 2-6'
 
 env:
-  PHASE15_RELEASE_SHA: ecde9243365c89ab0c9b8f5ae0978b8fabb162f9
+  PHASE15_RELEASE_SHA: 313c40c38cdf821db1723a832e1d365fea516139
 
 permissions:
   contents: read
@@ -427,6 +427,29 @@ jobs:
               runtime.add(rel)
               for dep in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+\.(?:mjs|js))['"]""", path.read_text()):
                   pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), dep)))
+          # Version only the Phase 1.5 import graph and entry asset URLs.
+          # A new entry must not reuse cached transitive Phase 1.5 modules.
+          # Shared Stage-1 module bytes and all data assets are left unchanged.
+          def release_bytes(rel):
+              path = src / rel
+              raw = path.read_bytes()
+              if rel == 'market-trends.html':
+                  html = raw.decode('utf-8')
+                  for asset in ('src/ui/phase15-overview.css', 'src/ui/phase15-mobile.css', 'src/ui/phase15-market-trends.mjs'):
+                      old_url = './' + asset
+                      assert html.count(old_url) == 1, asset
+                      html = html.replace(old_url, old_url + '?v=' + pin)
+                  assert html.count('</head>') == 1
+                  return html.replace('</head>', '<meta name="phase15-release" content="' + pin + '">\n</head>').encode('utf-8')
+              if rel.startswith(('src/market/phase15-', 'src/ui/phase15-')) and rel.endswith('.mjs'):
+                  def version_import(match):
+                      dep = posixpath.normpath(posixpath.join(posixpath.dirname(rel), match.group(2)))
+                      assert dep in runtime, (rel, dep)
+                      if dep.startswith(('src/market/phase15-', 'src/ui/phase15-')) or dep in shared_update:
+                          return match.group(1) + match.group(2) + '?v=' + pin + match.group(3)
+                      return match.group(0)
+                  return re.sub(r"""((?:\bfrom\s*|\bimport\s*\(?\s*)['"])(\.{1,2}/[^'"]+\.(?:mjs|js))(['"])""", version_import, raw.decode('utf-8')).encode('utf-8')
+              return raw
           before = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
           for rel in sorted(runtime):
               source, target = src / rel, site / rel
@@ -435,12 +458,12 @@ jobs:
                   assert target.read_bytes() == source.read_bytes(), f'Unrelated shared runtime differs: {rel}'
                   continue
               target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(source, target)
+              target.write_bytes(release_bytes(rel))
           (site / 'phase15-release.json').write_text(json.dumps({'commit':pin,'entry':'market-trends.html'}, indent=2)+'\n')
           after = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
           changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
           assert changed <= runtime | {'phase15-release.json'}, changed - runtime
-          assert all(after[r] == hashlib.sha256((src / r).read_bytes()).hexdigest() for r in runtime)
+          assert all(after[r] == hashlib.sha256(release_bytes(r)).hexdigest() for r in runtime)
           assert not any(k.startswith(('data/', 'research/')) for k in changed)
           print('Verified Phase 1.5 runtime:', len(runtime), 'files; release', pin, '; no existing data replaced.')
           PY
@@ -569,6 +592,29 @@ jobs:
               runtime.add(rel)
               for dep in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+\.(?:mjs|js))['"]""", path.read_text()):
                   pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), dep)))
+          # Version only the Phase 1.5 import graph and entry asset URLs.
+          # A new entry must not reuse cached transitive Phase 1.5 modules.
+          # Shared Stage-1 module bytes and all data assets are left unchanged.
+          def release_bytes(rel):
+              path = src / rel
+              raw = path.read_bytes()
+              if rel == 'market-trends.html':
+                  html = raw.decode('utf-8')
+                  for asset in ('src/ui/phase15-overview.css', 'src/ui/phase15-mobile.css', 'src/ui/phase15-market-trends.mjs'):
+                      old_url = './' + asset
+                      assert html.count(old_url) == 1, asset
+                      html = html.replace(old_url, old_url + '?v=' + pin)
+                  assert html.count('</head>') == 1
+                  return html.replace('</head>', '<meta name="phase15-release" content="' + pin + '">\n</head>').encode('utf-8')
+              if rel.startswith(('src/market/phase15-', 'src/ui/phase15-')) and rel.endswith('.mjs'):
+                  def version_import(match):
+                      dep = posixpath.normpath(posixpath.join(posixpath.dirname(rel), match.group(2)))
+                      assert dep in runtime, (rel, dep)
+                      if dep.startswith(('src/market/phase15-', 'src/ui/phase15-')) or dep in shared_update:
+                          return match.group(1) + match.group(2) + '?v=' + pin + match.group(3)
+                      return match.group(0)
+                  return re.sub(r"""((?:\bfrom\s*|\bimport\s*\(?\s*)['"])(\.{1,2}/[^'"]+\.(?:mjs|js))(['"])""", version_import, raw.decode('utf-8')).encode('utf-8')
+              return raw
           before = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
           for rel in sorted(runtime):
               source, target = src / rel, site / rel
@@ -577,12 +623,12 @@ jobs:
                   assert target.read_bytes() == source.read_bytes(), f'Unrelated shared runtime differs: {rel}'
                   continue
               target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(source, target)
+              target.write_bytes(release_bytes(rel))
           (site / 'phase15-release.json').write_text(json.dumps({'commit':pin,'entry':'market-trends.html'}, indent=2)+'\n')
           after = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
           changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
           assert changed <= runtime | {'phase15-release.json'}, changed - runtime
-          assert all(after[r] == hashlib.sha256((src / r).read_bytes()).hexdigest() for r in runtime)
+          assert all(after[r] == hashlib.sha256(release_bytes(r)).hexdigest() for r in runtime)
           assert not any(k.startswith(('data/', 'research/')) for k in changed)
           print('Verified Phase 1.5 runtime:', len(runtime), 'files; release', pin, '; no existing data replaced.')
           PY
