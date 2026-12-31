@@ -83,16 +83,35 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
   joined.push({feed,rows,spec});
  }
  if(!joined.length)joined.push(...dailyOnly(item,releases,state));
- const alt=joined.sort((a,b)=>b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||b.rows.length-a.rows.length)[0];
+ const longIndex=['dow','nasdaq','sox','nasdaq100_futures'].includes(item.id)&&period!=='1d';
+ const newest=joined.map(c=>c.rows.at(-1).date).sort().at(-1);
+ const alt=joined.sort((a,b)=>{
+  if(longIndex){const recent=c=>Date.parse(newest)-Date.parse(c.rows.at(-1).date)<=7*86400000;
+   if(recent(a)&&recent(b)){const points=c=>c.rows.filter(r=>r.date>=calendarStart(c.rows.at(-1).date,period)).length;const coverage=points(b)-points(a);if(coverage)return coverage;}
+  }
+  return b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||b.rows.length-a.rows.length;
+ })[0];
  const result={item,view,unit:item.unit,kind:item.kind,source:'',tag:item.estimated?'추정':item.alternativeDefinition?'대안':item.archiveCoverage?.complete===false?'일부':'',reference:false};
  // Keep the longer paired chart available for periods the Yahoo history cannot cover.
  const yahoo=item.id==='vix'&&item.binding?.route==='yvix';
- if(alt&&(yahoo?!view.baseline&&period!=='1d'&&alt.rows.length>item.rows.length:item.rows.length<2)){
+ if(alt){
   const {feed,rows,spec}=alt;
   const noReturn=feed==='nq'||feed==='btc';
   const latest=rows.at(-1),start=period==='1d'?rows.at(-2)?.date:calendarStart(latest.date,period);
-  view=noReturn?{latest,change:null,points:rows.filter(r=>r.date>=(start||latest.date)),status:feed==='nq'?'월물 교체·정산 기준 미확인':'일별 보고 순유입 · 누적액 아님'}:periodView({...item,cadence:'일간'},rows,period);
-  Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series+(alt.partial?' · 계정 후속 관측만':''),tag:alt.partial?(caution[feed]?caution[feed]+' · 일부':'일부'):caution[feed]||'참고'});
+  const alternative=noReturn?{latest,change:null,points:rows.filter(r=>r.date>=(start||latest.date)),status:feed==='nq'?'월물 교체·정산 기준 미확인':'일별 보고 순유입 · 누적액 아님'}:periodView({...item,cadence:'일간'},rows,period);
+  // A short restored primary history must not hide a verified, independent
+  // longer history. Never concatenate the two or apply the alternate return
+  // to the primary quote. Keep short period primary and complete views intact.
+  const longer=longIndex&&
+   !view.change&&alternative.points.length>Math.max(1,view.points.length)&&
+   (noReturn||!!alternative.change||alternative.points[0].date<(view.points[0]?.date||latest.date));
+  const use=yahoo?!view.baseline&&period!=='1d'&&alt.rows.length>item.rows.length:item.rows.length<2||longer;
+  if(use){
+   const primary=view.latest;
+   view=alternative;
+   Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series+(alt.partial?' · 계정 후속 관측만':''),tag:alt.partial?(caution[feed]?caution[feed]+' · 일부':'일부'):caution[feed]||'개인 참고'});
+   if(primary&&Number.isFinite(primary.value)&&(primary.date!==latest.date||primary.value!==latest.value))result.separatePrimary=primary;
+  }
  }
  // Use only the complete monthly edition for this plot. The original daily estimate remains independent.
  if(item.id==='sp500_forward_pe'&&item.rows.length<2&&['1m','6m','1y','3y'].includes(period)){
