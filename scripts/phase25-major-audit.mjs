@@ -1,4 +1,4 @@
-import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
+import {samplePublication} from '../src/phase25/receipt-calendar.mjs';
 // node scripts/phase25-tracker-audit.mjs <saved-data-dir> --phase15-csv
 // Requires the pinned release object from feature/phase15-market-trends-20261226.
 // Offline comparison only. Use the reviewed 1.5 projection without installing
@@ -25,7 +25,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {publicValue,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
-import {referenceAvailability,routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
+import {referenceAvailability,referenceUseNote,routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {flowReview,flowColumns,fundReview,fundColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
 import {sourcePairs} from './phase25-conflict-audit.mjs';
@@ -320,7 +320,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
   '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)',
-  '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)','기본 참고값 시점 주의']];
+  '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)','기본 참고값 시점 주의','참고 그래프 발표·보도일 구분']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -528,7 +528,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        p.excludeChange?plot.kind+' · '+p.excludeChange:plot.kind,p.published??p.firstRelease??'미확인',p.source,url,p.role??'참고 · 계산 제외',p.edition??plot.notice??scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
        check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
-       p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,releaseBoundary(p,asOf),
+       p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,[p.publicationKind,samplePublication(p,asOf).boundary].filter(Boolean).join(' · '),
        priceIds.includes(id)?p.value.toFixed(1):'',p.benchmark?.average,p.benchmark?.gap,p.benchmark?.detail,p.monthly?.note,p.monthly?.url,
        p.balance?.prior,p.balance?.delta,p.balance?.week?.average,p.balance?.week?.change,
        p.balance?.week?.detail??p.balance?.detail,
@@ -551,7 +551,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     [plot?.basis??hosted?.source??facts?.basis??(plot?d.label:d.comparison.hold??'같은 기준의 관측값 부족'),
      !o&&chartTiming(id,r,asOf,plot,hosted)].filter(Boolean).join(' · '),
     plot?.labels[0],plot?.labels.at(-1)??hosted?.date,plot?.labels.length,plot?.kind??hosted?.kind??facts?.kind,links,
-    facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · '),o?'':referenceAvailability(id,r,asOf).label]);
+    facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · '),o?'':referenceAvailability(id,r,asOf).label,
+    o?'':referenceUseNote(plot,hosted,facts,asOf)]);
   }
  }
  if(report==='held')return encodeCsv(held);

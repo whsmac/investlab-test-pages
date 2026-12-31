@@ -292,8 +292,8 @@ function referenceComparisons(id,asOf){
   const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
   const breadth=NDX_Q3_BREADTH;
   const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
-  const annual=eps&&sales?[{source,url,detail:basis+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
-   '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
+  const annual=eps&&sales?[{source,url,detail:basis+' 자료 기준 · 성장률 산정일 미확인 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
+   '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'+reviewNote(basis,asOf)}]:[];
   const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
   const past=NDX_KRUNGSRI_EPS,pre=NDX_Q3_PRESEASON;
   return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
@@ -578,7 +578,7 @@ function supplementalBasis(id,r,asOf,gap){
  if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
   const {asOf:date,earnings,revenue}=NDX_CY_ESTIMATE;
   const eps=earnings.find(([y])=>y===2027),sales=revenue.find(([y])=>y===2027);
-  if(eps&&sales)return 'Chart in Motion '+date+' CY2027 자체 추정 · EPS 성장률 '+eps[1]+'% / 매출 성장률 '+sales[1]+'% · 컨센서스와 분리';
+  if(eps&&sales)return 'Chart in Motion '+date+' 자료 기준 · CY2027 자체 추정 · EPS 성장률 '+eps[1]+'% / 매출 성장률 '+sales[1]+'% · 컨센서스와 분리';
  }
  if(gap&&inflation.test(id)){
   const [a,b]=r.points.slice(-2);
@@ -758,7 +758,7 @@ function comparison(id,r,asOf){
  if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){
   const q=NDX_Q3_REFERENCE;
-  return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 구성사 기준 '+q.membershipAsOf+' · '+q.checkedOn+' 확인 · 연간 전망과 별도';
+  return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 구성사 기준 '+q.membershipAsOf+' · '+q.checkedOn+' 확인 · 연간 전망과 별도'+reviewNote(q.checkedOn,asOf);
  }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const first=r.points[0],x=CDX_NEW_REPORT;

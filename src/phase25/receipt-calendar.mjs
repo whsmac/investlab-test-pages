@@ -89,3 +89,13 @@ export function releaseBoundary(event,asOf){
   '기준일 장 마감 후 · 참고 전용':'기준일 당일 · 종가 전 공개 미확인';
  return '';
 }
+
+// A collection receipt and an edition that repeats an observation are not
+// publication dates. Use the same boundary for chart citations and exports.
+export function samplePublication(point,asOf){
+ const published=point.release?.day??point.firstRelease??point.published;
+ if(!validDay(published)||!validDay(asOf))return {status:'unknown',boundary:''};
+ const afterClose=point.release?.afterClose||point.afterClose;
+ const status=published<asOf?'prior':published>asOf||afterClose?'later':'sameDay';
+ return {published,status,boundary:releaseBoundary({published,afterClose},asOf)};
+}

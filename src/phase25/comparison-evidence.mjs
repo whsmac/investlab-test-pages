@@ -73,7 +73,7 @@ export function sides(id,ref,asOf){
  }
  if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
   const n=NDX_CY_ESTIMATE,base={date:n.asOf,url:n.url};
-  return ['Chart in Motion CY2027 자체 추정 · 순이익률 대체 제외','%',
+  return ['Chart in Motion CY2027 자체 추정 · 성장률 산정일 미확인 · 순이익률 대체 제외','%',
    {...base,label:'EPS 성장률',value:n.earnings.find(([year])=>year===2027)?.[1]},
    {...base,label:'매출 성장률',value:n.revenue.find(([year])=>year===2027)?.[1]}];
  }

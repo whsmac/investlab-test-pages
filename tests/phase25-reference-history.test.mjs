@@ -437,7 +437,7 @@ test('참고 그래프의 발표일 집계에서 수집일과 기준일 이후 �
  const day='2026-12-29';
  const note=samples=>referenceUseNote({samples},null,null,day);
  assert.match(note([{date:day,receipt:{checked:day}},{published:'2026-12-30'},
-  {release:{day,afterClose:true}},{published:day}]),/연결 1건 · 발표·보도일 미연결 3건/);
+  {release:{day,afterClose:true}},{published:day}]),/연결 1건 · 그중 당일 종가 전 공개 미확인 1건 · 기준 종가 이후 발표·보도 2건 · 발표·보도일 미확인 1건/);
  assert.match(note(referencePlot('ppi_core',day).samples),/24건 · 발표·보도일 연결 4건/);
  assert.match(note(referencePlot('cnn_fear_greed',day).samples),/60건 · 발표·보도일 연결 60건/);
 });
@@ -549,7 +549,7 @@ test('마감 후 AP 보도는 당일 연결 수에서 제외하고 다음 기준
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  for(const id of ['dow','nasdaq']){
   const note=day=>referenceUseNote(referencePlot(id,day),null,null,day);
-  assert.match(note('2026-12-28'),/발표·보도일 연결 0건/);
+  assert.match(note('2026-12-28'),/발표·보도일 연결 0건 · 기준 종가 이후 발표·보도 1건/);
   assert.match(note('2026-12-29'),/발표·보도일 연결 1건/);
  }
 });
@@ -598,4 +598,18 @@ test('FRED 외부 차트와 연기금 기관별 전망은 각각의 근거를 CS
    assert.ok(text.includes(citations[i].label+' · '+citations[i].url));
   }
  }
+});
+
+test('한 발표판의 여러 관측일과 재확인 보도를 최초 공개일로 간주하지 않는다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {referenceUseNote}=await import('../src/phase25/input-routes.mjs');
+ const day='2026-12-29';
+ for(const id of ['retail_buying','institutional_buying','gpu_price','sp500_forward_pe']){
+  const chart=referencePlot(id,day);
+  const note=referenceUseNote(chart,null,null,day);
+  assert.match(note,/인용판 1개/);
+  assert.equal(note.includes('종가 전 공개 미확인'),id!=='sp500_forward_pe');
+  assert.equal(new Set(chart.samples.map(p=>p.date)).size,chart.samples.length);
+ }
+ assert.match(referencePlot('nand_price',day).samples.at(-1).publicationKind,/재확인 보도/);
 });

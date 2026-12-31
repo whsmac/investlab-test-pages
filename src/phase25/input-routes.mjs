@@ -1,7 +1,7 @@
 import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
-import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
+import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
 import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
@@ -118,13 +118,14 @@ export function referenceUseNote(chart,hosted,summary,asOf){
  if(!validDay(asOf))return '';
  const points=chart?.samples;
  if(points?.length){
-  const dated=points.filter(p=>{
-   const day=p.release?.day??p.firstRelease??p.published;
-   return validDay(day)&&day<=asOf&&!(day===asOf&&(p.release?.afterClose||p.afterClose));
-  }).length;
-  const missing=points.length-dated;
-  return ['참고 그래프 '+points.length+'건', '발표·보도일 연결 '+dated+'건',
-   missing?'발표·보도일 미연결 '+missing+'건':'종가 전 공개 여부는 별도 확인'].join(' · ');
+  const counts={prior:0,sameDay:0,later:0,unknown:0};
+  for(const p of points)counts[samplePublication(p,asOf).status]++;
+  const {prior,sameDay,later,unknown}=counts;
+  return ['참고 그래프 '+points.length+'건','발표·보도일 연결 '+(prior+sameDay)+'건',
+   points.every(p=>p.publicationKind==='공통 인용판')&&'인용판 1개 · 최초 공개일과 구분',
+   sameDay&&'그중 당일 종가 전 공개 미확인 '+sameDay+'건',
+   later&&'기준 종가 이후 발표·보도 '+later+'건',
+   unknown&&'발표·보도일 미확인 '+unknown+'건'].filter(Boolean).join(' · ');
  }
  if(hosted)return '외부 그래프 링크 · 원시 시계열 입력 제외';
  if(summary)return '개별 집계·전망 자료 · 연속 시계열 입력 제외';
@@ -139,11 +140,11 @@ function referenceValue(id,value){
 function pointEvidence(chart,i,asOf){
  const p=chart.samples[i];
  const change=p.estimateChange??p.daily??p.bounds?.[0];
- const timing=p.published?'발표·보도 '+p.published:
+ const timing=p.published?[p.publicationKind,'발표·보도 '+p.published].filter(Boolean).join(' · '):
   !p.release&&!p.firstRelease?(p.edition?'최초 발표일 미확인':'게시일 미확인'):'';
  const detail=[p.upperUrl&&'하한',chart.labels[i]+' 기준',p.session,chart.kind,
   p.excludeChange,change?.detail??p.comparisonHold,p.credit?.detail,p.benchmark?.detail,
-  p.monthly?.note,p.edition,!p.balance?.week&&p.balance?.detail,p.role,timing,releaseBoundary(p,asOf)]
+  p.monthly?.note,p.edition,!p.balance?.week&&p.balance?.detail,p.role,timing,samplePublication(p,asOf).boundary]
   .filter(Boolean).join(' · ');
  return {detail,priorUrl:p.monthly?.url??change?.url};
 }

@@ -486,7 +486,8 @@ test('6f5e3bb keeps secondary conflicts and independent estimates outside the di
  assert.equal(nq.display,'28021.25 pt');
  assert.ok(nq.comparisons.some(c=>c.url.includes('littlebirdtrading.com')&&
   /28201.50 pt .*28021.25 pt .*2026-12-30 28008.00 pt .*전망 기준일 이후/.test(c.detail)));
- assert.match(ref('nasdaq100_growth_margin').note,/구성사 기준 2026-12-30 · 2026-12-31 확인/);
+ assert.match(ref('nasdaq100_growth_margin').note,/구성사 기준 2026-12-30 · 2026-12-31 확인.*전망 기준일 이후 확인/);
+ assert.match(ref('nasdaq100_growth_margin').comparisons[0].detail,/자료 기준 · 성장률 산정일 미확인/);
  assert.match(cnn.kind,/종가 미확정/);
  assert.equal(ref('btc_etf').conflict,true);
  assert.equal(ref('fear_greed').conflict,false);

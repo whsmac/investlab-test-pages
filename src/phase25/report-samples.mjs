@@ -49,12 +49,15 @@ export function reportSamples(id,asOf){
  if(!validDay(asOf))return null;
  function series(rows,basis,unit,kind,origin={},interval=0){
   const samples=rows.map(p=>({date:p.date,value:p.value,session:p.session,excludeChange:p.excludeChange,source:p.source??origin.source,
-   url:p.url??origin.url,published:p.published??origin.published,...(p.benchmark&&{benchmark:p.benchmark})}))
+   url:p.url??origin.url,published:p.published??origin.published,publicationKind:p.publicationKind,...(p.benchmark&&{benchmark:p.benchmark})}))
    .filter(p=>p.date<=asOf&&(!p.published||p.published<=asOf))
    .sort((a,b)=>a.date.localeCompare(b.date));
   if(samples.length<2||samples.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||
    !p.source||!p.url?.startsWith('https://')||p.published&&(!validDay(p.published)||p.published<p.date)||
    i&&samples[i-1].date===p.date))return null;
+  // One cited edition can report several observation dates.
+  if(origin.published&&samples.every(p=>p.published===origin.published&&p.url===origin.url))
+   for(const p of samples)p.publicationKind='공통 인용판';
   compareEstimates(id,samples,unit);
   const sources=samples.map(p=>p.excludeChange?unit+' · '+p.excludeChange:
    p.benchmark?.repeated?unit+' · 직전판과 동일':undefined);
@@ -111,7 +114,7 @@ export function reportSamples(id,asOf){
   case 'nand_price':{
    const points=spotSamples(id),r=publicSnapshot(id,asOf);
    if(r?.wafer&&r.report)points.push({date:r.asOf.slice(0,10),value:r.value,
-    session:r.asOf.slice(11,16)+' GMT+8',source:r.source,url:r.report.url,published:r.report.published});
+    session:r.asOf.slice(11,16)+' GMT+8',source:r.source,url:r.report.url,published:r.report.published,publicationKind:'재확인 보도 · 최초 게시일 미확인'});
    return series(points,'512Gb TLC 주간 현물 평균 호가','USD/wafer','보고',{},7);
   }
  }
@@ -163,7 +166,7 @@ export function reportFacts(id,asOf){
   const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
   const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
   if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
-  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 기준 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
+  return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }
  return null;
