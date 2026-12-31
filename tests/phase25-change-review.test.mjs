@@ -31,3 +31,16 @@ test('DRAM uses the published session change without inventing a previous quote'
  assert.equal(review('dram_price',change,{},ref)[2],undefined);
  assert.throws(()=>review('dram_price',{...change,amount:-1.38},{},ref),/불일치/);
 });
+
+import {compareReference} from '../scripts/phase25-reference-match.mjs';
+import {trackerReference} from '../src/phase25/tracker-references.mjs';
+test('crypto web display cannot replace an API observation or its source',()=>{
+ const id='fear_greed',reference=trackerReference(id,null,null,day);
+ const mood=follow.SENTIMENT_PUBLIC[id];
+ assert.equal(compareReference({id,reference},day,{follow}).value,mood.value);
+ for(const patch of [{value:0},{sourceUrl:mood.url},{date:mood.date}]){
+  const points=mood.points.map((p,i)=>i===0?{...p,...patch}:p);
+  const changed={SENTIMENT_PUBLIC:{[id]:{...mood,points}}};
+  assert.throws(()=>compareReference({id,reference},day,{follow:changed}),/확인 필요/);
+ }
+});

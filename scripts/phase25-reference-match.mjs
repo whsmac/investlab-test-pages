@@ -1,3 +1,4 @@
+import cryptoMood from '../src/phase25/reviewed-crypto.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 // Compare only the published 1.5 edition. No account restoration or collection.
 export function compareReference(d,asOf,modules){
@@ -85,6 +86,26 @@ export function compareReference(d,asOf,modules){
    '트래커 화면 일치 · 공식 종가 미확정');
  }
  const mood=follow.SENTIMENT_PUBLIC[id];
+ if(id==='fear_greed'){
+  // Reconcile the API and page pairs independently. The cross-check page
+  // confirms the later pair, not the publication instant of either series.
+  const pairs=[
+   [cryptoMood.priorCommittedThrough,cryptoMood.priorProviderReported,cryptoMood.asOf,cryptoMood.value,
+    cryptoMood.url,cryptoMood.url,cryptoMood.checkedOn],
+   [mood.priorDate,mood.prior,mood.date,mood.value,mood.url,mood.crosscheck,mood.checkedOn]
+  ];
+  for(const [start,before,end,after,sourceUrl,link,checked] of pairs){
+   const entries=r.comparisons.filter(c=>c.url===link);
+   if(![start,end,checked].every(validDay)||start>=end||end>checked||entries.length!==1||
+      !entries[0].detail.includes(start+' '+before+'점 → '+end+' '+after+'점 보고')||
+      entries[0].detail.includes('전망 기준일 이후 확인')!==(checked>asOf)||
+      entries[0].detail.includes('전망 기준일 이후 공개'))fail();
+   for(const [date,value] of [[start,before],[end,after]]){
+    const points=mood.points.filter(p=>p.date===date);
+    if(points.length!==1||points[0].sourceUrl!==sourceUrl||points[0].value!==value)fail();
+   }
+  }
+ }
  if(mood)return match({...mood,unit:'점'},mood.value+' 점',mood.kind.replace('마감 미확정','종가 미확정'));
  if(id==='institutional_buying'){
   const q=gap.ICI_DOMESTIC;

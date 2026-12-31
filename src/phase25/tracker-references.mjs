@@ -35,7 +35,8 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 // and observation dates separate and never sum across populations.
 // 6f5e3bb2 docs/phase15-spy-coverage-followup-20261231.md. Conflicting
 // secondary readings describe the discrepancy, never a new daily close.
-export const reviewEdition='2026-12-31 KST 대조판';
+const reviewDay='2026-12-31';
+export const reviewEdition=reviewDay+' KST 대조판';
 // 35e7f113 docs/phase15-spy-adr-coverage-20261231.md. Keep the same
 // citation-only policy as source-notes for product-restricted estimates.
 function valuationComparison(id){
@@ -52,6 +53,10 @@ export const fsrPrior=Object.freeze({date:'2026-09-30',value:19.31});
 
 function publicationNote(published,asOf,prefix=' · '){
  return published&&asOf&&published>asOf?prefix+'전망 기준일 이후 공개':'';
+}
+// A later review of an older observation does not date its first release.
+function reviewNote(checked,asOf){
+ return validDay(asOf)&&validDay(checked)&&checked>asOf?' · 전망 기준일 이후 확인':'';
 }
 function ntmPublication(r){
  if(!r.published)return (r.publishedMonth?r.publishedMonth+' 발간 · ':'')+'발표일 미확인';
@@ -73,7 +78,7 @@ function bnpValuations(index,asOf){
  const edition=month=>month+' 보고판 · 발표일 미확인'+
   (validDay(asOf)&&month>asOf.slice(0,7)?' · 전망 기준일 이후 공개':'');
  const record=(row,text)=>({source:b.source,url:row.url,
-  detail:text+' · '+b.kind+' · '+b.checkedOn+' 대조 · 모델 입력 제외'});
+  detail:text+' · '+b.kind+' · '+b.checkedOn+' 대조 · 모델 입력 제외'+reviewNote(b.checkedOn,asOf)});
  const ntm=record(n,edition(n.edition)+' · 평가일 미확인 · 12개월 선행 P/E 추정 '+quote.value+
   '배 · '+n.averageYears+'년 평균 '+quote.average+'배 · 기존 평균과 분리');
  if(index==='sox')return [ntm];
@@ -140,7 +145,7 @@ function cnnReports(asOf){
     (p.breakBefore?' · 직전 마감과 연결 제외':'')+
     (p.date==='2026-11-10'&&p.published===p.date?' · 23:37 ET 장 마감 후 보도':'')+
     (revision?' · '+latest.published+' 후속 보도 전일값 '+latest.prior+'점과 불일치'+publicationNote(latest.published,asOf):'')+
-    (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)':'')};
+    (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf):'')};
  });
 }
 
@@ -153,10 +158,10 @@ function referenceComparisons(id,asOf){
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
   return [{source:r.source,url:r.url,detail:r.priorCommittedThrough+' '+r.priorProviderReported+'점 → '+
-   r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+publicationNote(r.checkedOn,asOf)},
+   r.asOf+' '+r.value+'점 보고 · UTC 관측일 · '+r.checkedOn+' 확인 · 최초 발표 시각 미확인'+reviewNote(r.checkedOn,asOf)},
    {source:'Exchanges.com · Alternative.me 대조',url:next.crosscheck,
     detail:next.crosscheckReadAt+' 조회 · '+next.priorDate+' '+next.prior+'점 → '+next.date+' '+next.value+
-     '점 보고 · UTC · '+next.classification+' · 공개 표시 대조 · API 수집·계정 저장과 별도'+publicationNote(next.checkedOn,asOf)}];
+     '점 보고 · UTC · '+next.classification+' · 공개 표시 대조 · API 수집·계정 저장과 별도'+reviewNote(next.checkedOn,asOf)}];
  }
  if(id==='hy_spread'&&hyPrior)return [{source:hyPrior.source,url:hyPrior.url,
   detail:'BAMLH0A0HYM2 · '+hyPrior.asOf+' 종가 '+hyPriorPct+'% 보고 · '+hyPrior.publicationDate+
@@ -191,7 +196,7 @@ function referenceComparisons(id,asOf){
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
   source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX',
-  detail:'2026-12-29 기준 · 기존 표시 27,747.73pt 보고 · 2026-12-31 KST 대조 · 전일 종가 표시 불일치로 일별 확정 표 우선'
+  detail:'2026-12-29 기준 · 기존 표시 27,747.73pt 보고 · 2026-12-31 KST 대조 · 전일 종가 표시 불일치로 일별 확정 표 우선'+reviewNote(reviewDay,asOf)
  }];
  if(id==='cnn_fear_greed'){
   const excluded=CNN_BENZINGA_HISTORY.excluded;
@@ -207,7 +212,7 @@ function referenceComparisons(id,asOf){
    },{
     source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
     detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
-     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
+     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)
   }];
  }
  if(id==='gpu_price'){
@@ -222,7 +227,7 @@ function referenceComparisons(id,asOf){
    source,url:c.url,detail:c.published+' 보도 · '+c.through+'까지 · '+c.basis+publicationNote(c.published,asOf)
   }));
   const ask=trade.askComparison,later=ask.later,seller=GPU_DIRECT_OFFER;
-  const checkedAfter=date=>asOf&&date>asOf?' · 전망 기준일 이후 확인':'';
+  const checkedAfter=date=>reviewNote(date,asOf);
   const survey=GPU_BUYSELLRAM_SAMPLE;
   const aggregate={source:survey.source,url:survey.url,detail:survey.asOf+' 기준 · '+survey.first+' ~ '+survey.last+
    ' · '+survey.sku+' · '+survey.kind+' '+usd(survey.value)+' '+survey.unit+' ('+survey.sample+'건) · '+
@@ -256,7 +261,7 @@ function referenceComparisons(id,asOf){
   const h=HBM_LTA_RANGE_REFERENCE,spot=HBM_SPOT_REPORT,c=spot.corroboration;
   return [{
    source:HBM_PUBLIC_METHOD.source,url:HBM_PUBLIC_METHOD.url,
-   detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
+   detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'+publicationNote(HBM_PUBLIC_METHOD.published,asOf)
   },{
    source:h.source,url:h.url,detail:h.published+' 보도 · '+h.sku+' 장기 계약가 '+h.low+'~'+h.high+' '+h.unit+
     ' · '+h.kind+' · '+h.basis+publicationNote(h.published,asOf)
@@ -273,7 +278,7 @@ function referenceComparisons(id,asOf){
    source:c.source,url:c.url,detail:c.published+' 보도 · 동일 현물 보도 재인용 · 추가 관측 제외'+publicationNote(c.published,asOf)
   },...chip,hbmEstimate,{
    source:chipSourceLabels.hbmChart,url:HBM_PUBLIC_METHOD.excludedURL,
-   detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
+   detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote+reviewNote(reviewDay,asOf)
   },...HBM_GB_REPORTS.slice(0,-1).map(p=>({source:p.source,url:p.url,
    detail:p.date+' 보도 · HBM3E '+p.low+'~'+p.high+' USD/Gb 추정 · 규격·계약조건 미확인 · 변동률 제외'+publicationNote(p.date,asOf)}))];
  }
@@ -330,7 +335,7 @@ function referenceComparisons(id,asOf){
   const prior=CDX_PUBLIC_DAILY.rows.find(r=>r.id===id);
   comparisons.push({source:CDX_PUBLIC_DAILY.source,url:CDX_PUBLIC_DAILY.url,
    detail:CDX_PUBLIC_DAILY.asOf+' 기준 · '+CDX_PUBLIC_DAILY.checkedOn+' 확인 · '+prior.value+' '+prior.unit+' '+prior.kind+
-    (prior.equivalentSpread!=null?' · 등가 스프레드 '+prior.equivalentSpread+'bp 환산 추정':'')+' · 정확 게시시각 미확인'});
+    (prior.equivalentSpread!=null?' · 등가 스프레드 '+prior.equivalentSpread+'bp 환산 추정':'')+' · 정확 게시시각 미확인'+reviewNote(CDX_PUBLIC_DAILY.checkedOn,asOf)});
   if(id==='cdx_ig')comparisons.push(
    {source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
     'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 공식 종가와 구분'+
@@ -518,7 +523,7 @@ function sessionEvidence(id,asOf){
  if(day>asOf||points.length!==2||points[0].date>=day)return;
  const basis=id==='btc'?'일말 종가':'정규장 마감';
  const rows=points.map(p=>({source,url:p.sourceUrl,
-  detail:p.date+' '+basis+' '+p.value.toFixed(2)+' '+unit+' 보고 · 2026-12-31 대조 · 모델 입력 제외'}));
+  detail:p.date+' '+basis+' '+p.value.toFixed(2)+' '+unit+' 보고 · '+reviewDay+' 대조 · 모델 입력 제외'+reviewNote(reviewDay,asOf)}));
  const week=publicIndexReference(id,'1w');
  const weekly=week.asOf===day&&Number.isFinite(week.change)?
   ' · '+week.points[0].date+' 대비 '+(week.change>0?'+':'')+week.change.toFixed(2)+'% ('+week.points.length+'개 일말 종가)':'';

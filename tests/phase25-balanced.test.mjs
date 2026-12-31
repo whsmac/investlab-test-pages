@@ -550,7 +550,13 @@ test('Alternative.me API and later website observations remain separate without 
  const row=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29').find(r=>r.route.id==='fear_greed');
  assert.equal(row.role,'미사용');
  assert.match(row.reference.comparisons[0].detail,/2026-12-28 13점 → 2026-12-29 12점 .*UTC 관측일/);
- assert.match(row.reference.comparisons[1].detail,/00:42:00Z.*12-30 10점 → 2026-12-31 19점.*전망 기준일 이후 공개/);
+ assert.match(row.reference.comparisons[1].detail,/00:42:00Z.*12-30 10점 → 2026-12-31 19점.*전망 기준일 이후 확인/);
+ assert.doesNotMatch(row.reference.comparisons[0].detail,/기준일 이후/);
+ const early=inputRoutes({used:[],excluded:[]},false,{},'2026-12-28').find(r=>r.route.id==='fear_greed').reference;
+ for(const c of early.comparisons){
+  assert.match(c.detail,/전망 기준일 이후 확인/);
+  assert.doesNotMatch(c.detail,/기준일 이후 공개/);
+ }
  assert.equal(row.reference.changeLabel,'직전 UTC 관측 대비 +9점');
  assert.match(row.reference.note,/전망 기준일보다 늦음/);
 });
