@@ -1,3 +1,4 @@
+import {dashboardNote} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
@@ -50,8 +51,8 @@ function ntmEditions(rows,index,asOf){
  return rows.slice().reverse().map(r=>({
   source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url===NDX_NTM_EARNINGS_FORECAST.url?'Nasdaq 시장 분석':r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
   detail:r.date+' 기준 · '+ntmPublication(r)+
-   publicationNote(r.published,asOf)+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
-   (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
+   publicationNote(r.published,asOf)+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+
+   (dashboardNote(r,index)||(index==='SOX'?'5년':'10년')+' 평균 미확인')+' · 일별 이력 제외'
  }));
 }
 // The NTM and Forward tables are on different pages of the same report.
@@ -674,7 +675,7 @@ function snapshot(id,asOf){
   ...(id==='vix'&&mood.observedAt?{note:'종가 표시 시각 '+mood.observedAt}: {})};
  if(id==='nasdaq100_forward_pe'){
   const r=NASDAQ_NTM.at(-1);
-  return {...r,asOf:r.date,source:'Nasdaq Global Indexes',unit:'배',kind:'보고/선행 추정',note:r.published+' 발표 · NTM P/E · 동일 산식 장기 원표 미확인'};
+  return {...r,asOf:r.date,source:'Nasdaq Global Indexes',unit:'배',kind:'보고/선행 추정',note:r.published+' 발표 · NTM P/E · '+dashboardNote(r,'NDX')+' · 동일 산식 장기 원표 미확인'};
  }
  if(id==='btc_etf'){
   const r=FARSIDE_B174;

@@ -1,3 +1,4 @@
+import {dashboardEditions} from '../src/phase25/dashboard-valuation.mjs';
 import {fundFlowAt} from '../src/phase25/fund-flow-reference.mjs';
 // Read-only date alignment, not a second forecasting or ingestion path.
 // A match is not proof that the report was available on that trading day.
@@ -89,7 +90,26 @@ function weeklyFundCoverage(cases,asOf){
    disputed+'건 · 증감 비교 '+(windows.length-disputed)+'건 · 기관 실거래 및 모델 입력 제외'};
 }
 
+function valuationCoverage(id,cases,asOf){
+ const editions=dashboardEditions(asOf);
+ if(!editions.length)return null;
+ const key=id==='sox_forward_pe'?'sox':'ndx';
+ const known=editions.filter(e=>e.known);
+ const windows=[];
+ for(const {start,end} of cases){
+  if(!validDay(start)||!validDay(end)||start>=end||end>asOf)continue;
+  const edition=known.findLast(e=>e.date>=start&&e.published<end);
+  if(edition)windows.push({end,date:edition.date,published:edition.published,url:edition.url,...edition[key]});
+ }
+ const repeated=windows.filter(w=>w.repeated).length;
+ return {source:'Nasdaq Global Markets Dashboard · '+key.toUpperCase(),url:known.at(-1)?.url,
+  kind:'보고서의 12개월 선행 P/E 추정',asOf,observations:known.length,cases:cases.length,windows,
+  limitation:'공통 평가일 '+editions.length+'건 · 발표일 미확인·기사만 확인·기준일 당일 이후 제외 · 사례 구간 내 평가 및 종료일 전 발표 '+
+   windows.length+'건 (직전 표와 같은 배수·평균 '+repeated+'건 포함) · 일별 변동·모델 입력 제외'};
+}
+
 export function referenceCoverage(id,previous,cases,asOf){
+ if(id==='nasdaq100_forward_pe'||id==='sox_forward_pe')return valuationCoverage(id,cases,asOf);
  if(id==='institutional_buying')return weeklyFundCoverage(cases,asOf);
  if(id==='btc_etf')return fundWindowReview(previous,cases,asOf);
  const cnn=id==='cnn_fear_greed';

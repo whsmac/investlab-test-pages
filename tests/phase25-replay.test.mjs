@@ -146,3 +146,22 @@ test('Lipper 주간 보고는 보도 당일과 후속 불일치를 분리하고 
  assert.deepEqual(audit.windows.map(w=>w.change),[50.94,null]);
  assert.equal(audit.currentPair,undefined);
 });
+
+test('Nasdaq 동일 보고판의 평가일과 공개일을 분리하고 지수별 평균을 보존한다',async()=>{
+ const {averageGap,dashboardEditions}=await import('../src/phase25/dashboard-valuation.mjs');
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const all=dashboardEditions('2026-12-29');
+ assert.equal(all.length,13);
+ assert.equal(all.filter(e=>e.known).length,8);
+ assert.equal(all.find(e=>e.date==='2026-08-17').known,false);
+ assert.equal(all.find(e=>e.date==='2026-01-20').known,false);
+ assert.equal(averageGap({value:1,average:0}),null);
+ assert.equal(all.at(-1).ndx.gap,-27.08);
+ assert.equal(all.at(-1).sox.gap,-1.04);
+ assert.equal(all.at(-1).sox.repeated,true);
+ const cases=['2026-12-18','2026-12-21','2026-12-30'].map(end=>({start:'2026-12-10',end}));
+ const result=referenceCoverage('nasdaq100_forward_pe',new Map(),cases,'2026-12-29');
+ assert.deepEqual(result.windows.map(w=>w.end),['2026-12-21']);
+ assert.equal(result.windows[0].date,'2026-12-15');
+ assert.equal(result.windows[0].published,'2026-12-18');
+});
