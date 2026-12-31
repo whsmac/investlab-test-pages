@@ -10,7 +10,7 @@ import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {comparisonEvidence} from './comparison-evidence.mjs';
 import {reportFacts} from './report-samples.mjs';
-import {priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
+import {monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -69,7 +69,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
   const btc=id==='btc_etf'&&holdSourceReview(id);
   const reference=trackerReference(id,input,fx,asOf);
   const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
-  const sessionEvidence=issued&&!input&&!window?sessionEvidenceFor(id,cases,previous,asOf):null;
+  const sessionEvidence=issued&&!input&&!window?
+   sessionEvidenceFor(id,cases,previous,asOf)??monthlyCaseEvidence(id,cases,previous,asOf):null;
   const reason=[hold,why==='이력 없음'?missing:why,
    !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,
    update,

@@ -727,3 +727,21 @@ test('H.4.1 대조는 종료일 전 두 수요일 실측만 사용하고 결측 
  }
  assert.equal(check('tga',[a,{...b,value:0}]).windows[0].toValue,0);
 });
+
+test('월간 사례는 종료월을 제외하고 연속 두 달의 자료와 인용판을 구분한다',async()=>{
+ const {monthlyCaseEvidence,priceIds}=await import('../src/phase25/reference-history.mjs');
+ const check=(id,end,asOf=end)=>monthlyCaseEvidence(id,[{start:'2025-01-02',end}],
+  new Map([[end,'2025-01-03']]),asOf);
+ for(const id of [...priceIds,'m2']){
+  const e=check(id,'2026-01-30');
+  assert.deepEqual(e.windows.map(w=>[w.from,w.to]),[['2025-11','2025-12']]);
+  assert.equal(e.unit,id==='m2'?'십억 USD':'%');
+  for(const key of ['fromUrl','toUrl'])assert.match(e.windows[0][key],/^https:\/\//);
+  assert.equal(check(id,'2026-01-30','2026-01-29').windows.length,0);
+ }
+ for(const id of ['cpi_headline','cpi_core']){
+  assert.match(check(id,'2025-12-08').missing[0].reason,/2025-10/);
+  assert.match(check(id,'2026-11-12').missing[0].reason,/2026-10/);
+ }
+ assert.match(check('ppi_core','2026-05-08','2026-12-29').missing[0].reason,/2026-05-13 최초 발표/);
+});

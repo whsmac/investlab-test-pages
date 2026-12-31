@@ -316,3 +316,46 @@ export function chartTiming(id,reference,asOf,chart,hosted){
  }[id];
  return ['그래프 마지막 관측 '+last,(date>asOf?'전망일 이후 참고 ':'참고값 기준 ')+date,reason].filter(Boolean).join(' · ');
 }
+
+// Compare the two complete calendar months preceding each case. These
+// retrospective editions can contain revisions and never determine v3 votes.
+export function monthlyCaseEvidence(id,cases,previous,asOf){
+ const prices=priceIds.includes(id);
+ if((!prices&&id!=='m2')||!cases?.length||!previous||!validDay(asOf))return null;
+ const rows=editions.get(id),ref=prices?PUBLIC_GAP_REFS[id]:rows[0];
+ const {source,kind}=ref,unit=prices?'%':'십억 USD';
+ const byMonth=new Map(),windows=[],missing=[];
+ for(const p of rows){
+  if(!validDay(p.date)||!p.date.endsWith('-01')||p.date>asOf)continue;
+  const month=p.date.slice(0,7),url=p.sourceUrl??ref.url;
+  const valid=!byMonth.has(month)&&Number.isFinite(p.value)&&!p.estimated&&
+   url?.startsWith('https://')&&(prices||p.source===source&&p.estimated===false);
+  byMonth.set(month,valid?{...p,url}:null);
+ }
+ for(const {start,end} of cases){
+  const prior=previous.get(end);
+  if(!validDay(start)||!validDay(end)||!validDay(prior)||prior<start||prior>=end||end>asOf)continue;
+  const cursor=new Date(end);
+  cursor.setUTCDate(1);
+  const back=()=>{cursor.setUTCMonth(cursor.getUTCMonth()-1);return cursor.toISOString().slice(0,7)};
+  const to=back(),from=back(),a=byMonth.get(from),b=byMonth.get(to);
+  if(!a||!b){
+   const absent=[from,to].filter(month=>!byMonth.get(month)).join(', ');
+   const reason=absent+' '+(from<rows[0].date.slice(0,7)?'보관 시작일 이전':'보관판 관측값 미확인');
+   missing.push({end,from,to,reason});
+   continue;
+  }
+  const {excluded}=historyWindow(id,end,[a,b],p=>p.date.slice(0,7));
+  if(excluded.size){
+   missing.push({end,from,to,reason:[...excluded.values()].join(' · ')});
+   continue;
+  }
+  const edition=p=>prices?priceEdition(id,p.url,end,p.date)?.edition:'H.6 사후 관측판';
+  windows.push({prior,end,from,to,fromValue:a.value,toValue:b.value,fromUrl:a.url,toUrl:b.url,
+   fromEdition:edition(a),toEdition:edition(b)});
+ }
+ const basis=prices?'전년 동월비':'잔액(십억 달러)';
+ const detail=source+' · '+kind+' · 사례 종료월 전 두 달 '+basis+' 대조 '+windows.length+'/'+cases.length+
+  '건 · 사후 판본, 당시 공개 여부 미확인 · 모델 제외';
+ return {source,kind,unit,asOf,windows,missing,detail,url:ref.url??ref.sourceUrl};
+}
