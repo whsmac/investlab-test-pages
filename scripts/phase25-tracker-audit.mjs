@@ -27,10 +27,10 @@ import {releaseDelay} from '../src/phase25/release-delay.mjs';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
+import {proposal,forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
 import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
-import {trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {weightedMedian,trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 
@@ -119,6 +119,56 @@ export function verifyConsensusWindows({cases,coverage},files){
  return cases.length;
 }
 
+// Reconcile the issued v3 path with the original published index rows. This
+// checks selected cases only and never searches for or ranks other models.
+export function verifyConsensusPath(symbol,selected,files,asOf){
+ const {actual,cases,coverage,estimates}=selected;
+ const {window,horizon}=proposal;
+ const {weights,agreement}=coverage;
+ if(selected.model!=='consensus'||actual.length!==window||cases.length!==weights.length||
+    !cases.length||estimates.length!==horizon||agreement?.length!==horizon)
+  throw Error(symbol+' v3 대조 구간 불일치');
+ const table=files.get('market-index-benchmarks');
+ const rows=table.observations.filter(r=>r.ticker===symbol&&r.date<=asOf)
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ const dates=new Map(rows.map((r,i)=>[r.date,i]));
+ if(!reportedClose(table)||dates.size!==rows.length||rows.at(-1)?.date!==asOf||
+    rows.some(r=>!validDay(r.date)||!reportedClose(r)||!(closeNumber(r)>0)||!Number.isFinite(closeNumber(r))))
+  throw Error(symbol+' 지수 원행 확인 필요');
+ const first=rows.length-window;
+ if(first<0||actual.some((p,i)=>p.date!==rows[first+i].date||p.close!==closeNumber(rows[first+i])))
+  throw Error(symbol+' 최근 실제 종가 불일치');
+ const occupied=new Set();
+ const near=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-8;
+ const returns=cases.map(c=>{
+  const end=dates.get(c.end),start=end-window+1,last=end+horizon;
+  if(end===undefined||start<0||last>=first||rows[start].date!==c.start||rows[last].date!==c.outcomeEnd||
+     c.historyPathPct.length!==window||c.futurePathPct.length!==horizon)
+   throw Error(symbol+' 과거 사례 경계 불일치');
+  const base=closeNumber(rows[end]),future=[];
+  for(let i=start;i<=last;i++){
+   if(occupied.has(i))throw Error(symbol+' 과거 사례 중복');
+   occupied.add(i);
+   const pct=(closeNumber(rows[i])/base-1)*100;
+   const saved=i<=end?c.historyPathPct[i-start]:c.futurePathPct[i-end-1];
+   if(!near(saved,pct))throw Error(symbol+' 과거 수익률 불일치 '+rows[i].date);
+   if(i>end)future.push(pct);
+  }
+  return future;
+ });
+ const total=weights.reduce((a,b)=>a+b,0);
+ const close=closeNumber(rows.at(-1));
+ for(let i=0;i<horizon;i++){
+  const values=returns.map(path=>path[i]);
+  const strength=Math.abs(values.reduce((s,v,j)=>s+Math.sign(v)*weights[j],0))/total;
+  const expected=close*(1+weightedMedian(values,weights)*strength/100);
+  if(!near(agreement[i],strength)||estimates[i].session!==i+1||!near(estimates[i].close,expected))
+   throw Error(symbol+' v3 전망 불일치 D+'+(i+1));
+ }
+ return {asOf,source:table.source,actualSessions:window,cases:cases.length,
+  historyReturns:window*cases.length,forwardReturns:horizon*cases.length,forecastSessions:horizon};
+}
+
 export async function publishedSnapshot(dir,today=new Date(),filesRead){
  const files=['market-index-benchmarks','market-trends-public-review','portfolio-public-history','recent-usdkrw-history'];
  const reads=new Map();
@@ -150,6 +200,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   const selected=forecasts.find(f=>f.model===focusModel);
   const issued=selected.estimates.length>0;
   const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead):null;
+  const verifiedPath=verifiedWindows?verifyConsensusPath(symbol,selected,filesRead,rows.at(-1).date):null;
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
@@ -186,7 +237,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    if(!changes)continue;
    contrasts.push({a,b,decline:declineContrast(x.coverage.cross,y.coverage.cross),labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
   }
-  results[symbol]={verifiedWindows,contrasts,contract:contractComparison(coverage,selected.estimates,today),stability:coverage.stability,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={verifiedWindows,verifiedPath,contrasts,contract:contractComparison(coverage,selected.estimates,today),stability:coverage.stability,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -285,6 +336,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    const observations=x=>x.definitions.filter(d=>d.used).map(d=>[d.id,d.observation]);
    const path=x=>x.models.find(m=>m.name===x.model)?.path;
    results[symbol]={asOf:row.asOf,previousAsOf:old.asOf,model:row.model,
+    verifiedPath:row.verifiedPath,
     ...compareIndicators(old.definitions,row.definitions),
     sameInputs:isDeepStrictEqual(observations(row),observations(old)),
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};

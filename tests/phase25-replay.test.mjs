@@ -8,6 +8,8 @@ test('replay uses disjoint mature windows, same samples and excludes future obse
  const items=new Map(['sp500','us10y'].map(id=>[id,{...trackerDefinitions.find(d=>d.id===id),
   status:'정상',estimated:false,rows:rows.map(r=>({date:r.date,value:r.close,source:'fixture'}))}]));
  const a=replay(rows,items);
+ assert.deepEqual(a.scores.map(s=>s.id),["consensus"]);
+ assert.ok(a.windows.every(w=>w.predictions.length===1&&w.predictions[0].id==="consensus"));
  assert.equal(a.windows.length,25);
  assert.ok(a.windows.every((w,i)=>!i||a.windows[i-1].through===w.asOf));
  assert.ok(a.scores.every(s=>s.n===25&&s.hits===25&&Number.isFinite(s.mapePct)));
@@ -22,4 +24,28 @@ test('insufficient history yields no artificial accuracy or baseline',()=>{
  const r=replay([],new Map());
  assert.equal(r.flatMapePct,null);
  assert.ok(r.scores.every(s=>!s.n&&s.mapePct===null));
+});
+
+test('v3 audit rejects shifted prices, overlapping cases and changed estimates',async()=>{
+ const {verifyConsensusPath}=await import('../scripts/phase25-tracker-audit.mjs');
+ const observations=Array.from({length:50},(_,i)=>({
+  ticker:'NDX',date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:100
+ }));
+ const files=new Map([['market-index-benchmarks',{source:'fixture',observations}]]);
+ const selected={model:'consensus',actual:observations.slice(-20).map(r=>({...r})),
+  cases:[{start:observations[0].date,end:observations[19].date,outcomeEnd:observations[29].date,
+   historyPathPct:Array(20).fill(0),futurePathPct:Array(10).fill(0)}],
+  coverage:{weights:[1],agreement:Array(10).fill(0)},
+  estimates:Array.from({length:10},(_,i)=>({session:i+1,close:100}))};
+ const check=()=>verifyConsensusPath('NDX',selected,files,observations.at(-1).date);
+ assert.equal(check().forecastSessions,10);
+ observations[20].close=101;
+ assert.throws(check,/과거 수익률/);
+ observations[20].close=100;
+ selected.estimates[2].close=102;
+ assert.throws(check,/전망 불일치 D\+3/);
+ selected.estimates[2].close=100;
+ selected.cases.push(selected.cases[0]);
+ selected.coverage.weights.push(1);
+ assert.throws(check,/사례 중복/);
 });
