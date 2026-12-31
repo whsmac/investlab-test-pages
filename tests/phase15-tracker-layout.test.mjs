@@ -696,3 +696,12 @@ test('HBM4 reported price corroboration and separate initial-lot report never im
  const part=ui.slice(ui.indexOf('const prior=HBM4_PRIOR_CONTRACT_REPORT;'),ui.indexOf('card.append(method);',ui.indexOf('const prior=HBM4_PRIOR_CONTRACT_REPORT;')));
  assert.match(part,/const confirm=prior.corroboration/);assert.match(part,/const lot=HBM4_INITIAL_LOT_REPORT/);assert.doesNotMatch(part,/pointLine|변동률/);
 });
+
+test('BuySellRam public completed-sale aggregate preserves sample range and does not expand GPU series',async()=>{
+ const {GPU_BUYSELLRAM_SAMPLE:b,GPU_SOLD_SAMPLE_MONTHS:g,GPU_EXECUTED_ROLLING:r,GPU_PUBLIC_MONTHS:m}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual([b.first,b.last,b.asOf,b.published,b.value,b.sample,b.unit],['2026-08-27','2026-11-25','2026-11-26',null,29275,6,'USD/카드']);
+ assert.match(b.kind,/보고/);assert.match(b.sku,/용량 명시 없음/);assert.match(b.note,/개봉품 포함/);assert.match(b.note,/표본 중복 가능, 합산 금지/);assert.match(b.note,/시계열에 사용하지 않음/);
+ assert.equal(g.sample,10);assert.equal(g.points.length,5);assert.equal(r.points.length,7);assert.equal(m.length,11);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');const part=ui.slice(ui.indexOf('const batch=GPU_BUYSELLRAM_SAMPLE;'),ui.indexOf('card.append(soldDetail);',ui.indexOf('const batch=GPU_BUYSELLRAM_SAMPLE;')));
+ assert.match(part,/batch.first.*batch.last.*batch.asOf.*batch.kind.*batch.note/);assert.match(part,/batch.source,batch.url/);assert.doesNotMatch(part,/pointLine|\.points|sold.sample\+/);
+});
