@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay} from '../scripts/phase25-replay.mjs';
+import {replay,visibleOn} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -48,4 +48,15 @@ test('v3 audit rejects shifted prices, overlapping cases and changed estimates',
  selected.cases.push(selected.cases[0]);
  selected.coverage.weights.push(1);
  assert.throws(check,/사례 중복/);
+});
+
+test('replay checks publication and verification in UTC before exposing an observation',()=>{
+ const asOf='2026-12-29';
+ const visible=fields=>visibleOn({date:asOf,...fields},asOf);
+ assert.equal(visible({}),true);
+ assert.equal(visible({availableOn:'2026-12-30'}),false);
+ assert.equal(visible({verifiedAvailableAt:'2026-12-29T20:30:00-05:00'}),false);
+ assert.equal(visible({verifiedAvailableAt:'2026-12-30T07:00:00+09:00'}),true);
+ assert.equal(visible({publishedAt:'2026-12-29T23:10:00-05:00'}),false);
+ assert.equal(visible({sourcePublishedOn:asOf,releaseDate:'2026-12-30'}),false);
 });

@@ -256,7 +256,7 @@ export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.c
 export const SENTIMENT_PUBLIC={
  vix:{date:'2026-12-29',value:15.55,prior:15.43,priorDate:'2026-12-28',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고'},
  fear_greed:{date:'2026-12-30',value:10,prior:12,priorDate:'2026-12-29',source:'Alternative.me',url:'https://alternative.me/crypto/fear-and-greed-index/',kind:'보고'},
- cnn_fear_greed:{date:'2026-12-30',value:49,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/29 20:00 EST 갱신',week:52,month:30,year:46}
+ cnn_fear_greed:{date:'2026-12-30',value:44,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/30 18:59 EST 장후 · 마감 미확정',observedAt:'2026-12-30T18:59:00-05:00',week:52,month:30,year:46}
 };
 
 // Secondary nightly CNN readings, rounded as published. Not the official series.
@@ -472,5 +472,7 @@ export const CNN_PENDING_CLOSE=Object.freeze({asOf:'2026-12-30',kind:'보고/2�
  {source:'MacroMicro',value:49.14,basis:'일별 최신 표시 · 정확 시각 미확인',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed'},
  {source:'Finhacker',value:46,observedAt:'2026-12-30T11:24:00-05:00',basis:'12/30 11:24 ET 장중 관측 · 마감값 아님',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/'},
  {source:'FearGreedFlow',value:44.4,basis:'12/30 일별 표 재조회값 · 검색 표시 45.9와 불일치 · 정확 최종 시각 미확인',url:'https://feargreedflow.com/fear-and-greed-index-today'},
+ {source:'The Papermates',value:44,observedAt:'2026-12-30T18:59:00-05:00',basis:'12/30 18:59 ET 공개 장후 표시 · 직전 마감 49 · 최종 공식 마감값 아님',url:'https://mypapermates.com/fear-and-greed'},
+ {source:'The Stock Check 마감 해설',value:44,basis:'12/30 마감 해설의 Fieldnotes/FearGreedFlow 인용 · 같은 사이트 마감 표 49와 불일치',url:'https://www.thestockcheck.com/pulse'},
  {source:'FGScore',value:44,marketTimestamp:'2026-12-30T16:56:00-05:00',basis:'12/30 16:56 ET 세부 지표 갱신 표시 · 종합값 정확 확정 시각 미확인 · 공식 마감값 아님',url:'https://fgscore.com/en/markets/sp500'}
 ]});

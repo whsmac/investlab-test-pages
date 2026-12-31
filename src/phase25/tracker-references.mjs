@@ -1,14 +1,14 @@
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
-import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE} from '../market/phase15-index-public-history.mjs';
+import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through a8884e64, public display evidence only. Never join these snapshots
+// Phase 1.5 through b3366784, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
@@ -591,7 +591,7 @@ function comparison(id,r){
  if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){
   const q=NDX_Q3_REFERENCE;
-  return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 연간 전망과 별도';
+  return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 구성사 기준 '+q.membershipAsOf+' · '+q.checkedOn+' 확인 · 연간 전망과 별도';
  }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const first=r.points[0],x=CDX_NEW_REPORT;
@@ -706,7 +706,9 @@ export function trackerReference(id,input,fx,asOf){
  const indexMatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&!indexMismatch;
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
  const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
- const conflict=!!(indexMismatch||conflictingMood||r.conflict);
+ const nq=id==='nasdaq100_futures'?NQ_RTH_REFERENCE:null;
+ const other=nq?.points.find(p=>p.date===date);
+ const conflict=!!(indexMismatch||conflictingMood||r.conflict||(other&&other.value!==r.value));
  const closePair=closeComparison(id,r),periodChange=publicChange(id,r);
  const release=releaseNote(id,r,asOf);
  const comparisonHold=periodChange?.gap?periodChange.label:
@@ -719,6 +721,13 @@ export function trackerReference(id,input,fx,asOf){
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
  if(session)comparisons.push(...session.rows);
+ if(nq&&other){
+  const sameDay=date+' 정규장 마감 보고 '+other.value.toFixed(2)+' pt · '+r.source+' '+r.value.toFixed(2)+' pt';
+  const latest=nq.asOf>date?' · '+nq.asOf+' '+nq.value.toFixed(2)+' pt'+
+   (validDay(asOf)&&nq.asOf>asOf?' (전망 기준일 이후)':''):'';
+  comparisons.push({source:nq.source,url:nq.url,detail:sameDay+latest+
+   ' · 월물·롤 기준 및 CME 정산가 미확인 · 수익률과 모델 입력 제외'});
+ }
  const later=laterClose(id,asOf);
  if(later)comparisons.push(later);
  if(later&&id==='dow'){
@@ -739,5 +748,5 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
- return {comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
+ return {comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }

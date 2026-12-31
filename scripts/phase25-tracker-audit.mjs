@@ -324,15 +324,24 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
  const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived')});
- if(process.argv[3]==='--compare-published'){
+ if(['--compare-published','--compare-audit'].includes(process.argv[3])){
+  const saved=process.argv[3]==='--compare-audit';
+  if(saved&&!process.argv[4])throw Error('이전 전체 대조 JSON 필요');
   if(!process.argv[4])throw Error('이전 게시 파일 디렉터리 필요');
   const {comparePublished,compareIndicators}=await import('./phase25-publication-diff.mjs');
   const {isDeepStrictEqual}=await import('node:util');
-  const files=await comparePublished(process.argv[4],process.argv[2]);
-  const prior=await audit(process.argv[4],now);
+  const files=saved?undefined:await comparePublished(process.argv[4],process.argv[2]);
+  // Replaying both directories with today's code hides changes in embedded
+  // 1.5 references. A saved audit preserves the earlier reference edition.
+  const prior=saved?JSON.parse(await readFile(process.argv[4],'utf8')):await audit(process.argv[4],now);
   const results={};
-  for(const [symbol,row] of Object.entries(data.results)){
-   const old=prior.results[symbol];
+  for(const [symbol,current] of Object.entries(data.results)){
+   const row=saved?JSON.parse(JSON.stringify(current)):current;
+   const old=prior.results?.[symbol];
+   if(!old||!validDay(old.asOf)||!Array.isArray(old.models)||!Array.isArray(old.definitions)||
+      old.definitions.length!==trackerDefinitions.length||
+      !trackerDefinitions.every(d=>old.definitions.some(r=>r.id===d.id)))
+    throw Error(symbol+' 이전 전체 대조 자료 확인 필요');
    const observations=x=>x.definitions.filter(d=>d.used).map(d=>[d.id,d.observation]);
    const path=x=>x.models.find(m=>m.name===x.model)?.path;
    results[symbol]={asOf:row.asOf,previousAsOf:old.asOf,model:row.model,
@@ -341,7 +350,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     sameInputs:isDeepStrictEqual(observations(row),observations(old)),
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};
   }
-  console.log(JSON.stringify({files,results},null,2));
+  console.log(JSON.stringify({basis:saved?'saved-audit':'published-files',files,results},null,2));
  }else if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
  else if(process.argv[3]==='--compare-roles'){
   if(!process.argv[4])throw Error('이전 --roles 결과 파일 필요');

@@ -474,7 +474,15 @@ test('6f5e3bb keeps secondary conflicts and independent estimates outside the di
  const ref=id=>rows.find(r=>r.route.id===id).reference;
  const cnn=ref('cnn_fear_greed');
  assert.equal(cnn.conflict,true);
- assert.equal(cnn.display,'49 점');
+ assert.equal(cnn.display,'44 점');
+ assert.match(cnn.kind,/18:59 EST 장후 · 종가 미확정$/);
+ assert.equal(cnn.changeLabel,undefined);
+ const nq=ref('nasdaq100_futures');
+ assert.ok(nq.conflict&&nq.comparisonHold&&!nq.changeLabel);
+ assert.equal(nq.display,'28021.25 pt');
+ assert.ok(nq.comparisons.some(c=>c.url.includes('littlebirdtrading.com')&&
+  /28201.50 pt .*28021.25 pt .*2026-12-30 28008.00 pt .*전망 기준일 이후/.test(c.detail)));
+ assert.match(ref('nasdaq100_growth_margin').note,/구성사 기준 2026-12-30 · 2026-12-31 확인/);
  assert.match(cnn.kind,/종가 미확정/);
  assert.equal(ref('btc_etf').conflict,true);
  assert.equal(ref('fear_greed').conflict,false);

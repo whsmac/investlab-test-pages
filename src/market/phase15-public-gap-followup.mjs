@@ -44,7 +44,7 @@ export const PUBLIC_GAP_REFS=Object.freeze({
  hy_spread:{value:3.52,unit:'%',asOf:'2026-12-28',source:'ICE BofA US HY OAS · FRED 공개 표시',url:'https://fred.stlouisfed.org/series/BAMLH0A0HYM2',note:'일별 종가 공개 확인 · 원시 시계열은 개인 자료와 별도',kind:'보고'}
 });
 export const MICRON_INVENTORY={source:'Micron 10-Q · 재고 주석',url:'https://micron.gcs-web.com/node/51321/xbrl-viewer',rows:[{date:'2026-09-03',total:10372,finished:958,wip:8252,raw:1162},{date:'2026-12-03',total:10993,finished:1033,wip:8609,raw:1351}],kind:'보고',unit:'USD 백만'};
-export const NDX_Q3_REFERENCE={asOf:'2026-09-30',checkedOn:'2026-12-30',source:'Filings Report · 현재 구성사 SEC 공시 합산',url:'https://www.filings.report/indices/nasdaq-100',margin:22.7,revenue:22.3,marginSample:88,revenueSample:87,total:99};
+export const NDX_Q3_REFERENCE={asOf:'2026-09-30',checkedOn:'2026-12-31',membershipAsOf:'2026-12-30',source:'Filings Report · 현재 구성사 SEC 공시 합산',url:'https://www.filings.report/indices/nasdaq-100',margin:22.7,revenue:22.3,marginSample:88,revenueSample:87,total:99};
 export const ICI_DOMESTIC={source:'ICI · 미국 주식 ETF 순발행 추정',url:'https://www.ici.org/research/stats/etf_flows',published:'2026-12-29',points:pts([['2026-11-24',15.381],['2026-12-02',19.455],['2026-12-09',40.955],['2026-12-16',28.192],['2026-12-23',50.501]])};
 export const GS_FLOW={date:'2026-12-22',source:'Hedgeweek · Goldman Sachs 추정 인용',url:'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says',ctaWeek:2.75,ctaMonth:16.5,pension:32,retail:336.4};
 export const HBM_PUBLIC_LIMIT={source:'VLSI Korea Market',url:'https://market.vlsi.kr/markets/memory/hbm/',note:'일별·월별 공개 계약 원표 미확보 · 계약조건별 보도값만 표시'};

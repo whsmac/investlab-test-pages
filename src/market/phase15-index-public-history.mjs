@@ -819,6 +819,20 @@ export function newerBtcUtcClose(id,primaryDate,publicDate){
  if(id!=='btc'||[primaryDate,publicDate].some(date=>date&&date>=BTC_UTC_CLOSE_REFERENCE.asOf))return null;
  return BTC_UTC_CLOSE_REFERENCE;
 }
+// A separately published set of RTH closing facts. Different price basis
+// from Profitabul on shared dates; neither contract month nor roll is known.
+const nqRthUrl='https://littlebirdtrading.com/levels/nq';
+export const NQ_RTH_REFERENCE=Object.freeze({
+ asOf:'2026-12-30',value:28008,unit:'pt',kind:'보고/별도 참고',source:'Little Bird Trading · E-mini NQ 정규장 마감 보도',url:nqRthUrl,
+ sparse:true,discrete:true,
+ periodNote:'11/24~12/30 · 공개 마감 보도 15개 관측 · 연속 시계열 아님',
+ note:'미 동부 정규장 마감 보도 · 12/29 28,201.50 vs Profitabul 28,021.25 · 월물/롤 기준 및 CME 정산가 미대조 · 기존 Yahoo·Profitabul·개인 이력과 분리 · 12/23 미확보 · 기간 수익률 미산출',
+ points:Object.freeze([['11-24',26803.75],['11-27',26028],['12-01',27071],['12-02',27526.50],['12-03',27361.75],['12-07',26921],['12-09',26682.25],['12-11',25920],['12-17',26562.75],['12-21',28120],['12-22',28170.50],['12-24',28189],['12-28',28247.25],['12-29',28201.50],['12-30',28008]].map(([date,value])=>Object.freeze({date:'2026-'+date,value,sourceUrl:nqRthUrl})))
+});
+export function newerNqRthReference(id,primaryDate,publicDate){
+ if(id!=='nasdaq100_futures'||[primaryDate,publicDate].some(date=>date&&date>=NQ_RTH_REFERENCE.asOf))return null;
+ return NQ_RTH_REFERENCE;
+}
 // A sparse chart is a set of dated facts, not a daily historical series. The
 // current quote stays on the same basis; do not infer missing observations.
 export function publicIndexReference(id,period){

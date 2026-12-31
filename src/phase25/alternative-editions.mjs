@@ -1,6 +1,6 @@
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
-import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE} from '../market/phase15-index-public-history.mjs';
+import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {chipReferences} from './chip-references.mjs';
 import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
@@ -115,8 +115,8 @@ const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
 }));
 function sessionLinks(id){
  const ref=publicIndexReference(id,"1d");
- const utc=id==='btc'?[BTC_UTC_CLOSE_REFERENCE.url,BTC_UTC_CLOSE_REFERENCE.source]:[];
- return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl),...utc]);
+ const alternate=id==='btc'?BTC_UTC_CLOSE_REFERENCE:NQ_RTH_REFERENCE;
+ return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl),alternate.source,alternate.url]);
 }
 const excludedReferences=Object.freeze({
  ...closePages,

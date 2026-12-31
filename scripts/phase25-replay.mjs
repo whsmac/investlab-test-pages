@@ -1,9 +1,19 @@
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
+import {publicationDay,timestampDay} from '../src/phase25/observation-status.mjs';
+import {validDay} from '../src/market/phase15-model.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {forecast,models,proposal,focusModel} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedSnapshot,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
+
+// Use the same UTC day boundaries as the tracker. Keep malformed timing
+// fields for the model's rejection checks instead of falling back silently.
+export function visibleOn(row,asOf){
+ if(row.date>asOf||validDay(row.availableOn)&&row.availableOn>asOf)return false;
+ const published=publicationDay(row),verified=timestampDay(row.verifiedAvailableAt);
+ return !(published>asOf||verified>asOf);
+}
 
 // The active candidate must not lose eligible windows to an archived model.
 export function replay(rows,items,publication){
@@ -14,8 +24,7 @@ export function replay(rows,items,publication){
   if(end<0)continue;
   const history=rows.slice(0,end+1),latest=history.at(-1);
   const asOf=latest.date;
-  const visible=new Map([...items].map(([id,item])=>[id,{...item,rows:item.rows.filter(r=>
-   r.date<=asOf&&(!r.availableOn||r.availableOn<=asOf)&&(!r.verifiedAvailableAt||r.verifiedAvailableAt.slice(0,10)<=asOf))}]));
+  const visible=new Map([...items].map(([id,item])=>[id,{...item,rows:item.rows.filter(r=>visibleOn(r,asOf))}]));
   const id=focusModel,name=models[id];
   const f=forecast(history,id,visible,!!publication);
   const evidence=f.coverage?.used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,estimated}))??[];
