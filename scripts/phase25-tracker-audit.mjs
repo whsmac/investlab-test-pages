@@ -22,7 +22,7 @@ import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
-import {marketPublicationDay,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
+import {marketPublicationDay,reportedClose,reportedMarketClose,inputPairSource} from '../src/phase25/public-inputs.mjs';
 import {inputRoutes,routeComparison} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
@@ -271,6 +271,12 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
   const releaseFor=releaseLookup(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
+   if(row){
+    const receipt=inputPairSource(row,rows.at(-1).date);
+    const [file,ticker]=publicSeries[id]??[];
+    if(!receipt||receipt.file!==file+'.json'||receipt.ticker!==ticker)
+     throw Error(id+' 직접 입력 게시 파일·종목 코드 대조 필요');
+   }
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
    const stored=ALL_PRIVATE_IDS.includes(id);
    const {role,sessions,window,reference,reason,reviewLinks}=roles.get(id);

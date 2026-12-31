@@ -403,3 +403,25 @@ test('근원 PPI는 최초 발표 전 그래프에서 제외하고 판본이 바
  assert.equal(changes('ppi_headline').length,1);
  assert.equal(changes('cpi_core').length,0);
 });
+
+test('직접 입력 근거는 관측 쌍과 방향이 일치하는 공개 파일에만 연결한다',async()=>{
+ const {inputPairSource}=await import('../src/phase25/public-inputs.mjs');
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ const input={id:'usdkrw',date:'2026-12-24',previousDate:'2026-12-23',previousValue:1339.2,
+  fields:[1333.06],signs:[-1],unit:'KRW/USD',estimated:false,source:'Federal Reserve H.10 DEXKOUS',
+  publicSourceUrl:'https://www.federalreserve.gov/releases/h10/'};
+ const pair=inputPairSource(input,day);
+ assert.equal(pair.ticker,'USDKRW');
+ assert.equal(pair.file,'portfolio-public-history.json');
+ assert.match(pair.detail,/1,339.20 KRW\/USD → 2026-12-24 1,333.06 KRW\/USD/);
+ for(const patch of [{private:true},{estimated:true},{currentOnly:true},{source:'Yahoo Finance KRW=X'},
+  {signs:[1]},{unit:'USD/KRW'},{previousDate:input.date},{previousValue:undefined},{date:'2026-12-30'}])
+  assert.equal(inputPairSource({...input,...patch},day),undefined);
+ const rows=[{date:input.previousDate,value:input.previousValue},{date:input.date,value:input.fields[0]}]
+  .map(p=>({...p,ticker:'USDKRW',source:input.source}));
+ const item={id:input.id,unit:input.unit,rows};
+ assert.ok(directPlot(input,item,day));
+ rows[0].ticker='SPX';
+ assert.equal(directPlot(input,item,day),null);
+});

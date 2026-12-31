@@ -111,13 +111,14 @@ export function directPlot(input,item,asOf,fx){
  if(!input||!issuedValue(input)||!input.publicSourceUrl||!validDay(asOf)||
     item?.private||item?.id!==input.id||item.unit!==input.unit||!Array.isArray(item.rows)||
     !validDay(input.date)||input.date>asOf)return null;
+ const {binding}=byId.get(input.id);
  const rows=item.rows.filter(p=>p.date<=input.date&&
   (input.id!=='usdkrw'||p.source==='Federal Reserve H.10 DEXKOUS')).slice(-60);
  if(rows.length<2||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
     rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
     rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
+     p.ticker!==undefined&&p.ticker!==binding.symbol||
      i&&p.date<=rows[i-1].date))return null;
- const {binding}=byId.get(input.id);
  const source=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
  if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
  const samples=rows.map(({date,value})=>({date,value,source,url:binding.sourceUrl,

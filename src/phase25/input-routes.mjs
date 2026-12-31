@@ -1,6 +1,6 @@
 import {priceCitations} from './inflation-editions.mjs';
 import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
-import {publicComparison,publicValue} from './public-inputs.mjs';
+import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -341,6 +341,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
    if(input)el(section,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
+   const pair=inputPairSource(input,asOf);
+   if(pair){
+    const receipt=fold(section,'직접 입력 근거 · '+pair.ticker);
+    el(receipt,'p',pair.detail);
+    const file=el(receipt,'a',pair.source+' ↗');
+    file.href=pair.url;file.target='_blank';file.rel='noopener noreferrer';
+   }
    if(input?.publicSourceUrl){
     const origin=el(el(section,'p'),'a','입력 출처 · '+input.source);
     origin.href=input.publicSourceUrl;origin.target='_blank';origin.rel='noopener noreferrer';
@@ -429,6 +436,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
  const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · '+reviewEdition+' 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
  for(const row of rows){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
+  const pair=inputPairSource(v,asOf);
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
   if(ref?.cutoff)comparisons.unshift(ref.cutoff);
@@ -462,7 +470,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const receipts=row.reviewLinks??[];
-  const urls=[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
+  const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
@@ -472,7 +480,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
-   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?comparisonText(row,basis):basis,
+   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source].filter(Boolean).join(' · '):basis,
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
    referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceTiming(ref,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);

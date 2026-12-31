@@ -1,3 +1,4 @@
+import {PORTFOLIO_PRICE_URL} from '../market/load-published-portfolio-history.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
 import {nonReportedClose,pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
@@ -163,4 +164,21 @@ export function inputSummary(market,result){
  const warnings=[...new Set(Object.values(market.inputIssues??{}))];
  const status=result.estimates.length?'트래커 '+result.coverage.used.length+'/47개 반영':'트래커 전망 보류';
  return [status,...warnings].join(' · ');
+}
+
+// Only describe the two published closes already used by v3. The agency
+// link for H.10 is not the file that the portfolio adapter actually read.
+export function inputPairSource(input,asOf){
+ if(!input||!issuedValue(input)||!validDay(asOf)||!validDay(input.date)||input.date>asOf||
+    !validDay(input.previousDate)||input.previousDate>=input.date||!Number.isFinite(input.previousValue)||
+    input.signs?.length!==1||Math.sign(input.fields[0]-input.previousValue)!==input.signs[0])return;
+ const {binding,unit}=byId.get(input.id);
+ const fx=input.id==='usdkrw';
+ if(input.unit!==unit||input.source!==(fx?h10:binding.source)||input.publicSourceUrl!==binding.sourceUrl)return;
+ const url=fx?PORTFOLIO_PRICE_URL:binding.sourceUrl;
+ const ticker=binding.symbol,file=new URL(url).pathname.split('/').at(-1);
+ const prior=publicValue({...input,fields:[input.previousValue]});
+ const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
+  ' · 보고값 · 표시 전 원수치로 방향 계산';
+ return {url,file,ticker,source:file+' · '+ticker,detail};
 }
