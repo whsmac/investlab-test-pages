@@ -67,3 +67,27 @@ test('B122 exact original adjusted close, reconstructed share price never used f
  pp.series.get('QLD')[0].adjustedClose=999; // reject inconsistent projected raw fields
  assert.equal(projectWatchlistTickers(['QLD'],{portfolioPrices:pp,period:'3y'})[0].latest,null);
 });
+
+test('SPCX verified owner list restores sparse reported chart without merging a live quote or another owner',async()=>{
+ const {Node,descendants,cls}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderWatchlistRead}=await import('../src/ui/phase15-watchlist-read-ui.mjs');
+ const original=globalThis.document;
+ globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const m=mock({data:{user_id:id,watchlist:['SPCX'],updated_at:'2026-12-26T12:00:00Z'}});
+  const r=createWatchlistRead({getClient:()=>m.client}),root=new Node('section');
+  renderWatchlistRead(root,r,{period:'1m'});
+  assert.ok(!root.textContent.includes('SPCX'));assert.equal(m.calls.length,0);
+  assert.equal(await r.open({consent:true}),true);
+  renderWatchlistRead(root,r,{period:'1m'});
+  assert.match(root.textContent,/SPCX/);assert.match(root.textContent,/공개 종가 4점 · 선택 기간 수익률 아님/);
+  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,1);
+  const detail=descendants(root).find(n=>n.tag==='details'&&n.textContent.includes('가격·출처 상세'));
+  assert.equal(detail.open,false);assert.match(detail.textContent,/2026-12-29 · 154.5 USD · 보고/);
+  assert.equal(descendants(detail).filter(n=>n.tag==='a').length,4);
+  assert.equal(r.view({period:'1m'}).items[0].change,null);
+  assert.equal(m.calls.length,3);
+  r.clear();renderWatchlistRead(root,r,{period:'1m'});
+  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);assert.ok(!root.textContent.includes('SPCX'));
+ }finally{globalThis.document=original;}
+});
