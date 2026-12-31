@@ -425,3 +425,14 @@ test('직접 입력 근거는 관측 쌍과 방향이 일치하는 공개 파일
  rows[0].ticker='SPX';
  assert.equal(directPlot(input,item,day),null);
 });
+
+test('참고 그래프의 발표일 집계에서 수집일과 기준일 이후 자료를 제외한다',async()=>{
+ const {referenceUseNote}=await import('../src/phase25/input-routes.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ const note=samples=>referenceUseNote({samples},null,null,day);
+ assert.match(note([{date:day,receipt:{checked:day}},{published:'2026-12-30'},
+  {release:{day,afterClose:true}},{published:day}]),/연결 1건 · 발표·보도일 미연결 3건/);
+ assert.match(note(referencePlot('ppi_core',day).samples),/24건 · 발표·보도일 연결 4건/);
+ assert.match(note(referencePlot('cnn_fear_greed',day).samples),/60건 · 발표·보도일 연결 60건/);
+});

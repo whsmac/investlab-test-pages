@@ -1,4 +1,4 @@
-import {PORTFOLIO_PRICE_URL} from '../market/load-published-portfolio-history.mjs';
+import {PORTFOLIO_PRICE_URL,fxSourceMatches} from '../market/load-published-portfolio-history.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
 import {nonReportedClose,pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
@@ -34,6 +34,15 @@ const trendUnits=new Map(['us10y','wti','gold'].map(id=>{
  const def=byId.get(id);
  return [def.binding.symbol,def.unit];
 }));
+// Normalized history can retain optional raw identifiers. Match the
+// requested series even when the conflicting ticker is itself valid.
+export function matchesInputSeries(id,row){
+ const ticker=byId.get(id)?.binding?.symbol;
+ if(!ticker||!row||row.ticker!==undefined&&row.ticker!==ticker)return false;
+ if(id==='usdkrw')return fxSourceMatches(row,row.source==='Yahoo Finance KRW=X');
+ return row.source_symbol===undefined||row.source_symbol===(benchmarkSymbols.get(ticker)??ticker);
+}
+
 function consistentInstrument(row){
  const {ticker,unit,currency,price_basis,source_symbol}=row;
  if(ticker==='USDKRW')return (unit===undefined||unit===byId.get('usdkrw').unit)&&

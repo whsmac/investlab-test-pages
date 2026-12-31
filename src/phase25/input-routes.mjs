@@ -1,4 +1,5 @@
 import {priceCitations} from './inflation-editions.mjs';
+import {validDay} from '../market/phase15-model.mjs';
 import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
 import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
@@ -90,6 +91,25 @@ function releaseCitation(id,ref,asOf){
  if(!event)return null;
  const detail=[event.published,event.timing,releaseBoundary(event,asOf)].filter(Boolean).join(' · ');
  return {source:event.source,url:event.url,detail};
+}
+
+// Count dated evidence on the visible chart only. An observation date,
+// later verification or file receipt does not establish availability.
+export function referenceUseNote(chart,hosted,summary,asOf){
+ if(!validDay(asOf))return '';
+ const points=chart?.samples;
+ if(points?.length){
+  const dated=points.filter(p=>{
+   const day=p.release?.day??p.firstRelease??p.published;
+   return validDay(day)&&day<=asOf&&!(day===asOf&&p.release?.afterClose);
+  }).length;
+  const missing=points.length-dated;
+  return ['참고 그래프 '+points.length+'건', '발표·보도일 연결 '+dated+'건',
+   missing?'발표·보도일 미연결 '+missing+'건':'종가 전 공개 여부는 별도 확인'].join(' · ');
+ }
+ if(hosted)return '외부 그래프 링크 · 원시 시계열 입력 제외';
+ if(summary)return '개별 집계·전망 자료 · 연속 시계열 입력 제외';
+ return '';
 }
 
 export function routeComparison({input,reference}){
@@ -375,7 +395,12 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
-   if(reason)el(chart||hosted||summary?fold(section,'직접 입력 제외 사유'):section,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
+   if(reason){
+    const reasonBox=chart||hosted||summary?fold(section,'직접 입력 제외 사유'):section;
+    const note=!input&&referenceUseNote(chart,hosted,summary,asOf);
+    if(note)el(reasonBox,'p',note);
+    el(reasonBox,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
+   }
    const originInfo=fold(section,'1.5 수집 경로와 트래커 대조');
    el(originInfo,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(originInfo,'small',r.scope);
@@ -451,7 +476,8 @@ export function routeCsv(rows,symbol,asOf,model,market){
    comparisons.push({source:type,detail:[basis,change,timing,a.text].filter(Boolean).join(' · '),url:a.url},
     {source:'대조 근거',detail:b.text,url:b.url});
   }
-  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
+  const hosted=!v&&hostedPlot(r.id,asOf);
+  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hosted);
   if(priceIds.includes(r.id)&&chart?.samples)comparisons.push(...priceCitations(chart.samples));
   if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
   for(const {crossCheck,receipt,balance,credit} of chart?.samples??[]){
@@ -463,6 +489,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
   const summary=!v&&reportFacts(r.id,asOf);
+  const useNote=!v&&referenceUseNote(chart,hosted,summary,asOf);
   if(summary){
    const text=[summary.basis,summary.kind,...summary.facts.map(pair=>pair.join(' '))].join(' · ');
    for(const [i,{label,url}] of summary.citations.entries())
@@ -480,7 +507,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
-   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source].filter(Boolean).join(' · '):basis,
+   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
    referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceTiming(ref,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);

@@ -1,3 +1,4 @@
+import {matchesInputSeries} from './public-inputs.mjs';
 import {sameQuoteMethod} from './public-breaks.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
 import {nonReportedClose,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
@@ -56,6 +57,7 @@ function signal(def,item,balanced,asOf){
  for(const [index,r] of rows.entries()){
   if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
   if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
+  if(publicClose&&!matchesInputSeries(def.id,r))return '게시 경로·종목 불일치';
   if(publicClose&&nonReportedClose(r))return '게시 종가 보고값 확인 필요';
   const pending=pendingReason(r);
   if(pending)return pending;

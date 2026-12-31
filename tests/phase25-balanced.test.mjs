@@ -1335,3 +1335,17 @@ test('v3 excludes explicit estimate labels even when a reported-price flag survi
   assert.match(result.excluded.find(d=>d.id===item.id).reason,/보고값/);
  }
 });
+
+test('공개 입력 이력에 혼입된 종목과 공급사 코드는 v3 비교 전에 제외한다',()=>{
+ for(const [id,ticker,source_symbol] of [['sp500','SPX','^GSPC'],['nasdaq100','NDX','^NDX'],
+  ['us10y','^TNX','^TNX'],['wti','CL=F','CL=F'],['usdkrw','USDKRW','DEXKOUS']]){
+  const item=series(id),row=item.rows[5];
+  const run=()=>weigh(new Map([[id,item]]),matches,date(29),true);
+  Object.assign(row,{ticker,source_symbol});
+  assert.equal(run().used.length,1,id);
+  row.ticker='other';
+  assert.equal(run().used.length,0,id);
+  Object.assign(row,{ticker,source_symbol:id==='usdkrw'?'KRW=X':'other'});
+  assert.equal(run().excluded.find(r=>r.id===id).reason,'게시 경로·종목 불일치');
+ }
+});

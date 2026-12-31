@@ -11,7 +11,7 @@ import {balanceComparisons} from './balance-comparison.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
-import {issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
+import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -117,7 +117,7 @@ export function directPlot(input,item,asOf,fx){
  if(rows.length<2||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
     rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
     rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
-     p.ticker!==undefined&&p.ticker!==binding.symbol||
+     !matchesInputSeries(input.id,p)||
      i&&p.date<=rows[i-1].date))return null;
  const source=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
  if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
@@ -125,7 +125,7 @@ export function directPlot(input,item,asOf,fx){
   role:date===input.date?'직접 입력 · 기준값':date===input.previousDate?'직접 입력 · 직전값':'과거 이력 · 현재 방향 산출 제외'}));
  if(input.id==='usdkrw'&&!input.private&&!fx?.private&&!fx?.fallbackFailed&&Array.isArray(fx?.yahooEvidence)){
   const source='Yahoo Finance KRW=X';
-  const points=fx.yahooEvidence.map(p=>({date:p.date,value:p.source===source&&reportedClose(p)&&p.value>0?p.value:null}));
+  const points=fx.yahooEvidence.map(p=>({date:p.date,value:p.source===source&&matchesInputSeries(input.id,p)&&reportedClose(p)&&p.value>0?p.value:null}));
   attachComparisons(samples,{source,points,url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json'},
    input.date,input.unit,'H.10과 관측 시각·기준 별도 · 등락률 아님');
  }
