@@ -402,6 +402,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
       const original=gap.PUBLIC_GAP_REFS[id].points.filter(q=>q.date===p.date);
       assert.equal(original.length,1);
       assert.equal(original[0].value,p.value);
+      assert.equal(p.url,original[0].sourceUrl??gap.PUBLIC_GAP_REFS[id].url);
+      assert.ok(p.edition&&p.edition!=='공개 비교 자료',id+' 인용판 누락');
       assert.equal(p.date.slice(0,7),plot.labels[i]);
       if(i){
        const month=new Date(p.date);
@@ -448,7 +450,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
       assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
       assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
-       plot.kind,p.published??'미확인',p.source,url,p.role??'참고 · 계산 제외',plot.notice??scalarSources.get(id)?.notice,
+       plot.kind,p.published??p.firstRelease??'미확인',p.source,url,p.role??'참고 · 계산 제외',p.edition??plot.notice??scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
        check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
        p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,releaseBoundary(p,asOf),

@@ -6,12 +6,16 @@ import {pendingReason,publicationDay} from './observation-status.mjs';
 export const priorYear=date=>(Number(date.slice(0,4))-1)+date.slice(4);
 
 // Identify the specific public comparison, not the first availability of a value.
-function referenceLabel(url){
+function archiveDay(url){
  const date=url.match(/^https:\/\/www\.bls\.gov\/news\.release\/archives\/(?:ppi|cpi)_(\d{2})(\d{2})(\d{4})\.(?:htm|pdf)(?:#.*)?$/);
  if(date){
   const day=date[3]+'-'+date[1]+'-'+date[2];
-  if(validDay(day))return 'BLS '+day+' 발표판';
+  if(validDay(day))return day;
  }
+}
+function referenceLabel(url){
+ const day=archiveDay(url);
+ if(day)return 'BLS '+day+' 발표판';
  // The 1.5 source note identifies the March table, but its URL rolls forward.
  if(url.startsWith('https://www.bls.gov/web/ppi/fdidperch.pdf#'))return 'BLS 2026-03판 기준 (갱신형 링크)';
  return '공개 비교 자료';
@@ -49,4 +53,32 @@ export function inflationEditions(item){
  }
  return {source:ref.source,kind:ref.kind,url:ref.url,first:ref.points[0].date.slice(0,7),
   last:ref.asOf.slice(0,7),basis:bea?'계절조정':'비조정',matched,pending,missing,differences,evidence};
+}
+
+// The edition used to read a historical point can postdate its first release.
+// Keep that provenance out of the release calendar and v3 eligibility.
+export function priceEdition(id,url,asOf,date){
+ const ref=PUBLIC_GAP_REFS[id];
+ if(!ref||!validDay(asOf))return;
+ if(id==='cpi_headline')return {edition:'BLS 월별 역사표 · 갱신형 링크 · 판본일 미확인'};
+ const bea=id.startsWith('pce_');
+ const day=bea?ref.note.match(/^(\d{4}-\d{2}-\d{2}) 발표판/)?.[1]:archiveDay(url);
+ const first=id==='ppi_core'&&ref.note.includes('4~6월 최초 발표')&&
+  {'2026-04-01':'2026-05-13','2026-05-01':'2026-06-11','2026-06-01':'2026-07-15'}[date]===day&&validDay(day);
+ const label=first?'BLS '+day+' 최초 발표판':bea&&validDay(day)?'BEA '+day+' 발표판 · FRED 지수로 계산':referenceLabel(url);
+ const later=day?day>asOf:label.includes('2026-03판')&&asOf.slice(0,7)<'2026-03';
+ return {edition:label+(later?' · 기준일 이후 판본 · 사후 참고':''),firstRelease:first?day:undefined};
+}
+
+// Split on missing months even when the next point uses the same document.
+export function priceCitations(samples){
+ const groups=[];
+ for(const p of samples){
+  if(!p.edition)continue;
+  const last=groups.at(-1),month=p.date.slice(0,7);
+  if(last&&last.url===p.url&&last.edition===p.edition&&p.monthly&&!p.monthly.gap)last.end=month;
+  else groups.push({start:month,end:month,url:p.url,edition:p.edition});
+ }
+ return groups.map(({start,end,url,edition})=>({source:'관측월별 인용판',
+  detail:start+(start===end?'':'~'+end)+' · '+edition,url}));
 }

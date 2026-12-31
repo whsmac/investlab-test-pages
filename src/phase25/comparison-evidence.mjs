@@ -121,6 +121,6 @@ export function comparisonEvidence(id,ref,asOf,chart){
  const timing=points.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고':
   points.some(p=>p.published===asOf)?'당일 발표·보도 · 종가 전 공개 미확인 · 참고 전용':'참고 전용';
  const describe=p=>[p.label,p.date,p.value.toLocaleString('ko-KR')+' '+unit,
-  p.published?p.published+' 발표·보도':id==='btc_etf'?'대조 기록':'발표일 미확인'].filter(Boolean).join(' · ');
+  p.edition,p.published?p.published+' 발표·보도':id==='btc_etf'?'대조 기록':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
  return {type,basis:detail,timing,unit,change:change&&parseFloat(change)>0?'+'+change:change,points:points.map(p=>({text:describe(p),url:p.url,date:p.date,value:p.value,published:p.published}))};
 }

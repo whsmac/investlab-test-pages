@@ -1,3 +1,4 @@
+import {priceCitations} from './inflation-editions.mjs';
 import {referenceRelease,releaseBoundary} from './receipt-calendar.mjs';
 import {publicComparison,publicValue} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
@@ -274,11 +275,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,edition,role,crossCheck,receipt,benchmark,monthly,balance,daily,credit,comparisonHold}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&'게시일 미확인',releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
      if(monthly?.url&&monthly.url!==url){
       const previous=el(citation,'a',' · 전월 원문 ↗');
       previous.href=monthly.url;previous.target='_blank';previous.rel='noopener noreferrer';
@@ -435,6 +436,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
     {source:'대조 근거',detail:b.text,url:b.url});
   }
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
+  if(priceIds.includes(r.id)&&chart?.samples)comparisons.push(...priceCitations(chart.samples));
   if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
   for(const {crossCheck,receipt,balance,credit} of chart?.samples??[]){
    if(credit)comparisons.push(credit);

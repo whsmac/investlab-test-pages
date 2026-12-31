@@ -1,3 +1,4 @@
+import {priceEdition} from './inflation-editions.mjs';
 // One display edition per indicator. Observation coverage never grants v3 eligibility.
 import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
@@ -205,6 +206,7 @@ function observationPlot(id,asOf){
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
  if(priceIds.includes(id)){
+  for(const p of samples)Object.assign(p,priceEdition(id,p.url,asOf,p.date));
   for(let i=1;i<samples.length;i++){
    const previous=samples[i-1],current=samples[i];
    const comparison=inflationComparison(previous,current);

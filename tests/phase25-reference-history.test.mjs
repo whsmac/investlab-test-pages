@@ -361,3 +361,23 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  const btc=trackerReference('btc',null,{},day);
  assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);
 });
+
+test('물가 인용판과 최초 발표일을 구분하고 공백 월은 판본 범위에서 제외한다',async()=>{
+ const {referencePlot,priceIds}=await import('../src/phase25/reference-history.mjs');
+ const {priceCitations}=await import('../src/phase25/inflation-editions.mjs');
+ const points=(id,asOf='2026-12-29')=>referencePlot(id,asOf).samples;
+ for(const id of priceIds){
+  const rows=points(id);
+  assert.ok(rows.every(p=>p.edition&&!p.edition.includes('사후 참고')));
+  assert.ok(priceCitations(rows).every(c=>rows.some(p=>p.url===c.url)));
+ }
+ const cpi=points('cpi_core').find(p=>p.date==='2025-11-01');
+ assert.equal(cpi.release,null);
+ assert.equal(cpi.edition,'BLS 2026-12-10 발표판');
+ assert.equal(priceCitations(points('cpi_headline')).length,3);
+ assert.match(points('cpi_core','2026-12-09').at(-1).edition,/사후 참고/);
+ assert.deepEqual(points('ppi_core').flatMap(p=>p.firstRelease?[p.firstRelease]:[]),
+  ['2026-05-13','2026-06-11','2026-07-15']);
+ assert.ok(points('cpi_core').every(p=>!p.firstRelease));
+ assert.match(points('pce_core')[0].edition,/BEA 2026-12-23/);
+});
