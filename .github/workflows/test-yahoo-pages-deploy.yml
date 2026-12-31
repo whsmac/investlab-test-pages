@@ -73,7 +73,7 @@ on:
     - cron: '17 1 * * 2-6'
 
 env:
-  PHASE15_RELEASE_SHA: ea1df1856192b95e7b7abe18ba65e424bf5f8f02
+  PHASE15_RELEASE_SHA: f3d1def1d34bdfe9145e0bc1fd022bdc8735ce60
 
 permissions:
   contents: read
