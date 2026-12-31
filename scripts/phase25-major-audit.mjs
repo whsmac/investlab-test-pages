@@ -15,7 +15,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='7e6158316b77cab1971bea93deab20201469c5a8';
+const release='b0ed126f99e0ec19c947e2bcd8f1517816b49d6c';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -61,7 +61,8 @@ export function compareCard(d,asOf,card){
 
 export async function majorCsv(items,results){
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+ const cnn=cnnTrackerView();
  const etf=flows.FARSIDE_B174;
  const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
  const chips=new Map(chipPriceViews('3y').map(c=>[c.id,c]));
@@ -91,7 +92,7 @@ export async function majorCsv(items,results){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
    const {id,observation:o,reference:r}=d;
-   const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,chip:chips.get(id)});
+   const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,cnn,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,

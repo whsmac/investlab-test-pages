@@ -52,6 +52,37 @@ export function compareReference(d,asOf,modules){
   return check({date:etf.checkedOn,source:r.source,url:etf.sourceUrl,kind:'대조 기록',value:etf.differentDisplayedTotals,
    unit:'일 합계 불일치'},'출처 충돌 확인 · 순유입액 제외');
  }
+ if(id==='cnn_fear_greed'){
+  const {current,points}=modules.cnn;
+  const last=points.at(-1),prior=points.at(-2);
+  const reported=follow.CNN_CLOSE_CORROBORATION;
+  // Match by observation date. The publication date can be a later session.
+  const history=follow.CNN_BENZINGA_HISTORY;
+  const closes=new Map();
+  for(const c of r.comparisons){
+   const date=c.detail.match(/^(\d{4}-\d{2}-\d{2}) 마감 /)?.[1];
+   if(!date||!c.url.includes('benzinga.com/'))continue;
+   if(closes.has(date))fail();
+   closes.set(date,c);
+  }
+  if(closes.size!==history.points.length)fail();
+  for(const p of history.points){
+   const c=closes.get(p.date);
+   if(c?.url!==p.url||!c.detail.startsWith(p.date+' 마감 '+p.value+'점 · ')||
+      !c.detail.includes(' · '+p.published+' 보도 · '+history.kind+' · '))fail();
+  }
+  const secondary=follow.SENTIMENT_PUBLIC[id];
+  const quotes=r.comparisons.filter(c=>c.url===secondary.url&&c.date===secondary.date);
+  if(quotes.length!==1||quotes[0].source!==secondary.source||
+     !quotes[0].detail.startsWith(secondary.date+' '+secondary.value+'점 · '+secondary.kind+' · 1주 전 '+secondary.week+'점'))fail();
+  if(!r.conflict||!d.comparison.hold||r.changeLabel||r.source!==current.source||
+     r.date!==current.date||r.display!==current.value+' 점'||r.kind!=='보고/트래커 화면 · 종가 미확정'||
+     !r.url.endsWith('/src/ui/phase15-tracker-layout.mjs#L302')||last.date!==current.date||last.value!==current.value||
+     prior.date!==reported.asOf||prior.value!==current.prior||last.breakBefore||
+     !r.note.includes('전일 마감 '+current.prior+'점 · 1주 전 '+current.week+'점 · 1개월 전 '+current.month+'점 · 1년 전 '+current.year+'점'))fail();
+  return check({date:current.date,value:current.value,source:current.source,url:r.url,unit:'점',kind:r.kind},
+   '트래커 화면 일치 · 공식 종가 미확정');
+ }
  const mood=follow.SENTIMENT_PUBLIC[id];
  if(mood)return match({...mood,unit:'점'},mood.value+' 점',mood.kind.replace('마감 미확정','종가 미확정'));
  if(id==='institutional_buying'){

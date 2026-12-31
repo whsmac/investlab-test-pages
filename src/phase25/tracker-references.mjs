@@ -1,3 +1,4 @@
+import {cnnTracker} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
@@ -194,8 +195,12 @@ function referenceComparisons(id,asOf){
  }];
  if(id==='cnn_fear_greed'){
   const excluded=CNN_BENZINGA_HISTORY.excluded;
+  const secondary=SENTIMENT_PUBLIC.cnn_fear_greed;
   return [
-   ...cnnSnapshots.map(r=>({...r,detail:r.detail+(asOf&&r.date>asOf?' · 전망 기준일 이후 관측':'')})),
+   {source:secondary.source,url:secondary.url,date:secondary.date,
+    detail:secondary.date+' '+secondary.value+'점 · '+secondary.kind+' · 1주 전 '+secondary.week+'점 · 직전 마감 '+secondary.prior+'점 · 트래커 화면과 별도 · 공식 종가 미확인 · 마감 이력 제외'+publicationNote(secondary.date,asOf)},
+   ...cnnSnapshots.filter(r=>!(r.url===secondary.url&&r.date===secondary.date&&
+    r.detail.startsWith(secondary.date+' 기준 · '+secondary.value+'점 '))).map(r=>({...r,detail:r.detail+(asOf&&r.date>asOf?' · 전망 기준일 이후 관측':'')})),
    ...cnnReports(asOf),{
     source:'날짜 대조 · '+CNN_BENZINGA_HISTORY.source,url:excluded.url,
     detail:excluded.published+' 보도 · '+excluded.date+' 마감 제외 · '+excluded.basis+publicationNote(excluded.published,asOf)
@@ -743,7 +748,7 @@ function comparison(id,r,asOf){
  }
  if(id==='cnn_fear_greed'){
   const {comparison:c,points}=CNN_BENZINGA_HISTORY;
-  return '2차 표시 기준 전일 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인'+
+  return '트래커 화면 기준 전일 마감 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인'+
    ' · 1.5 대조 기록 · Benzinga '+points[0].date+' ~ '+points.at(-1).date+' 마감 보도와 '+c.otherEdition+
    ' 중 12/28 미확정 저장값 제외 · 정수 반올림 일치 '+c.sameRounded+'/'+c.count+' · 시계열 결합 제외';
  }
@@ -760,7 +765,7 @@ export function publicSnapshot(id,asOf){
  const revision=PENSION_REVISION_REFERENCE;
  if(id==='pension_buying'&&asOf>=revision.published)return {...revision,asOf:revision.date,unit:'십억 USD',
   note:revision.published+' 보도 · '+revision.target+' 연말 매수 수정 전망 · 실거래 아님'};
- const mood=SENTIMENT_PUBLIC[id];
+ const mood=id==='cnn_fear_greed'?cnnTracker:SENTIMENT_PUBLIC[id];
  if(mood)return {...mood,asOf:mood.date,unit:'점',
   ...(id==='vix'&&mood.observedAt?{note:'종가 표시 시각 '+mood.observedAt}: {})};
  if(id==='nasdaq100_forward_pe'){
@@ -880,7 +885,7 @@ export function trackerReference(id,input,fx,asOf){
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
  const indexMatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&!indexMismatch;
  const afterClose=asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf;
- const conflictingMood=id==='cnn_fear_greed'&&date==='2026-12-30';
+ const conflictingMood=id==='cnn_fear_greed'&&date===cnnTracker.date;
  const nq=id==='nasdaq100_futures'?NQ_RTH_REFERENCE:null;
  const other=nq?.points.find(p=>p.date===date);
  const conflict=!!(indexMismatch||conflictingMood||r.conflict||(other&&other.value!==r.value));
@@ -890,7 +895,7 @@ export function trackerReference(id,input,fx,asOf){
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
  const session=comparisonHold&&sessionEvidence(id,asOf);
  const supplement=(comparisonHold||['gpu_price','algo_buying','sp500_forward_pe'].includes(id))&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
- const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const note=[closePair?.note,conflictingMood&&'트래커 화면 확인 · 2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
@@ -942,5 +947,5 @@ export function trackerReference(id,input,fx,asOf){
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
  return {...(validDay(published)?{published,publicationKind}:{}),
-  ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
+  ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }

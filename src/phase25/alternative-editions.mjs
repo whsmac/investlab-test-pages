@@ -1,3 +1,4 @@
+import {cnnTracker} from './cnn-tracker.mjs';
 import {TRACKER_FACT_SPECS} from '../market/phase15-tracker-fact-policy.mjs';
 import {CURATED_REPORTS,curatedEditions} from '../market/phase15-curated-report-policy.mjs';
 import {ndxEstimateOrigin} from './ndx-estimate.mjs';
@@ -135,7 +136,7 @@ export const cnnSnapshots=Object.freeze([{
   date:'2026-12-30',source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
   detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
  }]);
-const secondaryCloses=referenceSet([SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMENT_PUBLIC.cnn_fear_greed.source,
+const secondaryCloses=referenceSet([cnnTracker.source,cnnTracker.url,SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMENT_PUBLIC.cnn_fear_greed.source,
  'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/',
  ...cnnSnapshots.flatMap(r=>[r.source,r.url]),CNN_BENZINGA_HISTORY.source,CNN_BENZINGA_HISTORY.excluded.url,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);

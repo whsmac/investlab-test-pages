@@ -474,8 +474,10 @@ test('6f5e3bb keeps secondary conflicts and independent estimates outside the di
  const ref=id=>rows.find(r=>r.route.id===id).reference;
  const cnn=ref('cnn_fear_greed');
  assert.equal(cnn.conflict,true);
- assert.equal(cnn.display,'44 점');
- assert.match(cnn.kind,/18:59 EST 장후 · 종가 미확정$/);
+ assert.equal(cnn.display,'49 점');
+ assert.match(cnn.kind,/트래커 화면 · 종가 미확정$/);
+ assert.match(cnn.note,/전일 마감 49점 · 1주 전 51점 · 1개월 전 30점 · 1년 전 46점/);
+ assert.ok(cnn.comparisons.some(c=>c.detail.includes('44점')&&c.detail.includes('18:59 EST 장후')));
  assert.equal(cnn.changeLabel,undefined);
  const nq=ref('nasdaq100_futures');
  assert.ok(nq.conflict&&nq.comparisonHold&&!nq.changeLabel);

@@ -1282,3 +1282,11 @@ test('FX verification reads the primary portfolio rows and rejects mismatched pr
  assert.throws(()=>verify({source:'Yahoo Finance KRW=X'}),/형식 오류/);
  assert.throws(()=>verify({observations:rows,rows:[rows[0],{...rows[1],source_symbol:'KRW=X'}]}),/입력 제한/);
 });
+
+test('CNN tracker screenshot stays reference-only even without the line anchor',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {cnnTracker}=await import('../src/phase25/cnn-tracker.mjs');
+ for(const row of [{source:cnnTracker.source},{sourceUrl:cnnTracker.url},{sourceUrl:cnnTracker.url.split('#')[0]}]){
+  assert.ok(alternativeInput({id:'cnn_fear_greed',rows:[row]}));
+ }
+});
