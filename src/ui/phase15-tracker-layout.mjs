@@ -325,7 +325,7 @@ function longCard(c,key,releases=[]){
  card.append(el('strong','tracker-big',last?num(last.value)+' '+unit:ref?.display||'미확보'),el('small','muted',(ndxReported?NDX_XTB_REPORT.publishedOn+' 보도 · 정확 관측 시각 미확인':last?.date||ref?.asOf||'기준일 미확인')+' · '+(separateSentiment?.kind||ref?.kind||h.tag||'보고/관측')));
  const opts={label:item.label,unit,compact:true,gapDays:item.cadence==='일간'?7:item.cadence==='월간'?45:Infinity,reported:h.discrete||item.estimated};
  if(key==='sentiment'){
-  if(item.id==='vix'){opts.references=[{value:20,label:'주의선 20',color:'#fac47d'},{value:30,label:'위험선 30',color:'#ff899a'}];card.append(el('p','tracker-insight',last?(last.value<20?'안정 구간':last.value<30?'주의 구간':'위험 구간')+' · 참고 기준':'심리 판단 대기'));}
+  if(item.id==='vix'){if(separateSentiment===sentiment&&Number.isFinite(sentiment?.prior))card.append(el('small','muted','전일 종가 대비 '+signed(sentiment.value-sentiment.prior,2)+' pt · 동일 Yahoo 공개값'));opts.references=[{value:20,label:'주의선 20',color:'#fac47d'},{value:30,label:'위험선 30',color:'#ff899a'}];card.append(el('p','tracker-insight',last?(last.value<20?'안정 구간':last.value<30?'주의 구간':'위험 구간')+' · 참고 기준':'심리 판단 대기'));}
   else{opts.domain=[0,100];opts.references=[{value:25,label:'극단 공포 25',color:'#ff899a'},{value:75,label:'극단 탐욕 75',color:'#fac47d'}];if(last){const gauge=el('div','tracker-gauge'),marker=el('span');marker.style.left=Math.min(100,Math.max(0,last.value))+'%';gauge.append(marker);card.append(el('p','tracker-insight',last.value<25?'극단적 공포':last.value<45?'공포':last.value<=55?'중립':last.value<75?'탐욕':'극단적 탐욕'),gauge);}}
   if(item.id==='cnn_fear_greed'&&separateSentiment===sentiment){
    const comp=el('div','tracker-flow-periods');
