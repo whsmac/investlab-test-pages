@@ -103,3 +103,6 @@
 .inventory-breakdown caption{text-align:left;padding:10px 0;word-break:keep-all;text-wrap:balance}
 .inventory-breakdown :is(th,td){padding:8px 2px;text-align:right;border-bottom:1px solid #36465d}
 .inventory-breakdown th:first-child{text-align:left;font-weight:500}
+
+.reference-plot>b{display:block;font-size:17px;line-height:1.5;margin-bottom:8px}
+.reference-plot .plot-reading{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}

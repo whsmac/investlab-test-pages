@@ -30,12 +30,12 @@ export function linkIndex(picker){
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
  const forecast=names.findIndex(name=>/전망|모델 추정/.test(name));
- const dash=forecast>=0?forecast:1;
+ const dash=solid?-1:forecast>=0?forecast:1;
  const colors=palette.slice();
  if(forecast>1)[colors[1],colors[forecast]]=[colors[forecast],colors[1]];
  const canvas=el(root,'canvas');
@@ -93,7 +93,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
    c.beginPath();
    line.forEach((v,i)=>{
     if(!Number.isFinite(v))return;
-    if(sameDate||!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));else c.lineTo(x(i),y(v));
+    if(sameDate||breaks[i]||!Number.isFinite(line[i-1]))c.moveTo(x(i),y(v));else c.lineTo(x(i),y(v));
    });
    c.stroke();c.setLineDash([]);
    line.forEach((v,i)=>{

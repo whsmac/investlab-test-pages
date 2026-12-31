@@ -48,3 +48,33 @@ export function referenceHistory(id,asOf){
  const label=['1.5 참고 이력 '+range,gaps.length&&'보관본 누락 '+gaps.join(', '),late&&'이후 '+late+unit+' 제외',timing].filter(Boolean).join(' · ');
  return {first,last,count,late,after,sameDay,prior,source,url,kind,label};
 }
+
+// Read the same edition as the audit. Keep each release cadence and leave
+// missing observations disconnected instead of drawing through the gap.
+export function referencePlot(id,asOf){
+ const h=referenceHistory(id,asOf);
+ if(!h?.count)return null;
+ const monthly=priceIds.includes(id)||id==='m2';
+ const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
+ const cnn=id==='cnn_fear_greed';
+ const rows=editions.get(id).slice(0,h.count).filter(p=>!cnn||p.published<asOf)
+  .slice(-(monthly?24:weekly?26:id==='fed_target_range'?90:60));
+ if(rows.length<2)return null;
+ const labels=rows.map(p=>monthly?p.date.slice(0,7):p.date);
+ const breaks=rows.map((p,i)=>{
+  if(!i)return false;
+  const days=(Date.parse(p.date)-Date.parse(rows[i-1].date))/86400000;
+  if(p.breakBefore)return true;
+  if(monthly||weekly)return days>(monthly?31:7);
+  if(['btc','fear_greed','fed_target_range'].includes(id))return days>1;
+  // Bridge only a normal Friday-to-Monday weekend, never a missing weekday.
+  return days>1&&!(days===3&&new Date(p.date).getUTCDay()===1);
+ });
+ const unit=scalarSources.get(id)?.unit??({btc:'USD/BTC',tga:'USD 백만',cnn_fear_greed:'점'})[id]??'%';
+ const lines=id==='fed_target_range'?{'하한 %':rows.map(p=>p.value.lower),'상한 %':rows.map(p=>p.value.upper)}:
+  {[unit]:rows.map(p=>p.value)};
+ const basis=cnn?'마감일 기준 · 기준일 전 2차 보도만 · 공식 종가 미확인':
+  id==='srf'?'전체 담보 낙찰 합계 · 시험 포함 · 정규 SRF 사용액과 구분':
+  id==='btc'?'UTC 일말 기준가격':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
+ return {lines,labels,breaks,basis,source:h.source,kind:h.kind};
+}

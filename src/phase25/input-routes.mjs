@@ -3,13 +3,13 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
-import {referenceHistory} from './reference-history.mjs';
+import {referenceHistory,referencePlot} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
 import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
-import {el,fold,select} from './ui.mjs';
+import {el,fold,select,plot} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
 function reviewLinks(receipt){
@@ -247,6 +247,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
    audit.select(r);
+   const chart=!input&&referencePlot(r.id,asOf);
+   if(chart){
+    const figure=el(section,'div');
+    figure.className='reference-plot';
+    el(figure,'b',[r.label,chart.basis,chart.kind,'참고 전용'].filter(Boolean).join(' · '));
+    plot(figure,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true});
+   }
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
    if(input)el(section,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
@@ -269,7 +276,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
-   if(reason)el(section,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
+   if(reason)el(chart?fold(section,'직접 입력 제외 사유'):section,'p','직접 입력 제외 · '+(reference?reason:comparisonText(selected,reason)));
    const originInfo=fold(section,'1.5 수집 경로와 트래커 대조');
    el(originInfo,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(originInfo,'small',r.scope);

@@ -52,3 +52,16 @@ test('daily public references require both actual sessions and keep operation sc
  assert.deepEqual(at('fear_greed').sessionRows.map(p=>p.value),[13,12]);
  assert.equal(at('m2'),null);
 });
+
+test('reference charts retain gaps, ranges and report cutoff without changing source values',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const at=id=>referencePlot(id,'2026-12-29');
+ const cpi=at('cpi_headline');
+ assert.deepEqual(cpi.labels.filter((_,i)=>cpi.breaks[i]),['2025-11','2026-11']);
+ assert.equal(at('cnn_fear_greed').labels.at(-1),'2026-12-24');
+ assert.equal(at('btc').labels.at(-1),'2026-12-29');
+ assert.deepEqual(Object.values(at('fed_target_range').lines).map(v=>v.at(-1)),[4,4.25]);
+ const sofr=at('sofr');
+ assert.equal(sofr.breaks[sofr.labels.indexOf('2026-11-12')],true);
+ assert.equal(at('vix'),null);
+});
