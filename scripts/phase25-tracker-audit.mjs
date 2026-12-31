@@ -10,7 +10,7 @@ import {declineContrast,declineText} from '../src/phase25/rolling.mjs';
 import {inputChanges} from '../src/phase25/issue-comparison.mjs';
 import {soxText} from '../src/phase25/sox-sensitivity.mjs';
 import {pairedStress,pairedText} from '../src/phase25/paired-stress.mjs';
-import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
+import {portfolioRowsFor,fxSourceMatches,validatePublishedPortfolioReport} from '../src/market/load-published-portfolio-history.mjs';
 import {releaseRisk,riskText,riskPeriod,fundReplay,replayText} from '../src/phase25/release-risk.mjs';
 import {publicRoles,compareRoles} from './phase25-input-transition.mjs';
 import {valuationAvailableAt} from '../src/phase25/valuation-signal.mjs';
@@ -30,7 +30,6 @@ import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {proposal,forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
-import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {weightedMedian,trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
@@ -52,6 +51,16 @@ function closeNumber(r){
  const value=r?.close_price??r?.close;
  return typeof value==='number'||(typeof value==='string'&&value.trim())?Number(value):NaN;
 }
+// Follow the same envelope as the live H.10 reader. An unrelated
+// observations array must not shadow the portfolio's rows during replay.
+function publishedRows(id,data){
+ if(id==='usdkrw'){
+  if(!reportedClose(data))throw Error(id+' 게시 종가 입력 제한');
+  return validatePublishedPortfolioReport(data);
+ }
+ if(!reportedMarketClose(data))throw Error(id+' 게시 종가 입력 제한');
+ return data.observations??data.rows??[];
+}
 function eligibleClose(id,r){
  return id==='usdkrw'?reportedClose(r)&&fxSourceMatches(r):reportedMarketClose(r);
 }
@@ -59,13 +68,13 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const [file,ticker]=publicSeries[row.id]??[];
  const data=files.get(file);
  if(row.id==='wti'&&!marketPublicationDay(data?.generated_on,today))throw Error('WTI 게시일 확인 필요');
- const values=(data?.observations??data?.rows??[]).filter(r=>r.ticker===ticker);
+ const values=publishedRows(row.id,data).filter(r=>r.ticker===ticker);
  const close=date=>{
   const matches=values.filter(r=>(r.trading_date??r.date)===date);
   const raw=closeNumber(matches[0]);
   if(matches.length!==1||!Number.isFinite(raw))
    throw Error(row.id+' 게시 원행 확인 필요 '+date);
-  if(!(row.id==='usdkrw'?reportedClose(data):reportedMarketClose(data))||!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
+  if(!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
   return raw;
  };
  const prior=close(row.previousDate),current=close(row.date);
@@ -98,7 +107,7 @@ export function verifyConsensusWindows({cases,coverage},files){
  for(const input of used){
   const [file,ticker]=publicSeries[input.id];
   const data=files.get(file);
-  const rows=(data.observations??data.rows).filter(r=>r.ticker===ticker)
+  const rows=publishedRows(input.id,data).filter(r=>r.ticker===ticker)
    .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),eligible:eligibleClose(input.id,r)}))
    .filter(r=>input.id!=='wti'||r.date<data.generated_on)
    .sort((a,b)=>a.date.localeCompare(b.date));

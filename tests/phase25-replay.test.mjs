@@ -378,3 +378,16 @@ test('조기 폐장일의 오후 1시 이후 발표와 검증은 뉴욕 종가�
  assert.equal(closeBoundaryDay('2026-12-25T03:00:01+09:00'),'2026-12-25');
  assert.equal(closeBoundaryDay('2026-12-23T19:00:00Z'),'2026-12-23');
 });
+
+test('release fields on saved observations share one cutoff across replay and publication checks',async()=>{
+ const {publicationDay}=await import('../src/phase25/observation-status.mjs');
+ const day='2026-12-29',next='2026-12-30';
+ for(const key of ['published','publishedOn','sourcePublishedOn','releaseDate']){
+  const row={date:day,releaseDate:day,[key]:next};
+  assert.equal(publicationDay(row),next);
+  assert.equal(visibleOn(row,day),false);
+  assert.equal(visibleOn(row,next),true);
+  assert.equal(publicationDay({...row,[key]:'2026-02-30'}),null);
+ }
+ assert.equal(publicationDay({date:day,verifiedAvailableAt:next+'T02:00:00Z'}),undefined);
+});

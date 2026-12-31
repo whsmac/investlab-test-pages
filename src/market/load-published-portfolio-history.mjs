@@ -72,7 +72,10 @@ export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10))
 // Legacy rows inherit the provider from the file. Never overwrite a
 // conflicting explicit provider when validating forecast inputs.
 export function fxSourceMatches(row,recent=false){
- return row.source===undefined||row.source===(recent?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS');
+ const source=recent?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS';
+ const symbol=recent?'KRW=X':'DEXKOUS';
+ return (row.source===undefined||row.source===source)&&
+  (row.source_symbol===undefined||row.source_symbol===symbol);
 }
 
 // Return FX only; preserve row-level source. No extra acquisition or persisted copy.

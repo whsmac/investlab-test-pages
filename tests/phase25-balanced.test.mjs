@@ -87,6 +87,14 @@ test('H.10 keeps its observation while the same-day Yahoo quote remains visible 
  assert.equal(ref.display,'1310.00 KRW/USD');
  assert.match(ref.note,/1300.00 .*1305.00/);
  assert.equal(trackerReference('usdkrw',input,fx,date(1)).date,date(1));
+ const tagged=await read([{...row(2,1310),source_symbol:'KRW=X'}],{...row(1,1300),source_symbol:'DEXKOUS'});
+ assert.deepEqual(tagged.rows.map(r=>r.close),[1300,1310]);
+ const wrongPrimary=await read([row(2,1310)],{...row(1,1300),source_symbol:'KRW=X'});
+ assert.equal(wrongPrimary.unconfirmed,true);
+ assert.deepEqual(wrongPrimary.rows.map(r=>r.close),[1310]);
+ const wrongFallback=await read([{...row(2,1310),source_symbol:'DEXKOUS'}]);
+ assert.equal(wrongFallback.fallbackFailed,true);
+ assert.deepEqual(wrongFallback.rows.map(r=>r.close),[1300]);
  const mixed=await read([row(2,1310)],{...row(1,1300),source:'other'});
  assert.equal(mixed.unconfirmed,true);
  assert.deepEqual(mixed.rows.map(r=>r.source),['Yahoo Finance KRW=X']);
@@ -1261,4 +1269,16 @@ test('single tracker facts remain references even if the owner CSV loses flags a
   assert.ok(alternativeInput({id,rows:[row]}),id);
   assert.ok(alternativeInput({id:'sp500',rows:[row]}),id);
  }
+});
+
+test('FX verification reads the primary portfolio rows and rejects mismatched provider symbols',async()=>{
+ const {verifyPublishedPair}=await import('../scripts/phase25-tracker-audit.mjs');
+ const source='Federal Reserve H.10 DEXKOUS';
+ const rows=[1,2].map(i=>({ticker:'USDKRW',date:date(i),close:1300+i,source_symbol:'DEXKOUS'}));
+ const data={format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / '+source,database_writes:0,rows};
+ const input={id:'usdkrw',source,estimated:false,previousDate:date(1),date:date(2),fields:[1302],signs:[1]};
+ const verify=patch=>verifyPublishedPair(input,new Map([['portfolio-public-history',{...data,...patch}]]),date(2));
+ assert.equal(verify({observations:[]}).previousValue,1301);
+ assert.throws(()=>verify({source:'Yahoo Finance KRW=X'}),/형식 오류/);
+ assert.throws(()=>verify({observations:rows,rows:[rows[0],{...rows[1],source_symbol:'KRW=X'}]}),/입력 제한/);
 });

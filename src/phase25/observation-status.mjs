@@ -61,11 +61,15 @@ export function knownByClose(row,day){
  });
 }
 
+function releaseDays(row){
+ return [row?.sourcePublishedOn,row?.releaseDate,row?.publishedOn,row?.published].filter(d=>d!=null);
+}
+
 export function closeReleaseDatesMatch(row,day,available){
  // Check each spelling independently. Taking only the latest date could
  // hide a pre-observation edition behind a later correction.
  const within=d=>validDay(d)&&d>=day&&d<=available;
- return [row.sourcePublishedOn,row.releaseDate,row.publishedOn,row.published].every(d=>d==null||within(d))&&
+ return releaseDays(row).every(within)&&
   [row.publishedAt,row.verifiedAvailableAt].every(at=>at==null||within(timestampDay(at)));
 }
 
@@ -73,7 +77,7 @@ export function closeReleaseDatesMatch(row,day,available){
 // must reject malformed dates (null). Use the last stated publication
 // boundary, never a receipt timestamp or the earliest of two editions.
 export function publicationDay(row){
- const dates=[row?.sourcePublishedOn,row?.releaseDate].filter(d=>d!=null);
+ const dates=releaseDays(row);
  if(row?.publishedAt!=null)dates.push(timestampDay(row.publishedAt));
  if(!dates.every(validDay))return null;
  return dates.sort().at(-1);
@@ -159,7 +163,7 @@ export function sameMoneyEdition(id,source,a,b){
  // Keep date-only legacy rows, but check every supplied edition identifier.
  const url='https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/';
  return [a,b].every(r=>(r.sourceUrl==null||r.sourceUrl===url)&&
-  [r.sourcePublishedOn,r.releaseDate,r.publishedOn].every(d=>d==null||d===date));
+  releaseDays(r).every(d=>d===date));
 }
 
 function creditMetadata(id,r){
