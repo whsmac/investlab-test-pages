@@ -353,7 +353,7 @@ test('OEM inventory and uncertain CNN close remain separately qualified',async()
  const {PC_OEM_INVENTORY,CNN_PENDING_CLOSE,CNN_CLOSE_REFERENCE}=await import('../src/market/phase15-use-followup.mjs');
  assert.equal(PC_OEM_INVENTORY.rows.length,3);assert.equal(PC_OEM_INVENTORY.asOf,'2026-09-30');assert.equal(PC_OEM_INVENTORY.total,645.4);
  assert.ok(Math.abs(PC_OEM_INVENTORY.rows.reduce((a,r)=>a+r.value,0)-645.4)<.1);assert.equal(PC_OEM_INVENTORY.rows[0].priorDays,null);
- assert.equal(CNN_PENDING_CLOSE.sources.length,5);assert.equal(CNN_CLOSE_REFERENCE.asOf,'2026-12-29');assert.ok(CNN_PENDING_CLOSE.kind.includes('미대조'));
+ assert.equal(CNN_PENDING_CLOSE.sources.length,7);assert.equal(CNN_CLOSE_REFERENCE.asOf,'2026-12-29');assert.ok(CNN_PENDING_CLOSE.kind.includes('미대조'));
 });
 
 test('CCIR H100 executed medians remain a distinct sparse dated source series',async()=>{
@@ -538,4 +538,21 @@ test('QQQ retrospective June-to-December close facts reuse existing endpoints, n
  const snapshot=sectorSnapshot('QQQ',null,'6m',base.priceDate,base.baseline);
  assert.ok(sectorPriceCoverage(snapshot,result).rows.every(r=>r.estimate===null));
  assert.match(readFileSync('src/ui/phase15-overview-ui.mjs','utf8'),/사후 비교 · 당시 구성\/ETF 수익률 아님/);
+});
+
+test('newer CNN after-hours observation does not promote a disputed daily close',async()=>{
+ const {SENTIMENT_PUBLIC:s,CNN_PENDING_CLOSE:p,CNN_CLOSE_REFERENCE:c,CNN_BENZINGA_HISTORY:b}=await import('../src/market/phase15-use-followup.mjs');
+ const now=s.cnn_fear_greed;
+ assert.deepEqual([now.date,now.value,now.prior,now.observedAt],['2026-12-30',44,49,'2026-12-30T18:59:00-05:00']);
+ assert.match(now.kind,/마감 미확정/);
+ assert.equal(p.sources.find(x=>x.source==='The Stock Check').value,49);
+ assert.equal(p.sources.find(x=>x.source==='The Papermates').value,44);
+ assert.equal(p.sources.find(x=>x.source==='The Stock Check 마감 해설').value,44);
+ assert.equal(c.points.length,9);assert.equal(b.points.length,143);
+ assert.ok(c.points.every(x=>x.date<p.asOf)&&b.points.every(x=>x.date<p.asOf));
+});
+
+test('unchanged Q3 cohort facts are rechecked with current membership date, not an annual forecast',async()=>{
+ const {NDX_Q3_REFERENCE:r}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.deepEqual([r.asOf,r.membershipAsOf,r.checkedOn,r.margin,r.revenue,r.marginSample,r.revenueSample,r.total],['2026-09-30','2026-12-30','2026-12-31',22.7,22.3,88,87,99]);
 });
