@@ -685,3 +685,14 @@ test('Micron four fiscal quarter inventory extends existing carrying amounts and
  assert.match(ui,/micronDetails='<details/);assert.match(ui,/mu.rows.map\(r=>\(\{quarter:r.fiscal,window:r.date.slice\(5\)/);
  assert.match(ui,/Number.isFinite\(r.dramDioUpperExclusive\)/);assert.match(ui,/r.dramDioUpperExclusive\+'일 미만'/);
 });
+
+test('HBM4 reported price corroboration and separate initial-lot report never imply a comparable time series',async()=>{
+ const {HBM4_PRIOR_CONTRACT_REPORT:p,HBM4_INITIAL_LOT_REPORT:l}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual([p.asOf,p.value,p.corroboration.published,p.corroboration.value,p.corroboration.unit],[null,560,'2025-11-06',560,'USD/제품']);
+ assert.match(p.corroboration.note,/새 계약 관측 아님/);assert.match(p.corroboration.url,/news\.nate\.com/);
+ assert.deepEqual([l.asOf,l.published,l.value,l.unit],[null,'2025-11-11',580,'USD (보도 가격)']);
+ assert.match(l.kind,/보고/);assert.match(l.note,/가격 단위·체결일·기존 \$560과 동일 계약 여부 미확인/);assert.match(l.note,/시계열에 사용하지 않음/);assert.match(l.url,/ebn\.co\.kr/);
+ const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');
+ const part=ui.slice(ui.indexOf('const prior=HBM4_PRIOR_CONTRACT_REPORT;'),ui.indexOf('card.append(method);',ui.indexOf('const prior=HBM4_PRIOR_CONTRACT_REPORT;')));
+ assert.match(part,/const confirm=prior.corroboration/);assert.match(part,/const lot=HBM4_INITIAL_LOT_REPORT/);assert.doesNotMatch(part,/pointLine|변동률/);
+});
