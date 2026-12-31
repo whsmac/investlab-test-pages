@@ -82,20 +82,31 @@ export function renderScalarChart(item,view,{interactive=true}={}){
 }
 
 // Presentation only: keep source observations, units, comparisons and storage intact.
-// USD million / billion aggregates are stocks (조달러) or flows (억 달러).
-export function moneySpec(unit,flow=false){
+// Stable tracker units for small money-market balances and flows; otherwise use
+// the representative amount's scale (large balances in trillions, smaller amounts in hundreds of millions).
+const SMALL_MONEY_IDS=new Set(['on_rrp','srf','micron_inventory']);
+export function moneySpec(unit,flow=false,{id='',value=null}={}){
  const match=String(unit||'').match(/^(?:USD\s*(백만|십억)|(백만|십억)\s*USD)(.*)$/);
  if(!match)return null;
  const base=(match[1]||match[2])==='백만'?1e6:1e9;
- return {factor:base/(flow?1e8:1e12),unit:flow?'억 달러':'조달러',basis:match[3].replace(/^[·\s]+/,''),digits:flow?0:1};
+ const small=flow||SMALL_MONEY_IDS.has(id)||Number.isFinite(value)&&Math.abs(value)*base<1e11;
+ return {factor:base/(small?1e8:1e12),unit:small?'억 달러':'조달러',basis:match[3].replace(/^[·\s]+/,''),digits:small?0:1};
 }
 export function moneyNumber(v,spec,{signed=false,digits=spec.digits,step=null}={}){
  if(!Number.isFinite(v))return '—';
  const n=v*spec.factor;
- // Small nonzero balances/flows must not round to zero. Axes retain distinct ticks.
+ // Small nonzero amounts must not round to zero. Axes retain distinct ticks.
  const needed=step&&Number.isFinite(step)?Math.max(0,Math.ceil(-Math.log10(Math.abs(step*spec.factor)))):0;
  const nonzero=n&&Math.abs(n)<.5*10**(-digits)?Math.max(0,Math.ceil(-Math.log10(Math.abs(n)))):0;
- const dp=Math.min(8,Math.max(digits,needed,nonzero));
+ const minor=spec.unit==='억 달러'&&Math.abs(n)<10&&Math.abs(n-Math.round(n))>1e-8?1:0;
+ const dp=Math.min(8,Math.max(digits,needed,nonzero,minor));
  return (signed&&n>0?'+':'')+n.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
 }
 export function moneyLabel(v,spec,options){return moneyNumber(v,spec,options)+(spec.unit==='억 달러'?'':' ')+spec.unit;}
+// A small change in a large balance is better read as +40억 than +0.004조.
+// Keep large changes in 조달러 and all changes to small balances/flows in 억 달러.
+export function moneyChangeLabel(v,spec,{signed=true}={}){
+ const effective=spec.unit==='조달러'&&Number.isFinite(v)&&Math.abs(v*spec.factor)<.1
+  ?{...spec,factor:spec.factor*1e4,unit:'억 달러',digits:0}:spec;
+ return moneyLabel(v,effective,{signed,digits:effective.unit==='조달러'?2:0});
+}
