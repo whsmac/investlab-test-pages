@@ -368,7 +368,10 @@ function referenceComparisons(id,asOf){
  if(id==='pension_buying'){
   const mid=PENSION_MID_REVISION,alt=mid.alternate;
   const r=PENSION_REVISION_REFERENCE,b=r.priorBreakdown,d=r.latestDirection;
-  reports.push({source:mid.source,url:mid.url,detail:mid.published+' 보도 · '+mid.kind+' · '+mid.date+' 모델 기준 · '+mid.target+
+  // A later report can date an earlier estimate without backdating that knowledge.
+  const midDate=!asOf||asOf>=mid.modelDateSource.published?mid.date+' 모델 기준 ('+mid.modelDateSource.published+' 확인)':'모델 기준일 미확인';
+  const firstDate=!asOf||asOf>=r.published?r.priorDate+' 전망 추정 내역 ('+r.published+' 후속 보도 기준)':'모델 기준일 미확인 · 전망 추정 내역';
+  reports.push({source:mid.source,url:mid.url,detail:mid.published+' 보도 · '+mid.kind+' · '+midDate+' · '+mid.target+
     ' 연말 매수 예상 '+mid.value+' 십억 USD · 월말 전망 수정치 · 실거래 아님'+publicationNote(mid.published,asOf)},
    ...flowCitations(mid,asOf),
    {source:alt.source,url:alt.url,detail:alt.published+' 보도 · '+alt.kind+' · '+alt.date+' 종가 기준 · '+alt.target+
@@ -377,7 +380,7 @@ function referenceComparisons(id,asOf){
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
     ' → '+mid.date+' '+mid.value+' → '+r.date+' '+r.value+' 십억 USD · '+r.target+' 대상 · 수정 전망은 월말 '+d.monthly+'·분기말 '+d.quarterly+
     ' (각 금액 미확인) · 같은 목표일의 수정 전망 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)},
-   {source:b.source,url:b.url,detail:b.published+' 보도 · '+r.target+' 대상 · '+r.priorDate+' 전망 추정 내역 · 월말 매수 '+
+   {source:b.source,url:b.url,detail:b.published+' 보도 · '+r.target+' 대상 · '+firstDate+' · 월말 매수 '+
     b.monthly+' · 분기말 매수 '+b.quarterly+' 십억 USD · 기존 전망의 구성액으로 중복 합산 제외'+publicationNote(b.published,asOf)});
   reports.push(...pensionReports(asOf));
  }
@@ -460,7 +463,7 @@ const comparisonLimits={
  cnn_fear_greed:'출처별 수치 불일치 · 종가 미확정',
  retail_buying:'연간 누적 추정의 종료일 미확인',
  algo_buying:'동일 기간·시나리오의 직전 추정 미확인',
- pension_buying:'연말 매수 전망 · 실거래 증감 아님',
+ pension_buying:'연말 매수 전망 · 잔여 기간 일치 미확인 · 실거래 증감 아님',
  btc_etf:'공란과 출처별 순유입 합계 불일치',
  sp500_forward_pe:'같은 산식의 직전 관측값 미연결',
  sox_forward_pe:'상한만 보도 · 정확한 배수 미확인',
@@ -523,7 +526,7 @@ function supplementalBasis(id,r,asOf,gap){
  }
  if(id==='pension_buying'){
   const a=PENSION_MID_REVISION,b=a.alternate;
-  if(a.published<=asOf&&b.published<=asOf&&a.target===b.target)
+  if(a.published<=asOf&&a.modelDateSource.published<=asOf&&b.published<=asOf&&a.target===b.target)
    return a.target+' 매수 추정 · Goldman '+a.date+' 기준 '+a.value+' / BofA '+b.date+' 기준 '+b.value+' 십억 USD · 기관별 전망으로 합산 제외';
  }
  if(id==='algo_buying'){

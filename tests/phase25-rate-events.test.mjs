@@ -600,7 +600,15 @@ test('public comparisons keep spot quotes, ETF issuance and revised forecasts on
  assert.equal(before.get('nand_price').changeLabel,'공개 호가 변동률 -1.48%');
  assert.equal(before.get('dram_price').changeLabel,'공개 호가 변동률 -0.05%');
  assert.equal(after.get('dram_price').changeLabel,'공개 호가 변동률 -1.51%');
- assert.match(before.get('pension_buying').comparisonHold,/비교 보류/);
+ const pension=day=>refs('2026-12-'+day).get('pension_buying');
+ const citation=(day,domain)=>pension(day).comparisons.find(c=>c.url.includes(domain)&&c.detail.includes('매수')).detail;
+ assert.match(before.get('pension_buying').comparisonHold,/잔여 기간 일치 미확인/);
+ assert.doesNotMatch(pension(26).note,/Goldman 2026-12-18/);
+ assert.match(citation(26,'fa-mag.com'),/모델 기준일 미확인/);
+ assert.match(citation(27,'fa-mag.com'),/12-18 모델 기준 .*12-27 확인/);
+ const breakdown=day=>pension(day).comparisons.find(c=>c.detail.includes('월말 매수 21')).detail;
+ assert.match(breakdown(29),/모델 기준일 미확인/);
+ assert.match(breakdown(30),/12-15 전망 추정 내역 .*12-30 후속 보도/);
  assert.equal(after.get('pension_buying').changeLabel,'연말 전망 수정 -20 십억 USD');
  assert.equal(after.get('pension_buying').comparisonHold,undefined);
  for(const id of ['btc','hy_spread','nasdaq100_futures','cnn_fear_greed','retail_buying','algo_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hbm_price','gpu_price']){
