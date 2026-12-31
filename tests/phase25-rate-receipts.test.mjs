@@ -11,7 +11,10 @@ const run=(files=receipts,points=yields,data=refs)=>rateRows('2026-12-29',data,p
 test('public rates match receipts and separate after-close collections',()=>{
  const [header,...rows]=run();
  const data=rows.map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]])));
- assert.equal(data.reduce((n,r)=>n+r.건수,0),518);
+ assert.equal(data.filter(r=>r['정규화 행 대조']==='일치').reduce((n,r)=>n+r.건수,0),518);
+ const later=data.filter(r=>r['시점 구분']==='전망 기준일 이후 관측');
+ assert.equal(later.length,5);
+ assert.ok(later.every(r=>r['마지막 값']===''&&r['정규화 행 대조'].includes('원값 미검증')));
  assert.deepEqual(data.filter(r=>r['시점 구분']==='사후 확인').map(r=>[r['관측 종료'],r['마지막 값']]),
   [['2026-12-29',4.85],['2026-12-30',4.83]]);
 });
@@ -26,8 +29,10 @@ test('뉴욕연준 단일 관측일 기록은 공개값 대조와 실제 수집 
  const {nyFedRows}=await import('../scripts/phase25-rate-receipts.mjs');
  const {nyFedReceipt}=await import('../src/phase25/scalar-reference.mjs');
  const day='2026-12-29',rows=nyFedRows(day,RECURRING_RECEIPTS,'local');
- assert.equal(rows.length,9);
- assert.equal(rows.filter(r=>r[14]==='기준 종가 이후 수집').length,6);
+ assert.equal(rows.length,12);
+ assert.deepEqual(rows.filter(r=>r[5]==='').map(r=>r[1]),['ON RRP','전체 담보 레포']);
+ assert.equal(rows.find(r=>r[1]==='SOFR'&&r[2]==='2026-12-30')[5],4.2);
+ assert.equal(rows.filter(r=>r[14]==='기준 종가 이후 수집').length,7);
  assert.ok(rows.every(r=>r[11]==='미기록'&&r[15].includes('원값 미검증')));
  const file=RECURRING_RECEIPTS.find(r=>r.id==='srf'&&r.first===day);
  const lookup=files=>nyFedReceipt('srf',day,day,files);

@@ -171,3 +171,18 @@ test('뉴욕 장 마감 뒤 수집한 같은 날짜의 보관본은 최초 발�
  assert.ok(csv.includes('뉴욕 정규장 마감 후 수집'));
  assert.ok(!intakeStatus('2026-12-29',now).rows.some(r=>r.afterClose));
 });
+
+test('January readback preserves December observation dates and does not backfill the v3 cutoff',()=>{
+ const at=new Date('2026-12-31T22:33:11.955Z');
+ const audit=intakeStatus('2026-12-29',at);
+ assert.equal(audit.checkedOn,'2027-01-01');
+ assert.equal(audit.rows.length,47);
+ assert.equal(audit.fresh,15);
+ assert.equal(audit.later,15);
+ const fresh=audit.rows.filter(r=>r.outcome==='new-observation');
+ assert.ok(fresh.every(r=>r.timing&&r.later&&!('value' in r)));
+ for(const id of ['cdx_ig','cdx_hy','fed_assets','fed_treasuries','bank_reserves','tga']){
+  assert.equal(fresh.find(r=>r.id===id).date,'2026-12-30');
+ }
+ assert.notEqual(intakeStatus(audit.asOf,new Date(+at-1)).checkedOn,audit.checkedOn);
+});

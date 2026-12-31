@@ -567,6 +567,9 @@ test('shared funding gap retains actual dates only as separate evidence',async()
   assert.match(w.reason,/관측 누락/);
   assert.equal(w.from,missing);
   assert.equal(w.fromValue,undefined);
+  assert.equal(w.singleDay,'to');
+  assert.equal(w.toValue,values[1]);
+  assert.equal(w.toUrl,q.toUrl);
   assert.deepEqual([q.from,q.to,q.fromValue,q.toValue],[prior,end,...values]);
   assert.equal(check(missing).alternateSession,undefined);
  }

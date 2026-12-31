@@ -145,11 +145,9 @@ test('B282 preserves separate upper and lower rate evidence and filters future a
 test('v20 admits only complete dated 1.5 receipt pairs, once and after readback',async()=>{
  const {receiptCalendar}=await import('../src/phase25/receipt-calendar.mjs');
  const {RECURRING_RECEIPTS}=await import('../src/market/phase15-recurring-receipts.mjs');
- const date='2026-12-31',rows=RECURRING_RECEIPTS.filter(v=>['fed_assets','fed_treasuries'].includes(v.id)).map(r=>({...r,
-  publishedOn:date,releaseId:date,last:'2026-12-30',url:'https://www.federalreserve.gov/releases/h41/20261231/',
-  collectedAt:date+'T22:31:30.640Z',retrievedOn:'2027-01-01'}));
+ const date='2026-12-31',rows=RECURRING_RECEIPTS.filter(v=>v.publishedOn===date&&['fed_assets','fed_treasuries'].includes(v.id)).map(r=>({...r}));
  const n=receiptCalendar('2027-01-01',[]).length;
- assert.equal(receiptCalendar('2027-01-01').length,n);
+ assert.equal(receiptCalendar('2027-01-01').length,n+1);
  assert.equal(receiptCalendar(date,rows).length,n);
  assert.equal(receiptCalendar('2027-01-01',rows.slice(0,1)).length,n);
  const next=receiptCalendar('2027-01-01',rows);
@@ -189,7 +187,7 @@ test('v22 public receipt annotations never expose account keys or create numeric
  assert.match(heldEvidence('nasdaq100_futures'),/NQ=F.*정산가/);
  assert.match(heldEvidence('hy_spread'),/BAMLH0A0HYM2.*발표 시점 미확인/);
  assert.match(heldEvidence('vix'),/VIXCLS.*2026-12-08 기준.*개인용/);
- for(const id of ['bank_reserves','tga'])assert.match(heldEvidence(id),/12-23 기준.*12-28 발표.*보고.*수요일 잔액/);
+ for(const id of ['bank_reserves','tga'])assert.match(heldEvidence(id),/12-30 기준.*12-31 발표.*보고.*수요일 잔액/);
  for(const id of ['retail_buying','pension_buying','institutional_buying','margin_debt'])
   assert.match(heldEvidence(id),/09-30 기준.*12-10 발표.*추정.*연준 Z.1/);
  for(const id of ['dram_price','nand_price'])assert.match(heldEvidence(id),/2026-11 기준.*보고.*생산자물가지수/);

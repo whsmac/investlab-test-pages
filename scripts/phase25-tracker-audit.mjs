@@ -456,6 +456,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
  const now=new Date(),data=await audit(process.argv[2],now,{caseMatrix:['--case-matrix-csv','--case-summary-csv','--case-observations-csv','--case-supplements-csv'].includes(process.argv[3]),windowCsv:process.argv[3]==='--windows-csv',compareArchived:process.argv.includes('--compare-archived'),compareWatch:process.argv[3]==='--watch-csv',sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareHeld:process.argv[3]==='--held-csv',comparePairs:process.argv[3]==='--source-pairs-csv',comparePeriods:process.argv[3]==='--index-periods-csv',compareSamples:process.argv[3]==='--samples-csv',compareMajor:process.argv[3]==='--phase15-csv',compareFlows:process.argv[3]==='--flow-csv',compareFunds:process.argv[3]==='--fund-csv'});
  if(process.argv[3]==='--windows-csv')process.stdout.write(data.windows);
+ else if(process.argv[3]==='--intake-csv'){
+  const {intakeCsv}=await import('./phase25-major-audit.mjs');
+  process.stdout.write(intakeCsv(data.results,now));
+ }
  else if(process.argv[3]==='--watch-csv')process.stdout.write(data.watch);
  else if(process.argv[3]==='--session-map'){
   const {DGS2_ROWS}=await import('../src/market/phase15-index-public-history.mjs');

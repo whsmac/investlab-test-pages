@@ -20,6 +20,18 @@ function checkEdition(q,treasury){
  return q.first===q.last&&issue?.date===q.publishedOn&&issue?.url===q.url&&boardCompatible(q.id,row);
 }
 
+// A later receipt proves collection only. Require a known, single-day
+// edition beyond the public snapshot. Never mask a missing historical row.
+function beyondSnapshot(file,last,asOf){
+ return file.recurring===true&&file.first===file.last&&file.count===1&&file.missing===0&&
+  validDay(last)&&file.first>last&&file.first>asOf&&!!file.collectedAt;
+}
+function metadataRow(release,label,q,unit,basis,asOf){
+ return [release,label,q.first,q.last,q.count,'',unit,'보고 · 수집 기록만',basis,'',
+  q.url,q.publishedOn??'미기록',q.collectedAt,asOf,'전망 기준일 이후 관측',
+  '공개 대조값 미수록 · 보관 원값 미검증 · 모델 제외'];
+}
+
 export function rateRows(asOf,refs,yields,receipts,release){
  const rows=[['1.5 기준','지표','관측 시작','관측 종료','건수','마지막 값','단위','구분','관측 기준','공개 대조 출처','수집 원문','원문 발표일','수집 시각','전망 기준일','시점 구분','정규화 행 대조']];
  const seen=new Set();
@@ -33,7 +45,14 @@ export function rateRows(asOf,refs,yields,receipts,release){
   for(const q of files){
    const batch=points.filter(p=>p.date>=q.first&&p.date<=q.last);
    const last=batch.at(-1),day=q.collectedAt?closeBoundaryDay(q.collectedAt):q.publishedOn;
-   if(!validDay(day)||day<q.last||!checkEdition(q,treasury)||batch.length!==q.count||
+   if(!validDay(day)||day<q.last||!checkEdition(q,treasury))throw Error(label+' 수집 범위 또는 출처 불일치 '+q.first);
+   if(!batch.length&&beyondSnapshot(q,points.at(-1)?.date,asOf)){
+    if(seen.has(id+' '+q.first))throw Error(label+' 중복 수집 기록');
+    seen.add(id+' '+q.first);
+    rows.push(metadataRow(release,label,q,ref.unit,treasury?'CMT 2년':'수요일 잔액',asOf));
+    continue;
+   }
+   if(batch.length!==q.count||
      batch[0]?.date!==q.first||last?.date!==q.last)throw Error(label+' 수집 범위 또는 출처 불일치 '+q.first);
    const normalized=batch.map(({date,value})=>{
     const key=id+' '+date;
@@ -66,6 +85,10 @@ export function nyFedRows(asOf,receipts,release){
    const date=file.first;
    const receipt=nyFedReceipt(id,date,asOf,receipts);
    const points=spec.rows.filter(p=>p.date===date);
+   if(receipt&&!points.length&&beyondSnapshot(file,spec.rows.at(-1)?.date,asOf)){
+    rows.push(metadataRow(release,label,file,spec.unit,spec.basis,asOf));
+    continue;
+   }
    if(!receipt||points.length!==1||!Number.isFinite(points[0].value)||points[0].estimated!==false)
     throw Error(label+' 단일 관측일 수집 기록 확인 필요 '+date);
    rows.push([release,label,date,date,1,points[0].value,spec.unit,'공개 보고값',spec.basis,spec.url,

@@ -134,7 +134,18 @@ export function referenceCoverage(id,previous,cases,asOf){
  const url=p=>rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl;
  const daily=eligible.map(({start,end})=>{
   const from=previous.get(end),a=indexed.get(from),b=indexed.get(end);
-  const hold=reason=>({end,from,to:end,reason});
+  const hold=reason=>{
+   const w={end,from,to:end,reason};
+   if(!validDay(from)||from<start||from>=end||!!a===!!b)return w;
+   const side=a?'from':'to',p=a??b;
+   if(!url(p)?.startsWith('https://')||p.published>asOf)return w;
+   w.singleDay=side;
+   w.unit=cnn?'점':ref.unit;
+   w[side+'Value']=p.value;
+   w[side+'Url']=url(p);
+   w[side+'Edition']=p.published;
+   return w;
+  };
   if(!validDay(from)||from<start||from>=end){
    gaps.session++;
    return hold('직전 거래일 미확인 또는 구간 밖');
@@ -224,8 +235,9 @@ export function referenceCase(id,session,e,h,readReport){
  const base={source:h.source,kind:h.kind};
  if(h.daily){
   const w=h.daily.find(p=>p.end===end);
-  return {...base,...w,note:id==='cnn_fear_greed'&&(w.fromEdition>end||w.toEdition>end)?
-   '종료일 이후 보도 · 사후 대조 전용':h.limitation};
+  const note=id==='cnn_fear_greed'&&(w.fromEdition>end||w.toEdition>end)?
+   '종료일 이후 보도 · 사후 대조 전용':h.limitation;
+  return {...base,...w,note:(w.singleDay?'하루만 확인 · 증감 제외 · ':'')+note};
  }
  const w=h.windows.find(p=>p.end===end);
  if(id==='btc_etf')return {...base,reason:w?.status??'합계 미확인',note:'보관판 점검 기록 · 일별 수치 아님',toUrl:h.url};
@@ -246,11 +258,12 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,sampled=0,extra=0,partial=0,unconfirmed=0,alternate=0,late=0;
+ let pairs=0,singles=0,held=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
  const reasons=new Map();
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
   if(w.partial)partial++;
+  if(w.singleDay)singleDay++;
   if(w.alternateSession)alternate++;
   if(caseTiming(id,w,session.end).startsWith('종료일 이후'))late++;
   if(w.reason){
@@ -270,9 +283,10 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   extra&&'별도 자료 '+extra+'건(중복 합산 제외)'].filter(Boolean).join(' · ');
  const top=[...reasons].sort((a,b)=>b[1]-a[1])[0];
  const caution=[top&&'주요 보류 사유 '+top[0]+' '+top[1]+'건',
+  singleDay&&'보류 중 하루만 확인 '+singleDay+'건(증감 제외)',
   partial&&'보류 중 한 달만 확인 '+partial+'건(증감 제외)',
   unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,sampled,extra,partial,unconfirmed,alternate,late,detail,caution};
+ return {pairs,singles,held,sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
 }

@@ -1,3 +1,4 @@
+import {intakeStatus,receiptStatus} from '../src/phase25/intake-status.mjs';
 import {samplePublication} from '../src/phase25/receipt-calendar.mjs';
 // node scripts/phase25-tracker-audit.mjs <saved-data-dir> --phase15-csv
 // Requires the pinned release object from feature/phase15-market-trends-20261226.
@@ -33,7 +34,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='c8cf69d0f772ada3f79473149978b173769e66da';
+const release='d9898d107d75b5a91dfc03a111dac826ace49383';
 async function sourceModules(scope='major'){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -637,6 +638,27 @@ export async function watchCsv(report,portfolio,results,today){
    rows.push([release,symbol,asOf,ticker,h.label,h.url,h.publishedAt,dates[0],dates.at(-1),quotes.get(dates.at(-1)),
     dates.length,h.rows.length-dates.length,sessionMap.length,pairs.length,other?common.length:null,
     other?matched:null,other?'portfolio-public-history.json':'','사후 날짜 대조 · 당시 공개 시각 미확인 · 모델 제외']);
+  }
+ }
+ return encodeCsv(rows);
+}
+
+// Public source metadata only. A single reviewed indicator may have a second
+// receipt with a different cutoff. Never export a private row or receipt key.
+export function intakeCsv(results,now){
+ const rows=[['1.5 원본 커밋','점검일(KST)','지수','전망 기준일','지표 ID','지표','v3 활용','점검 결과',
+  '관측일','자료 구분','원문','보관·발표 시점','기준일 대조','추가 대조(별도 집계 제외)']];
+ for(const [symbol,{asOf,definitions}] of Object.entries(results)){
+  const audit=intakeStatus(asOf,now);
+  const defs=new Map(definitions.map(d=>[d.id,d]));
+  if(!audit||defs.size!==47||definitions.length!==47)throw Error(symbol+' 47개 점검 기록 필요');
+  for(const r of audit.rows){
+   const d=defs.get(r.id);
+   if(!d||r.outcome==='new-observation'&&(!r.timing||!r.date||!r.url))
+    throw Error(symbol+' '+r.id+' 최신 점검 근거 불일치');
+   const extra=r.extra.map(e=>[e.date,e.kind,e.url,e.timing,receiptStatus(e)].filter(Boolean).join(' · '));
+   rows.push([release,audit.checkedOn,symbol,asOf,r.id,r.label,d.role,r.status,r.date,r.kind,r.url,r.timing,
+    receiptStatus(r)||'점검 기록 · 입력 적격성 별도',extra.join(' | ')]);
   }
  }
  return encodeCsv(rows);
