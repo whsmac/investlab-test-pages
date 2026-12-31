@@ -1,3 +1,4 @@
+import {AP_CLOSE_BASIS as ap,AP_CLOSE_SPECS} from '../market/phase15-ap-close-local-report.mjs';
 import {priceEdition} from './inflation-editions.mjs';
 // One display edition per indicator. Observation coverage never grants v3 eligibility.
 import {validDay} from '../market/phase15-model.mjs';
@@ -166,6 +167,15 @@ function sampledIndex(id,asOf){
  if(rows.length<2)return null;
  const samples=rows.map(p=>({date:p.date,value:p.value,url:p.sourceUrl,
   source:id==='sox'?new URL(p.sourceUrl).hostname:ref.source}));
+ const report=AP_CLOSE_SPECS.find(r=>r.id===id);
+ if(report&&report.sourceDate<=asOf){
+  const point=samples.find(p=>p.date===report.asOf&&p.url===report.url);
+  if(point){
+   point.published=report.sourceDate;
+   point.afterClose=true;
+   point.session='AP 장 마감 후 보도 '+ap.reportedAt+' · 공식 종가 미확인';
+  }
+ }
  if(id==='nasdaq100_futures')attachComparisons(samples,NQ_RTH_REFERENCE,asOf,'pt','월물·정산가 미확인');
  return {samples,labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
   kind:'보고',basis:id==='nasdaq100_futures'?'정규장 마감 표본 · 정산가 미확인':'종가 표본 · 관측일만 표시'};

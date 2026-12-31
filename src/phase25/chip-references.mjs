@@ -1,3 +1,4 @@
+import {DRAM_SPOT_PRIOR_REPORT as priorSpot} from '../market/phase15-memory-spot-prior-report.mjs';
 import {HBM4_ANNUAL_PRICE_REFERENCE as annual,HBM_TF_ROADSHOW_REFERENCE as road,
  MICRON_HBM_CONTRACT_DIRECTION as micron} from '../market/phase15-use-followup.mjs';
 import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract,HBM4_INITIAL_LOT_REPORT as lot} from '../market/phase15-use-followup.mjs';
@@ -43,6 +44,14 @@ export const gpuOfferPair=Object.freeze({
 });
 
 const p=(date,value,url)=>({date,value,url});
+const secondary={...p('2026-12-04',57.833,DRAM_SECONDARY),source:'Ian Deep Tech · TrendForce 인용'};
+// Only the matching chip and speed bin. Keep the morning quote distinct
+// from closing prices and the original article date.
+const morningQuotes=priorSpot.rows.filter(r=>r.sku==='DDR5 16Gb (2Gx8) 4800/5600'&&
+ r.reportDate===priorSpot.updatedOn&&r.asOf===r.reportDate&&r.session).map(r=>({
+ date:r.asOf,value:r.value,published:r.reportDate,session:r.session,
+ source:priorSpot.source+' · 갱신 보도',url:priorSpot.url
+}));
 const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY)];
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
 // Only compare the two latest reports in the same stack series. These
@@ -146,8 +155,8 @@ export const chipReferences={
    detail:morning.asOf.slice(0,16).replace('T',' ')+' GMT+8 · DDR5 16Gb 4800/5600 현물 평균 '+morning.value+' USD/칩 보고 · 세션 대비 '+morning.change+'% · 12/29 18:10과 별도 세션 · 체결가 미확인'},
   ...serverCitations,
   ...serverForecast('서버 DDR5 RDIMM',cfm.server),
-  {source:'Ian Deep Tech · TrendForce 인용',url:DRAM_SECONDARY,date:'2026-12-04',
-   detail:'2026-12-04 기준 · DDR5 16Gb 4800/5600 현물 평균 57.833 USD/칩 · 2차 보고 · 원발표 시각 미확인'},
+  {...secondary,detail:secondary.date+' 기준 · DDR5 16Gb 4800/5600 현물 평균 '+secondary.value+' USD/칩 · 2차 보고 · 원발표 시각 미확인'},
+  ...morningQuotes.map(q=>({...q,detail:q.date+' '+q.session+' · DDR5 16Gb 4800/5600 현물 평균 '+q.value+' USD/칩 · 오전 호가 보고 · 일말 종가 아님'})),
   ...[DRAM_CHECK,DRAM_HISTORY].map(url=>({
    source:url===DRAM_CHECK?'eBee':'TradeBigData',url,
    date:dram.filter(r=>r.url===url).at(-1).date,detail:'DDR5 16Gb 4800/5600 현물 평균 보고 (USD/칩) · '+format(dram.filter(r=>r.url===url))+' · 관측일 기준 · 최초 게시시각 미확인'
@@ -167,7 +176,8 @@ export const chipReferences={
 // Use the same dated facts as the citations above, without deriving any
 // earlier price from a rounded percentage or mixing intraday sessions.
 export function spotSamples(id){
- if(id==='dram_price')return dram.map(p=>({...p,source:p.url===DRAM_CHECK?'eBee':'TradeBigData'}));
+ if(id==='dram_price')return [...dram.map(p=>({...p,source:p.url===DRAM_CHECK?'eBee':'TradeBigData'})),
+  {...secondary},...morningQuotes.map(q=>({...q}))].sort((a,b)=>a.date.localeCompare(b.date));
  if(id==='nand_price')return NAND_REPORTS.map(([date,value,url])=>({
   date,value,url,source:'TrendForce',published:url.split('/news/')[1].slice(0,10).replaceAll('/','-')
  }));

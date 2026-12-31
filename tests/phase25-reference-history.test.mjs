@@ -436,3 +436,26 @@ test('참고 그래프의 발표일 집계에서 수집일과 기준일 이후 �
  assert.match(note(referencePlot('ppi_core',day).samples),/24건 · 발표·보도일 연결 4건/);
  assert.match(note(referencePlot('cnn_fear_greed',day).samples),/60건 · 발표·보도일 연결 60건/);
 });
+
+test('AP 마감 보도와 동일 규격 DDR5 관측은 원문 날짜와 세션을 보존한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {releaseBoundary}=await import('../src/phase25/receipt-calendar.mjs');
+ for(const id of ['dow','nasdaq']){
+  const plot=referencePlot(id,'2026-12-29');
+  const ap=plot.samples.find(p=>p.date==='2026-12-28');
+  assert.equal(ap.published,'2026-12-28');
+  assert.match(ap.session,/21:42:51Z/);
+  assert.match(releaseBoundary(ap,ap.date),/장 마감 후/);
+  assert.equal(plot.samples.at(-1).published,undefined);
+ }
+ const samples=referencePlot('dram_price','2026-12-29').samples;
+ assert.equal(new Set(samples.map(p=>p.date)).size,samples.length);
+ const dec4=samples.find(p=>p.date==='2026-12-04');
+ assert.equal(dec4.value,57.833);
+ assert.equal(dec4.published,undefined);
+ const dec14=samples.find(p=>p.date==='2026-12-14');
+ assert.equal(dec14.value,54.167);
+ assert.equal(dec14.session,'11:00 GMT+8');
+ assert.equal(dec14.published,dec14.date);
+ assert.equal(samples.at(-1).value,49.141);
+});

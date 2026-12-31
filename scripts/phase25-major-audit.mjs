@@ -45,7 +45,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -241,7 +241,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot]=await sourceModules();
  for(const key of ['SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
@@ -383,6 +383,28 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     const lines=Object.entries(plot.lines);
     const values=lines[0][1];
     assert.equal(plot.samples.length,values.length);
+    if(id==='dram_price'){
+     const expected=chips.get(id).points.filter(p=>p.date<=asOf);
+     const report=priorSpot.DRAM_SPOT_PRIOR_REPORT;
+     for(const row of report.rows){
+      if(row.sku!=='DDR5 16Gb (2Gx8) 4800/5600'||row.reportDate>asOf||!row.session)continue;
+      expected.push({date:row.asOf,value:row.value,url:report.url});
+      const sample=plot.samples.find(p=>p.date===row.asOf);
+      assert.equal(sample?.published,row.reportDate);
+      assert.equal(sample?.session,row.session);
+     }
+     assert.deepEqual(plot.samples.map(({date,value,url})=>({date,value,url})),
+      expected.sort((a,b)=>a.date.localeCompare(b.date)),'1.5 DDR5 호가 표본 대조');
+    }
+    if(['dow','nasdaq'].includes(id)){
+     const report=ap.AP_CLOSE_BASIS;
+     const point=plot.samples.find(p=>p.date===report.observedOn);
+     if(point){
+      assert.equal(point.url,report.sourceUrl);
+      assert.equal(point.published,report.reportedAt.slice(0,10));
+      assert.ok(point.afterClose&&point.session.includes(report.reportedAt));
+     }
+    }
     const dailyRows=id==='us2y'?history.DGS2_ROWS:
      ['sofr','on_rrp','srf'].includes(id)?scalars.PUBLIC_SCALAR_HISTORY[id].rows:
      ['cdx_ig','cdx_hy'].includes(id)?dashboard.dashboardReference({id},'1Y').points:null;

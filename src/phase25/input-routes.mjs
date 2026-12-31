@@ -300,7 +300,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary({published},asOf)].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,daily?.detail??comparisonHold,credit?.detail,benchmark?.detail,monthly?.note,edition,!balance?.week&&balance?.detail,role,published?'발표·보도 '+published:!release&&!chart.samples[i].firstRelease&&(edition?'최초 발표일 미확인':'게시일 미확인'),releaseBoundary(chart.samples[i],asOf)].filter(Boolean).join(' · ');
      if(monthly?.url&&monthly.url!==url){
       const previous=el(citation,'a',' · 전월 원문 ↗');
       previous.href=monthly.url;previous.target='_blank';previous.rel='noopener noreferrer';
@@ -480,7 +480,9 @@ export function routeCsv(rows,symbol,asOf,model,market){
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hosted);
   if(priceIds.includes(r.id)&&chart?.samples)comparisons.push(...priceCitations(chart.samples));
   if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
-  for(const {crossCheck,receipt,balance,credit} of chart?.samples??[]){
+  for(const {crossCheck,receipt,balance,credit,session,published,source,url,date} of chart?.samples??[]){
+   if(session&&published&&['dow','nasdaq'].includes(r.id))comparisons.push({source,url,
+    detail:date+' 마감 보고 · '+session+' · 참고 전용'});
    if(credit)comparisons.push(credit);
    if(balance?.week)comparisons.push({source:'Federal Reserve H.4.1',detail:balance.week.detail,url:balance.week.url});
    if(crossCheck)comparisons.push(crossCheck);
