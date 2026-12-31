@@ -69,3 +69,60 @@ export function bars(rows,unit='%'){
  });
  return svg(322,175,unit+' · '+aria.join(', '),out);
 }
+
+// Compact contract chart for the six-quarter comparison only. Numeric ranges,
+// directional reports and forecasts have separate marks; zero and negatives
+// are visible against the same baseline. No broader-product value is inferred.
+export function contractQuarterBars(rows){
+ const W=340,H=184,left=31,right=337,top=29,bottom=125;
+ const values=rows.flatMap(r=>[r.lo,r.hi,r.near]).filter(Number.isFinite);
+ const high=Math.max(0,...values),low=Math.min(0,...values);
+ const cap=Math.max(10,Math.ceil(high/10)*10),floor=low<0?Math.floor(low/5)*5:0;
+ const y=v=>bottom-(v-floor)/(cap-floor)*(bottom-top),zero=y(0);
+ const step=(right-left)/rows.length,x=i=>left+step*(i+.5);
+ let out='',aria=[];
+ for(const v of new Set([cap,0,floor])){
+  out+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="#3b5068" stroke-width="'+(v===0?1.4:1)+'" stroke-dasharray="'+(v===0?'0':'2 3')+'"/>'+txt(left-4,y(v)+4,v+'%',undefined,'end');
+ }
+ rows.forEach((r,i)=>{
+  const cx=x(i),w=25,color=r.kind==='전망'?colors[1]:r.kind==='추정'?colors[2]:colors[0];
+  const status=r.secondary?'인용 전망':r.cfm?'CFM 전망':r.kind||'';
+  let value='미확인';
+  if(i&&r.quarter==='2027-Q1')out+='<path d="M'+(cx-step/2)+' 12V'+(bottom+3)+'" stroke="#8fa6bf" stroke-dasharray="3 3"/>';
+  if(Number.isFinite(r.lo)&&Number.isFinite(r.hi)||Number.isFinite(r.near)){
+   const lo=r.lo??r.near,hi=r.hi??r.near;
+   value=(Number.isFinite(r.near)?'약 '+r.near:lo===hi?String(hi):lo+'~'+hi)+'%';
+   const barTop=y(Math.max(0,hi)),barBottom=y(Math.min(0,lo));
+   out+='<rect x="'+(cx-w/2)+'" y="'+barTop+'" width="'+w+'" height="'+Math.max(1,barBottom-barTop)+'" fill="'+color+'" opacity=".25"/>';
+   if(Number.isFinite(r.near))out+='<path d="M'+(cx-w/2)+' '+y(hi)+'h'+w+'" stroke="'+color+'" stroke-width="2" stroke-dasharray="3 2"/>';
+   else out+='<rect x="'+(cx-w/2)+'" y="'+(y(hi)-(lo===hi?1.5:0))+'" width="'+w+'" height="'+Math.max(3,y(lo)-y(hi))+'" rx="2" fill="'+color+'"/>';
+   // Keep negative ranges and zero forecast labels above zero, not at a false positive height.
+   out+=txt(cx,Math.min(y(hi),zero)-8,value,color);
+  }else if(r.direction){
+   value=r.direction;
+   const labels=r.direction==='상승폭 확대 전망'?['상승폭','확대']:['상승'];
+   labels.forEach((label,j)=>{out+=txt(cx,52+j*13,label,color)});
+   out+='<path d="M'+cx+' 99V79m-6 6l6-6 6 6" fill="none" stroke="'+color+'" stroke-width="2"/>';
+  }else out+=txt(cx,81,value);
+  const label=r.quarter.slice(2,4)+'.'+r.quarter.at(-1)+'Q';
+  out+=txt(cx,148,label,'#f3f7ff')+txt(cx,167,status,color);
+  aria.push(label+' '+value+' '+status);
+ });
+ return svg(W,H,'전분기 대비 · '+aria.join(', '),out);
+}
+
+// Actual quarter-end carrying amounts, with compact labels above each bar.
+export function inventoryAmountBars(rows,unit,digits){
+ const W=322,H=164,left=8,right=314,top=29,bottom=119;
+ const cap=Math.max(1,...rows.map(r=>r.value))*1.14;
+ const step=(right-left)/rows.length,x=i=>left+step*(i+.5),y=v=>bottom-v/cap*(bottom-top);
+ let out='',aria=[];
+ for(const v of [0,cap/2,cap])out+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="#31465e" stroke-dasharray="2 3"/>';
+ rows.forEach((r,i)=>{
+  const cx=x(i),v=r.value,py=y(v),value=fmt(v,digits),w=34;
+  out+='<rect x="'+(cx-w/2)+'" y="'+py+'" width="'+w+'" height="'+(bottom-py)+'" fill="'+colors[0]+'" opacity=".28" rx="2"/><path d="M'+(cx-w/2)+' '+py+'h'+w+'" stroke="'+colors[0]+'" stroke-width="1.5"/>';
+  out+='<text class="tracker-inventory-value" x="'+cx+'" y="'+(py-8)+'" fill="#edf5ff" text-anchor="middle">'+safe(value)+'</text>'+txt(cx,141,r.date.slice(2).replaceAll('-','.'),'#c0cfe1');
+  aria.push(r.date+' '+value+' '+unit);
+ });
+ return svg(W,H,'보고 재고금액 · '+aria.join(', '),out);
+}
