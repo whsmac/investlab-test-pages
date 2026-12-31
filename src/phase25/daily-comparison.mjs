@@ -37,7 +37,23 @@ function creditReport(id,p,unit,asOf){
  const detail=[p.date+' '+row.definition+' 보고',checked+' 확인',checked>asOf&&'전망 기준일 이후 확인',
   spread!=null&&'등가 스프레드 '+spread+' bp ('+row.spreadKind+') · 가격 증감과 별도',
   '공식 종가 미확인 · 모델 제외'].filter(Boolean).join(' · ');
- return {checked,spread,detail,url:report.url,source:report.source};
+ return {checked,spread,spreadKind:spread!=null?row.spreadKind:undefined,detail,url:report.url,source:report.source};
+}
+
+// A return to the same provider can support a separate interval, never
+// an adjacent change or a connecting line across the intervening provider.
+function sameSourceInterval(id,rows,i,valid,unit){
+ const p=rows[i];
+ if(id==='sox'){
+  if(p.url!=='https://indexes.nasdaq.com/Index/History/SOX')return;
+ }else if(id!=='dram_price')return;
+ const a=rows.slice(0,i-1).findLast(q=>q.url===p.url&&q.source===p.source&&q.session===p.session);
+ if(!a||!valid(a)||a.date>=rows[i-1].date)return;
+ const delta=Number((p.value-a.value).toFixed(3));
+ const amount=(delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+unit;
+ const basis=id==='sox'?'Nasdaq SOX 보고 종가':'DDR5 보고 호가 · 체결가 아님'+(!p.session?' · 세션 미확인':'');
+ const detail=basis+' · '+a.date+' '+a.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+amount+' (계산) · 직전 관측 대비 아님';
+ p.sameSource={prior:a.date,value:a.value,delta,unit,amount,detail,url:a.url};
 }
 
 export function dailyComparisons(id,plot,asOf){
@@ -79,10 +95,12 @@ export function dailyComparisons(id,plot,asOf){
   const sameSource=id==='nand_price'?waferSources.has(prior.source)&&waferSources.has(p.source):
    prior.source===p.source;
   if(id==='dram_price'&&(!sameSource||!sameSeries||p.session!==prior.session)){
+   sameSourceInterval(id,plot.samples,i,valid,unit);
    p.comparisonHold='출처 또는 호가 시각이 달라 증감 비교 보류';
    continue;
   }
   if(!sameSource||!sameSeries){
+   if(id==='sox')sameSourceInterval(id,plot.samples,i,valid,unit);
    if(articles)p.comparisonHold='직전 관측과 동일 보도 계열 미확인 · 증감 비교 보류';
    continue;
   }

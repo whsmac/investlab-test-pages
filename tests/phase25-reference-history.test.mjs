@@ -651,3 +651,21 @@ test('외부 그래프와 집계 자료의 날짜를 발표일로 대체하지 �
  assert.match(note('cnn_fear_greed'),/기준일 이후 출처 대조 7건/);
  assert.match(note('sofr'),/기준 종가 후 수집 1건/);
 });
+
+test('동일 출처 별도 비교는 직전 관측 보류와 그래프 단절을 유지한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {observationReading}=await import('../src/phase25/input-routes.mjs');
+ const day='2026-12-29';
+ for(const [id,expected] of [['sox',[-108.45]],['dram_price',[-8.6,-2.333,-1.666]]]){
+  const {samples,breaks}=referencePlot(id,day);
+  assert.deepEqual(samples.filter(p=>p.sameSource).map(p=>p.sameSource.delta),expected);
+  samples.forEach((p,i)=>{
+   if(!p.sameSource)return;
+   assert.ok(breaks[i]&&p.comparisonHold&&!p.daily);
+   assert.match(observationReading(p,day),/직전 비교 보류 · 동일 출처/);
+  });
+ }
+ const hy=referencePlot('cdx_hy',day).samples;
+ assert.match(observationReading(hy.at(-1),day),/-0.02 가격 포인트 · 등가 347 bp .*정수 반올림.*기준일 이후 확인/);
+ assert.doesNotMatch(observationReading(hy.at(-2),day),/정수 반올림|기준일 이후 확인/);
+});

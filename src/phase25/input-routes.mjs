@@ -148,12 +148,16 @@ export function observationReading(p,asOf){
  const timing=status==='sameDay'&&p.publicationKind==='공통 인용판'?
   '인용판 '+published+' · 종가 전 공개 미확인':boundary;
  // Collection and publication are separate events, even for the same observation.
- return [pointChange(p),p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
+ const credit=p.credit;
+ const spread=credit?.spread!=null&&'등가 '+credit.spread+' bp ('+credit.spreadKind+')';
+ return [pointChange(p),spread,credit?.checked>asOf&&'기준일 이후 확인',p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
 }
 
 function pointChange(p){
  if(p.closeConflict)
   return (p.closeConflict.previous?'직전 마감값 불일치':'마감값 불일치')+' · 증감 비교 보류';
+ if(p.sameSource)return '직전 비교 보류 · 동일 출처 '+p.sameSource.prior+' 대비 '+p.sameSource.amount+
+  (p.sameSource.unit==='USD/칩'&&!p.session?' · 호가 시각 미확인':'');
  if(p.excludeChange||p.comparisonHold)return '증감 비교 보류';
  if(p.monthly)return p.monthly.label;
  const change=p.estimateChange??p.daily??p.bounds?.[0]??p.balance;
@@ -162,7 +166,7 @@ function pointChange(p){
  const amount=display??(Number.isFinite(delta)?(delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+unit:'');
  if(!amount)return '';
  return [prior+' 대비 '+(p.bounds?'상·하한 각각 ':'')+amount,
-  gap&&'관측 간격 있음',change.week?.opposite&&'주간 평균과 방향 반대'].filter(Boolean).join(' · ');
+  unit==='USD/칩'&&!p.session&&'호가 시각 미확인',gap&&'관측 간격 있음',change.week?.opposite&&'주간 평균과 방향 반대'].filter(Boolean).join(' · ');
 }
 
 function pointEvidence(chart,i,asOf){
@@ -171,7 +175,7 @@ function pointEvidence(chart,i,asOf){
  const timing=p.published?[p.publicationKind,'발표·보도 '+p.published].filter(Boolean).join(' · '):
   !p.release&&!p.firstRelease?(p.edition?'최초 발표일 미확인':'게시일 미확인'):'';
  const detail=[p.upperUrl&&'하한',chart.labels[i]+' 기준',p.session,chart.kind,
-  p.excludeChange,change?.detail??p.comparisonHold,p.credit?.detail,p.benchmark?.detail,
+  p.excludeChange,change?.detail??p.comparisonHold,p.sameSource?.detail,p.credit?.detail,p.benchmark?.detail,
   p.monthly?.note,p.edition,!p.balance?.week&&p.balance?.detail,p.role,timing,samplePublication(p,asOf).boundary]
   .filter(Boolean).join(' · ');
  return {detail,priorUrl:p.monthly?.url??change?.url};
