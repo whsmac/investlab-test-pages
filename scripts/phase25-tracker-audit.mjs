@@ -189,7 +189,7 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date(),{compareArchived=false}={}){
+export async function audit(dir,today=new Date(),{compareArchived=false,compareMajor=false}={}){
  const filesRead=new Map();
  const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
@@ -252,6 +252,10 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
+ }
+ if(compareMajor){
+  const {majorCsv}=await import('./phase25-major-audit.mjs');
+  return {major:await majorCsv(items,results)};
  }
  return {etfs:etfCoverage(quotes,portfolio,today),sixMonthEtfs:etfCoverage(quotes,portfolio,today,'6m'),date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
 }
@@ -334,8 +338,9 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived')});
- if(['--compare-published','--compare-audit'].includes(process.argv[3])){
+ const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),compareMajor:process.argv[3]==='--phase15-csv'});
+ if(process.argv[3]==='--phase15-csv')process.stdout.write(data.major);
+ else if(['--compare-published','--compare-audit'].includes(process.argv[3])){
   const saved=process.argv[3]==='--compare-audit';
   if(saved&&!process.argv[4])throw Error('이전 전체 대조 JSON 필요');
   if(!process.argv[4])throw Error('이전 게시 파일 디렉터리 필요');

@@ -317,3 +317,18 @@ test('held evidence keeps estimates, incompatible reports and post-cutoff revisi
  wrong.reference.comparisons=[];
  assert.throws(()=>checkChange(wrong,asOf),/대조 출처/);
 });
+
+test('major card reconciliation rejects future inputs and mismatched close provenance',async()=>{
+ const {compareCard}=await import('../scripts/phase25-major-audit.mjs');
+ const asOf='2026-12-29';
+ const quote={date:asOf,value:101,unit:'pt',source:'A',url:'https://example.org/close'};
+ const direct={id:'sp500',observation:{...quote,values:[101]}};
+ assert.equal(compareCard(direct,asOf,quote),'직접 입력 일치');
+ for(const change of [{source:'B'},{value:102},{unit:'%'},{date:'2026-12-30'}])
+  assert.throws(()=>compareCard(direct,asOf,{...quote,...change}),/확인 필요/);
+ const next={...quote,date:'2026-12-30'};
+ const dow={id:'dow',reference:{date:asOf,comparisons:[
+  {url:quote.url,detail:'2026-12-30 101.00 pt 종가 보고 · 전망 기준일 이후 · 모델 입력 제외'}]}};
+ assert.match(compareCard(dow,asOf,next),/참고 전용/);
+ assert.throws(()=>compareCard(dow,asOf,{...next,url:'https://example.org/other'}),/확인 필요/);
+});

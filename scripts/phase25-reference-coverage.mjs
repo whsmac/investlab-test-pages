@@ -255,7 +255,7 @@ export function heldCsv(results){
  return encodeCsv(rows);
 }
 
-function encodeCsv(rows){
+export function encodeCsv(rows){
  const quote=v=>{
   if(typeof v==='number'&&Number.isFinite(v))return '"'+v+'"';
   const text=String(v??'').replaceAll('"','""');

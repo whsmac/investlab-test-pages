@@ -1,0 +1,88 @@
+// node scripts/phase25-tracker-audit.mjs <saved-data-dir> --phase15-csv
+// Requires the pinned release object from feature/phase15-market-trends-20261226.
+// Offline comparison only. Use the reviewed 1.5 projection without installing
+// its UI, joining branches or mixing newer observations into the forecast.
+import {execFileSync} from 'node:child_process';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {validDay} from '../src/market/phase15-model.mjs';
+import {routeDisplay} from '../src/phase25/input-routes.mjs';
+import {encodeCsv} from './phase25-reference-coverage.mjs';
+
+const release='36bf3a1ced035999944e17f14598b39aef5c9bc1';
+async function sourceModules(){
+ const cwd=fileURLToPath(new URL('../',import.meta.url));
+ const archive=execFileSync('git',['archive',release,'src/market'],{cwd,maxBuffer:16*1024*1024});
+ const dir=await mkdtemp(join(tmpdir(),'phase25-compare-'));
+ try{
+  execFileSync('tar',['-xf','-','-C',dir],{input:archive});
+  const load=name=>import(pathToFileURL(join(dir,'src/market/phase15-'+name+'.mjs')).href);
+  return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry')]);
+ }finally{
+  await rm(dir,{recursive:true,force:true});
+ }
+}
+
+export function compareCard(d,asOf,card){
+ const {id,observation:o,reference:r}=d;
+ const fail=()=>{throw Error(id+' 1.5 표시 기준·출처·값 확인 필요')};
+ if(!card?.url||!card.source||!Number.isFinite(card.value)||!validDay(card.date)||!validDay(asOf))fail();
+ if(o){
+  if(card.date>asOf||card.date!==o.date||card.value!==o.values[0]||card.unit!==o.unit||
+     card.source!==o.source||card.url!==o.url)fail();
+  return '직접 입력 일치';
+ }
+ if(!r||r.date>asOf)fail();
+ if(card.date>asOf){
+  const quote=card.value.toFixed(2)+(card.unit==='%'?'':' ')+card.unit;
+  if(!r.comparisons.some(p=>p.url===card.url&&p.detail.startsWith(card.date+' ')&&
+     p.detail.includes(' '+quote)&&p.detail.includes('전망 기준일 이후')))fail();
+  return '전망 기준일 이후 · 참고 전용';
+ }
+ const [a,b]=d.connection.separateHistory?.sessionRows??[];
+ if(!a||!b||card.date!==b.date||card.value!==b.value||card.url!==b.url||card.unit!==b.unit)fail();
+ if(id==='btc'){
+  if(!d.comparison.hold||!r.note.includes(b.date+' '+b.value.toFixed(2)))fail();
+  return '일말 종가 일치 · 장중가와 별도';
+ }
+ if(id==='nasdaq100_futures'&&!d.comparison.hold)fail();
+ if(r.date!==card.date||r.url!==card.url||parseFloat(r.display)!==card.value)fail();
+ return id==='nasdaq100_futures'?'마감 보도 일치 · 정산가 미확인':'참고값 일치';
+}
+
+export async function majorCsv(items,results){
+ const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS}]=await sourceModules();
+ const groups=TRACKER_LAYOUT.flatMap(g=>g.ids.map(id=>[id,g.title]));
+ const buying=TRACKER_LAYOUT.find(g=>g.key==='buying');
+ groups.push(...BUYING_SUPPLEMENT_IDS.map(id=>[id,buying.title]));
+ const layout=new Map(groups);
+ if(layout.size!==47||groups.length!==47||new Set(MAJOR_INDEX_IDS).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
+ const cards=new Map(MAJOR_INDEX_IDS.map(id=>{
+  const item=items.get(id);
+  const views=PERIODS.map(period=>majorIndexModel(item,period.id));
+  const daily=views[0],p=daily.view.latest;
+  for(const m of views){
+   const q=m.view.latest,last=m.points.at(-1);
+   if(!p||!q||!last||p.date!==q.date||p.value!==q.value||last.date!==q.date||last.value!==q.value||
+      daily.unit!==m.unit||daily.source!==m.source||p.sourceUrl!==q.sourceUrl)
+    throw Error(id+' 1.5 기간별 최신 관측·그래프 끝점 불일치');
+  }
+  return [id,{date:p.date,value:p.value,unit:daily.unit,source:daily.source,
+   url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
+ }));
+ const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
+  '1.5 주요 지수 카드 대조(6개 기간)','관측일','관측값','단위','관측 구분','관측 출처','관측 링크']];
+ for(const [symbol,{asOf,definitions}] of Object.entries(results)){
+  if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
+  for(const d of definitions){
+   const {id,observation:o,reference:r}=d,card=cards.get(id);
+   if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
+   rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
+    routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
+    card?compareCard(d,asOf,card):'주요 지수 외 · 분류 대조',card?.date,card?.value,card?.unit,card?.kind,card?.source,card?.url]);
+  }
+ }
+ return encodeCsv(rows);
+}
