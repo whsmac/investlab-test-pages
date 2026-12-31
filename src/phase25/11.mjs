@@ -209,6 +209,16 @@ export async function render(root,market){
    for(const item of suppliers){
     el(panel,'a',item.source).href=item.url;
     el(panel,'p',item.text);
+    if(item.history){
+     const history=fold(panel,'Micron 분기별 장부금액과 전사 재고회전일수(DIO)');
+     for(const r of item.history){
+      const line=el(history,'p',r.date+' · '+r.fiscal+' · 보고 ');
+      el(line,'a',fmt(r.total)+'백만 USD ('+r.filed+' 제출)').href=r.url;
+      el(line,'span',' · ');
+      el(line,'a','전사 '+r.dio+'일 ('+r.dioPublished+' 발표)').href=r.dioUrl;
+      if(r.dramDioUpperExclusive!=null)el(line,'span',' · DRAM '+r.dramDioUpperExclusive+'일 미만');
+     }
+    }
    }
   }
   const ds=samsungInventory(Date.now());

@@ -1,4 +1,4 @@
-import {SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
+import {MICRON_INVENTORY,SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import review from './reviewed-memory-contract.mjs';
 
 // B561 reuses the same report for both contract series. Neither the
@@ -70,11 +70,18 @@ export function samsungInventory(now){
 // 1.5 B589 / B599. Neither disclosure is a product inventory observation.
 export function supplierEvidence(now){
  const rows=[];
- if(+now>=Date.parse('2026-12-29T21:56:43Z'))rows.push({
-  source:'Micron · SEC Form 10-Q 주석 5',
-  url:'https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm',
-  text:'2026-12-03 기준 · 12월 18일 제출 · 보고 · 연결 재고(백만 USD) 10,993 · 완제품 1,033 · 재공품 8,609 · 원재료·소모품 1,351. 기존 실적 발표와 중복 합산하지 않습니다. 제품별 수량은 미확인입니다.'
- });
+ if(+now>=Date.parse('2026-12-29T21:56:43Z')){
+  const m=MICRON_INVENTORY,latest=m.rows.at(-1),prior=m.rows.at(-2);
+  const fmt=n=>n.toLocaleString('en-US');
+  rows.push({
+   source:'Micron · SEC Form 10-Q 주석 5',
+   url:'https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm',
+   text:latest.date+' 기준 · '+latest.filed+' 제출 · '+m.kind+' · 연결 재고('+m.unit+') '+fmt(latest.total)+
+    ' · 완제품 '+fmt(latest.finished)+' · 재공품 '+fmt(latest.wip)+' · 원재료·소모품 '+fmt(latest.raw)+
+    ' · 전분기 대비 '+((latest.total/prior.total-1)*100).toFixed(2)+'% (계산) · '+m.note,
+   history:m.rows
+  });
+ }
  if(+now>=Date.parse('2026-12-29T22:13:43Z'))rows.push({
   source:'TrendForce · NAND Flash Market Bulletin',
   url:'https://www.trendforce.com/research/download/RP261216BP',

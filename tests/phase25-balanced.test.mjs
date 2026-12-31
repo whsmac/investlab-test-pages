@@ -1001,3 +1001,24 @@ test('SK하이닉스 분기별 완제품과 재공품은 연결 총액의 일부
  assert.deepEqual(company.rows.map(r=>r.finished),[2406965,3070088,3065710,3185138]);
  assert.match(amounts,/19,355,772.*3,185,138.*12,223,473/);
 });
+
+test('공개 검색표 IG 청산가격과 GPU 중고 월별 표본은 기준일 이후 참고로만 구분한다',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},false,{},'2026-12-29');
+ const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
+ assert.ok(refs('cdx_ig').some(r=>/12-29 평가.*12-30 10:40 UTC.*1\.018994.*재확인 미완료.*기준일 이후/.test(r.detail)));
+ assert.ok(!refs('cdx_hy').some(r=>r.detail.includes('1.018994')));
+ const sample=refs('gpu_price').filter(r=>r.source.startsWith('GPU Sold'));
+ assert.equal(sample.length,1);
+ assert.match(sample[0].detail,/보고 표본 기반 계산.*30,000 \(3건\).*25,880 \(1건\).*기준일 이후/);
+});
+
+test('Micron 전사 장부금액과 재고회전일수의 발표일과 제품별 상한을 분리한다',async()=>{
+ const {supplierEvidence}=await import('../src/phase25/memory-contract.mjs');
+ const {history,text}=supplierEvidence(Date.parse('2026-12-31'))[0];
+ assert.equal(history.length,4);
+ for(const r of history)assert.equal(r.finished+r.wip+r.raw,r.total);
+ assert.match(text,/10,993.*5\.99%/);
+ assert.equal(history.at(-2).dramDioUpperExclusive,null);
+ assert.equal(history.at(-1).dioPublished,'2026-12-17');
+ assert.equal(history.at(-1).filed,'2026-12-18');
+});
