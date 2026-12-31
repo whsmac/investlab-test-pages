@@ -142,3 +142,18 @@ export function flowBarGeometry(points,{left,right,top,bottom,factor=1,maxWidth=
  const rect=p=>{const v=y(p.value),zero=y(0);return {x:centers.get(p)-width/2,y:Math.min(v,zero),width,height:Math.abs(v-zero)};};
  return {x,y,min,max,ticks,step:step/factor,tickLabel,rect,width};
 }
+
+// Preserve the original publisher chart (including source/brand); no raw
+// series is copied into the public app. The explicit link survives load errors.
+export function hostedChartView(chart){
+ const wrap=el('div','tracker-hosted-chart'),a=el('a','tracker-hosted-link');
+ a.href=chart.url;a.target='_blank';a.rel='noopener noreferrer';
+ const img=el('img','tracker-hosted-image');img.src=chart.image;img.alt=chart.label+' · '+chart.start+' ~ '+chart.end;
+ img.setAttribute('decoding','async');
+ img.setAttribute('referrerpolicy','no-referrer');
+ const fail=el('small','muted','원출처 그래프 로드 실패 · 원문에서 확인');fail.hidden=true;
+ img.onerror=()=>{img.hidden=true;fail.hidden=false;};
+ a.append(img,fail);wrap.append(a);
+ wrap.append(el('small','muted',chart.start+' ~ '+chart.end+(chart.count?' · '+chart.count+'개 관측':'')+' · 원출처 그래프'));
+ return wrap;
+}

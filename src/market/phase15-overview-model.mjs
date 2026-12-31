@@ -9,7 +9,7 @@ import {reportRows} from './phase15-account-fsr.mjs';
 import {gpuMonths} from './phase15-account-gpu.mjs';
 import {TRACKER_LAYOUT} from './phase15-tracker-layout.mjs';
 import {dashboardReference} from './phase15-dashboard-reference.mjs';
-import {publicIndexReference,PUBLIC_TGA_ROWS,PUBLIC_TGA_SOURCE,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from './phase15-index-public-history.mjs';
+import {hostedIndexReference,publicIndexReference,PUBLIC_TGA_ROWS,PUBLIC_TGA_SOURCE,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from './phase15-index-public-history.mjs';
 export const MAJOR_INDEX_IDS=TRACKER_LAYOUT.find(x=>x.key==='indices').ids;
 const aliases={
  'giw-nasdaq-b195':'giwcomp','giw-nasdaq-b171':'giwcomp','giw-sox-b195':'giwsox','giw-sox-b171':'giwsox',
@@ -178,6 +178,15 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null,major
 function majorIndexProjection(item,period,joined,releases,state){
  const id=item.id,sourceOf=r=>r?.source||item.binding?.source||'';
  const base={item,kind:item.kind,unit:item.unit,source:'',tag:'',reference:false,major:true};
+ // Public charts remain primary for the three indices, even with a private
+ // account archive. Only factual comparison dates are held in this model.
+ const hosted=hostedIndexReference(id,period);
+ if(hosted){
+  const points=hosted.points,latest=points.at(-1);
+  return {...base,unit:hosted.unit,source:hosted.source,tag:'일별 종가 · FRED',reference:true,publicPrimary:true,primaryReference:hosted,hostedChart:hosted.chart,points,
+   view:{latest,points,baseline:hosted.baseline,change:{value:hosted.change,unit:'%'},status:'공개 원출처 일별 그래프 · 기간 시작 종가 대비'},
+   separatePrimary:item.rows.at(-1)};
+ }
  const candidates=[];
  const sessions=['sp500','nasdaq100','dow','nasdaq','sox'].includes(id)?[...indexDates(id,releases,state)].sort():[];
  const add=(rows,meta={})=>{

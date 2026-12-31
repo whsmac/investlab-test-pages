@@ -1,4 +1,4 @@
-import {moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry} from './phase15-scalar-chart.mjs';
+import {moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry,hostedChartView} from './phase15-scalar-chart.mjs';
 import {appendFngDisplayPoints} from '../market/phase15-fng-public-reference.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,BNP_FORWARD_PE_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
@@ -367,6 +367,22 @@ export function longCard(c,key,releases=[]){
  if(key==='pe'&&m.longRows?.length){rows=m.longRows;latest=rows.at(-1);source=latest.source||source;url=latest.sourceUrl||url;}
  if(ref?.points?.length&&(!rows.length||item.id==='margin_debt')){rows=ref.points;latest=rows.at(-1);unit=ref.unit;source=ref.source;url=ref.url;}
  if(key==='sentiment')rows=recent(rows,120);
+ if(key==='pe'&&item.id==='sp500_forward_pe'&&rows.length<24&&!item.rows?.length&&!m.longRows?.length){
+  const url='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-asset-valuations.htm#xfig1-4';
+  const table='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4';
+  card.append(el('strong','tracker-big','19.0배'),el('small','muted','2026-10-28 · 월별 보고/추정'),hostedChartView({
+   image:'https://www.federalreserve.gov/publications/images/FSR1126_F1.4.svg',url,label:'연준 FSR Figure 1.4 · S&P 500 12개월 선행 P/E',start:'1990-01',end:'2026-10',count:442
+  }));
+  const detail=details('관측값·출처 및 기준 상세');
+  detail.append(el('p','muted','연준 2026년 11월 금융안정보고서 Figure 1.4 · LSEG I/B/E/S · 2026-10-28 18.976배 · 월말 관측(마지막 자료 기준일 제외) · 원본 도표 직접 표시. 원자료를 공개 저장하지 않습니다.'));
+  addSource(detail,'연준 원문 접근성 표',table);detail.append(c.panel);card.append(detail);return card;
+ }
+ let reportPe=null;
+ if(key==='pe'&&!item.rows?.length&&!m.longRows?.length&&['nasdaq100_forward_pe','sox_forward_pe'].includes(item.id)){
+  // Same dashboard report edition only; no mixing with tracker/other publishers.
+  const reports=(item.id==='nasdaq100_forward_pe'?NASDAQ_NTM:SOX_NTM).filter(r=>Number.isFinite(r.average));
+  if(reports.length>rows.length){reportPe=reports;rows=reports.map(r=>({date:r.date,value:r.value,sourceUrl:r.url}));latest=rows.at(-1);unit='배';source='Nasdaq Global Markets Dashboard · NTM P/E 보고판';url=reports.at(-1).url;}
+ }
  if(key==='pe'){
   if(item.id==='sp500_forward_pe'&&rows.length<2){
    const u=PUBLIC_GAP_REFS.sp500_forward_pe.url;
@@ -400,11 +416,11 @@ export function longCard(c,key,releases=[]){
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
   addSource(card,sentiment.source,sentiment.url);
  }
- const ndxReported=key==='pe'&&item.id==='nasdaq100_forward_pe'&&!item.rows?.length&&!m.longRows?.length&&ref?.source===NDX_XTB_REPORT.publisher;
+ const ndxReported=!reportPe&&key==='pe'&&item.id==='nasdaq100_forward_pe'&&!item.rows?.length&&!m.longRows?.length&&ref?.source===NDX_XTB_REPORT.publisher;
  const last=ndxReported?{value:NDX_XTB_REPORT.comparison.current,date:null}:key==='pe'&&rows.length?rows.at(-1):separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
  const money=moneySpec(unit,key==='buying',{id:item.id,value:last?.value});
  const headline=last?(money?moneyLabel(last.value,money):key==='pe'&&Number.isFinite(last.value)?last.value.toFixed(1)+'배':num(last.value)+' '+unit):ref?.display||'미확보';
- card.append(el('strong','tracker-big',headline),el('small','muted',(ndxReported?NDX_XTB_REPORT.publishedOn+' 보도 · 정확 관측 시각 미확인':last?.date||ref?.asOf||'기준일 미확인')+' · '+(separateSentiment?.kind||ref?.kind||h.tag||'보고/관측')));
+ card.append(el('strong','tracker-big',headline),el('small','muted',(ndxReported?NDX_XTB_REPORT.publishedOn+' 보도 · 정확 관측 시각 미확인':last?.date||ref?.asOf||'기준일 미확인')+' · '+(reportPe?'보고/공개 보고판':separateSentiment?.kind||ref?.kind||h.tag||'보고/관측')));
  if(money?.basis)card.append(el('small','muted',money.basis.replace(/^\//,'')));
  const opts={label:item.label,unit,money,compact:true,gapDays:item.cadence==='일간'?7:item.cadence==='월간'?45:Infinity,reported:h.discrete||item.estimated};
  if(key==='sentiment'){
@@ -416,7 +432,8 @@ export function longCard(c,key,releases=[]){
   if(item.id==='fear_greed'&&last?.date===sentiment?.date&&last.value===sentiment.value){addSource(card,'Alternative.me 동일 일별 공개값 날짜 대조',sentiment.crosscheck);}
  }else if(key==='pe'){
   const fullMonthly=item.id==='sp500_forward_pe'&&rows.length>=120?rows.slice(-120):null;
-  const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+avg.value.toFixed(1)+'배';card.append(el('p','tracker-insight','10년 평균 '+avg.value.toFixed(1)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배'));}
+  const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(reportPe){const r=reportPe.at(-1);opts.reference=r.average;opts.referenceLabel=(item.id==='sox_forward_pe'?'5년':'10년')+' 평균 '+r.average.toFixed(1)+'배';card.append(el('small','muted',opts.referenceLabel+(item.id==='sox_forward_pe'?' · 8/17 이후 보고판 표시값 동일':'')+' · 일별 관측 아님'));}
+  else if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+avg.value.toFixed(1)+'배';card.append(el('p','tracker-insight','10년 평균 '+avg.value.toFixed(1)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배'));}
   else if(item.id==='nasdaq100_forward_pe'){opts.reference=24;opts.referenceLabel='트래커 제시 평균 24.0배';card.append(el('p','muted','10년 평균 참고 24.0배'));}
   else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;if(item.id==='sp500_forward_pe'&&rows.length===8)opts.connect=false;
  }else if(key==='buying'){opts.bar=true;card.append(el('p',last?.value>0?'tracker-buy':'tracker-sell',last?(last.value>0?'매수 방향':last.value<0?'매도 방향':'보합')+' · '+(h.tag||'공표 기준'):'비교 이력 미확보'));}

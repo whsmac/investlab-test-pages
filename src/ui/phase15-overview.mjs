@@ -1,6 +1,6 @@
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
-import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry} from './phase15-scalar-chart.mjs';
+import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry,hostedChartView} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,majorIndexModel,MAJOR_INDEX_IDS,atObservation} from '../market/phase15-overview-model.mjs';
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
@@ -59,7 +59,7 @@ function describe(c,row,change){
  const dl=make('dl','');
  for(const [k,v] of [
   ['조회 구간',start?stamp(start.date)+' – '+stamp(end.date):'관측 없음'],
-  ['자료 구분',m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
+  ['자료 구분',m.hostedChart?'공개 원출처 · '+m.tag:m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
   ['갱신 상태',m.discrete?'최근 보도 '+date(m.view.latest.published,true):stamp(m.view.latest.date)+(m.monthlySummary?' 종료월까지':'까지 관측')],
   ['출처',m.view.fxSourceTransition&&row?row.source+' · 구간별 분리 ('+m.source+')':m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
  ])dl.append(make('dt',k),make('dd',v));
@@ -232,7 +232,7 @@ function build(card,m){
  }
  const original=one('.latest',card).textContent;
  const refs=m.flowReferences||[],flowIssue=m.flowReferenceIssue;
- const publicRef=m.major?(publicIndexReference(id,period)||dashboardReference(m.item,period)):dashboardReference(m.item,period);
+ const publicRef=m.major?(m.primaryReference||publicIndexReference(id,period)||dashboardReference(m.item,period)):dashboardReference(m.item,period);
  const fallback=m.major?'자료 미확보':refs.length||publicRef?'별도 공개값 아래 표시':flowIssue?'참고 확인 대기':original==='—'?(!m.item.binding?.route?'본인 자료 미연결':'자료 미연결'):original.length>24?'상세 자료':original;
  const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
  const provenance=make('p','');provenance.className='tracker-provenance muted';
@@ -241,7 +241,7 @@ function build(card,m){
  provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);c.dateLabel=dateLabel;info.append(provenance);
  if(m.major){panel.classList.add('tracker-major-index');if(m.sparse)info.append(make('p','공개 관측 표본 · 미확보 거래일은 연결하지 않음'));if(m.view.latest&&!m.view.change)info.append(make('p',m.view.status));}
- if(m.separatePrimary){
+ if(m.separatePrimary&&(!m.hostedChart||m.separatePrimary.date!==m.view.latest?.date||m.separatePrimary.value!==m.view.latest?.value)){
   const p=m.separatePrimary,line=make('small','별도 보관값 '+number(p.value,{...m,unit:m.item.unit})+' '+shownUnit({...m,unit:m.item.unit})+' · '+p.date);
   line.className='tracker-date-label';if(m.major)info.append(line);else dateLabel.after(line);
   info.append(make('p','위 그래프와 기간 변화는 독립 개인 참고 이력의 관측 종료일 기준이며 별도 보관값과 결합하지 않습니다.'));
@@ -279,11 +279,17 @@ function build(card,m){
  // Sparse long-period close samples are not a trend chart. Keep genuine
  // short complete sessions; move incomplete samples to the details panel.
  const sparseLong=m.major&&m.sparse&&['1m','6m','1y','3y'].includes(period);
- const available=m.points.length>1&&!sparseLong;
+ const available=m.points.length>1&&!sparseLong&&!m.hostedChart;
  c.available=available;
  q('.il-title').after(q('.il-numbers'));
- q('.il-plot').hidden=!available;zoom.hidden=!available;
- if(!available){
+ q('.il-plot').hidden=!available;zoom.hidden=!available&&!m.hostedChart;
+ if(m.hostedChart){
+  const plot=hostedChartView(m.hostedChart);
+  q('.il-plot').after(plot);
+  q('.il-empty').hidden=true;
+  info.append(make('p','원출처 그래프 전체 기간 표시 · 날짜 탐색은 원문에서 확인. 화면 날짜 선택 시 확인된 비교 기준일 중 가까운 실제 종가를 표시합니다.'));
+ }
+ if(!available&&!m.hostedChart){
   const empty=q('.il-empty');empty.hidden=!m.major&&!!publicRef&&!m.view.latest;
   empty.textContent=sparseLong?'일별 이력 · 계정 복원 필요':m.view.latest?(m.major?'선택 기간 관측점 부족':date(m.view.latest.date,true)+' · '+m.view.status):refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
   const history=m.history?.points?.length>=2?m.history.points:m.item.rows||[];const recent=history.slice(-12);

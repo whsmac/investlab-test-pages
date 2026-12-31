@@ -165,3 +165,11 @@
 #il-markets-b198 #il-quick .il-navigation > summary{font-size:14px;color:var(--il-mid);padding:13px 0}
 #il-markets-b198 #il-quick .il-navigation > nav{margin:0 0 12px}
 #il-markets-b198 #il-quick{overscroll-behavior:contain}
+
+/* Publisher-hosted original charts: retain attribution, safe mobile overflow. */
+#il-markets-b198 .tracker-hosted-chart{min-width:0;margin:6px 0 4px;display:grid;gap:5px;align-content:start}
+#il-markets-b198 .tracker-hosted-link{display:block;min-width:0;line-height:0;border-radius:6px;overflow:hidden;background:#fff}
+#il-markets-b198 .tracker-hosted-image{display:block;width:100%;height:auto;object-fit:contain}
+#il-markets-b198 .tracker-hosted-image[hidden]{display:none}
+#il-markets-b198 .tracker-hosted-link small:not([hidden]){display:block;line-height:1.5;padding:10px;color:#26364b}
+#il-markets-b198 .il-panel.il-zoom .tracker-hosted-image{max-height:420px}

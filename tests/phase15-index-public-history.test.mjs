@@ -141,7 +141,7 @@ test('major cards use one invariant source and closing observation across all si
    if(m.view.change){const baseline=m.points.find(r=>r.date===m.view.baseline);assert.ok(baseline);const expect=m.kind==='rate'?(m.view.latest.value-baseline.value)*100:(m.view.latest.value-baseline.value)/baseline.value*100;assert.ok(Math.abs(m.view.change.value-expect)<1e-8);assert.equal(atObservation(m,m.view.latest.date).row.value,m.view.latest.value);}
    if(id==='nasdaq100_futures'){assert.ok(m.priceOnly);assert.ok(m.view.change);}
   }
-  if(hasAlt){assert.equal(first.view.latest.date,'2026-12-28');assert.equal(first.separatePrimary.date,'2026-12-30');assert.notEqual(first.view.latest.value,first.separatePrimary.value);}
+  if(['dow','nasdaq','sox'].includes(id)){assert.equal(first.view.latest.date,'2026-12-30');assert.ok(first.hostedChart);assert.equal(first.separatePrimary.value,3001);assert.notEqual(first.view.latest.value,first.separatePrimary.value);}else if(hasAlt){assert.equal(first.view.latest.date,'2026-12-28');assert.equal(first.separatePrimary.date,'2026-12-30');assert.notEqual(first.view.latest.value,first.separatePrimary.value);}
   if(id==='usdkrw')assert.equal(first.source,'Federal Reserve H.10 DEXKOUS');
   if(id==='us2y')assert.equal(first.view.latest.value,4.83);
   assert.deepEqual({item,chunks},snapshot);
@@ -154,7 +154,7 @@ test('public-only index fallback remains one source and same end date; missing s
   const item=make(id);const models=PERIODS.map(({id:p})=>majorIndexModel(item,p));
   assert.ok(models.every(m=>m.publicPrimary&&m.view.latest.date===models[0].view.latest.date&&m.view.latest.value===models[0].view.latest.value));
   for(const m of models)assert.equal(m.points.at(-1).value,m.view.latest.value);
-  if(['dow','nasdaq','sox','nasdaq100_futures'].includes(id)){assert.ok(models.every(m=>m.sparse));assert.equal(models.at(-1).view.change,null);}
+  if(['dow','nasdaq','sox'].includes(id)){assert.ok(models.every(m=>m.hostedChart&&m.view.change));assert.equal(models[4].hostedChart.count,252);}else if(id==='nasdaq100_futures'){assert.ok(models.every(m=>m.sparse));assert.equal(models.at(-1).view.change,null);}
   if(id==='btc'){assert.ok(models.every(m=>!m.sparse&&m.view.change));assert.equal(models.at(-1).points.length,1097);}
  }
  const rows=[{date:'2026-11-30',value:100},{date:'2026-12-21',value:110},{date:'2026-12-30',value:120}];
@@ -201,6 +201,23 @@ test('sparse latest does not erase an older verified daily archive; missing date
  const {majorIndexModel,atObservation}=await import('../src/market/phase15-overview-model.mjs');
  const rows=Array.from({length:370},(_,i)=>({date:new Date(Date.UTC(2025,11,10+i)).toISOString().slice(0,10),value:100+i})).filter(r=>![0,6].includes(new Date(r.date).getUTCDay()));
  const m=majorIndexModel(make('dow',[{date:'2026-12-30',value:99999},{date:'2026-12-31',value:99998}]),'1y',[{key:'fred-dow-b194',proof:'exact-receipt',rows}]);
- assert.equal(m.view.latest.date,rows.at(-1).date);assert.ok(m.points.length>240);assert.equal(m.separatePrimary.value,99998);
+ assert.equal(m.view.latest.date,'2026-12-30');assert.equal(m.hostedChart.count,252);assert.ok(m.points.length<20);assert.equal(m.separatePrimary.value,99998);
  const date='2026-10-31',picked=atObservation(m,date);assert.equal(picked.row.date,'2026-10-30');assert.equal(picked.nearest,true);assert.ok(picked.change);
+});
+
+test('public hosted exact-baseline charts across six periods, no account dependency or raw dataset publication',async()=>{
+ const {hostedIndexReference}=await import('../src/market/phase15-index-public-history.mjs');
+ const {majorIndexModel}=await import('../src/market/phase15-overview-model.mjs');
+ for(const [id,series,last] of [['dow','DJIA',49962.51],['nasdaq','NASDAQCOM',24729.82],['sox','NASDAQSOX',9491.35]]){
+  for(const [i,{id:p}] of PERIODS.entries()){
+   const ref=hostedIndexReference(id,p),m=majorIndexModel(make(id),p);
+   assert.equal(ref.value,last);assert.equal(ref.asOf,'2026-12-30');
+   assert.equal(ref.chart.count,[2,5,22,128,252,753][i]);
+   assert.equal(m.view.change.value,(last/ref.points[0].value-1)*100);
+   assert.equal(m.view.baseline,ref.chart.start);assert.equal(m.hostedChart.end,m.view.latest.date);
+   const u=new URL(m.hostedChart.image);assert.equal(u.hostname,'fred.stlouisfed.org');assert.equal(u.searchParams.get('id'),series);assert.equal(u.searchParams.get('cosd'),ref.chart.start);assert.equal(u.searchParams.get('coed'),ref.asOf);
+  }
+ }
+ assert.equal(hostedIndexReference('sox','6m').points[0].value,14246.96);
+ assert.equal(hostedIndexReference('sox','1y').points[0].value,7169.10);
 });

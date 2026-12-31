@@ -1003,3 +1003,18 @@ test('all four buying cards and sparse public comparison charts render separate 
   assert.ok(chartCount>=12,'primary, public and collapsed subordinate charts');
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
+
+test('public S&P FSR displays its original full monthly chart, without private history; public NDX/SOX show report series',async()=>{
+ const {longCard}=await import('../src/ui/phase15-tracker-layout.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)},configurable:true});
+ try{
+  const mount=id=>longCard({model:{item:{id,label:id,unit:'배',cadence:'월간',rows:[],references:[]},history:{points:[],unit:'배',view:{latest:null},tag:''}},panel:new Node('article')},'pe');
+  const visible=n=>n.children.flatMap(c=>c.tag==='details'&&!c.open?[c.children[0]]:[c,...visible(c)]);
+  const sp=mount('sp500_forward_pe');const img=visible(sp).find(n=>n.tag==='img');assert.match(img.src,/FSR1126_F1\.4\.svg$/);assert.match(sp.textContent,/442개 관측/);assert.match(sp.textContent,/19\.0배/);assert.equal(visible(sp).filter(n=>n.tag==='svg').length,0);
+  for(const [id,headline] of [['nasdaq100_forward_pe','16.9배'],['sox_forward_pe','21.9배']]){
+   const c=mount(id),v=visible(c);assert.ok(v.some(n=>n.tag==='strong'&&n.textContent===headline),id);assert.equal(v.filter(n=>n.tag==='svg').length,1);assert.ok(v.filter(n=>n.tag==='line').length>10);
+  }
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
