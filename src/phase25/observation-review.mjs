@@ -1,13 +1,25 @@
 import {alternativeEditions} from './alternative-editions.mjs';
 import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
-import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignments,policyAlignment,valuationDates} from './held-alignment.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
 import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+
+// The archive records the retrieval day in Korea. Keep the UTC day for
+// reconciliation, and use the instant (not either day label) at NY close.
+export function collectionDayKst(at){
+ if(!timestampDay(at))return null;
+ return new Date(Date.parse(at)+9*3600000).toISOString().slice(0,10);
+}
+
+export function collectionLabel(last){
+ if(!last?.collectedUtc)return '';
+ return last.retrieved?'수집 '+last.retrieved+' KST':'수집 '+last.collectedUtc+' UTC';
+}
 
 // Owner-only descriptive comparison. No eligibility override, raw prices, account keys or inferred
 // release dates. In particular a collection timestamp is not a release date.
@@ -18,7 +30,7 @@ function coordinates(row,monthly){
  return {period:monthly?row.date.slice(0,7):row.date,
   published:validDay(published)?published:null,
   collectedUtc:validDay(collected)?collected:null,
-  retrieved:validDay(row.retrievedOn)?row.retrievedOn:null};
+  retrieved:row.retrievedOn==null?collectionDayKst(row.collectedAt):validDay(row.retrievedOn)?row.retrievedOn:null};
 }
 // Only show the direction between consecutive stored readings. Never pass
 // this summary to a forecast, assumption picker or issue record.
@@ -162,6 +174,14 @@ export function reviewHeld(session,archive,coverage=[]){
    if(!latest.published)issues.push('발표일 미확인');
    else if(latest.published.slice(0,latest.period.length)<latest.period&&!announcedPolicy(id,source,recent))issues.push('발표일과 관측기간 확인');
    if(!latest.collectedUtc)issues.push('수집 시각 미확인');
+   else{
+    if(recent.retrievedOn!=null&&recent.retrievedOn!==collectionDayKst(recent.collectedAt)){
+     latest.retrieved=null;
+     issues.push('보관 수집일과 한국 시각 불일치');
+    }
+    if(selectedV3&&closeBoundaryDay(recent.collectedAt)>coverage[0].date)
+     issues.push('지수 기준일 마감 후 수집');
+   }
   }
   if(selectedV3)for(const group of coverage){
    const w=group.entries.find(e=>e.id===id)?.windows;
@@ -170,7 +190,8 @@ export function reviewHeld(session,archive,coverage=[]){
     const pair=w.current;
     const period=d=>monthly?d.slice(0,7):d;
     issues.push('기준일 내 발표 확인 · '+period(pair.from)+' → '+period(pair.through)+' · '+pair.source+' '+pair.kind+
-     (w.yoy?' · 전년 동월 포함 네 관측 중 최종 발표 ':' · 두 판본 중 늦은 발표 ')+pair.published+' · 입력 제외');
+     (w.yoy?' · 전년 동월 포함 네 관측 중 최종 발표 ':' · 두 판본 중 늦은 발표 ')+pair.published+
+     (pair.receipt==='byClose'?' · 마감까지 수집 확인':pair.receipt==='afterClose'?' · 마감 후 수집 포함':' · 수집 시점 미확인')+' · 입력 제외');
    }
    if(w?.h6){
     const {first,last,matched,distinct,comparable}=w.h6;
@@ -179,7 +200,9 @@ export function reviewHeld(session,archive,coverage=[]){
      '구간 · 최초 가용 시각 미확인 · 입력 제외');
    }
    if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':w.yoy?' 전년비 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
-    '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
+    '기준일까지 발표 확인 '+w.published+'개',
+    w.receipts&&'발표 확인분 중 마감까지 수집 '+w.receipts.byClose+'개 · 마감 후 수집 포함 '+w.receipts.afterClose+'개 · 수집 시점 미확인 '+w.receipts.unknown+'개',
+    w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }
   const alt=alternativeEditions(item);

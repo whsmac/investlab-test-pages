@@ -483,3 +483,19 @@ test('주간 평균의 원천 코드·중복 날짜를 방향 집계 전에 확�
  weekly.pop();
  assert.equal(run().aligned,2);
 });
+
+test('published pairs keep the original receipt cutoff separate from the release calendar',()=>{
+ const rows=[22,23,24].map(d=>({date:'2026-12-'+d,source:'archive',sourcePublishedOn:'2026-12-'+d,
+  collectedAt:'2026-12-'+d+'T17:00:00Z'}));
+ const check=()=>archiveWindows({rows,estimated:false},'일간',[{end:'2026-12-23'},{end:'2026-12-24'}],'2026-12-28');
+ rows[2].collectedAt='2026-12-24T18:00:00.001Z';
+ assert.deepEqual(check().receipts,{byClose:1,afterClose:1,unknown:0});
+ assert.equal(check().current.receipt,'byClose');
+ rows[2].collectedAt='2026-12-29T01:00:00Z';
+ assert.equal(check().current.receipt,'afterClose');
+ delete rows[0].collectedAt;
+ assert.deepEqual(check().receipts,{byClose:0,afterClose:1,unknown:1});
+ assert.equal(check().published,2);
+ delete rows[2].sourcePublishedOn;
+ assert.equal(check().current.through,'2026-12-23');
+});

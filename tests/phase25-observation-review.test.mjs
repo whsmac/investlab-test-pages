@@ -344,3 +344,29 @@ test('Z.1 trend requires four consecutive quarters from a single published editi
  rows[2].provisional=true;
  assert.equal(storedTrend(item.id,item),null);
 });
+
+import {collectionLabel} from '../src/phase25/observation-review.mjs';
+
+test('1.5 receipt days roll over in Korea without inferring a publication or exposing private values',()=>{
+ const row={date:'2026-12-24',collectedAt:'2026-12-27T22:21:32.663Z',value:123456};
+ const [r]=review([row]);
+ assert.equal(r.latest.published,null);
+ assert.equal(r.latest.collectedUtc,'2026-12-27');
+ assert.equal(collectionLabel(r.latest),'수집 2026-12-28 KST');
+ assert.doesNotMatch(JSON.stringify(r),/123456/);
+ const [bad]=review([{...row,retrievedOn:'2026-12-27'}]);
+ assert.ok(bad.issues.includes('보관 수집일과 한국 시각 불일치'));
+ assert.equal(collectionLabel(bad.latest),'수집 2026-12-27 UTC');
+ assert.equal(collectionLabel(review([{date:row.date,retrievedOn:row.date}])[0].latest),'');
+});
+
+test('held v3 receipt cutoff uses the NY close, including an early close, independently of publication',()=>{
+ const date='2026-12-24';
+ const coverage=['NDX','SPX'].map(symbol=>({symbol,version:'v3',date,selected:true,used:5,entries:[entry]}));
+ const inspect=at=>reviewHeld([],{items:new Map([['x',{private:true,rows:[{date,releaseDate:date,collectedAt:at}]}]])},coverage)[0];
+ const exact=inspect(date+'T18:00:00Z'),late=inspect('2026-12-25T03:00:00.001+09:00');
+ assert.equal(collectionLabel(exact.latest),collectionLabel(late.latest));
+ assert.ok(!exact.issues.includes('지수 기준일 마감 후 수집'));
+ assert.ok(late.issues.includes('지수 기준일 마감 후 수집'));
+ assert.ok(!late.issues.includes('지수 기준일 이후 발표'));
+});

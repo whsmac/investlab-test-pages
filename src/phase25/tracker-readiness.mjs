@@ -1,6 +1,6 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {reportedObservation,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,knownByClose,timestampDay} from './observation-status.mjs';
+import {reportedObservation,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,knownByClose,timestampDay,closeBoundaryDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -333,6 +333,9 @@ export function archiveWindows(item,cadence,cases,asOf){
   const verified=timestampDay(r.verifiedAvailableAt);
   return !!verified&&verified<=(r.availableOn??end);
  };
+ // The release calendar can predate receipt of the archived edition.
+ // Audit the same selected pair, never search for a better receipt history.
+ const receipts={byClose:0,afterClose:0,unknown:0};
  let i=0,observed=0,published=0,undated=0,late=0;
  // Check the forecast cutoff separately. It must never enlarge the
  // historical sample, even when both most recent releases are available.
@@ -359,8 +362,11 @@ export function archiveWindows(item,cadence,cases,asOf){
    found=true;
    if(required.every(r=>released(r,end))){
     confirmed=true;
+    const boundaries=required.map(r=>closeBoundaryDay(r.collectedAt));
+    const timing=boundaries.some(d=>d>end)?'afterClose':boundaries.every(Boolean)?'byClose':'unknown';
+    if(end!==asOf)receipts[timing]++;
     if(end===asOf)current={from:a.date,through:b.date,published:required.map(publicationDay).sort().at(-1),
-     source:source(b),kind:kind(b)?'추정':'보고'};
+     source:source(b),kind:kind(b)?'추정':'보고',...(timing==='unknown'?{}:{receipt:timing})};
     break;
    }
    if(required.every(r=>publicationDay(r)>=r.date||announcedPolicy(item.id,source(r),r)))dated=true;
@@ -372,7 +378,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   else undated++;
  }
  const h6=h6Windows(item,ends,asOf);
- return {...(levels?{yoy:true}:{}),...(h6?{h6}:{}),observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
+ return {...(receipts.byClose||receipts.afterClose?{receipts}:{}),...(levels?{yoy:true}:{}),...(h6?{h6}:{}),observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
 }
 
 // The actual model result decides inclusion separately for each index.
