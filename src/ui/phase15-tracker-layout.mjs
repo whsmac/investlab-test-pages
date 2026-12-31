@@ -26,7 +26,7 @@ function pointLine(series,{label,unit,reference=null,referenceLabel='',reference
  for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:r.color||'#fac47d','stroke-dasharray':'5 4'});add('text',{x:W-R-3,y:Math.max(11,y(r.value)-5),'text-anchor':'end',fill:r.color||'#fac47d','font-size':12},r.label);}
  valid.forEach((s,i)=>{const color=s.color||(direction<0?'#ff899a':direction>0?'#58e4c0':['#58e4c0','#87aeff'][i%2]);let prev=null;
   for(const p of s.points){if(!bar&&connect&&prev&&!p.breakBefore&&(Date.parse(p.date)-Date.parse(prev.date))/86400000<=gapDays)add('line',{x1:x(prev.date),y1:y(prev.value),x2:x(p.date),y2:y(p.value),stroke:color,'stroke-width':2,...(reported||p.forecast?{'stroke-dasharray':'5 3'}:{})});
-   if(bar){const bw=Math.max(5,Math.min(barWidth,290/all.length));add('rect',{x:x(p.date)-bw/2,y:Math.min(y(0),y(p.value)),width:bw,height:Math.max(2,Math.abs(y(0)-y(p.value)),),fill:p.value>0?'#ff796f':p.value<0?'#79adff':'#aabdd1'});}else add('circle',{cx:x(p.date),cy:y(p.value),r:p===s.points.at(-1)?3.8:2.4,fill:color});const mark=svg.lastChild,title=document.createElementNS(ns,'title');title.textContent=p.date+' · '+num(p.value)+' '+unit;mark.append(title);prev=p;}
+   if(bar){const bw=Math.max(5,Math.min(barWidth,290/all.length));add('rect',{x:x(p.date)-bw/2,y:Math.min(y(0),y(p.value)),width:bw,height:Math.max(2,Math.abs(y(0)-y(p.value)),),fill:p.value>0?'#ff796f':p.value<0?'#79adff':'#aabdd1'});}else add('circle',{cx:x(p.date),cy:y(p.value),r:p===s.points.at(-1)?3.8:2.4,fill:p.markerColor||color});const mark=svg.children[svg.children.length-1],title=document.createElementNS(ns,'title');title.textContent=p.date+' · '+num(p.value)+' '+unit+(p.source?' · '+p.source:'');mark.append(title);prev=p;}
   const last=s.points.at(-1);if(!compact)wrap.append(el('p','muted',s.label+' · '+(last?num(last.value)+' '+unit+' · '+last.date:'관측 없음')+(s.source?' · '+s.source:'')));
  });
  const ticks=[days[0]];
@@ -297,7 +297,53 @@ function inflationCard(name,ids,byId){
  for(const {ref,label} of publicRefs){d.append(el('p','muted',label+' · '+ref.note));addSource(d,label+' · '+ref.source,ref.url);for(const url of new Set(ref.points.map(p=>p.sourceUrl).filter(Boolean)))addSource(d,label+' · '+ref.points.filter(p=>p.sourceUrl===url).map(p=>p.date.slice(0,7)).filter((_,i,a)=>i===0||i===a.length-1).join('~'),url);}
  d.append(...cs.map(c=>c.panel));card.append(d);return card;
 }
+// Owner-provided tracker screen, 2026-12-30. A display snapshot, not a claim
+// that the tracker daily source or its official CNN archive has been restored.
+export const CNN_TRACKER_SNAPSHOT=Object.freeze({date:'2026-12-30',value:49,prior:49,week:51,month:30,year:46,source:'형님 트래커 · 사용자 제공 화면'});
+export function cnnTrackerView(){
+ const current=CNN_TRACKER_SNAPSHOT;
+ // Reuse only the already recorded, dated Benzinga close reports for the
+ // historical reference. The previous close matches the tracker screenshot.
+ // No guessed dates for its other comparisons; no conflicting same-day values.
+ const points=recent(CNN_BENZINGA_HISTORY.points.filter(p=>p.date<current.date),120).map(p=>({...p,source:CNN_BENZINGA_HISTORY.source}));
+ const previous=points.at(-1);
+ if(previous?.date===CNN_CLOSE_CORROBORATION.asOf&&previous.value===current.prior){
+  previous.source=CNN_BENZINGA_HISTORY.source+' · 트래커 전일 마감 일치';
+ }
+ points.push({date:current.date,value:current.value,source:current.source,markerColor:'#eaf6ff',breakBefore:!(previous?.date===CNN_CLOSE_CORROBORATION.asOf&&previous.value===current.prior)});
+ return {current,points,comparisons:[['전일 마감',current.prior],['1주 전',current.week],['1개월 전',current.month],['1년 전',current.year]]};
+}
+function cnnSentimentLabel(value){return value<25?'극단적 공포':value<45?'공포':value<=55?'중립':value<75?'탐욕':'극단적 탐욕';}
+export function cnnTrackerCard(c){
+ const {current,points,comparisons}=cnnTrackerView(),card=el('article','il-panel tracker-compact-card');
+ card.dataset.trackerMetric='cnn_fear_greed';
+ card.append(el('h3','','CNN 공포·탐욕 지수'),el('strong','tracker-big',num(current.value)+' 점 · '+cnnSentimentLabel(current.value)),
+   el('small','muted',current.date+' · 트래커 확인값'));
+ const gauge=el('div','tracker-gauge'),marker=el('span');marker.style.left=current.value+'%';gauge.append(marker);card.append(gauge);
+ card.append(el('p','tracker-insight','— '+num(current.value-current.prior)+'점 · 전일 마감 대비'));
+ const comp=el('div','tracker-inflation-values');
+ for(const [label,value] of comparisons){const row=el('div','');row.append(el('small','',label),el('strong','',num(value)+' · '+cnnSentimentLabel(value)));comp.append(row);}
+ card.append(comp,pointLine([{label:'CNN 공포·탐욕 지수',points}],{label:'CNN 공포·탐욕 지수 · 과거 공개 보도 참고 · 마지막 트래커 확인값',unit:'점',domain:[0,100],references:[{value:25,label:'극단 공포 25',color:'#ff899a'},{value:75,label:'극단 탐욕 75',color:'#fac47d'}],gapDays:4,compact:true}));
+ card.append(el('small','muted','과거 공개 마감 보도 참고 · 마지막 점 트래커'));
+ const d=details('관측값·출처 및 기준 상세');
+ d.append(el('p','muted',current.source+' · '+current.date+' · 화면의 현재·전일·1주·1개월·1년 비교값을 우선합니다. 트래커 일별 원본 또는 자동 입수 경로 미대조: 과거 그래프는 CNN 공식 원표나 트래커 일별 내역으로 확정하지 않으며 공개 마감 보도만 참고합니다. 최신 트래커 확인값 이후 다른 출처의 값을 자동 승격하지 않습니다.'));
+ d.append(el('small','muted','비교값 중 1주·1개월·1년 전은 화면의 표시값만 보존하며 확인되지 않은 날짜의 관측점으로 만들지 않습니다.'));
+ const r=CNN_CLOSE_REFERENCE;
+ d.append(el('p','muted','마감 2차 집계: '+r.points.map(x=>x.date+' '+num(x.value)).join(' · ')));addSource(d,r.source,r.url);
+ addSource(d,CNN_CLOSE_CORROBORATION.source+' · 전일 마감 49 일치',CNN_CLOSE_CORROBORATION.url);
+ const b=CNN_BENZINGA_HISTORY,older=details('과거 공개 마감 보도 · '+b.points.length+'개 관측 · '+b.points[0].date.slice(5)+'~'+b.points.at(-1).date.slice(5));
+ older.append(el('small','muted','보고/2차 · 관측일과 보도일 · 원자료 표시 정밀도 유지 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 공식/트래커 이력 미대조'));
+ for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도'+(v.basis?' · '+v.basis:''),v.url);
+ const excluded=b.excluded;older.append(el('small','muted',excluded.date+' · '+excluded.basis+' · '+excluded.published+' 보도'));addSource(older,b.source,excluded.url);d.append(older);
+ const pending=CNN_PENDING_CLOSE,conflicts=details('동일 날짜 출처별 차이 · '+pending.asOf);
+ conflicts.append(el('small','muted',pending.kind+' · 트래커 확인 49점 우선 · CNN 공식 최종 마감은 미대조'));
+ for(const x of pending.sources)addSource(conflicts,x.source+' '+num(x.value)+'점 · '+x.basis,x.url);
+ d.append(conflicts);
+ if(c?.panel){const archive=details('기존 수집·복원 이력 및 갱신 상태');archive.append(c.panel);d.append(archive);}
+ card.append(d);return card;
+}
 function longCard(c,key,releases=[]){
+ if(key==='sentiment'&&c.model.item.id==='cnn_fear_greed')return cnnTrackerCard(c);
  const m=c.model,h=m.history||m,item=m.item,ref=m.publicLong,card=el('article','il-panel tracker-compact-card');
  card.append(el('h3','',item.label));let rows=scalarRows(h),latest=h.view.latest,unit=h.unit,source=h.source||item.binding?.source,url=item.binding?.sourceUrl;
  if(key==='sentiment'&&item.id==='vix'&&item.binding?.route==='yvix'&&item.rows?.length){rows=item.rows;latest=rows.at(-1);source=item.binding.source;}
@@ -336,7 +382,6 @@ function longCard(c,key,releases=[]){
   if(same&&(!rows.some(r=>r.date===sentiment.date))){rows=(item.id==='fear_greed'?appendFngDisplayPoints(rows,releases):[...rows,{date:sentiment.date,value:sentiment.value}]).sort((a,b)=>a.date.localeCompare(b.date));latest=rows.at(-1);source=sentiment.source;url=sentiment.url;}
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
   addSource(card,sentiment.source,sentiment.url);
-  if(item.id==='cnn_fear_greed'){addSource(card,'Finhacker · 12/30 03:40 ET 동일 49 (2차 표시, 종가 아님)','https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/');}
  }
  const ndxReported=key==='pe'&&item.id==='nasdaq100_forward_pe'&&!item.rows?.length&&!m.longRows?.length&&ref?.source===NDX_XTB_REPORT.publisher;
  const last=ndxReported?{value:NDX_XTB_REPORT.comparison.current,date:null}:separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
@@ -349,13 +394,6 @@ function longCard(c,key,releases=[]){
    card.append(el('small','muted','전일 공개값 대비 '+signed(sentiment.value-sentiment.prior,0)+'점 · 동일 Alternative.me'));
   }
   if(item.id==='fear_greed'&&last?.date===sentiment?.date&&last.value===sentiment.value){addSource(card,'Alternative.me 동일 일별 공개값 날짜 대조',sentiment.crosscheck);}
-  if(item.id==='cnn_fear_greed'&&separateSentiment===sentiment){
-   const comp=el('div','tracker-flow-periods');
-   for(const [label,value] of [['전일',sentiment.prior],['1주 전',sentiment.week],['1개월 전',sentiment.month],['1년 전',sentiment.year]]){
-    const row=el('div','');row.append(el('small','',label),el('strong','',Number.isFinite(value)?num(value):'미확보'));comp.append(row);
-   }
-   card.append(comp,el('small','muted','동일 2차 출처가 표시한 비교값 · 관측일 미확인 · 이력에 연결하지 않음'));
-  }
  }else if(key==='pe'){
   const fullMonthly=item.id==='sp500_forward_pe'&&rows.length>=120?rows.slice(-120):null;
   const avg=item.references?.find(r=>r.dynamic==='10y-average'&&Number.isFinite(r.value))||(fullMonthly?{value:fullMonthly.reduce((a,r)=>a+r.value,0)/120}:null);if(avg){opts.reference=avg.value;opts.referenceLabel='10년 평균 '+num(avg.value)+'배';card.append(el('p','tracker-insight','10년 평균 '+num(avg.value)+'배 · '+(last?signed((last.value/avg.value-1)*100)+'%':'비교 미확보')));}else if(item.id==='sox_forward_pe'){opts.reference=21.1;opts.referenceLabel='Alger 보고 평균 21.1배';card.append(el('p','muted','10년 평균 참고 21.1배 · Alger/FactSet · 2016.11~2026.11 · 공급자 차이로 대비율 미산출'));}
@@ -365,23 +403,6 @@ function longCard(c,key,releases=[]){
  if(!ndxReported&&!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
  if(rows.length>=2)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
  else card.append(el('p','muted','동일 기준 비교 이력 '+(rows.length?'1점':'미확보')+' · 추이 미산출'));
- if(key==='sentiment'&&item.id==='cnn_fear_greed'){
-  const r=CNN_CLOSE_REFERENCE;
-  card.append(el('h4','','CNN 마감 2차 집계 · 별도 이력'),pointLine([{label:'CNN 마감 2차 집계',points:r.points}],{...opts,label:'CNN 마감 2차 집계',reported:true}),el('small','muted',r.points[0].date+' ~ '+r.asOf+' · '+r.points.length+'회 · 보고/2차 정수 표시 · 공식 이력과 병합하지 않음'));
-  addSource(card,r.source,r.url);
-  const corroboration=CNN_CLOSE_CORROBORATION;
-  card.append(el('small','muted',corroboration.asOf+' 49점 · 이전 51점 · '+corroboration.published+' 독립 보도 일치 (기존 2차 집계와 별도 보도 이력)'));addSource(card,corroboration.source,corroboration.url);
-  const b=CNN_BENZINGA_HISTORY,older=details('과거 CNN 마감 보도 · '+b.points.length+'개 관측 · '+b.points[0].date.slice(5)+'~'+b.points.at(-1).date.slice(5));
-  older.append(pointLine([{label:'Benzinga 장 마감 보도',points:b.points}],{label:'CNN 과거 2차 보도',unit:'점',domain:[0,100],references:opts.references,reported:true,gapDays:4,compact:true}),
-   el('small','muted','보고/2차 · 소수점 포함 기사 표시 정밀도 유지 · 각 기사에서 당일 기준으로 명시한 값만 사용(다음 기사에서 수정된 직전 값 제외) · CNN 공식 원표 아님 · 기존 '+b.comparison.otherEdition+'과 겹친 '+b.comparison.count+'개 중 정수 반올림 일치 '+b.comparison.sameRounded+'개 · 12/28 미확정 저장값은 비교 제외 · 합치지 않음'));
-  for(const v of b.points)addSource(older,b.source+' · '+v.date+' 기준 '+v.value+'점 / '+v.published+' 보도'+(v.basis?' · '+v.basis:''),v.url);
-  const excluded=b.excluded;older.append(el('small','muted',excluded.date+' · '+excluded.basis+' · '+excluded.published+' 보도'));addSource(older,b.source,excluded.url);
-  const pending=CNN_PENDING_CLOSE;
-  if(!latest?.date||latest.date<=pending.asOf)card.append(el('p','tracker-insight','12/30 장후 44점 · 마감 표 49점과 상충 · 공식 마감 미확정'));
-  older.append(el('p','muted',pending.asOf+' · '+pending.kind+' · 관측 시각 차이 가능, 기존 마감 이력에 추가하지 않음'));
-  for(const x of pending.sources)addSource(older,x.source+' '+num(x.value)+'점 · '+x.basis,x.url);
-  card.append(older);
- }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
   const complete=cdxLatestPublic(item.id);
