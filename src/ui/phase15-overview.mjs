@@ -6,7 +6,7 @@ import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs'
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
 import {TRACKER_LAYOUT} from '../market/phase15-tracker-layout.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
-import {newerBtcUtcClose} from '../market/phase15-index-public-history.mjs';
+import {newerBtcUtcClose,newerNqRthReference} from '../market/phase15-index-public-history.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
 const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우지수','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물 금리','US10Y'],vix:['변동성 지수','VIX']};
@@ -242,6 +242,12 @@ function build(card,m){
   // Insert after any independent reference block, not inside its time series.
   const refBox=panel.querySelector('.tracker-public-reference');(refBox||dateLabel).after(line);
   info.append(make('p',btcClose.note+' · '+btcClose.priorDate+' $'+fmt(btcClose.prior,0)+' 대비 '+((btcClose.value/btcClose.prior-1)*100).toFixed(2)+'% (동일 제공처 비교)'));
+ }
+ const nqRef=newerNqRthReference(id,m.view.latest?.date,publicRef?.asOf);
+ if(nqRef){
+  const d=make('details','');d.className='tracker-details';
+  d.append(make('summary','12/30 NQ 정규장 '+fmt(nqRef.value,2)+' · 별도 보도'),referenceBlock(nqRef));
+  const refBox=panel.querySelector('.tracker-public-reference');(refBox||dateLabel).after(d);
  }
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
