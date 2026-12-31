@@ -3,6 +3,7 @@
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
+import {scalarSources} from '../src/phase25/scalar-reference.mjs';
 import {historySeries,indexComparison} from '../src/phase25/public-history-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -18,7 +19,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='10254223d4d6e8f75c2a06fd69e26267d3c6b332';
+const release='f624ea98e98a989942f05d248e49da4bd50c150e';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -29,7 +30,7 @@ async function sourceModules(ratesOnly=false){
   if(ratesOnly)return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href)]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -89,12 +90,39 @@ export function compareCard(d,asOf,card){
  return id==='nasdaq100_futures'?'마감 보도 일치 · 정산가 미확인':'참고값 일치';
 }
 
+// A hosted risk chart supplies only one dated close. Its undated prior
+// cannot serve as a second observation, even if its value matches.
+export function scalarReview(d,asOf){
+ const s=scalarSources.get(d.id);
+ if(!s)return Array(7).fill('');
+ const rows=s.rows??[s],last=rows.at(-1),a=d.changeAudit;
+ const unit=({'포인트':'점','USD 십억':'십억 USD'})[s.unit]??s.unit;
+ const pairs=[[a.old,a.before],[a.period,a.after]];
+ const matches=pairs.filter(([day,value])=>rows.some(p=>
+  (d.id==='m2'?p.date.slice(0,7):p.date)===day&&p.value===value));
+ if(unit!==a.valueUnit||matches.length!==(s.rows?2:pairs.filter(([day])=>day===last.date).length)||
+    !d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(last.date.slice(0,d.id==='m2'?7:10))))
+  throw Error(d.id+' 공개 이력과 동일 기간 관측값 확인 필요');
+ return [s.source,s.url,last.date,last.value,s.unit,last.kind,
+  (matches.length?matches.length+'개 관측 일치 · ':'동일 관측일 없음 · 직전값 날짜 미표기 · ')+(last.date>asOf?'최신값은 기준일 이후 · ':'')+'모델 제외'];
+}
+
 export async function majorCsv(items,results,report='major'){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars]=await sourceModules();
  verifyHistory(history);
+ for(const [id,s] of scalarSources){
+  const risk=scalars.PUBLIC_HOSTED_RISK[id];
+  const original=risk?{...risk,url:scalars.hostedRiskChart(risk).url}:scalars.PUBLIC_SCALAR_HISTORY[id];
+  assert.deepStrictEqual(s,original,id+' 공개 시계열 판본 불일치');
+  for(const [i,p] of (s.rows??[s]).entries()){
+   if(!validDay(p.date)||!Number.isFinite(p.value)||!p.kind.startsWith('보고')||
+      s.rows&&(p.estimated!==false||p.sourceUrl!==s.url||p.source!==s.source||i&&s.rows[i-1].date>=p.date))
+    throw Error(id+' 보고값 시계열 순서·출처 확인 필요');
+  }
+ }
  const cnn=cnnTrackerView();
  const etf=flows.FARSIDE_B174;
  const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
@@ -146,7 +174,7 @@ export async function majorCsv(items,results,report='major'){
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
-  'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한']];
+  'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -162,7 +190,7 @@ export async function majorCsv(items,results,report='major'){
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
     ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
-    ...settlementReview(d,asOf,gap)]);
+    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf)]);
   }
  }
  return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);

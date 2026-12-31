@@ -45,3 +45,20 @@ test('지수 종가 대조에서 기준일 이후 관측과 기간별 충돌을 
  assert.match(year.detail,/2025-12-30 .*2025-12-31 .*시작일 다름/);
  assert.equal(indexComparison('sox','3y').status,'일치');
 });
+
+test('공개 이력의 0과 전망 이후 관측을 보존하고 날짜 없는 직전값은 대조하지 않는다',async()=>{
+ const {scalarReferences}=await import('../src/phase25/scalar-reference.mjs');
+ const {scalarReview}=await import('../scripts/phase25-major-audit.mjs');
+ const day='2026-12-29';
+ const [repo]=scalarReferences('srf',day);
+ assert.match(repo.detail,/2026-12-29 0 USD 백만.*2026-12-30 0 USD 백만 .*기준일 이후 관측/);
+ assert.ok(alternativeInput({id:'srf',url:repo.url}));
+ const id='hy_spread';
+ const d={id,reference:{comparisons:scalarReferences(id,day)},
+  changeAudit:{old:'2026-12-24',before:3.53,period:'2026-12-28',after:3.52,valueUnit:'%'}};
+ assert.match(scalarReview(d,day).at(-1),/동일 관측일 없음/);
+ d.changeAudit.period=day;
+ assert.throws(()=>scalarReview(d,day),/동일 기간/);
+ d.changeAudit.after=3.51;
+ assert.match(scalarReview(d,day).at(-1),/1개 관측 일치/);
+});

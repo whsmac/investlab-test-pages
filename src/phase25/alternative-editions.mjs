@@ -1,3 +1,4 @@
+import {scalarSources} from './scalar-reference.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
 import {TRACKER_FACT_SPECS} from '../market/phase15-tracker-fact-policy.mjs';
@@ -182,6 +183,7 @@ const historyLinks=new Map([...historySeries].map(([id,rows])=>{
  const {sourceUrl,upperUrl,source}=rows[0];
  return [id,referenceSet([sourceUrl,upperUrl,source])];
 }));
+for(const [id,s] of scalarSources)historyLinks.set(id,referenceSet([s.url]));
 const excludedReferences=Object.freeze({
  ...closePages,
  nasdaq100:referenceSet([...(closePages.nasdaq100??[]),ndxOverview.source,ndxOverview.url]),
