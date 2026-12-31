@@ -28,16 +28,22 @@ export function renderWatchlistRead(root,controller,options={}){
    value.append(el('strong','tracker-watch-price',num(q.value)+' USD'),el('small','muted',q.date+' · '+q.label));
    const a=el('a','muted',q.source);a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';detail.append(a);
    if(x.quoteCheck)detail.append(el('div','muted',WATCH_QUOTE_CHECK_LABELS[x.quoteCheck]||x.status));
-  }else{value.append(el('strong','tracker-watch-price',x.latest?num(x.latest.value)+' USD':'가격 미확인'),el('span',x.change?.value>0?'positive':x.change?.value<0?'negative':'muted',x.change?(x.change.value>0?'+':'')+num(x.change.value)+' '+x.change.unit:'기간 등락 미확인'),el('small','muted',x.latest?.date||x.status));}
+  }else{
+   const change=x.change||x.listingChange;
+   value.append(el('strong','tracker-watch-price',x.latest?num(x.latest.value)+' USD':'가격 미확인'),el('span',change?.value>0?'positive':change?.value<0?'negative':'muted',change?(x.listingChange?'상장 후 ':'')+(change.value>0?'+':'')+num(change.value)+' '+change.unit:'기간 등락 미확인'),el('small','muted',x.latest?.date||x.status));
+   if(x.listingDate)detail.append(el('p','muted','상장일 '+x.listingDate+' · 선택 기간 전체 수익률 아님'));
+  }
   if(x.baseline)detail.append(el('span','muted','비교 '+x.baseline));
+  if(x.source?.checkedAt)detail.append(el('p','muted','정규장 종가 · 공개 이력 확인 '+x.source.checkedAt));
   if(x.source){const link=el('a','muted',x.source.label);link.href=x.source.url;link.target='_blank';link.rel='noopener noreferrer';detail.append(link);}
   li.append(value);
-  if(x.source&&x.points?.length>=2)li.append(renderScalarChart({id:x.ticker,label:x.ticker,kind:'price',unit:'USD',references:[],cadence:'일간',binding:{source:x.source.label,sourceUrl:x.source.url}},{points:x.points,latest:x.latest,change:x.change,baseline:x.baseline,status:x.status},{interactive:true}));
+  if(x.source&&x.points?.some((p,i)=>i>0&&!p.breakBefore))li.append(renderScalarChart({id:x.ticker,label:x.ticker,kind:'price',unit:'USD',references:[],cadence:'일간',binding:{source:x.source.label,sourceUrl:x.source.url}},{points:x.points,latest:x.latest,change:x.change,baseline:x.baseline,status:x.status},{interactive:true}));
   else {
    // Reuse the heatmap's verified sparse close observations, never the after-hours quote.
    const points=publicWatchClosePoints(x.ticker);
    if(points.length>=2){
-    li.append(el('small','muted','공개 종가 '+points.length+'점 · 선택 기간 수익률 아님'),renderScalarChart({id:x.ticker,label:x.ticker,kind:'price',unit:'USD',references:[],cadence:'비정기',binding:{}},{points,latest:points.at(-1),change:null},{interactive:true}));
+    li.append(el('p','muted','일별 종가 이력 부족'));
+    detail.append(el('p','muted','공개 종가 '+points.length+'점 · 선택 기간 수익률 아님'));
     for(const p of points){const a=el('a','muted',p.date+' · '+num(p.value)+' USD · 보고');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';detail.append(a);}
    }else li.append(el('p','muted','비교 가능한 종가 이력 부족'));
   }

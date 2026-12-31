@@ -68,6 +68,7 @@ import {renderBoardBriefing} from './phase15-fed-briefing-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
 import {readMissingWatchQuoteResult,watchQuoteView} from '../market/phase15-watchlist-quotes.mjs';
 import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
+import {publicWatchHistory} from '../market/phase15-watchlist-close-history.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
@@ -175,7 +176,7 @@ const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),
 let watchPhaseOneReady=false;
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),getMissingQuotes:readMissingWatchQuoteResult,quoteView:watchQuoteView,onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
- return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,period};
+ return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,watchHistory:publicWatchHistory,period};
 }
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;

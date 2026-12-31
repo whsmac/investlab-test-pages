@@ -2,7 +2,7 @@
 // No queries, credential handling, private-data storage, network or cross-user sharing here.
 import {validateReportProvenance} from './phase15-report-provenance.mjs';
 import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
-import {validDay,periodView} from './phase15-model.mjs';
+import {validDay,periodView,changeBetween,calendarStart} from './phase15-model.mjs';
 import {PORTFOLIO_PRICE_URL,portfolioRowsFor,matchingPortfolioAdjustedOverlap} from './load-published-portfolio-history.mjs';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number.isFinite(Date.parse(x))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60;
@@ -48,7 +48,7 @@ export function validWatchTicker(ticker){
  return typeof ticker==='string'&&/^[A-Z0-9.^=\-]{1,25}$/.test(ticker)&&!/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(ticker);
 }
 // Shared pure price projection. No network, storage, or implication that the supplied list is persisted.
-export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=null,stale=new Set(),period='1d',portfolioPrices=null}={}){
+export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=null,stale=new Set(),period='1d',portfolioPrices=null,watchHistory=null}={}){
  if(!Array.isArray(tickers)||!(prices instanceof Map)||!(stale instanceof Set))throw Error('관심종목 데이터 형식 오류');
  const seen=new Set(),items=[];
  for(const ticker of tickers){
@@ -70,7 +70,36 @@ export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=nu
     }
    }
   }
-  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,points:v?.points||[],source,status:v?.status||'가격 자료 확인 대기'});
+  // Use supplemental same-basis daily observations only when the original
+  // routes lack history/comparison. A complete, newer Phase-1 history wins.
+  let listingChange=null,listingDate=null;
+  const supplement=typeof watchHistory==='function'?watchHistory(ticker):null;
+  if(supplement&&Array.isArray(supplement.rows)&&text(supplement.label)&&safe(supplement.url)){
+   const supplemental=supplement.rows.map(r=>({date:r.date,value:r.close,kind:'보고',source:supplement.label,sourceUrl:supplement.url}));
+   const isValid=supplemental.length>=2&&supplemental.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>supplemental[i-1].date));
+   if(isValid){
+    const def={kind:'price',cadence:'일간'};
+    const compared=periodView(def,supplemental,period);
+    // No mixing prices from unequal sources or share bases. Prefer the
+    // longer, exact-basis archive only where Phase-1 has no matching view.
+    const byDay=new Map(supplemental.map(r=>[r.date,r.value]));
+    const compatible=source?.url==='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'&&rows.every(r=>!byDay.has(r.date)||Math.abs(byDay.get(r.date)-r.value)<.005);
+    const incomplete=!v?.change||v.points.some((r,i)=>i&&Date.parse(r.date)-Date.parse(v.points[i-1].date)>7*86400000);
+    if(!v?.latest||(incomplete&&compatible&&compared.latest.date===v.latest.date&&compared.change&&Math.abs(compared.latest.value-v.latest.value)<.005)){
+     v=compared;source={label:supplement.label,url:supplement.url,checkedAt:supplement.checkedAt};
+     if(!v.change&&supplement.firstTrade===supplemental[0].date&&calendarStart(v.latest.date,period)<supplement.firstTrade){
+      listingDate=supplement.firstTrade;listingChange=changeBetween('price',supplemental[0].value,v.latest.value);
+      v={...v,points:supplemental,status:'상장 이후 이력 · 선택 기간 전체 수익률 아님'};
+     }
+    }
+   }
+  }
+  // Mark actual gaps instead of drawing artificial continuous lines. A
+  // valid, same-basis endpoint return is preserved (no invented prices).
+  if(v?.points?.length>=2&&v.points.some((r,i)=>i&&Date.parse(r.date)-Date.parse(v.points[i-1].date)>7*86400000)){
+   v={...v,points:v.points.map((r,i)=>({...r,breakBefore:!!i&&(r.breakBefore===true||Date.parse(r.date)-Date.parse(v.points[i-1].date)>7*86400000)})),status:'일별 종가 이력 공백'};
+  }
+  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,points:v?.points||[],source,status:v?.status||'가격 자료 확인 대기',...(listingChange?{listingChange,listingDate}:{})});
  }
  return items;
 }

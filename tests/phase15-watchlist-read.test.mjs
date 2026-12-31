@@ -68,7 +68,7 @@ test('B122 exact original adjusted close, reconstructed share price never used f
  assert.equal(projectWatchlistTickers(['QLD'],{portfolioPrices:pp,period:'3y'})[0].latest,null);
 });
 
-test('SPCX verified owner list restores sparse reported chart without merging a live quote or another owner',async()=>{
+test('SPCX sparse public reports stay in closed detail without a misleading main chart or owner leakage',async()=>{
  const {Node,descendants,cls}=await import('./helpers/phase15-dom-fixture.mjs');
  const {renderWatchlistRead}=await import('../src/ui/phase15-watchlist-read-ui.mjs');
  const original=globalThis.document;
@@ -81,7 +81,7 @@ test('SPCX verified owner list restores sparse reported chart without merging a 
   assert.equal(await r.open({consent:true}),true);
   renderWatchlistRead(root,r,{period:'1m'});
   assert.match(root.textContent,/SPCX/);assert.match(root.textContent,/공개 종가 4점 · 선택 기간 수익률 아님/);
-  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,1);
+  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);
   const detail=descendants(root).find(n=>n.tag==='details'&&n.textContent.includes('가격·출처 상세'));
   assert.equal(detail.open,false);assert.match(detail.textContent,/2026-12-29 · 154.5 USD · 보고/);
   assert.equal(descendants(detail).filter(n=>n.tag==='a').length,4);
@@ -89,5 +89,51 @@ test('SPCX verified owner list restores sparse reported chart without merging a 
   assert.equal(m.calls.length,3);
   r.clear();renderWatchlistRead(root,r,{period:'1m'});
   assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);assert.ok(!root.textContent.includes('SPCX'));
+ }finally{globalThis.document=original;}
+});
+
+
+test('SPCX single verified daily-close series uses actual trading days and consistent endpoint/return',async()=>{
+ const {publicWatchHistory}=await import('../src/market/phase15-watchlist-close-history.mjs');
+ const {projectWatchlistTickers}=await import('../src/market/phase15-section-editions.mjs');
+ const h=publicWatchHistory('SPCX');
+ assert.equal(h.rows.length,139);assert.equal(h.rows[0].date,'2026-06-12');
+ assert.equal(h.rows.at(-1).date,'2026-12-30');assert.equal(h.rows.at(-1).close,151);
+ const closed=new Set(['2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25']);
+ const expected=[];for(let d=new Date('2026-06-12');d<=new Date('2026-12-30');d.setUTCDate(d.getUTCDate()+1)){const day=d.toISOString().slice(0,10);if(d.getUTCDay()%6&&!closed.has(day))expected.push(day);}
+ assert.deepEqual(h.rows.map(r=>r.date),expected);
+ const opt={watchHistory:publicWatchHistory,period:'1m'};
+ const x=projectWatchlistTickers(['SPCX'],opt)[0];
+ assert.equal(x.points.length,22);assert.equal(x.baseline,'2026-11-30');assert.equal(x.points[0].value,137.92);
+ assert.equal(x.latest.value,151);assert.equal(x.latest.date,'2026-12-30');
+ assert.equal(x.points.at(-1).value,x.latest.value);assert.ok(Math.abs(x.change.value-9.4837587)<1e-6);
+ for(const period of ['1d','1w','1m','6m']){const v=projectWatchlistTickers(['SPCX'],{...opt,period})[0];assert.ok(v.change);assert.equal(v.latest.value,151);assert.ok(v.points.length>=2);}
+ for(const period of ['1y','3y']){const v=projectWatchlistTickers(['SPCX'],{...opt,period})[0];assert.equal(v.change,null);assert.equal(v.listingDate,'2026-06-12');assert.ok(v.listingChange);assert.equal(v.points.length,139);}
+ // Existing valid Phase-1 data keeps its priority, regardless of supplement.
+ const prices=new Map([['SPCX',[{date:'2026-12-29',close:154.5},{date:'2026-12-30',close:151}]]]);
+ const primary={label:'Phase-1',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'};
+ const pv=projectWatchlistTickers(['SPCX'],{...opt,prices,priceSource:primary,period:'1d'})[0];
+ assert.equal(pv.source.label,'Phase-1');assert.ok(pv.change);
+ const gap=new Map([['SPCX',[{date:'2026-11-30',close:137.92},{date:'2026-12-30',close:151}]]]);
+ const repaired=projectWatchlistTickers(['SPCX'],{...opt,prices:gap,priceSource:primary})[0];
+ assert.equal(repaired.points.length,22);assert.ok(repaired.change);
+});
+
+test('SPCX mobile-style watchlist DOM has one line chart and one close-based headline',async()=>{
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderWatchlistRead}=await import('../src/ui/phase15-watchlist-read-ui.mjs');
+ const {publicWatchHistory}=await import('../src/market/phase15-watchlist-close-history.mjs');
+ const original=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const m=mock({data:{user_id:id,watchlist:['SPCX'],updated_at:'2026-12-26T12:00:00Z'}});
+  const reader=createWatchlistRead({getClient:()=>m.client}),root=new Node('section');
+  assert.equal(await reader.open({consent:true}),true);
+  renderWatchlistRead(root,reader,{watchHistory:publicWatchHistory,period:'1m'});
+  assert.match(root.textContent,/151 USD/);assert.match(root.textContent,/\+9\.48 %/);assert.match(root.textContent,/2026-12-30/);
+  assert.ok(!root.textContent.includes('공개 종가 4점'));
+  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,1);
+  assert.equal(descendants(root).filter(n=>n.tag==='polyline').length,1);
+  reader.clear();renderWatchlistRead(root,reader,{watchHistory:publicWatchHistory,period:'1m'});
+  assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);
  }finally{globalThis.document=original;}
 });
