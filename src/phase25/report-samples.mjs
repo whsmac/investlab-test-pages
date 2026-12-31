@@ -1,5 +1,6 @@
 // Display-only observations from existing 1.5 reports. Never infer a close
 // or a release time from an observation date.
+import {adjacentPeriods} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -63,7 +64,7 @@ export function reportSamples(id,asOf){
    p.benchmark?.repeated?unit+' · 직전판과 동일':undefined);
   return {basis,kind,sources,samples,labels:samples.map(p=>interval===31?p.date.slice(0,7):p.date),
    lines:{[unit]:samples.map(p=>p.value)},breaks:samples.map((p,i)=>i>0&&
-    Date.parse(p.date)-Date.parse(samples[i-1].date)>interval*86400000)};
+    (interval===7?!adjacentPeriods('주간',samples[i-1],p):Date.parse(p.date)-Date.parse(samples[i-1].date)>interval*86400000))};
  }
  switch(id){
   case 'margin_debt':
@@ -77,7 +78,7 @@ export function reportSamples(id,asOf){
   case 'retail_buying':
    return series(RETAIL_REPORT.points,'Vanda 1~11월 누적 · 원차트 미대조','십억 USD','보도 추정',RETAIL_REPORT);
   case 'institutional_buying':
-   return series(ICI_DOMESTIC.points,'ICI 미국 주식 ETF 주간 순발행 · 기관 순매수와 별도','십억 USD','추정',ICI_DOMESTIC,8);
+   return series(ICI_DOMESTIC.points,'ICI 미국 주식 ETF 주간 순발행 · 기관 순매수와 별도','십억 USD','추정',ICI_DOMESTIC,7);
   case 'algo_buying':
    return series(ctaComparablePoints().map(p=>{
     const excludeChange=p.approximate?'전체 시나리오 근삿값':

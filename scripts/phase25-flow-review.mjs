@@ -1,8 +1,9 @@
 // node scripts/phase25-tracker-audit.mjs <saved-data-dir> --flow-csv
 // Secondary references only. Do not combine BofA client samples with ICI estimates.
+import {adjacentPeriods} from '../src/phase25/observation-status.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-export const flowColumns=['지표','비교 대상','관측 또는 보고서 기준','발표·보도일','구분','단위','공표 순액','주식','ETF','세부 합계','합계−공표액','대조 결과','공개 시점','출처','링크'];
+export const flowColumns=['지표','비교 대상','관측 또는 보고서 기준','발표·보도일','구분','단위','공표 순액','주식','ETF','세부 합계','합계−공표액','대조 결과','공개 시점','출처','링크','직전 관측일','직전 관측 대비 차이(계산)','비교 간격'];
 
 export function flowReview({id,reference:r},asOf,{BOFA_CLIENT_FLOW:sample},gap){
  if(!['institutional_buying','retail_buying'].includes(id))return [];
@@ -10,11 +11,13 @@ export function flowReview({id,reference:r},asOf,{BOFA_CLIENT_FLOW:sample},gap){
  const label=institution?'기관':'개인';
  const rows=[];
  const fail=()=>{throw Error(id+' 1.5 수급 자료·단위·공개일 확인 필요')};
- function add(q,basis,date,kind,unit,value,status,parts=['','','','']){
+ function add(q,basis,date,kind,unit,value,status,parts=['','','',''],prior){
   if(![date,q.published,asOf].every(validDay)||date>q.published||!q.source||!q.url||
      !Number.isFinite(value)||unit!=='십억 USD'||!kind)fail();
+  const interval=prior? (adjacentPeriods('주간',prior,{date})?'전주 대비':'직전 관측 대비 · 전주 대비 아님'):'';
   rows.push([id,basis,date,q.published,kind,unit,value,...parts,status,
-   q.published>asOf?'전망 기준일 이후 공개':'기준일까지 공개',q.source,q.url]);
+   q.published>asOf?'전망 기준일 이후 공개':q.published===asOf?'당일 시각 미확인':'기준일 전',q.source,q.url,
+   prior?.date??'',prior?Number((value-prior.value).toFixed(3)):'',interval]);
  }
  function comparison(q){
   const found=r.comparisons.filter(c=>c.source===q.source&&c.url===q.url);
@@ -47,8 +50,8 @@ export function flowReview({id,reference:r},asOf,{BOFA_CLIENT_FLOW:sample},gap){
     if(r.date!==latest.date||r.display!==latest.value+' 십억 USD'||r.kind!=='추정'||
        !r.note.includes(series.slice(0,-1).join(' / ')))fail();
    }
-   for(const p of q.points)add(q,both?'ICI 뮤추얼펀드+ETF':'ICI ETF 순발행',p.date,
-    both?q.kind:r.kind,both?q.unit:'십억 USD',p.value,'종료 주간 추정 · ETF 중복 합산 제외');
+   for(const [i,p] of q.points.entries())add(q,both?'ICI 뮤추얼펀드+ETF':'ICI ETF 순발행',p.date,
+    both?q.kind:r.kind,both?q.unit:'십억 USD',p.value,'종료 주간 추정 · ETF 중복 합산 제외',undefined,q.points[i-1]);
   }
  }
  return rows;

@@ -458,16 +458,17 @@ function referenceComparisons(id,asOf){
     (r.basis?' · '+r.basis:'')+' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
   }
  }
- // 7f086949, phase2 CFTC sample and candidate-bundle-20261225-tff-five-categories.
- // Cite only the review metadata. The current report URL rotates.
- if(id==='institutional_buying')reports.push({
-  source:'CFTC TFF · Futures Only · ES 13874A / NQ 209742',
-  url:'https://www.cftc.gov/sites/default/files/files/dea/cotarchives/2026/futures/financial_lf121626.htm',
-  detail:'2026-12-16 기준 · 보고 · 2026-12-25 원문 대조 기록 · 5개 주체 · 최초 공개 시각 미확인'
- },{
-  source:'CFTC TFF · ES·NQ 선물 · 갱신형 링크',url:'https://www.cftc.gov/dea/futures/financial_lf.htm',
-  detail:'2026-12-08 기준 보고 표본 · 12월 15일 검토 · 매수·매도별 합계와 미결제약정 일치 · 2026-12-21 기준 보고 · 12월 25일 대조 기록 · 연속 이력 및 최초 공개 시각 미확인'
- });
+ // Public review metadata only. A rotating URL is not a dated report.
+ if(id==='institutional_buying'){
+  const source='CFTC TFF · Futures Only · ES 13874A / NQ 209742';
+  const current='https://www.cftc.gov/dea/futures/financial_lf.htm';
+  for(const [date,review,url,note] of [
+   ['2026-12-08','2026-12-15',current,'보고 표본 · 5개 분류 매수·매도별 합계와 미결제약정 일치'],
+   ['2026-12-16','2026-12-25','https://www.cftc.gov/sites/default/files/files/dea/cotarchives/2026/futures/financial_lf121626.htm','보고 · 5개 주체'],
+   ['2026-12-21','2026-12-25',current,'보고 · 연속 이력 미확인']
+  ])reports.push({source:source+(url===current?' · 갱신형 링크':''),url,
+   detail:date+' 기준 · '+note+' · '+review+' 대조 기록 · 최초 공개 시각 미확인'+reviewNote(review,asOf)});
+ }
  return reports;
 }
 

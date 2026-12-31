@@ -21,7 +21,7 @@ test('client totals preserve reported net flows and identify the discrepancy sep
 test('ICI weekly estimates retain their own release dates and reject a mismatched vintage',()=>{
  const [, ...rows]=review('institutional_buying');
  assert.deepEqual(rows.filter(r=>r['관측 또는 보고서 기준']==='2026-12-23')
-  .map(r=>[r['공표 순액'],r['공개 시점']]),[[50.501,'기준일까지 공개'],[21.117,'전망 기준일 이후 공개']]);
+  .map(r=>[r['공표 순액'],r['공개 시점']]),[[50.501,'당일 시각 미확인'],[21.117,'전망 기준일 이후 공개']]);
  const changed={...gap,ICI_COMBINED_DOMESTIC:{...gap.ICI_COMBINED_DOMESTIC,published:asOf}};
  assert.throws(()=>flowReview(route('institutional_buying'),asOf,follow,changed),/확인 필요/);
 });
@@ -41,4 +41,35 @@ test('same-day and later reports do not qualify as prior-day observations',()=>{
  const rows=fundReview({id,reference:trackerReference(id,null,null,day)},day,follow.LIPPER_US_EQUITY);
  assert.equal(rows.find(r=>r[1]===day)[8],'당일 시각 미확인');
  assert.equal(rows.at(-1)[8],'기준일 이후');
+});
+
+test('ICI separates irregular observation intervals and does not join different fund scopes',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const chart=referencePlot('institutional_buying',asOf);
+ const [, ...flows]=review('institutional_buying');
+ assert.deepEqual(chart.breaks,[false,true,false,false,false]);
+ for(const [i,p] of chart.samples.entries()){
+  assert.equal(flows[i]['직전 관측 대비 차이(계산)'],p.daily?.delta??'');
+  assert.equal(flows[i]['비교 간격'].includes('전주 대비 아님'),chart.breaks[i]);
+ }
+ assert.equal(flows[5]['직전 관측일'],'');
+ assert.equal(flows.at(-1)['직전 관측 대비 차이(계산)'],25.23);
+});
+
+test('TFF review includes spreading on both sides and rejects duplicate markets and unbalanced totals',async()=>{
+ const {checkTff}=await import('../scripts/phase25-tff-review.mjs');
+ const ref=route('institutional_buying').reference;
+ const reviewedDate='2026-12-15';
+ const records=[['ES','13874A'],['NQ','209742']].map(([root,marketCode])=>({
+  root,marketCode,reviewedDate,observationDate:'2026-12-08',scope:'futures-only',
+  sourceUrl:'https://www.cftc.gov/dea/futures/financial_lf.htm',openInterest:6,
+  positions:{dealer:[2,1,1],'asset-manager':[1,2,0],'leveraged-funds':[0,0,1],
+   'other-reportables':[1,0,0],nonreportable:[0,1]}
+ }));
+ const data={format:'INVESTLAB_TFF_SOURCE_SAMPLE_V1',reviewDate:reviewedDate,
+  firstAvailableVerified:false,modelEligible:false,records};
+ assert.deepEqual(checkTff(data,ref).map(r=>r.root),['ES','NQ']);
+ assert.throws(()=>checkTff({...data,records:[...records,records[0]]},ref),/CFTC/);
+ records[0].positions.dealer[1]++;
+ assert.throws(()=>checkTff(data,ref),/CFTC/);
 });
