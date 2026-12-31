@@ -242,7 +242,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
   dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx]=await sourceModules();
- for(const key of ['CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
+ for(const key of ['SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
  assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());
@@ -335,6 +335,23 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    const h=o?null:referenceHistory(id,asOf);
    const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
     previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
+   if(!o&&['vix','cnn_fear_greed','fear_greed'].includes(id)){
+    const mood=follow.SENTIMENT_PUBLIC[id];
+    const expected=r.date<=asOf?null:id==='vix'?
+     (mood.priorDate<=asOf?{date:mood.priorDate,value:mood.prior,url:mood.url}:null):
+     id==='cnn_fear_greed'?follow.CNN_BENZINGA_HISTORY.points.filter(p=>p.date<=asOf&&p.published<asOf).at(-1):
+     mood.points.filter(p=>p.date<=asOf).at(-1);
+    assert.equal(!!r.cutoff,!!expected,id+' 기준일 대조 누락');
+    if(expected){
+     assert.equal(r.cutoff.date,expected.date);
+     assert.equal(r.cutoff.value,expected.value);
+     assert.equal(r.cutoff.url,expected.url??expected.sourceUrl);
+     if(plot?.samples){
+      assert.equal(plot.samples.at(-1).date,expected.date);
+      assert.equal(plot.samples.at(-1).value,expected.value);
+     }
+    }
+   }
    if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
    if(d.comparison.hold){
     const evidence=comparisonEvidence(id,r,asOf,plot);

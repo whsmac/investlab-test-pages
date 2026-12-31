@@ -346,7 +346,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     origin.href=input.publicSourceUrl;origin.target='_blank';origin.rel='noopener noreferrer';
    }
    if(reference){
-    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+reference.date+' · '+reference.display+' · '+reference.kind+' · ');
+    if(reference.cutoff){
+     const {detail,source,url}=reference.cutoff;
+     const prior=el(section,'p',detail+' · ');
+     const anchor=el(prior,'a',source);
+     anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
+    }
+    const line=el(section,'p','1.5 공개 참고 (입력 제외) · '+[referenceTiming(reference,asOf),reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note||!input)el(section,'small',input?reference.note:comparisonText(selected,reference.note));
@@ -425,6 +431,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=[...(ref?.comparisons??[])];
+  if(ref?.cutoff)comparisons.unshift(ref.cutoff);
   const event=!v&&releaseCitation(r.id,ref,asOf);
   if(event)comparisons.push(event);
   const chart=v&&r.id==='usdkrw'?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):
@@ -468,7 +475,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?comparisonText(row,basis):basis,
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   referenceText(ref&&!v?comparisonText(row,ref.note):ref?.note,comparisons,urls)]);
+   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceTiming(ref,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

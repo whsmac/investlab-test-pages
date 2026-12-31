@@ -428,3 +428,23 @@ test('47-row export carries the same public release sources as the cutoff audit'
  }
  assert.equal(linked,24);
 });
+
+test('기준일 이후 심리 지표는 당시 관측과 후속 확인을 구분하고 입력에 섞지 않는다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const at=(id,day='2026-12-29')=>trackerReference(id,null,{},day);
+ const vix=at('vix');
+ assert.equal(vix.cutoff.value,15.55);
+ assert.equal(vix.date,'2026-12-30');
+ assert.match(vix.cutoff.detail,/후속 자료/);
+ assert.equal(at('vix','2026-12-28').cutoff,undefined);
+ assert.equal(at('vix','2026-12-30').cutoff,undefined);
+ const cnn=at('cnn_fear_greed').cutoff;
+ assert.equal(cnn.date,'2026-12-24');
+ assert.equal(cnn.value,54);
+ assert.match(cnn.detail,/2026-12-28 보도/);
+ const crypto=at('fear_greed').cutoff;
+ assert.equal(crypto.value,12);
+ assert.equal(crypto.url,'https://api.alternative.me/fng/');
+ assert.match(crypto.detail,/최초 공개 시각 미확인/);
+ assert.equal(at('fear_greed','2026-12-27').cutoff,undefined);
+});

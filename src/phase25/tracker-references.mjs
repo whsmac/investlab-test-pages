@@ -856,6 +856,31 @@ export function publicSnapshot(id,asOf){
  return base;
 }
 
+// A later snapshot can quote an earlier close. Keep its provenance separate
+// from reports known before the cutoff and never promote either to a v3 input.
+function sentimentCutoff(id,r,asOf){
+ if(!validDay(asOf)||!validDay(r.asOf)||r.asOf<=asOf)return;
+ let point,timing;
+ if(id==='vix'){
+  point={date:r.priorDate,value:r.prior,url:r.url,source:r.source};
+  timing=r.asOf+' 후속 자료의 직전 종가 · 최초 공개 시각 미확인';
+ }else if(id==='cnn_fear_greed'){
+  const p=CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<=asOf&&validDay(p.published)&&p.published<asOf);
+  if(!p)return;
+  point={...p,source:CNN_BENZINGA_HISTORY.source};
+  timing=p.published+' 보도 · 기준일 전 마지막 2차 보도 · 공식 종가 미확인';
+ }else if(id==='fear_greed'){
+  const p=r.points?.findLast(p=>p.date<=asOf);
+  if(!p)return;
+  point={...p,url:p.sourceUrl,source:r.source};
+  const checked=p.sourceUrl===cryptoMood.url?cryptoMood.checkedOn:r.checkedOn;
+  timing='UTC 관측 · '+checked+' 확인 · 최초 공개 시각 미확인';
+ }else return;
+ const {date,value,url,source}=point;
+ if(!validDay(date)||date>asOf||!Number.isFinite(value)||!url?.startsWith('https://')||!source)return;
+ return {date,value,url,source,detail:date+' 관측 '+value+'점 보고 · '+timing+' · 모델 제외'};
+}
+
 export function trackerReference(id,input,fx,asOf){
  if(id==='usdkrw'&&(!input||input.source==='Federal Reserve H.10 DEXKOUS')){
   // 1.5 retains same-day Yahoo quotes separately, even when H.10 takes precedence.
@@ -970,6 +995,6 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
- return {...(validDay(published)?{published,publicationKind}:{}),
+ return {cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),
   ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }
