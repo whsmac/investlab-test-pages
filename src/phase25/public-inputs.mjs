@@ -34,10 +34,29 @@ function consistentQuote(row){
  return row.close===undefined||row.close_price===undefined||Number(row.close)===Number(row.close_price);
 }
 
+// 1.5 strips these optional fields during projection. Check them while
+// the provider row is still available, including during offline replay.
+const benchmarkSymbols=new Map([['SPX','^GSPC'],['NDX','^NDX']]);
+const trendUnits=new Map(['us10y','wti','gold'].map(id=>{
+ const def=byId.get(id);
+ return [def.binding.symbol,def.unit];
+}));
+function consistentInstrument(row){
+ const {ticker,unit,currency,price_basis,source_symbol}=row;
+ if(ticker==='USDKRW')return (unit===undefined||unit===byId.get('usdkrw').unit)&&
+  (currency===undefined||currency==='KRW');
+ const index=benchmarkSymbols.has(ticker);
+ if(!index&&!trendUnits.has(ticker))return true;
+ return (currency===undefined||currency==='USD')&&
+  (unit===undefined||unit===(index?'index_points':trendUnits.get(ticker)))&&
+  (price_basis===undefined||price_basis===(index?'index_close':'unadjusted_close'))&&
+  (source_symbol===undefined||source_symbol===(index?benchmarkSymbols.get(ticker):ticker));
+}
+
 export function reportedClose(row){
  return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
   row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
-  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentQuote(row)&&availableOnClose(row);
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row);
 }
 
 // Yahoo index and market files declare a single provider. FX is a separate

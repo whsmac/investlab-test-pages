@@ -28,6 +28,10 @@ function signal(def,item,balanced,asOf){
  if(item.id!==def.id)return '지표 불일치';
  // An eligibility flag cannot override a mismatched published ticker or route.
  if(boundClose&&!publicClose)return '게시 경로·종목 불일치';
+ // Normalized public series still need the registry's scale and cadence.
+ // Otherwise an entire bp series can pass same-unit pair checks as percent.
+ if(publicClose&&(item.kind!==def.kind||item.unit!==def.unit||item.cadence!==def.cadence))
+  return '게시 지표 유형·단위·주기 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
  if(alternativeInput(item))return '대안 통계·집계 범위 확인 필요';

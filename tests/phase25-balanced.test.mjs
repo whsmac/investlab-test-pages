@@ -1086,7 +1086,7 @@ test('게시 행의 날짜·종가·출처가 충돌하면 화면과 v3 원행 �
  const verify=rows=>verifyPublishedPair(row,new Map([['market-index-benchmarks',{observations:rows}]]),date(2));
  assert.equal(verify(observations).previousValue,101);
  assert.ok(observations.every(reportedMarketClose));
- for(const conflict of [{date:date(0)},{close:999},{source:'다른 공급자'},{close:[101]},{close_price:true}]){
+ for(const conflict of [{date:date(0)},{close:999},{source:'다른 공급자'},{close:[101]},{close_price:true},{currency:'KRW'},{source_symbol:'^NDX'},{price_basis:'adjusted_close'},{unit:'%'}]){
   const bad={...observations[0],...conflict};
   assert.equal(reportedMarketClose(bad),false);
   assert.throws(()=>verify([bad,observations[1]]),/입력 제한|원행 확인/);
@@ -1170,4 +1170,21 @@ test('1.5 credit and valuation samples preserve dates, units and publication bou
  const sox=ref('sox_forward_pe','2026-12-22');
  assert.ok(sox.comparisons.some(c=>/29.6배 .*13.2배.*기준일 이후/.test(c.detail)));
  assert.ok(sox.comparisonHold&&!sox.changeLabel);
+});
+
+test('v3 게시 시계열의 단위·유형·주기 변경은 동일한 관측 쌍이라도 보류한다',()=>{
+ const item=series('us10y');
+ for(const change of [{unit:'bp'},{kind:'price'},{cadence:'월간'}]){
+  const result=weigh(new Map([[item.id,{...item,...change}]]),matches,date(29),true);
+  assert.equal(result.excluded.find(r=>r.id===item.id).reason,'게시 지표 유형·단위·주기 불일치');
+ }
+});
+
+test('1.5 원행의 명시된 환율 방향·금리 단위·선물 규격을 투영 전에 확인한다',async()=>{
+ const {reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ for(const [ticker,unit,wrong] of [['USDKRW','KRW/USD','USD/KRW'],['^TNX','%','bp'],['CL=F','USD/배럴','USD/톤']]){
+  const row={ticker,date:date(1),close:100,unit};
+  assert.ok(reportedClose(row));
+  assert.equal(reportedClose({...row,unit:wrong}),false);
+ }
 });
