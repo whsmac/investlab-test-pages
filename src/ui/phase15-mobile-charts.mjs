@@ -81,9 +81,17 @@ export function contractQuarterBars(rows){
  const y=v=>bottom-(v-floor)/(cap-floor)*(bottom-top),zero=y(0);
  const step=(right-left)/rows.length,x=i=>left+step*(i+.5);
  let out='',aria=[];
- for(const v of new Set([cap,0,floor])){
-  out+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="#3b5068" stroke-width="'+(v===0?1.4:1)+'" stroke-dasharray="'+(v===0?'0':'2 3')+'"/>'+txt(left-4,y(v)+4,v+'%',undefined,'end');
- }
+ // The gridlines and bars always use the original linear scale. Only label
+ // positions are separated when adjacent ticks would collide (e.g. 0 and -5).
+ const ticks=[...new Set([cap,0,floor])];
+ const labelY=ticks.map(v=>y(v)+4);
+ for(let i=labelY.length-2;i>=0;i--)labelY[i]=Math.min(labelY[i],labelY[i+1]-18);
+ ticks.forEach((v,i)=>{
+  const tickY=y(v),label=labelY[i],shifted=Math.abs(label-(tickY+4))>0.01;
+  out+='<path d="M'+left+' '+tickY+'H'+right+'" stroke="#3b5068" stroke-width="'+(v===0?1.4:1)+'" stroke-dasharray="'+(v===0?'0':'2 3')+'"/>';
+  if(shifted)out+='<path class="tracker-contract-axis-leader" d="M'+(left-5)+' '+(label-4)+'L'+left+' '+tickY+'" stroke="#8fa6bf" stroke-width="1" fill="none"/>';
+  out+='<text class="tracker-contract-axis-label" x="'+(left-(shifted?7:4))+'" y="'+label+'" fill="#aabdd1" text-anchor="end">'+v+'%</text>';
+ });
  rows.forEach((r,i)=>{
   const cx=x(i),w=25,color=r.kind==='전망'?colors[1]:r.kind==='추정'?colors[2]:colors[0];
   const status=r.secondary?'인용 전망':r.cfm?'CFM 전망':r.kind||'';
@@ -108,7 +116,7 @@ export function contractQuarterBars(rows){
   out+=txt(cx,148,label,'#f3f7ff')+txt(cx,167,status,color);
   aria.push(label+' '+value+' '+status);
  });
- return svg(W,H,'전분기 대비 · '+aria.join(', '),out);
+ return svg(W,H,'계약가격 변화율(전분기 대비) · '+aria.join(', '),out);
 }
 
 // Actual quarter-end carrying amounts, with compact labels above each bar.
