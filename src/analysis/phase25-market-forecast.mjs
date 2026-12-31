@@ -217,15 +217,13 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
 
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
-  const declared=new Set();
-  const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,acceptClose(row){
-    if(row.breakBefore===true)declared.add(row.ticker+'@'+row.date);
-    return reportedMarketClose(row);
-  },
-    origin:phase15PublishedReadOrigin(trends.href), today, fetcher
-  });
-  markIndexGaps(indices,declared);
   const breaks=publicBreaks();
+  const {series:indices,generatedOn} = await loadPublishedMarketIndices({
+    includeMetadata:true,acceptClose:breaks.accept(reportedMarketClose),
+    origin:phase15PublishedReadOrigin(trends.href),today,fetcher
+  });
+  for(const [symbol,rows] of indices)breaks.apply(symbol,rows);
+  markIndexGaps(indices);
   const opts={acceptClose:breaks.accept(reportedClose),origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
   const [quotes,fx]=context?await Promise.all([
     loadPublishedMarketTrends({...opts,acceptClose:breaks.accept(reportedMarketClose)}).catch(()=>null),loadExistingFx(opts).catch(()=>null)

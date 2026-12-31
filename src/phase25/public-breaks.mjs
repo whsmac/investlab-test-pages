@@ -19,8 +19,9 @@ export function publicBreaks(){
  function accept(check){
   return row=>{
    if(!check(row))return false;
-   if(row.mode==='MARKET_TRENDS_REVIEW_ONLY'){
-    for(const ticker of ['^TNX','CL=F','GC=F']){
+   if(row.mode==='MARKET_TRENDS_REVIEW_ONLY'||row.mode==='BENCHMARK_REVIEW_ONLY'){
+    const symbols=row.mode==='BENCHMARK_REVIEW_ONLY'?['NDX','SPX']:['^TNX','CL=F','GC=F'];
+    for(const ticker of symbols){
      dates.set(ticker,breaks(row.observations.filter(r=>r.ticker===ticker)));
     }
    }else if(row.format==='PILOT_PUBLIC_HISTORY_V1'||row.format==='PILOT_RECENT_FX_V1'){

@@ -64,7 +64,7 @@ function publishedRows(id,data){
  return data.observations??data.rows??[];
 }
 function interrupted(id,a,b){
- if(id==='nasdaq100'||id==='sp500')return b.breakBefore===true||indexGap(a.date,b.date);
+ if(id==='nasdaq100'||id==='sp500')return quoteBreak(a,b)||indexGap(a.date,b.date);
  return quoteBreak(a,b);
 }
 function eligibleClose(id,r){
@@ -156,7 +156,7 @@ export function verifyConsensusPath(symbol,selected,files,asOf){
   throw Error(symbol+' 지수 원행 확인 필요');
  const first=rows.length-window;
  if(first<0||actual.some((p,i)=>p.date!==rows[first+i].date||p.close!==closeNumber(rows[first+i])||
-    i>0&&(rows[first+i].breakBefore||indexGap(rows[first+i-1].date,p.date))))
+    i>0&&(quoteBreak(rows[first+i-1],rows[first+i])||indexGap(rows[first+i-1].date,p.date))))
   throw Error(symbol+' 최근 실제 종가 불일치');
  const occupied=new Set();
  const near=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-8;
@@ -167,7 +167,7 @@ export function verifyConsensusPath(symbol,selected,files,asOf){
    throw Error(symbol+' 과거 사례 경계 불일치');
   const base=closeNumber(rows[end]),future=[];
   for(let i=start;i<=last;i++){
-   if(i>start&&(rows[i].breakBefore||indexGap(rows[i-1].date,rows[i].date)))throw Error(symbol+' 과거 사례 거래일 공백');
+   if(i>start&&(quoteBreak(rows[i-1],rows[i])||indexGap(rows[i-1].date,rows[i].date)))throw Error(symbol+' 과거 사례 거래일 공백');
    if(occupied.has(i))throw Error(symbol+' 과거 사례 중복');
    occupied.add(i);
    const pct=(closeNumber(rows[i])/base-1)*100;

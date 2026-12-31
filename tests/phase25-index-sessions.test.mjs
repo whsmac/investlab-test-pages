@@ -47,3 +47,51 @@ test('replay checks intermediate observed closes, even when the final price is u
  observations[4].close++;
  assert.throws(verify,/불일치/);
 });
+
+test('index method changes survive unordered publication without spilling into the other index',async()=>{
+ const observations=[];
+ for(let i=1;i<=31;i++){
+  const day=new Date(Date.UTC(2026,11,i)),date=day.toISOString().slice(0,10);
+  if(day.getUTCDay()%6===0||i===25)continue;
+  for(const ticker of ['NDX','SPX'])observations.unshift({ticker,date,close:100+i,
+   source_symbol:ticker==='NDX'?'^NDX':'^GSPC',currency:'USD',price_basis:'index_close',
+   unit:'index_points',quoteModel:ticker==='NDX'&&i>=29?'new':'old'});
+ }
+ const fetcher=async()=>Response.json({mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',
+  database_writes:0,writes_performed:0,row_count:observations.length,observations});
+ const {indices,items}=await readForecast({origin:'http://127.0.0.1:8765/market-forecast.html',
+  today:new Date('2026-12-31'),fetcher});
+ const breaks=rows=>rows.filter(r=>r.breakBefore).map(r=>r.date);
+ assert.deepEqual(breaks(indices.get('NDX')),['2026-12-29']);
+ assert.deepEqual(breaks(items.get('nasdaq100').rows),['2026-12-29']);
+ assert.deepEqual(breaks(indices.get('SPX')),[]);
+ assert.ok(indices.get('NDX').every(r=>!('quoteModel' in r)));
+});
+
+test('replay detects a method change between the forecast close and the first outcome',()=>{
+ const outcomes=[5,6,7,8,9,12,13,14,15,16].map(n=>({date:'2026-01-'+String(n).padStart(2,'0'),close:100+n}));
+ const observations=[{date:'2026-01-02',close:102},...outcomes].map(p=>({...p,ticker:'NDX',basis:'close'}));
+ const files=new Map([['market-index-benchmarks',{observations,source:'Yahoo Finance'}]]);
+ const verify=()=>verifyOutcomes({files,symbol:'NDX'},observations[0].date,outcomes);
+ verify();
+ observations[0].basis='other';
+ assert.throws(verify,/불일치/);
+ observations[0].basis='close';
+ observations[6].quoteModel='other';
+ assert.throws(verify,/불일치/);
+});
+
+test('a conflicting NDX overview link is rejected before the reader drops the source URL',async()=>{
+ const observations=['NDX','SPX'].flatMap(ticker=>Array.from({length:30},(_,i)=>({
+  ticker,date:new Date(Date.UTC(2026,11,i+1)).toISOString().slice(0,10),close:100+i,
+  source_symbol:ticker==='NDX'?'^NDX':'^GSPC',currency:'USD',price_basis:'index_close',unit:'index_points'
+ })));
+ const read=()=>readForecast({origin:'http://127.0.0.1:8765/market-forecast.html',today:new Date('2026-12-31'),
+  fetcher:async()=>Response.json({mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',
+   database_writes:0,writes_performed:0,row_count:observations.length,observations})});
+ const row=observations[28];
+ row.sourceUrl='https://beta.indexes.nasdaq.com/Index/History/NDX';
+ await read();
+ row.sourceUrl='https://indexes.nasdaq.com/Index/Overview/NDX?utm_source=tracker#quote';
+ await assert.rejects(read,/지수 보고 종가/);
+});

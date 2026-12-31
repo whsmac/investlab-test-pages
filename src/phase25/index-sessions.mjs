@@ -25,10 +25,10 @@ export function indexGap(from,to){
 
 // Preserve source discontinuities through the two existing projections.
 // No inference from another instrument, which can have different holidays.
-export function markIndexGaps(indices,declared){
- for(const [symbol,rows] of indices){
+export function markIndexGaps(indices){
+ for(const rows of indices.values()){
   rows.forEach((row,i)=>{
-   if(declared.has(symbol+'@'+row.date)||i&&indexGap(rows[i-1].date,row.date))row.breakBefore=true;
+   if(i&&indexGap(rows[i-1].date,row.date))row.breakBefore=true;
   });
  }
 }

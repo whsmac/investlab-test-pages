@@ -1,3 +1,4 @@
+import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
@@ -22,10 +23,11 @@ export function visibleOn(row,asOf){
 // A shifted or revised close must not enter either score.
 export function verifyOutcomes({files,symbol},asOf,outcomes){
  const table=files.get('market-index-benchmarks');
+ const anchor=table.observations.find(r=>r.ticker===symbol&&r.date===asOf);
  const rows=table.observations.filter(r=>r.ticker===symbol&&r.date>asOf&&r.date<=outcomes.at(-1).date)
   .sort((a,b)=>a.date.localeCompare(b.date));
  if(!reportedMarketClose(table)||rows.length!==proposal.horizon||outcomes.length!==rows.length||
-   rows.some((r,i)=>!reportedMarketClose(r)||r.breakBefore||r.date!==outcomes[i].date||
+   rows.some((r,i)=>!reportedMarketClose(r)||quoteBreak(i?rows[i-1]:anchor,r)||r.date!==outcomes[i].date||
     !(outcomes[i].close>0)||Number(r.close)!==outcomes[i].close||
     indexGap(i?rows[i-1].date:asOf,r.date)))throw Error(symbol+' 사후 평가 종가·거래일 불일치 '+asOf);
 }

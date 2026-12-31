@@ -1,3 +1,4 @@
+import {alternativeInput} from './alternative-editions.mjs';
 import {pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -44,10 +45,20 @@ function consistentInstrument(row){
   (source_symbol===undefined||source_symbol===(index?benchmarkSymbols.get(ticker):ticker));
 }
 
+// A published reader drops reference flags, links and series identifiers.
+// Apply the same origin check as restored inputs before that projection.
+const directTickers=new Map(['nasdaq100','sp500','us10y','wti','usdkrw'].map(id=>[byId.get(id).binding.symbol,id]));
+function referenceOnly(row){
+ if(row.curatedReport===true||row.trackerFact===true)return true;
+ const id=directTickers.get(row.ticker);
+ if(!id||![row.sourceUrl,row.url,row.series,row.seriesId,row.basis,row.source].some(Boolean))return false;
+ return alternativeInput({id,rows:[row]});
+}
+
 export function reportedClose(row){
  return !!row&&!row.private&&row.scope!=='private-descriptive-only'&&
   row.modelEligible!==false&&row.historicalPointInTimeEligible!==false&&!row.alternativeDefinition&&
-  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row);
+  (row.estimated===undefined||row.estimated===false)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row)&&!referenceOnly(row);
 }
 
 // Yahoo index and market files declare a single provider. FX is a separate
