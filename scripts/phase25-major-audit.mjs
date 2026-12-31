@@ -15,7 +15,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='ea1df1856192b95e7b7abe18ba65e424bf5f8f02';
+const release='f3d1def1d34bdfe9145e0bc1fd022bdc8735ce60';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
