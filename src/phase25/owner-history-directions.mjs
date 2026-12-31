@@ -45,7 +45,7 @@ function direction(items,[id,source,unit,dates,polarity]){
  if(rows.some(pendingReason)||(rows[0].estimated??item.estimated)!==(rows[1].estimated??item.estimated))return null;
  const publications=rows.map(publicationDay);
  if(rows.some(r=>r.source!==source||!Number.isFinite(r.value))||
-    publications.some(d=>d===null||d>'2026-12-28'))return null;
+    publications.some((d,i)=>d===null||d<rows[i].date||d>'2026-12-28'))return null;
  if(dates===credit&&rows.some(r=>r.sourceUrl!==IRATES_CDX_SOURCE||r.expiration!==rows[0].expiration||
   !validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel])))return null;
  if(source===NDX_PE_PROVIDER&&!rows.every(r=>usableNdxEstimate(r,'2026-12-28')))return null;

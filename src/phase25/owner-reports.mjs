@@ -26,7 +26,8 @@ const rules=[
 function evidence(row,dates){
  const points=row.points.slice(-dates.length);
  if(row.conflicts.some(d=>d>=dates[0])||points.length!==dates.length||
-    points.some((p,i)=>p.date!==dates[i]||p.evidence.some(e=>e.sourceDate>cutoff)))return null;
+    points.some((p,i)=>p.date!==dates[i]||p.evidence.some(e=>
+     e.sourceDate>cutoff||(e.sourceDate&&e.asOf&&e.sourceDate<e.asOf))))return null;
  return {label:row.label,source:row.source,unit:row.unit,points,estimate:row.kind.endsWith('estimate')};
 }
 export function reportDirections(facts){
@@ -35,7 +36,10 @@ export function reportDirections(facts){
  for(const [index,[id,source,kind,start,end,polarity=1,target=null,labels=['']]] of rules.entries()){
   const axis=kind.endsWith('estimate')?'report-edition':'observation-reference';
   const rows=groups.filter(r=>r.id===id&&r.source===source&&r.kind===kind&&r.target===target&&r.axis===axis);
-  if(rows.length!==labels.length||labels.some(l=>rows.filter(r=>r.label.includes(l)).length!==1))continue;
+  // A combined label must not satisfy two distinct components while an
+  // unrelated row supplies the second sign.
+  if(rows.length!==labels.length||labels.some(l=>rows.filter(r=>r.label.includes(l)).length!==1)||
+     rows.some(r=>labels.filter(l=>r.label.includes(l)).length!==1))continue;
   const series=rows.map(r=>evidence(r,['2026-'+start,'2026-'+end]));
   if(series.includes(null))continue;
   const signs=series.map(({points:[a,b]})=>polarity*Math.sign(b.values[0]-a.values[0]));

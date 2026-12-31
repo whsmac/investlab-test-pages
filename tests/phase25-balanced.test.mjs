@@ -225,7 +225,7 @@ test('v3 counts only historical pairs of the current source and report type',()=
 
 test('a release later than the assumed availability day cannot enter historical matches',()=>{
  const item=series('sp500'),items=new Map([[item.id,item]]);
- for(const key of ['sourcePublishedOn','releaseDate']){
+ for(const key of ['sourcePublishedOn','releaseDate','published','publishedOn']){
   item.rows[0][key]=date(1);
   assert.equal(weigh(items,matches,date(29),true).used.length,0);
   item.rows[0].availableOn=date(1);
@@ -380,7 +380,8 @@ test('explicit delayed close dates are not flattened into same-day public observ
  for(const quote of [{date:day},{trading_date:day}]){
   assert.equal(reportedClose({...quote,availableOn:day,publishedAt:day+'T16:00:00-05:00'}),true);
   assert.ok(reportedClose({...quote,publishedOn:day,published:day}));
-  for(const boundary of [{availableOn:next},{sourcePublishedOn:next},{releaseDate:next},
+  for(const boundary of [{publishedOn:'2026-12-28',releaseDate:day},{publishedAt:'2026-12-28T16:00:00Z'},
+    {sourcePublishedOn:day,verifiedAvailableAt:'2026-12-28T15:00:00Z'},{availableOn:next},{sourcePublishedOn:next},{releaseDate:next},
     {publishedOn:next},{published:next},{publishedOn:'unknown'},{published:'2026-02-30'},
     {publishedOn:day,published:next},{sourcePublishedOn:day,publishedOn:next},
     {publishedAt:day+'T16:01:00-05:00'},{verifiedAvailableAt:day+'T21:30:00Z'},
@@ -1248,4 +1249,16 @@ test('restored single-report evidence stays outside the model after CSV link sho
  const row={date:cbc.observation,source:cbc.provider,sourceUrl:cbc.url.split('?')[0]};
  assert.equal(alternativeInput({id:'dow',rows:[{...row,sourceUrl:row.sourceUrl+'?idxno=2'}]}),false);
  assert.equal(alternativeInput({id:'dow',rows:[{...row,date:'2026-12-23'}]}),false);
+});
+
+test('single tracker facts remain references even if the owner CSV loses flags and query strings',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {TRACKER_FACT_SPECS}=await import('../src/market/phase15-tracker-fact-policy.mjs');
+ for(const [id,s] of Object.entries(TRACKER_FACT_SPECS)){
+  assert.ok(alternativeInput({id,trackerFact:true}));
+  if(!s.scalar)continue;
+  const row={date:s.asOf,source:s.source,sourceUrl:s.sourceUrl.split('?')[0]};
+  assert.ok(alternativeInput({id,rows:[row]}),id);
+  assert.ok(alternativeInput({id:'sp500',rows:[row]}),id);
+ }
 });

@@ -1,4 +1,4 @@
-import {pendingReason,publicationDay,knownByClose} from './observation-status.mjs';
+import {pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -11,14 +11,7 @@ function availableOnClose(row){
  const day=row.trading_date??row.date;
  if(day==null)return true;
  if(!validDay(day)||row.availableOn!=null&&row.availableOn!==day)return false;
- const published=publicationDay(row);
- if(published===null||published>day)return false;
- // Phase 1.5 report and receipt dates can survive an export under either
- // spelling. A later edition must not be projected onto the trading day.
- for(const date of [row.publishedOn,row.published]){
-  if(date!=null&&(!validDay(date)||date>day))return false;
- }
- return knownByClose(row,day);
+ return closeReleaseDatesMatch(row,day,day)&&knownByClose(row,day);
 }
 // Benchmarks and FX use date/close, trends use trading_date/close_price.
 // A second spelling must agree before either reader projects the raw row.

@@ -52,6 +52,14 @@ export function knownByClose(row,day){
  });
 }
 
+export function closeReleaseDatesMatch(row,day,available){
+ // Check each spelling independently. Taking only the latest date could
+ // hide a pre-observation edition behind a later correction.
+ const within=d=>validDay(d)&&d>=day&&d<=available;
+ return [row.sourcePublishedOn,row.releaseDate,row.publishedOn,row.published].every(d=>d==null||within(d))&&
+  [row.publishedAt,row.verifiedAvailableAt].every(at=>at==null||within(timestampDay(at)));
+}
+
 // Retrospective comparisons can show an unknown release (undefined), but
 // must reject malformed dates (null). Use the last stated publication
 // boundary, never a receipt timestamp or the earliest of two editions.

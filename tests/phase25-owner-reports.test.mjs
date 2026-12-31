@@ -117,3 +117,19 @@ test('archived BLS levels are not percentages and P footnotes do not cast confir
  item.valueBasis='yoy-percent';
  assert.equal(run(),null);
 });
+
+test('an observation cannot be reported before it exists, unknown dates remain undated',()=>{
+ assert.equal(reportDirections([facts[0],{...facts[1],sourceDate:'2026-12-22'}]).signals.length,0);
+ const [undated]=reportDirections([facts[0],{...facts[1],sourceDate:null}]).signals;
+ assert.equal(undated.series[0].points[1].evidence[0].sourceDate,null);
+ const items=history(1);
+ items.get('tga').rows[1].sourcePublishedOn='2026-12-22';
+ assert.equal(reportScenario(paths,[],items),null);
+});
+
+test('growth comparisons require one distinct series per component',()=>{
+ const pair=label=>[11,18].map(day=>({...facts[0],id:'sp500_growth_margin',label,source:'FactSet Earnings Insight',
+  sourceDate:'2026-12-'+day,asOf:null,unit:'%',values:[day],kind:'forecast-estimate',target:'CY2027'}));
+ assert.equal(reportDirections([...pair('이익 성장률'),...pair('매출 성장률')]).signals.length,1);
+ assert.equal(reportDirections([...pair('이익 성장률 및 매출 성장률'),...pair('순이익률')]).signals.length,0);
+});

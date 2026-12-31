@@ -1,5 +1,5 @@
 import {alternativeInput} from './alternative-editions.mjs';
-import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay} from './observation-status.mjs';
+import {matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -62,7 +62,7 @@ function signal(def,item,balanced,asOf){
   let known=r.availableOn??verifiedDay??(publicClose?r.date:null);
   if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
   // A dated release cannot be known on an earlier observation day.
-  if(publishedDay===null||publishedDay>known)return '발표일·이용 가능일 대조 필요';
+  if(publishedDay===null||publishedDay>known||publicClose&&!closeReleaseDatesMatch(r,r.date,known))return '발표일·이용 가능일 대조 필요';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
   if(def.id==='fed_target_range'&&publishedDay&&publishedDay<r.date){

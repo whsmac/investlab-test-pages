@@ -1,3 +1,4 @@
+import {TRACKER_FACT_SPECS} from '../market/phase15-tracker-fact-policy.mjs';
 import {CURATED_REPORTS,curatedEditions} from '../market/phase15-curated-report-policy.mjs';
 import {ndxEstimateOrigin} from './ndx-estimate.mjs';
 import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mjs';
@@ -178,9 +179,14 @@ const excludedReferences=Object.freeze({
 });
 // The owner CSV removes query strings, including the article identifier.
 // Match the shortened path only together with the original provider and day.
-const archivedReports=Object.keys(CURATED_REPORTS).flatMap(id=>curatedEditions(id));
+const archivedReports=[
+ ...Object.keys(CURATED_REPORTS).flatMap(id=>curatedEditions(id)),
+ ...Object.values(TRACKER_FACT_SPECS).filter(s=>s.scalar).map(s=>({
+  observation:s.asOf,provider:s.source,url:s.sourceUrl
+ }))
+];
 function archivedObservation(row){
- if(row.curatedReport===true)return true;
+ if(row.curatedReport===true||row.trackerFact===true)return true;
  if(!row.date||!row.source)return false;
  return archivedReports.some(report=>row.date===report.observation&&row.source===report.provider&&
   [row.sourceUrl,row.url].some(url=>url===report.url.split('?')[0]||referenceKey(url)===referenceKey(report.url)));
