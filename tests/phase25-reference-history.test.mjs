@@ -332,3 +332,29 @@ test('금리 관측 중복과 직접 입력 산정 기준 변경은 비교에서
  assert.match(plot.samples[1].comparisonHold,/비교 제외/);
  assert.equal(plot.samples[2].daily.delta,10);
 });
+
+test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보도는 분리한다',async()=>{
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ const at=id=>comparisonEvidence(id,trackerReference(id,null,{},day),day,referencePlot(id,day));
+ for(const [id,change] of Object.entries({btc:'-1.90%',retail_buying:'약 -69%',hbm_price:'+62 USD/스택',
+  cpi_headline:'+1.0%p',cpi_core:'+0.3%p'})){
+  const evidence=at(id);
+  assert.equal(evidence.change,change);
+  assert.ok(evidence.points.every(p=>p.date<=day&&p.url.startsWith('https://')));
+ }
+ for(const id of ['btc_etf','nasdaq100_futures','cnn_fear_greed','sp500_growth_margin',
+  'nasdaq100_growth_margin','pension_buying','sox_forward_pe']){
+  const evidence=at(id);
+  assert.equal(evidence.points.length,2);
+  assert.equal(evidence.change,undefined);
+ }
+ assert.match(at('cnn_fear_greed').timing,/사후 참고/);
+ assert.match(at('retail_buying').timing,/종가 전 공개 미확인/);
+ assert.equal(at('pension_buying').points[0].value,32);
+ assert.equal(at('sofr'),undefined);
+ const btc=trackerReference('btc',null,{},day);
+ assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);
+});

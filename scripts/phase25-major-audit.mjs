@@ -4,6 +4,7 @@ import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
+import {comparisonEvidence} from '../src/phase25/comparison-evidence.mjs';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot,chartTiming} from '../src/phase25/reference-history.mjs';
 import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
@@ -312,6 +313,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  }));
  const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 보고값','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거']];
  const seen=new Map();
+ const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
+  'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한']];
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
@@ -333,6 +336,25 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
     previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
    if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
+   if(d.comparison.hold){
+    const evidence=comparisonEvidence(id,r,asOf,plot);
+    const pair=d.changeAudit.context??d.changeAudit.supplement;
+    assert.ok(evidence&&pair,id+' 보류 비교 근거 누락');
+    for(const [i,original] of [pair.a,pair.b].entries()){
+     const p=evidence.points[i];
+     assert.equal(p.value,original.value,id);
+     assert.equal(p.date,original.date,id);
+     assert.equal(p.url,original.url,id);
+     assert.equal(p.published,original.published,id);
+    }
+    held.push([release,symbol,asOf,id,d.label,d.comparison.hold,evidence.type,evidence.basis,evidence.unit,
+     ...evidence.points.flatMap(p=>[p.text,p.date,p.value,p.published??'미확인',p.url]),evidence.change,evidence.timing]);
+    if(d.changeAudit.context)assert.equal(evidence.change,undefined);
+    else{
+     assert.equal(parseFloat(evidence.change.replace('약 ','')),pair.amount,id);
+     assert.ok(evidence.change.endsWith(pair.unit),id);
+    }
+   }
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
    // Share observations only after confirming identical dates, values and sources.
@@ -455,6 +477,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     facts&&[facts.basis,...facts.facts.map(pair=>pair.join(' '))].join(' · ')]);
   }
  }
+ if(report==='held')return encodeCsv(held);
  if(report==='pairs'){
   const days=new Set(Object.values(results).map(r=>r.asOf));
   if(days.size!==1)throw Error('공통 전망 기준일 확인 필요');

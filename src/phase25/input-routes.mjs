@@ -4,6 +4,7 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
+import {comparisonEvidence} from './comparison-evidence.mjs';
 import {reportFacts} from './report-samples.mjs';
 import {priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
@@ -325,6 +326,16 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
+   const evidence=!input&&comparisonEvidence(r.id,reference,asOf,chart);
+   if(evidence){
+    const drawer=fold(section,[evidence.type,evidence.change,evidence.timing].filter(Boolean).join(' · '));
+    drawer.classList.add('comparison-evidence');
+    el(drawer,'p',evidence.basis);
+    for(const point of evidence.points){
+     const link=el(el(drawer,'p'),'a',point.text+' ↗');
+     link.href=point.url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+   }
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
    if(input)el(section,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
@@ -416,6 +427,13 @@ export function routeCsv(rows,symbol,asOf,model,market){
   if(event)comparisons.push(event);
   const chart=v&&r.id==='usdkrw'?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):
    !v&&ref&&referencePlot(r.id,asOf);
+  const evidence=v?undefined:comparisonEvidence(r.id,ref,asOf,chart);
+  if(evidence){
+   const {type,basis,change,timing,points}=evidence;
+   const [a,b]=points;
+   comparisons.push({source:type,detail:[basis,change,timing,a.text].filter(Boolean).join(' · '),url:a.url},
+    {source:'대조 근거',detail:b.text,url:b.url});
+  }
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
   if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
   for(const {crossCheck,receipt,balance,credit} of chart?.samples??[]){
