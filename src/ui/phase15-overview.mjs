@@ -1,6 +1,6 @@
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
-import {scalarNumber} from './phase15-scalar-chart.mjs';
+import {scalarNumber,moneySpec,moneyNumber,moneyLabel} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,majorIndexModel,MAJOR_INDEX_IDS,atObservation} from '../market/phase15-overview-model.mjs';
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
@@ -14,12 +14,15 @@ const priority=[...Object.keys(names),'usdkrw','wti','gold'];
 const day=d=>Date.parse(d)/86400000;
 const date=(d,y=false)=>d.slice(y?0:5).replaceAll('-','.');
 const fmt=(v,dp=2)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
-const number=(v,m)=>m.item.id==='us10y'?scalarNumber(m.item,v):fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
+const moneyFor=m=>moneySpec(m.unit,m.kind==='flow');
+const shownUnit=m=>moneyFor(m)?.unit||m.unit;
+const number=(v,m)=>moneyFor(m)?moneyNumber(v,moneyFor(m)):m.item.id==='us10y'?scalarNumber(m.item,v):fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
 const one=(s,n=document)=>n.querySelector(s);
 const make=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n};
 function sign(change,m){
  if(!change||!Number.isFinite(change.value))return '';
  const {value:v,unit}=change;
+ const money=moneyFor(m);if(money&&(unit==='금액'||moneySpec(unit,m.kind==='flow')))return moneyLabel(v,money,{signed:true,digits:m.kind==='flow'?0:2});
  return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),unit==='%'||Math.abs(v-Math.round(v))>1e-8?2:0)+(unit==='금액'?'':unit==='%'?'%':' '+unit);
 }
 const resizeSet=new Map();
@@ -42,7 +45,7 @@ function describe(c,row,change){
  if(!brief||c.q('.il-info').hidden)return;
  const upto=selected||m.points.at(-1).date;
  const pts=m.points.filter(p=>p.date<=upto);
- const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+m.unit);
+ const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+shownUnit(m));
  const start=pts[0],end=pts.at(-1);
  const stamp=d=>m.monthlySummary?date(d,true).slice(0,7):date(d,true);
  const text=!row?'선택일에 관측값이 없습니다.':m.discrete?m.view.status:change&&start?
@@ -76,14 +79,13 @@ function update(c){
  if(m.major&&c.dateLabel){c.dateLabel.textContent=row?row.date+' · '+observationKind(m,row)+(m.sparse?' · 공개 표본':''):selected?'선택일 관측 없음':'기준일 미확인';}
  val.classList.toggle('il-label',!scalar);
  if(scalar){
-  val.textContent=m.unit==='USD 백만'?fmt(row.value/100,1)+'억':number(row.value,m);
+  val.textContent=number(row.value,m);
   if(m.unit==='%')val.append('%');
-  else if(m.unit==='USD 백만')val.append(make('small',' USD'));
-  else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+m.unit));
+  else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+shownUnit(m)));
  }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
  const rangeChange=m.kind==='range'&&!selected&&m.view.changes?.upper?.value;
  const note=m.major&&!change&&row?'비교 보류':m.kind==='range'&&Number.isFinite(rangeChange)?(rangeChange>0?'+':'')+fmt(rangeChange,0)+' bp':change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
- chg.textContent=change&&m.unit==='USD 백만'?(change.value>0?'+':'')+fmt(change.value/100,1)+'억 USD':sign(change,m)||note;chg.classList.toggle('il-note',!change);
+ chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change);
  if(!selected&&change&&period==='1m'&&['dow','us10y'].includes(m.item.id))chg.textContent='1개월 '+chg.textContent;
  const direction=change?.value;
  c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
@@ -108,19 +110,19 @@ function draw(c){
  if(end<=start)return;
  const refs=(m.item.references||[]).filter(r=>Number.isFinite(r.value)&&r.unit===m.unit);
  const v=points.map(p=>p.value).concat(refs.map(r=>r.value),m.kind==='flow'?[0]:[]),rawLo=Math.min(...v),rawHi=Math.max(...v),padding=m.unit==='%'&&m.item.id.startsWith('us')?Math.max(0,(.15-(rawHi-rawLo))/2):0,lo=rawLo-padding,hi=rawHi+padding;
- const big=panel.classList.contains('il-zoom');
- const l=7,r=w-Math.min(112,Math.max(45,(Math.max(number(hi,m).length,number(lo,m).length,number(last.value,m).length)+(m.major&&m.unit==='%'?1:0))*7+10)),top=13,bottom=h-32;
+ const big=panel.classList.contains('il-zoom'),money=moneyFor(m),axisNumber=v=>money?moneyNumber(v,money,{step:(hi-lo)/(big?4:2)}):number(v,m);
+ const l=7,r=w-Math.min(112,Math.max(45,(Math.max(axisNumber(hi).length,axisNumber(lo).length,axisNumber(last.value).length)+(m.major&&m.unit==='%'?1:0))*7+10)),top=13,bottom=h-32;
  const x=d=>l+(day(d)-start)/(end-start)*(r-l);
  const y=n=>bottom-(hi===lo?0.5:(n-lo)/(hi-lo))*(bottom-top);
  c.x=x;c.y=y;
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
- svg.setAttribute('aria-label',m.item.label+' '+date(first.date,true)+'부터 '+date(last.date,true)+'까지 · 최저 '+number(lo,m)+' 최고 '+number(hi,m)+' '+m.unit);
+ svg.setAttribute('aria-label',m.item.label+' '+date(first.date,true)+'부터 '+date(last.date,true)+'까지 · 최저 '+axisNumber(lo)+' 최고 '+axisNumber(hi)+' '+shownUnit(m));
  const id='il-fill-'+m.item.id;
  let markup='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--trend)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--trend)" stop-opacity=".008"/></linearGradient></defs>';
  for(const ratio of big&&hi!==lo?[0,.25,.5,.75,1]:[0,.5,1]){
   const py=top+ratio*(bottom-top);
   markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="var(--il-grid)" stroke-width="1" fill="none"/>';
-  if(hi!==lo||ratio===.5)markup+='<text class="il-axis-tick" x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+number(hi-(hi-lo)*ratio,m)+(m.major&&m.unit==='%'?'%':'')+'</text>';
+  if(hi!==lo||ratio===.5)markup+='<text class="il-axis-tick" x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+axisNumber(hi-(hi-lo)*ratio)+(m.major&&m.unit==='%'?'%':'')+'</text>';
  }
  for(const ref of refs)markup+='<path d="M'+l+' '+y(ref.value)+'H'+r+'" stroke="#fac47d" stroke-dasharray="4 4" fill="none"/>';
  if(m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
@@ -179,18 +181,19 @@ function attachProbe(c){
  probe.onpointercancel=()=>{pointer=null;update(c)};
  probe.oninput=()=>{if(pointer===null)changeDate(pts[Number(probe.value)].date);else update(c)};
 }
-function appendReferencePlot(box,r){
+function appendReferencePlot(box,r,flow=false){
+ const money=moneySpec(r.unit,flow);
  if(r.points?.length>=2){
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 300 90');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.periodNote);
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 300 90');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.periodNote+(money?' · '+money.unit:''));
   const vals=r.points.map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals),pad=r.unit==='%'?Math.max(0,(.15-(max-min))/2):0,lo=min-pad,hi=max+pad,from=day(r.points[0].date),to=day(r.points.at(-1).date);
   if(to<=from)return;
-  const labeled=!!r.sparse||r.source?.includes('DGS2');
+  const labeled=!!money||!!r.sparse||r.source?.includes('DGS2');
   const left=7,right=labeled?242:293;
   const coords=r.points.map(p=>[left+(day(p.date)-from)/(to-from)*(right-left),8+(hi===lo?.5:(hi-p.value)/(hi-lo))*54]);
   const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;svg.append(n);};
   for(const [i,y] of [8,35,62].entries()){
    add('line',{x1:left,x2:right,y1:y,y2:y,stroke:'var(--il-grid)'});
-   if(labeled&&(hi!==lo||i===1))add('text',{x:298,y:y+3,'text-anchor':'end',fill:'#bccbe0','font-size':10},(hi-(hi-lo)*i/2).toLocaleString('ko-KR',{maximumFractionDigits:Number.isInteger(lo)&&Number.isInteger(hi)?0:2})+(r.unit==='%'?'%':''));
+   if(labeled&&(hi!==lo||i===1))add('text',{x:298,y:y+3,'text-anchor':'end',fill:'#bccbe0','font-size':10},(money?moneyNumber(hi-(hi-lo)*i/2,money,{step:(hi-lo)/2}):(hi-(hi-lo)*i/2).toLocaleString('ko-KR',{maximumFractionDigits:Number.isInteger(lo)&&Number.isInteger(hi)?0:2}))+(r.unit==='%'?'%':''));
   }
   if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2,...(r.sparse||coords.length<=3?{'stroke-dasharray':'5 3'}:{})});}
   coords.forEach(([cx,cy],i)=>{if(r.discrete||r.sparse||coords.length<=3||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
@@ -198,14 +201,15 @@ function appendReferencePlot(box,r){
   box.append(svg,make('small',r.periodNote));
  }
 }
-function referenceBlock(r){
+function referenceBlock(r,flow=false){
+ const money=moneySpec(r.unit,flow);
  const box=make('div','');box.className='tracker-public-reference';
- const value=make('strong',r.display||(r.unit==='USD 백만'?fmt(r.value/100,1)+'억 USD':r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit));value.className='tracker-ref-value';
+ const value=make('strong',money&&Number.isFinite(r.value)?moneyLabel(r.value,money):r.display||(r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit));value.className='tracker-ref-value';
  const meta=make('p',[r.asOf?'기준 '+r.asOf:'기준일 미확인',r.kind,r.note].join(' · '));
  const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
  box.append(value,make('small',(r.asOf?'기준 '+r.asOf:'관측일 미확인')+' · '+r.kind+' · 공개 참고'));
- if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(r.changeUnit===' USD 백만'?fmt(r.change/100,1)+'억 USD':r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className='tracker-ref-change '+(r.change>0?'positive':r.change<0?'negative':'muted');box.append(change);}
- appendReferencePlot(box,r);
+ if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(moneySpec(r.changeUnit?.trim(),flow)?moneyLabel(r.change,moneySpec(r.changeUnit.trim(),flow),{digits:flow?0:2}):r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className='tracker-ref-change '+(r.change>0?'positive':r.change<0?'negative':'muted');box.append(change);}
+ appendReferencePlot(box,r,flow);
  const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);for(const point of r.points||[]){if(point.sourceUrl&&point.sourceUrl!==r.url){const link=make('a',point.date+' 관측 출처');link.href=point.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';d.append(link);}}box.append(d);return box;
 }
 function build(card,m){
@@ -233,7 +237,7 @@ function build(card,m){
  const dateLabel=make('small',(basis?basis.slice(0,10):'기준일 미확인')+' · '+kind);dateLabel.className='tracker-date-label';q('.il-numbers').after(dateLabel);c.dateLabel=dateLabel;info.append(provenance);
  if(m.major){panel.classList.add('tracker-major-index');if(m.sparse)info.append(make('p','공개 관측 표본 · 미확보 거래일은 연결하지 않음'));if(m.view.latest&&!m.view.change)info.append(make('p',m.view.status));}
  if(m.separatePrimary){
-  const p=m.separatePrimary,line=make('small','별도 보관값 '+number(p.value,{...m,unit:m.item.unit})+' '+m.item.unit+' · '+p.date);
+  const p=m.separatePrimary,line=make('small','별도 보관값 '+number(p.value,{...m,unit:m.item.unit})+' '+shownUnit({...m,unit:m.item.unit})+' · '+p.date);
   line.className='tracker-date-label';if(m.major)info.append(line);else dateLabel.after(line);
   info.append(make('p','위 그래프와 기간 변화는 독립 개인 참고 이력의 관측 종료일 기준이며 별도 보관값과 결합하지 않습니다.'));
  }
@@ -242,9 +246,9 @@ function build(card,m){
  if(m.major){
   if(publicRef){
    if(m.publicPrimary){const note=make('p',publicRef.note);const link=make('a',publicRef.source);link.href=publicRef.url;link.target='_blank';link.rel='noopener noreferrer';info.append(note,link);for(const point of publicRef.points||[]){if(point.sourceUrl&&point.sourceUrl!==publicRef.url){const a=make('a',point.date+' 관측 출처');a.href=point.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';const p=make('p','');p.append(a);info.append(p);}}}
-   else {const detail=make('details','');detail.className='tracker-details';detail.append(make('summary','별도 공개 관측 · 원자료'),referenceBlock(publicRef));info.append(detail);}
+   else {const detail=make('details','');detail.className='tracker-details';detail.append(make('summary','별도 공개 관측 · 원자료'),referenceBlock(publicRef,m.kind==='flow'));info.append(detail);}
   }
- }else if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ }else if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef,m.kind==='flow'));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const btcClose=newerBtcUtcClose(id,m.view.latest?.date,publicRef?.asOf);
  if(btcClose){
   const line=make('small','');line.className='tracker-date-label';
@@ -274,7 +278,7 @@ function build(card,m){
   const history=m.history?.points?.length>=2?m.history.points:m.item.rows||[];const recent=history.slice(-12);
   if(!m.major&&!['range','multi','flow'].includes(m.kind)&&m.view.latest&&recent.length>=2&&recent.every((p,i)=>Number.isFinite(p.value)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(!i||p.date>recent[i-1].date))){
    const chart=make('div','');chart.className='tracker-recent-plot';
-   appendReferencePlot(chart,{points:recent,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'});empty.append(chart);
+   appendReferencePlot(chart,{points:recent,unit:m.unit,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'});empty.append(chart);
   }
   if(m.item.id==='fed_target_range'&&!m.view.points?.length&&publicRef){
    empty.hidden=false;empty.textContent='';
@@ -293,7 +297,7 @@ function build(card,m){
   const reference=make('div','');reference.className='il-flow-reference';
   reference.append(make('small','기존 공개 참고 · 동일 트래커 원행 미대조'));
   for(const r of refs){
-   const line=make('p','');line.append(make('strong',r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit),document.createTextNode(r.label+' · '+r.kind+' · '+r.basis+' · '));
+   const line=make('p','');line.append(make('strong',(moneySpec(r.unit,m.kind==='flow')?moneyLabel(r.value,moneySpec(r.unit,m.kind==='flow')):r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit)),document.createTextNode(r.label+' · '+r.kind+' · '+r.basis+' · '));
    const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a,document.createTextNode(' · '+r.note));reference.append(line);
   }
   if(flowIssue)reference.append(make('p',flowIssue));
