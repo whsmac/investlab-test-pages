@@ -1,14 +1,14 @@
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
-import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through b3366784, public display evidence only. Never join these snapshots
+// Phase 1.5 through f89adfca, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
@@ -127,6 +127,13 @@ function referenceComparisons(id,asOf){
   detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
  if(id==='sp500_growth_margin')return [{source:annual.source,url:annual.url,
   detail:annual.published+' 발표 · '+annual.target+' 추정 · 이익 성장률 '+annual.earnings+'% · 매출 성장률 '+annual.revenue+'% · 순이익률 '+annual.margin+'% · 동일 발표판 중복 집계 제외'+publicationNote(annual.published,asOf)}];
+ if(id==='nasdaq100_futures'){
+  const access=NQ_YAHOO_PUBLIC_ACCESS;
+  return [
+   {source:access.source,url:access.url,detail:access.effective+' 적용 · 공개 공지 검색 색인 · '+access.note},
+   {source:'CME Group · 공개 시세 이용 공지',url:access.cmeUrl,detail:access.cmeEffective+' 적용 · '+access.cmeNote}
+  ].filter((_,i)=>!validDay(asOf)||(i?access.cmeEffective:access.effective)<=asOf);
+ }
  if(id==='us2y'){
   const treasury=publicIndexReference(id,'1d');
   const last=DGS2_ROWS.at(-1);
@@ -629,7 +636,8 @@ function snapshot(id,asOf){
  if(id==='pension_buying'&&asOf>=revision.published)return {...revision,asOf:revision.date,unit:'십억 USD',
   note:revision.published+' 보도 · '+revision.target+' 연말 매수 수정 전망 · 실거래 아님'};
  const mood=SENTIMENT_PUBLIC[id];
- if(mood)return {...mood,asOf:mood.date,unit:'점'};
+ if(mood)return {...mood,asOf:mood.date,unit:'점',
+  ...(id==='vix'&&mood.observedAt?{note:'종가 표시 시각 '+mood.observedAt}: {})};
  if(id==='nasdaq100_forward_pe'){
   const r=NASDAQ_NTM.at(-1);
   return {...r,asOf:r.date,source:'Nasdaq Global Indexes',unit:'배',kind:'보고/선행 추정',note:r.published+' 발표 · NTM P/E · 동일 산식 장기 원표 미확인'};

@@ -819,6 +819,13 @@ export function newerBtcUtcClose(id,primaryDate,publicDate){
  if(id!=='btc'||[primaryDate,publicDate].some(date=>date&&date>=BTC_UTC_CLOSE_REFERENCE.asOf))return null;
  return BTC_UTC_CLOSE_REFERENCE;
 }
+// Public access changed; never infer a daily close from the hourly snapshot.
+export const NQ_YAHOO_PUBLIC_ACCESS=Object.freeze({
+ effective:'2026-12-29',source:'Yahoo Help · CME 시세 공개 조건 변경',url:'https://help.yahoo.com/kb/SLN37732.html',
+ cmeEffective:'2026-12-12',cmeUrl:'https://www.cmegroup.com/articles/2026/update-to-our-market-data-online-access-policy.html',
+ note:'12/29부터 비로그인 Yahoo의 CME 일별 OHLC·정산가 조회가 제한됨(시간별 스냅샷만 제공). 기존 개인 저장 이력 유지 · 공개 보도와 정산가/연속물 구분 · 제한된 자료를 우회 수집하지 않음',
+ cmeNote:'CME도 12/12부터 비로그인 당일 지연 시세 제한 · 일별 공보 공개 일정은 별도'
+});
 // A separately published set of RTH closing facts. Different price basis
 // from Profitabul on shared dates; neither contract month nor roll is known.
 const nqRthUrl='https://littlebirdtrading.com/levels/nq';

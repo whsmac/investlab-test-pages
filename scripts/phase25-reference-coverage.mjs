@@ -3,6 +3,23 @@
 import {publicIndexReference,DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
+import {reportingCalendar} from '../src/phase25/receipt-calendar.mjs';
+import {releaseSessions} from '../src/phase25/release-calendar.mjs';
+
+// Match the observation period as well as the series. A publication on
+// a given day can describe a different observation (notably SOFR).
+export function releaseLookup(rows){
+ const sessions=releaseSessions(rows,rows.length,reportingCalendar);
+ return (id,period)=>{
+  for(const day of sessions){
+   const event=day.events.find(e=>e.period===period&&e.ids.includes(id));
+   if(event)return {published:event.date,source:event.source,url:event.url,
+    timing:event.afterClose?'장 마감 후 · 다음 거래일':'발표일',session:day.date};
+  }
+  return null;
+ };
+}
+
 export function referenceCoverage(id,previous,cases,asOf){
  if(!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
  const ref=publicIndexReference(id,'3y');
@@ -37,18 +54,20 @@ export function previousSessions(rows){
 export function coverageCsv(results){
  const rows=[['지수','전망 기준일','지표 ID','지표','모델 활용','공개 입력 경로','전달 행 수','모델 입력 제외 사유',
   '표시값','관측·발표일','보고·추정','출처','출처 링크','변화량 또는 비교 보류 사유',
-  '별도 이력 출처','별도 이력 링크','이력 구분','기준일까지 관측 수','현재 두 거래일 날짜 일치','두 거래일 날짜가 일치한 과거 사례 수','유사 사례 수','날짜 대조 한계']];
+  '별도 이력 출처','별도 이력 링크','이력 구분','기준일까지 관측 수','현재 두 거래일 날짜 일치','두 거래일 날짜가 일치한 과거 사례 수','유사 사례 수','날짜 대조 한계',
+  '발표일','발표 시점 구분','대응 거래일(참고용)','발표 일정 출처','발표 일정 링크']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
    const {observation:o,reference:r,connection:c,comparison:p}=d;
-   const h=c?.separateHistory;
+   const h=c?.separateHistory,e=c?.release;
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
     o?.source??r?.source,o?.url??r?.url,p.change??p.hold,h?.source,h?.url,h?.kind,h?.observations,
-    h?(h.currentPair?'예':'아니오'):'',h?.matchedPairs,h?.cases,h?.limitation]);
+    h?(h.currentPair?'예':'아니오'):'',h?.matchedPairs,h?.cases,h?.limitation,
+    e?.published,e?.timing,e?.session,e?.source,e?.url]);
   }
  }
  const quote=v=>{

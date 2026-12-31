@@ -479,6 +479,8 @@ test('6f5e3bb keeps secondary conflicts and independent estimates outside the di
  assert.equal(cnn.changeLabel,undefined);
  const nq=ref('nasdaq100_futures');
  assert.ok(nq.conflict&&nq.comparisonHold&&!nq.changeLabel);
+ assert.ok(nq.comparisons.some(c=>c.url.includes('help.yahoo.com')&&c.detail.includes('시간별 스냅샷')));
+ assert.ok(nq.comparisons.some(c=>c.url.includes('cmegroup.com')&&c.detail.includes('일별 공보')));
  assert.equal(nq.display,'28021.25 pt');
  assert.ok(nq.comparisons.some(c=>c.url.includes('littlebirdtrading.com')&&
   /28201.50 pt .*28021.25 pt .*2026-12-30 28008.00 pt .*전망 기준일 이후/.test(c.detail)));
@@ -579,7 +581,9 @@ test('public changes retain quote units and distinguish delayed publication from
  const ref=id=>rows.find(r=>r.route.id===id).reference;
  assert.equal(ref('cdx_ig').changeLabel,'2026-12-28 대비 +0.3 bp');
  assert.equal(ref('cdx_hy').changeLabel,'2026-12-28 대비 -0.02 가격 포인트');
- assert.equal(ref('vix').changeLabel,'직전 종가 대비 +0.12점');
+ assert.equal(ref('vix').changeLabel,'직전 종가 대비 +1.27점');
+ assert.equal(ref('vix').display,'16.82 점');
+ assert.match(ref('vix').note,/전망 기준일보다 늦음.*15:15:01-06:00/);
  assert.equal(ref('margin_debt').changeLabel,'전월 대비 -6.05%');
  assert.equal(ref('nasdaq100_forward_pe').changeLabel,'2026-12-02 대비 -1.26배');
  assert.equal(ref('nasdaq100_forward_pe').lateRelease,true);

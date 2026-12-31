@@ -708,7 +708,7 @@ test('secondary headlines stay separate when imported without their display note
   assert.ok(alternativeInput({id,rows:[{sourceUrl:url}]}),id);
  }
  const note=id=>rows.find(r=>r.route.id===id).reference.note;
- assert.match(note('vix'),/12-28 종가 15\.43점.*\+0\.12점/);
+ assert.match(note('vix'),/12-29 종가 15\.55점.*\+1\.27점/);
  assert.match(note('margin_debt'),/2026-10 1448360.*-6\.05%/);
 });
 

@@ -73,3 +73,17 @@ test('1.5 reference alignment requires both exact index sessions and keeps later
  assert.equal(referenceCoverage('us2y',sessions,cases,'2026-12-30').currentPair,false);
  assert.equal(referenceCoverage('us10y',sessions,cases,'2026-12-29'),null);
 });
+
+test('발표일 대조는 같은 관측 기간만 연결하고 장 마감 후에는 다음 종가를 기다린다',async()=>{
+ const {releaseLookup}=await import('../scripts/phase25-reference-coverage.mjs');
+ const rows=['2026-12-24','2026-12-28','2026-12-29'].map(date=>({date,close:100}));
+ const lookup=releaseLookup(rows);
+ assert.equal(lookup('sofr','2026-12-28'),null);
+ assert.equal(lookup('sofr','2026-12-24').session,'2026-12-28');
+ assert.equal(releaseLookup(rows.slice(0,2))('fed_assets','2026-12-23'),null);
+ for(const id of ['fed_assets','fed_treasuries','bank_reserves','tga']){
+  const event=lookup(id,'2026-12-23');
+  assert.equal(event.published,'2026-12-28');
+  assert.equal(event.session,'2026-12-29');
+ }
+});

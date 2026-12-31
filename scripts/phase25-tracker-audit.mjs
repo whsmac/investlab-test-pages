@@ -1,4 +1,4 @@
-import {referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
+import {releaseLookup,referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
 import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
@@ -207,6 +207,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   const {coverage,matches}=selected;
   const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date,today).map(r=>[r.route.id,r]));
   const previous=previousSessions(rows);
+  const releaseFor=releaseLookup(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
@@ -217,6 +218,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    const item=items.get(id);
    const connection={route:item?.binding?.route??null,rows:item?.rows?.length??0,
     exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
+    release:releaseFor(id,reference?.date),
     separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
    return {id,label,group,role,sessions,window,reference,connection,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
