@@ -188,6 +188,6 @@ export function inputPairSource(input,asOf){
  const ticker=binding.symbol,file=new URL(url).pathname.split('/').at(-1);
  const prior=publicValue({...input,fields:[input.previousValue]});
  const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
-  ' · 보고값 · 표시 전 원수치로 방향 계산';
+  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit;
  return {url,file,ticker,source:file+' · '+ticker,detail};
 }

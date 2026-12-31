@@ -366,7 +366,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
-    const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.date+'까지 '+hosted.kind+' 그래프 ↗');
+    const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.detail+' 그래프 ↗');
     link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
    }
    const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
@@ -526,18 +526,19 @@ export function routeCsv(rows,symbol,asOf,model,market){
    if(receipt&&!comparisons.some(c=>c.url===receipt.url&&c.detail.includes(receipt.note)))
     comparisons.push({source:'뉴욕연준 별도 수집 기록',detail:receipt.note,url:receipt.url});
   }
+  if(hosted)comparisons.push({source:hosted.source,detail:hosted.detail+' · 외부 그래프',url:hosted.image});
   if(!v)comparisons.push(...chartCitations(r.id,chart,asOf));
   if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
   const summary=!v&&reportFacts(r.id,asOf);
   const useNote=!v&&referenceUseNote(chart,hosted,summary,asOf);
   if(summary){
-   const text=[summary.basis,summary.kind,...summary.facts.map(pair=>pair.join(' '))].join(' · ');
+   const text=[summary.basis,summary.kind,...(summary.perSource?[]:summary.facts.map(pair=>pair.join(' ')))].join(' · ');
    for(const [i,{label,url}] of summary.citations.entries())
     comparisons.push({source:i?'근거':'핵심 수치',detail:i?label:text+' · '+label,url});
   }
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const receipts=row.reviewLinks??[];
-  const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
+  const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,hosted?.url,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
@@ -547,7 +548,7 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
-   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
+   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
    referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceTiming(ref,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);

@@ -150,9 +150,11 @@ export function reportFacts(id,asOf){
   const revised=PENSION_REVISION_REFERENCE.published<=asOf;
   const a=revised?PENSION_REVISION_REFERENCE:mid;
   if(a.target!==b.target||![a.published,b.published,mid.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
+  const facts=[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']];
   return {basis:a.target+'까지 매수 전망 · 기관별 기준일 다름',kind:'보도 추정 · 합산 제외',links:[a.url,b.url],
-   citations:[a,b,...(revised?[]:[mid.modelDateSource])].map(p=>({label:p.source+' · '+p.published+' 보도',url:p.url})),
-   facts:[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']]};
+   citations:[a,b,...(revised?[]:[mid.modelDateSource])].map((p,i)=>({
+    label:[facts[i]?.join(' '),p.source,p.published+' 보도'].filter(Boolean).join(' · '),url:p.url})),
+   facts,perSource:true};
  }
  if(id==='sp500_growth_margin'&&annual.published<=asOf)
   return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],

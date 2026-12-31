@@ -414,6 +414,7 @@ test('직접 입력 근거는 관측 쌍과 방향이 일치하는 공개 파일
  const pair=inputPairSource(input,day);
  assert.equal(pair.ticker,'USDKRW');
  assert.equal(pair.file,'portfolio-public-history.json');
+ assert.ok(pair.detail.includes("1339.2 → 1333.06 KRW/USD"));
  assert.match(pair.detail,/1,339.20 KRW\/USD → 2026-12-24 1,333.06 KRW\/USD/);
  for(const patch of [{private:true},{estimated:true},{currentOnly:true},{source:'Yahoo Finance KRW=X'},
   {signs:[1]},{unit:'USD/KRW'},{previousDate:input.date},{previousValue:undefined},{date:'2026-12-30'}])
@@ -568,6 +569,29 @@ test('47개 내역은 카드와 별도로 그래프 마지막 값과 날짜별 �
   if(id==='hbm_price'){
    assert.equal(cells[21],'2026-10-26');
    assert.match(cells[25],/432 USD\/스택.*2026-10-02 기준/);
+  }
+ }
+});
+
+test('FRED 외부 차트와 연기금 기관별 전망은 각각의 근거를 CSV에 연결한다',async()=>{
+ const {inputRoutes,routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const {hostedPlot}=await import('../src/phase25/reference-history.mjs');
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ for(const day of ['2026-12-29','2026-12-30']){
+  const rows=inputRoutes({used:[],excluded:[]},true,{},day);
+  const csv=routeCsv(rows,'SPX',day,'v3').split('\r\n');
+  const cells=id=>csv.find(line=>line.includes('"'+id+'"')).split('","');
+  for(const id of ['hy_spread','vix']){
+   const chart=hostedPlot(id,day),row=cells(id);
+   assert.ok(row[25].includes(chart.detail));
+   assert.ok([chart.image,chart.url].every(url=>row[14].split(' ').includes(url)));
+   assert.equal(row[18],'');
+  }
+  const {facts,citations}=reportFacts('pension_buying',day);
+  const text=cells('pension_buying')[25];
+  for(const [i,fact] of facts.entries()){
+   assert.ok(citations[i].label.startsWith(fact.join(' ')));
+   assert.ok(text.includes(citations[i].label+' · '+citations[i].url));
   }
  }
 });

@@ -284,7 +284,9 @@ export function hostedPlot(id,asOf){
  if(!validDay(asOf)||!Object.hasOwn(PUBLIC_HOSTED_RISK,id))return null;
  const risk=PUBLIC_HOSTED_RISK[id];
  if(risk.date>asOf)return null;
- return {...hostedRiskChart(risk),source:risk.source,date:risk.date,kind:risk.kind};
+ const chart=hostedRiskChart(risk);
+ const detail=chart.start+'~'+chart.end+' · 마지막 관측 '+risk.value+' '+risk.unit+' · '+risk.kind;
+ return {...chart,source:risk.source,date:risk.date,kind:risk.kind,detail};
 }
 
 // A card can quote a different edition, metric or reporting day from the
