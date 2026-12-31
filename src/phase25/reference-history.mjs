@@ -33,12 +33,19 @@ function historyWindow(id,asOf,rows,period){
   if(!events.has(key))events.set(key,[]);
   events.get(key).push(event);
  }
- if(!events.size&&id!=='sofr'&&id!=='cnn_fear_greed')return {events,excluded};
+ const monthly=priceIds.includes(id)||id==='m2';
+ if(!events.size&&!monthly&&id!=='sofr'&&id!=='cnn_fear_greed')return {events,excluded};
  for(const p of rows){
   if(p.date>asOf)break;
   const key=period(p);
   // A month key is not a publication timestamp for a completed monthly series.
   if(key.length===7&&asOf.startsWith(key))excluded.set(p.date,key+' 해당 월 집계 미완료');
+  // Only a confirmed first publication blocks earlier display. A later
+  // document quoting an old figure is not its first publication.
+  if(id==='ppi_core'){
+   const first=priceEdition(id,p.sourceUrl??PUBLIC_GAP_REFS[id].url,asOf,p.date)?.firstRelease;
+   if(first>asOf)excluded.set(p.date,key+' 관측분 '+first+' 최초 발표');
+  }
   // NY Fed announces SOFR the next business day. Do not guess the exact date.
   if(id==='sofr'&&p.date===asOf)excluded.set(p.date,key+' 다음 영업일 공표');
   if(id==='cnn_fear_greed'&&p.published>=asOf)
@@ -212,6 +219,10 @@ function observationPlot(id,asOf){
    const comparison=inflationComparison(previous,current);
    current.monthly={...comparison,url:comparison.gap?undefined:previous.url};
    if(comparison.gap)breaks[i]=true;
+   else if(previous.edition!==current.edition){
+    current.monthly.previousEdition=previous.edition;
+    current.monthly.note+=' · 전월 인용판 '+previous.edition+' · 판본 간 수정 가능';
+   }
   }
  }
  if(id==='btc'){

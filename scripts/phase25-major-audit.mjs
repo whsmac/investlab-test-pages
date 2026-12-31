@@ -396,6 +396,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
      assert.ok(validDay(p.date)&&p.date<=asOf&&plot.labels[i]===p.date.slice(0,plot.labels[i].length));
      assert.ok(!p.published||validDay(p.published)&&p.published>=p.date&&p.published<=asOf);
      assert.ok(p.source&&p.url.startsWith('https://')&&plot.kind);
+     if(p.firstRelease)assert.ok(validDay(p.firstRelease)&&p.firstRelease>=p.date&&p.firstRelease<=asOf,id+' 최초 발표일 범위');
      if(p.release)assert.ok(p.release.day<asOf||p.release.day===asOf&&!p.release.afterClose);
      assert.deepStrictEqual(p.receipt,nyFedReceipt(id,p.date,asOf,receipts.RECURRING_RECEIPTS));
      if(priceIds.includes(id)){
@@ -413,6 +414,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
        if(previous){
         assert.equal(previous.date,plot.samples[i-1].date);
         assert.equal(p.monthly.url,plot.samples[i-1].url);
+        assert.equal(p.monthly.previousEdition,p.url!==plot.samples[i-1].url?plot.samples[i-1].edition:undefined);
        }else assert.ok(plot.breaks[i]&&!p.monthly.url);
       }
       if(i===plot.samples.length-1&&r?.date===plot.labels[i]){

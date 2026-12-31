@@ -80,6 +80,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
 export function referenceTiming(reference,asOf){
  if(!reference||!asOf)return '';
  const date=reference.date;
+ if(/^\d{4}-\d{2}$/.test(date)&&date>asOf.slice(0,7))return '기준일 이후';
  if(/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)return '기준일 이후';
  return reference.lateRelease?'기준 종가 이후 발표':'';
 }

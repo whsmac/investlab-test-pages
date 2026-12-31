@@ -77,8 +77,8 @@ export function priceCitations(samples){
   if(!p.edition)continue;
   const last=groups.at(-1),month=p.date.slice(0,7);
   if(last&&last.url===p.url&&last.edition===p.edition&&p.monthly&&!p.monthly.gap)last.end=month;
-  else groups.push({start:month,end:month,url:p.url,edition:p.edition});
+  else groups.push({start:month,end:month,url:p.url,edition:p.edition,previous:p.monthly?.previousEdition});
  }
- return groups.map(({start,end,url,edition})=>({source:'관측월별 인용판',
-  detail:start+(start===end?'':'~'+end)+' · '+edition,url}));
+ return groups.map(({start,end,url,edition,previous})=>({source:'관측월별 인용판',
+  detail:start+(start===end?'':'~'+end)+' · '+edition+(previous?' · '+start+' 전월 비교는 판본 간 수정 가능':''),url}));
 }

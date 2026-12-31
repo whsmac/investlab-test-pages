@@ -381,3 +381,25 @@ test('물가 인용판과 최초 발표일을 구분하고 공백 월은 판본 
  assert.ok(points('cpi_core').every(p=>!p.firstRelease));
  assert.match(points('pce_core')[0].edition,/BEA 2026-12-23/);
 });
+
+test('근원 PPI는 최초 발표 전 그래프에서 제외하고 판본이 바뀌는 전월 비교를 구분한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {priceCitations}=await import('../src/phase25/inflation-editions.mjs');
+ for(const [month,before,release] of [
+  ['2026-04','2026-05-12','2026-05-13'],
+  ['2026-05','2026-06-10','2026-06-11'],
+  ['2026-06','2026-07-14','2026-07-15']
+ ]){
+  const prior=referencePlot('ppi_core',before);
+  assert.ok(!prior.labels.includes(month));
+  assert.ok(!priceCitations(prior.samples).some(c=>c.detail.includes(release)));
+  assert.ok(referenceHistory('ppi_core',before).excluded.get(month+'-01').includes(release));
+  const current=referencePlot('ppi_core',release);
+  assert.equal(current.labels.at(-1),month);
+  assert.equal(current.samples.at(-1).monthly.previousEdition,current.samples.at(-2).edition);
+ }
+ const changes=id=>priceCitations(referencePlot(id,'2026-12-29').samples).filter(c=>c.detail.includes('판본 간 수정 가능'));
+ assert.equal(changes('ppi_core').length,4);
+ assert.equal(changes('ppi_headline').length,1);
+ assert.equal(changes('cpi_core').length,0);
+});

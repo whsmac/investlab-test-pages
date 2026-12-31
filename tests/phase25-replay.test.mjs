@@ -119,6 +119,8 @@ test('참고값 시점 표시는 같은 날의 시간 표기와 종가 이후 �
  assert.equal(referenceTiming({date:'2026-12-29T18:10:00+08:00'},asOf),'');
  assert.equal(referenceTiming({date:'2026-12-23',lateRelease:true},asOf),'기준 종가 이후 발표');
  assert.equal(referenceTiming({date:'2026-12-31',lateRelease:true},asOf),'기준일 이후');
+ assert.equal(referenceTiming({date:'2027-01',lateRelease:true},asOf),'기준일 이후');
+ assert.equal(referenceTiming({date:'2026-11',lateRelease:true},asOf),'기준 종가 이후 발표');
  assert.equal(referenceTiming(null,asOf),'');
 });
 
