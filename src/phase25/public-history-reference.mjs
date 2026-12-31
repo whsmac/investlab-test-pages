@@ -1,0 +1,32 @@
+// The saved 1.5 edition is evidence, not a point-in-time model input.
+// Do not equate effective dates, UTC end-of-day prices and release times.
+import {PUBLIC_BTC_ROWS,PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_NOTICE} from '../market/phase15-index-public-history.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+
+export const historySeries=new Map([
+ ['btc',PUBLIC_BTC_ROWS],['tga',PUBLIC_TGA_ROWS],['fed_target_range',PUBLIC_RATE_ROWS]
+]);
+export const historyReviewDay='2026-12-31';
+export function historyReferences(id,asOf){
+ const rows=historySeries.get(id);
+ if(!rows||!validDay(asOf))return [];
+ const end=rows.findLastIndex(p=>p.date<=asOf);
+ const result=[];
+ const rate=id==='fed_target_range',btc=id==='btc';
+ const display=v=>rate?v.lower.toFixed(2)+'~'+v.upper.toFixed(2)+'%':
+  btc?v.toFixed(2)+' USD/BTC':v.toLocaleString('en-US')+' USD 백만';
+ const label=rate?'일별 효력 범위 · 발표일과 별도':btc?'UTC 일말 기준가격 · '+PUBLIC_BTC_NOTICE:'수요일 잔액 · 주간 평균 제외';
+ const append=(p,late)=>{
+  const previous=!late&&end>0?rows[end-1]:null;
+  const pair=previous?previous.date+' '+display(previous.value)+' → ':'';
+  const timing=(late?' · 전망 기준일 이후 관측':'')+' · '+historyReviewDay+' KST 대조'+
+   (historyReviewDay>asOf?' · 전망 기준일 이후 확인':'')+' · 모델 입력 제외';
+  const detail=pair+p.date+' '+display(p.value)+' · '+(p.kind??'보고')+' · '+label+timing;
+  result.push({source:p.source,url:p.sourceUrl,detail});
+  if(rate&&!late)result.push({source:p.source+' · 상한',url:p.upperUrl,
+   detail:p.date+' 상한 '+p.value.upper.toFixed(2)+'% 보고 · 같은 효력 범위 · 중복 집계 제외'+timing});
+ };
+ if(end>=0)append(rows[end],false);
+ if(end<rows.length-1)append(rows.at(-1),true);
+ return result;
+}

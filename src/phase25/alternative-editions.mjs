@@ -1,3 +1,4 @@
+import {historySeries} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
 import {TRACKER_FACT_SPECS} from '../market/phase15-tracker-fact-policy.mjs';
 import {CURATED_REPORTS,curatedEditions} from '../market/phase15-curated-report-policy.mjs';
@@ -174,6 +175,12 @@ export const ndxOverview=Object.freeze({
  source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX'
 });
 export const etfComparisonSource='Farside / CoinBoss';
+// The retrospective FRED display files and the dated BTC snapshot carry
+// no verified first-availability times. Do not block other provider editions.
+const historyLinks=new Map([...historySeries].map(([id,rows])=>{
+ const {sourceUrl,upperUrl,source}=rows[0];
+ return [id,referenceSet([sourceUrl,upperUrl,source])];
+}));
 const excludedReferences=Object.freeze({
  ...closePages,
  nasdaq100:referenceSet([...(closePages.nasdaq100??[]),ndxOverview.source,ndxOverview.url]),
@@ -216,6 +223,8 @@ export function alternativeInput(item){
   if(archivedObservation(r)||ndxEstimateOrigin(r)||r.source===BOK_MEMORY_PROVIDER||[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
     typeof v==='string'&&(v.startsWith(Z1_MARGIN_SOURCE)||v.startsWith(BOK_MEMORY_SOURCE)||
      alternativeSeries.some(code=>v.includes(code)))))return true;
+  const history=historyLinks.get(item.id);
+  if(history&&[r.source,r.sourceUrl,r.url].some(v=>history.has(referenceKey(v))))return true;
   if(!spec&&!excluded&&!flowReport)return false;
   const chips=chipLinks.get(item.id);
   if(chips&&[r.source,r.sourceUrl,r.url].some(v=>chips.has(referenceKey(v))))return true;

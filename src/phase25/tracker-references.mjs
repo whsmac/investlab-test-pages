@@ -1,3 +1,4 @@
+import {historyReferences} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
@@ -905,6 +906,7 @@ export function trackerReference(id,input,fx,asOf){
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
+ comparisons.push(...historyReferences(id,asOf));
  if(r.report)comparisons.push({source:r.report.source,url:r.report.url,
   detail:r.report.published+' 보도 · '+date.slice(0,10)+' 관측 재확인 · 최초 게시일 미확인 · 추가 관측 제외'+publicationNote(r.report.published,asOf)});
  if(session)comparisons.push(...session.rows);

@@ -2,6 +2,8 @@
 // Requires the pinned release object from feature/phase15-market-trends-20261226.
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
+import assert from 'node:assert/strict';
+import {historySeries} from '../src/phase25/public-history-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -16,7 +18,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='c36cc0f3551e0dc564f6b9767cfab626a1637212';
+const release='b1a9d67e1d0c2e4802d40b79d74a64afcc007c8c';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -33,6 +35,25 @@ async function sourceModules(ratesOnly=false){
  }
 }
 
+// Verify the saved observations, not just the displayed endpoint. Never fill
+// a missing Wednesday with a weekly average or interpolate a missing price.
+export function verifyHistory(history){
+ for(const [id,rows] of [['btc',history.PUBLIC_BTC_ROWS],['tga',history.PUBLIC_TGA_ROWS],
+  ['fed_target_range',history.PUBLIC_RATE_ROWS]]){
+  assert.deepStrictEqual(rows,historySeries.get(id),id+' 1.5 이력 판본 불일치');
+  const step=id==='tga'?7:1;
+  for(const [i,p] of rows.entries()){
+   const v=p.value;
+   const valid=id==='fed_target_range'?Number.isFinite(v.lower)&&Number.isFinite(v.upper)&&
+    v.lower<=v.upper&&p.upperUrl===rows[0].upperUrl&&!!p.upperUrl:Number.isFinite(v)&&v>0;
+   if(!valid||!validDay(p.date)||p.estimated!==false||!p.source||p.source!==rows[0].source||
+      !p.sourceUrl||p.sourceUrl!==rows[0].sourceUrl||id==='tga'&&new Date(p.date).getUTCDay()!==3||
+      i&&Date.parse(p.date)-Date.parse(rows[i-1].date)!==step*86400000)
+    throw Error(id+' 1.5 관측 간격·출처·보고값 확인 필요 '+p.date);
+  }
+ }
+}
+
 export function compareCard(d,asOf,card){
  const {id,observation:o,reference:r}=d;
  const fail=()=>{throw Error(id+' 1.5 표시 기준·출처·값 확인 필요')};
@@ -43,6 +64,14 @@ export function compareCard(d,asOf,card){
   return '직접 입력 일치';
  }
  if(!r||r.date>asOf)fail();
+ if(id==='btc'&&card.url===historySeries.get(id).at(-1).sourceUrl){
+  const p=historySeries.get(id).at(-1);
+  if(!d.comparison.hold||card.date!==p.date||card.value!==p.value||card.unit!=='USD/BTC'||
+     card.source!==p.source||card.kind!==p.kind||!r.comparisons.some(c=>c.source===p.source&&c.url===p.sourceUrl&&
+      c.detail.includes(p.date+' '+p.value.toFixed(2)+' USD/BTC')&&
+      c.detail.includes('전망 기준일 이후 관측')===(p.date>asOf)))fail();
+  return (p.date>asOf?'전망 기준일 이후 · ':'')+'Coin Metrics UTC 기준가격 일치 · 장중가와 별도';
+ }
  if(card.date>asOf){
   const quote=card.value.toFixed(2)+(card.unit==='%'?'':' ')+card.unit;
   if(!r.comparisons.some(p=>p.url===card.url&&p.detail.startsWith(card.date+' ')&&
@@ -65,6 +94,7 @@ export async function majorCsv(items,results,report='major'){
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
   dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+ verifyHistory(history);
  const cnn=cnnTrackerView();
  const etf=flows.FARSIDE_B174;
  const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
