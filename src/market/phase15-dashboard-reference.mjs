@@ -31,6 +31,7 @@ export function dashboardReference(item,period){
   if(!item.rows?.length)return indexRef;
   const own=periodView(item,item.rows,period);
   if(['dow','nasdaq','sox','us2y'].includes(id)&&own.latest?.date<indexRef.asOf)return indexRef;
+  if(id==='dow'&&period==='1m'&&!own.change&&Number.isFinite(indexRef.change)&&own.latest?.date<=indexRef.asOf)return indexRef;
   if(period!=='1d'&&!own.change&&indexRef.points.length>own.points.length)return indexRef;
  }
  if(item.rows?.length)return null;
