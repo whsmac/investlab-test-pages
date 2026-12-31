@@ -6,7 +6,7 @@ import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
+import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
 import {spotSamples,stackReports,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
@@ -87,23 +87,26 @@ export function reportFacts(id,asOf){
   const a=FARSIDE_B174;
   if(a.checkedOn>asOf||a.matchedNonblank+a.differentDisplayedTotals!==a.nonblankRows||
      a.nonblankRows+a.allBlankCommonRows!==a.commonDateRows)return null;
-  return {basis:'Farside / CoinBoss · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
-   links:[a.sourceUrl],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
+  return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
+   citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl}],links:[a.sourceUrl],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
  }
  if(id==='pension_buying'){
-  const a=PENSION_MID_REVISION,b=a.alternate;
-  if(a.target!==b.target||![a.published,b.published,a.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
+  const mid=PENSION_MID_REVISION,b=mid.alternate;
+  const revised=PENSION_REVISION_REFERENCE.published<=asOf;
+  const a=revised?PENSION_REVISION_REFERENCE:mid;
+  if(a.target!==b.target||![a.published,b.published,mid.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
   return {basis:a.target+'까지 매수 전망 · 기관별 기준일 다름',kind:'보도 추정 · 합산 제외',links:[a.url,b.url],
+   citations:[a,b,...(revised?[]:[mid.modelDateSource])].map(p=>({label:p.source+' · '+p.published+' 보도',url:p.url})),
    facts:[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']]};
  }
  if(id==='sp500_growth_margin'&&annual.published<=asOf)
-  return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],
+  return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],
    facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
  if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
   const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
   const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
   if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
-  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],
+  return {basis:'Chart in Motion · CY2027 · '+day+' 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 기준',url}],
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }
  return null;

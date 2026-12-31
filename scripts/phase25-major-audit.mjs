@@ -5,9 +5,13 @@
 import assert from 'node:assert/strict';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot} from '../src/phase25/reference-history.mjs';
-import {PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
+import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
+import {FARSIDE_B174} from '../src/market/phase15-btc-farside-audit.mjs';
+import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
+import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
+import {PUBLIC_GAP_REFS,ICI_DOMESTIC} from '../src/market/phase15-public-gap-followup.mjs';
 import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
-import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
+import * as localFollow from '../src/market/phase15-use-followup.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
 import {scalarSources,datedSpread,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
@@ -39,7 +43,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -187,10 +191,18 @@ export async function majorCsv(items,results,report='major'){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra]=await sourceModules();
+ for(const key of ['CNN_BENZINGA_HISTORY','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
+  'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
+  assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
+ assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());
+ assert.deepStrictEqual(FINRA_REFERENCE,finra.FINRA_REFERENCE);
+ assert.deepStrictEqual(FARSIDE_B174,flows.FARSIDE_B174);
+ assert.deepStrictEqual(ICI_DOMESTIC,gap.ICI_DOMESTIC);
+ assert.deepStrictEqual(localPreview,preview2027);
+ assert.deepStrictEqual(MEMORY_SPOT,spot);
  verifyHistory(history);
  assert.deepStrictEqual(DGS2_ROWS,history.DGS2_ROWS);
- assert.deepStrictEqual(CNN_BENZINGA_HISTORY,follow.CNN_BENZINGA_HISTORY);
  for(const id of priceIds)assert.deepStrictEqual(PUBLIC_GAP_REFS[id],gap.PUBLIC_GAP_REFS[id],id);
  for(const [id,s] of scalarSources){
   const risk=scalars.PUBLIC_HOSTED_RISK[id];
@@ -249,6 +261,8 @@ export async function majorCsv(items,results,report='major'){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점']];
+ const seen=new Set();
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
@@ -271,7 +285,28 @@ export async function majorCsv(items,results,report='major'){
     previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf):referencePlot(id,asOf);
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
-   const links=plot?.samples?[...new Set(plot.samples.map(p=>p.url))].join(' '):facts?.links.join(' ')??hosted?.image??o?.url??h?.url??r?.url;
+   // Both indices use the same public reference series for a given cutoff.
+   if(plot?.samples&&!seen.has(asOf+id)){
+    seen.add(asOf+id);
+    const lines=Object.entries(plot.lines);
+    const values=lines[0][1];
+    assert.equal(plot.samples.length,values.length);
+    for(const [i,p] of plot.samples.entries()){
+     assert.equal(lines.length,p.upperUrl?2:1);
+     assert.ok(validDay(p.date)&&p.date<=asOf&&plot.labels[i]===p.date.slice(0,plot.labels[i].length));
+     assert.ok(!p.published||validDay(p.published)&&p.published>=p.date&&p.published<=asOf);
+     assert.ok(p.source&&p.url.startsWith('https://')&&plot.kind);
+     for(const [j,[unit,line]] of lines.entries()){
+      const url=j?p.upperUrl:p.url;
+      assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
+      assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
+      samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
+       plot.kind,p.published??'미확인',p.source,url,'참고 · 계산 제외',scalarSources.get(id)?.notice,
+       p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'']);
+     }
+    }
+   }
+   const links=plot?.samples?[...new Set(plot.samples.flatMap(p=>p.upperUrl?[p.url,p.upperUrl]:[p.url]))].join(' '):facts?.citations.map(c=>c.url).join(' ')??hosted?.image??o?.url??h?.url??r?.url;
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
     basis+(card.status??compareCard(d,asOf,card)),card.date,
@@ -292,7 +327,7 @@ export async function majorCsv(items,results,report='major'){
   if(days.size!==1)throw Error('공통 전망 기준일 확인 필요');
   return encodeCsv(sourcePairs(release,[...days][0],history,follow));
  }
- return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);
+ return encodeCsv(report==='samples'?samples:report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);
 }
 
 export async function rateReceiptCsv(asOf){

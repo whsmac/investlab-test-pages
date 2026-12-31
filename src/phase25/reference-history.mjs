@@ -2,6 +2,7 @@
 import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
+import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {issuedValue,reportedClose} from './public-inputs.mjs';
 import {DGS2_ROWS,publicIndexReference} from '../market/phase15-index-public-history.mjs';
@@ -81,7 +82,9 @@ function sampledIndex(id,asOf){
  const ref=publicIndexReference(id,'3y');
  const rows=ref.points.filter(p=>p.date<=asOf&&Date.parse(asOf)-Date.parse(p.date)<=30*86400000);
  if(rows.length<2)return null;
- return {labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
+ const samples=rows.map(p=>({date:p.date,value:p.value,url:p.sourceUrl,
+  source:id==='sox'?new URL(p.sourceUrl).hostname:ref.source}));
+ return {samples,labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
   kind:'보고',basis:id==='nasdaq100_futures'?'정규장 마감 표본 · 정산가 미확인':'종가 표본 · 관측일만 표시'};
 }
 
@@ -109,8 +112,20 @@ export function referencePlot(id,asOf){
   {[unit]:rows.map(p=>p.value)};
  const basis=cnn?'마감일 기준 · 기준일 전 2차 보도만 · 공식 종가 미확인':
   id==='srf'?'전체 담보 낙찰 합계 · 시험 포함 · 정규 SRF 사용액과 구분':
+  id==='fed_target_range'?'일별 효력 범위':id==='us2y'?'미 국채 2년물 금리':id==='tga'?'수요일 잔액':
   id==='btc'?'UTC 일말 기준가격':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
- return {lines,labels,breaks,basis,source:h.source,kind:h.kind};
+ // Match an exact reference period only. An event is not proof of the
+ // vintage of a later revised series, nor necessarily the effective date.
+ const calendar=receiptCalendar(asOf).map(entry=>reportingCalendar.find(r=>
+  r[1]===entry[1]&&r[2]===entry[2]&&r[4]===entry[4])??entry);
+ const samples=rows.map((p,i)=>{
+  const events=calendar.filter(([ids,period,day])=>ids.includes(id)&&period===labels[i]&&day<=asOf);
+  const [,,day,agency,link,afterClose]=events.length===1?events[0]:[];
+  return {date:p.date,value:p.value,source:p.source??h.source,
+   url:cnn?p.url:p.sourceUrl??h.url,upperUrl:p.upperUrl,published:p.published,
+   release:day?{day,agency,link,afterClose:!!afterClose}:null};
+ });
+ return {lines,labels,breaks,basis,source:h.source,kind:h.kind,samples};
 }
 
 // Open only on a user's click. Do not mirror or download the underlying series.

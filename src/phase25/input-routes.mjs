@@ -258,10 +258,21 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const onRead=citation?i=>{
-     const {source,url,published,session}=chart.samples[i];
-     const link=citation.querySelector('a')??el(citation,'a');
+     const {source,url,upperUrl,published,session,release}=chart.samples[i];
+     citation.querySelectorAll('a').forEach(a=>a.remove());
+     const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=[source,chart.labels[i]+' 기준',session,chart.kind,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     if(upperUrl){
+      const upper=el(citation,'a');
+      upper.href=upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
+      upper.textContent=' · 상한 원문 ↗';
+     }
+     if(release){
+      const event=el(citation,'a');
+      event.href=release.link;event.target='_blank';event.rel='noopener noreferrer';
+      event.textContent=' · '+release.agency+' '+release.day+(release.afterClose?' 장 마감 후':'')+' 발표 · 최초 발표값 여부 미확인 ↗';
+     }
     }:undefined;
     plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,formatValue,onRead});
    }
@@ -277,6 +288,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     for(const [name,number] of summary.facts){
      const cell=el(facts,'div');
      el(cell,'dt',name);el(cell,'dd',number);
+    }
+    const details=fold(section,'핵심 수치 출처');
+    for(const {label,url} of summary.citations){
+     const link=el(el(details,'p'),'a',label+' ↗');
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
@@ -363,7 +379,13 @@ export function routeCsv(rows,symbol,asOf,model){
  for(const row of rows){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const basis=reason??v?.description??'과거 지표 변화 비교';
-  const comparisons=ref?.comparisons??[];
+  const comparisons=[...(ref?.comparisons??[])];
+  const summary=!v&&reportFacts(r.id,asOf);
+  if(summary){
+   const text=[summary.basis,summary.kind,...summary.facts.map(pair=>pair.join(' '))].join(' · ');
+   for(const [i,{label,url}] of summary.citations.entries())
+    comparisons.push({source:i?'근거':'핵심 수치',detail:i?label:text+' · '+label,url});
+  }
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const receipts=row.reviewLinks??[];
   const urls=[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];

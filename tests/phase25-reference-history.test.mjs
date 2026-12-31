@@ -134,3 +134,28 @@ test('non-series summaries separate provider estimates, missing margins and blan
  for(const id of ['btc_etf','nasdaq100_growth_margin','pension_buying','sp500_growth_margin'])
   assert.equal(reportFacts(id,'2026-12-01'),null);
 });
+
+test('point sources follow the selected date and revised estimates wait for publication',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const day='2026-12-29';
+ const cnn=referencePlot('cnn_fear_greed',day);
+ assert.ok(cnn.samples.every((p,i)=>p.date===cnn.labels[i]&&p.published<day&&p.url.startsWith('https://')));
+ assert.notEqual(cnn.samples[0].url,cnn.samples.at(-1).url);
+ const range=referencePlot('fed_target_range',day).samples.at(-1);
+ assert.match(range.url,/DFEDTARL/);
+ assert.match(range.upperUrl,/DFEDTARU/);
+ const early=reportFacts('pension_buying',day),later=reportFacts('pension_buying','2026-12-30');
+ assert.match(early.facts[0][1],/^32 /);
+ assert.match(later.facts[0][1],/^12 /);
+ assert.ok(!early.citations.some(c=>c.url===later.citations[0].url));
+ assert.match(later.citations[0].label,/2026-12-30/);
+});
+
+test('release evidence belongs to its exact period and cannot precede publication',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const sample=day=>referencePlot('cpi_core',day).samples;
+ assert.equal(sample('2026-12-09').at(-1).release,null);
+ assert.equal(sample('2026-12-29').at(-1).release.day,'2026-12-10');
+ assert.equal(sample('2026-12-29').at(-2).release,null);
+});
