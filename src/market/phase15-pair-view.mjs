@@ -1,5 +1,6 @@
 // Compare only matching series. No changes to tracker inputs, the FOMC event list or forecasts.
 import {periodView,calendarStart} from './phase15-model.mjs';
+import {PUBLIC_RATE_ROWS,PUBLIC_RATE_SOURCE} from './phase15-index-public-history.mjs';
 import {pairedSeries} from './phase15-account-pairs.mjs';
 import {NDX_MEMBER_RECEIPT} from './phase15-ndx-member-local-history.mjs';
 export function localMemberPacket(reader){
@@ -16,6 +17,12 @@ export function pairedOverview(item,period,chunks,releases){
  if(!extra&&item.id==='nasdaq100_growth_margin'){
   const p=chunks.find(c=>c?.key==='ndx-members'&&c.proof==='exact-receipt')?.packet;
   if(p?.feed==='ndx')extra=pairedSeries([p])[0];
+ }
+ const completePair=rows=>Array.isArray(rows)&&rows.length>=2&&rows[0].date<=calendarStart(rows.at(-1).date,period)&&rows.every((r,i)=>!i||Date.parse(r.date)-Date.parse(rows[i-1].date)===86400000);
+ if(item.id==='fed_target_range'&&!completePair(extra?.pair)){
+  // FRED public effective-date rows are an independently complete edition.
+  // Never publish the existing owner-only packet or fill its missing days.
+  extra={pair:PUBLIC_RATE_ROWS,series:PUBLIC_RATE_SOURCE};
  }
  if(!extra||!Array.isArray(extra.pair)||extra.pair.length<2)return null;
  const rows=extra.pair;

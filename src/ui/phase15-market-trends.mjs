@@ -117,9 +117,12 @@ function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(roo
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
 const {readers,localApCloseReader,localCtaAdditionalReader,localCitiMemoryReader,localGpuPoetMonthlyReader,localMemoryPriorReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
 function collectLocalReports(){return {apClose:localApCloseReader.view(),ctaAdditional:localCtaAdditionalReader.view(),ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memoryPrior:localMemoryPriorReader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
+import {createPinnedNqDisplayRead} from '../market/phase15-nq-yahoo-local-history.mjs';
+const publicNqDisplay=createPinnedNqDisplayRead({onChange:()=>{if(!document.hidden)render();}});
 function collectLocalHistory(){return [localDjiaReader,...localGiwReaders.values(),...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
 const localBatch=createLocalFileBatch({readers,onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
+const reusePublicNq=()=>{if(!document.hidden&&(state.items.get('nasdaq100_futures')?.rows?.length||0)<60)void publicNqDisplay.read(collectLocalHistory());};
 function drawBatch(){
  const busy=localBatch.view().status==='loading';
  $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;$('phase15LocalBatchNewEditions').disabled=busy;
@@ -136,6 +139,7 @@ const restore=createRestoreTask(restoreHistoryNow);
 const restoreHistory=()=>{
  if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE)&&watchReader.view(watchPriceOptions()).status==='inactive')void watchReader.open({consent:true});
  if(!document.hidden&&$('accountHistoryStatus')&&hasAccountSession(window,AUTH_STORAGE))return restore.run();
+ if(!document.hidden)reusePublicNq();
 };
 function historyStatus(msg){const node=$('accountHistoryStatus');if(node)node.textContent=msg;}
 async function restoreHistoryNow(current,resume,defer){
@@ -164,7 +168,7 @@ async function restoreHistoryNow(current,resume,defer){
   if(!current())return;
   clearLocalFiles();
   historyStatus(defer(error)?'계정 확인 일시 지연 · 자동 재시도 예정':'계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');
- }finally{if(current())$('accountHistoryRetry').disabled=false;}
+ }finally{if(current()){$('accountHistoryRetry').disabled=false;reusePublicNq();}}
 }
 function clearLocalFiles(){if($('accountHistoryRetry'))$('accountHistoryRetry').disabled=false;localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
@@ -378,6 +382,7 @@ function renderIndicators(items){
   section.append(grid);root.append(section);
  }
  const history=collectLocalHistory(),edition=localFedPeReader.reference();
+ if(!history.some(h=>h.key==='nq-b160'))history.push(...publicNqDisplay.nativeHistory());
  if(edition)history.push({key:'fsr-pe',proof:'exact-receipt',edition});
  const gpu=localGpuPoetMonthlyReader.view();
  if(gpu.status==='ready')history.push({key:'gpu-month',proof:'exact-receipt',months:gpu.rows});

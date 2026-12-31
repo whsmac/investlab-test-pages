@@ -55,3 +55,23 @@ export function createNqYahooReader({now=()=>new Date(),onChange=()=>{}}={}){
   return {status:state.status,message:state.message,summary:{count:rows.length,first:rows[0].date,last,readAt,ageDays:Math.floor((ms(day)-ms(last))/DAY),officialSettlement:false,verifiedEdition:true},view:nqYahooView(rows,p)};
  },summary(){return state.data?'개인 2차 NQ 일별 Close '+state.data.rows.length+'행 · '+state.data.rows.at(-1).date+' 종료 · B160 해시 일치 · 온라인/공식 정산 아님':null;}};
 }
+
+// Hansuk public-chart repair: reuse the already recorded immutable public URL
+// directly in this tab only if existing/account history is unavailable.
+// No proxy, upstream access bypass, server/DB write or redistribution of CSV.
+export function createPinnedNqDisplayRead({fetcher=globalThis.fetch,now=()=>new Date(),onChange=()=>{}}={}){
+ const reader=createNqYahooReader({now,onChange});
+ let started=false;
+ return {nativeHistory:()=>reader.nativeHistory(),async read(existing=[]){
+  if(started||existing.some(h=>h?.key==='nq-b160'&&h?.proof==='exact-receipt'&&h.rows?.length>60))return false;
+  started=true;
+  try{
+   const response=await fetcher(NQ_YAHOO_SOURCE.url,{credentials:'omit',cache:'force-cache',redirect:'error',referrerPolicy:'no-referrer'});
+   if(!response?.ok)return false;
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength!==NQ_YAHOO_SOURCE.receipt.bytes)return false;
+   await reader.open(new Blob([bytes],{type:'text/csv'}));
+   return reader.nativeHistory().length===1;
+  }catch{return false;}
+ }};
+}

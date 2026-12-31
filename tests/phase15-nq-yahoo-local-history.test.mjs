@@ -23,3 +23,14 @@ test('B160 source audit increases actual daily evidence, does not change formal 
  const p=priorityBatch(loadCurrentReviewPlan()),q=p.summary.b160NqDaily;assert.equal(q.actualDailyRows,2010);assert.equal(q.expectedFiles,20);assert.equal(q.priorTemporary,6);
  assert.equal(NQ_YAHOO_SOURCE.audit.b151Equal+NQ_YAHOO_SOURCE.audit.b151Different,15);assert.equal(NQ_YAHOO_SOURCE.audit.merged,false);assert.equal(q.rawRetained,false);assert.equal(q.webConnected,false);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+test('pinned public NQ display reads only if the existing archive is absent and rejects wrong bytes',async()=>{
+ const {createPinnedNqDisplayRead}=await import('../src/market/phase15-nq-yahoo-local-history.mjs');
+ let count=0;const reader=createPinnedNqDisplayRead({fetcher:async (url,options)=>{
+  count++;assert.equal(url,NQ_YAHOO_SOURCE.url);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
+  return {ok:true,arrayBuffer:async()=>new ArrayBuffer(5)};
+ }});
+ assert.equal(await reader.read([{key:'nq-b160',proof:'exact-receipt',rows:Array(61).fill({})}]),false);assert.equal(count,0);
+ assert.equal(await reader.read([]),false);assert.equal(count,1);assert.deepEqual(reader.nativeHistory(),[]);
+ assert.equal(await reader.read([]),false);assert.equal(count,1);
+});

@@ -7,6 +7,7 @@ import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-rece
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {NQ_YAHOO_SOURCE} from '../src/market/phase15-nq-yahoo-local-history.mjs';
 import {AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
 import {BOARD_M2_RECEIPTS,m2ReceiptPlan} from '../src/market/phase15-m2-receipts.mjs';
 import {OFFICIAL_GAP_IDS,OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
@@ -38,7 +39,8 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
  const root=new Node('body');for(const m of html.matchAll(/id="([^"]+)"/g)){const n=new Node('fixture-container');n.id=m[1];root.append(n);}
  const documentEvents={},document={hidden:false,addEventListener:(k,f)=>documentEvents[k]=f,body:root,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),getElementById:id=>by(root,n=>n.id===id)};
  const listeners={},window={addEventListener:(k,f)=>listeners[k]=f,localStorage:{getItem:()=>null}};
- const calls=[],fetcher=async(url,opt)=>{
+ const calls=[],pinnedNqCalls=[],fetcher=async(url,opt)=>{
+  if(url===NQ_YAHOO_SOURCE.url){assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');pinnedNqCalls.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(5)};}
   assert.equal(typeof url,'string');assert.ok(url.startsWith(origin));assert.equal(opt?.credentials,'omit');assert.equal(opt?.redirect,'error');assert.ok(!opt?.method||opt.method==='GET');
   const path=url.slice(origin.length);assert.ok(Object.hasOwn(fixtures,path),'unexpected route '+path);calls.push(path);
   return {ok:true,headers:{get:()=> 'application/json'},json:async()=>structuredClone(fixtures[path])};
@@ -82,7 +84,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   holdDetails('hy_spread').open=true;
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
+  assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());assert.equal(pinnedNqCalls.length,1);
   assert.match(card('sp500').textContent,/정상/);assert.match(card('sp500').textContent,/기존 파일 생성 기준일/);assert.match(card('us10y').textContent,/기존 파일 생성 기준일/);assert.match(card('sp500').textContent,/원천 발표일 미확인/);assert.doesNotMatch(card('sp500').textContent,/원천 발표일 \d{4}-/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
@@ -207,7 +209,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   listeners.storage({key:AUTH_STORAGE});assert.equal(referenceStatus.textContent,'');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
-  assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
+  assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);assert.equal(pinnedNqCalls.length,1);
 
   assert.match(by(card('vix'),n=>cls(n,'latest')).textContent,/15\.43/);assert.match(card('vix').textContent,/Yahoo/);assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
  }finally{

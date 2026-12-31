@@ -61,7 +61,7 @@ test('a step view retains exact daily probes and stops at conflicts',()=>{
  const m=overviewModel(item,'3y',[],rel);
  assert.ok(m.paired&&m.view.step);assert.equal(m.view.points.length,2);assert.equal(m.dailyPair.length,1097);
  assert.deepEqual(atObservation(m,'2024-02-29').row.value,{lower:4,upper:4.25});
- assert.equal(atObservation(m,'2023-12-22').row,null);
+ assert.ok(atObservation(m,'2023-12-22').nearest);assert.equal(atObservation(m,'2023-12-22').row.date,m.dailyPair[0].date);
  assert.equal(pairedSeries([p,{...p,rows:[[days[755],4,5]]}])[0].pair.length,755);
  const event={date:end,value:{lower:3,upper:3.25}};
  assert.ok(!overviewModel({...item,rows:[event]},'3y',[],rel).paired);

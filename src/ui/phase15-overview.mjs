@@ -6,7 +6,7 @@ import {overviewModel,majorIndexModel,MAJOR_INDEX_IDS,atObservation} from '../ma
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
 import {TRACKER_LAYOUT} from '../market/phase15-tracker-layout.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
-import {publicIndexReference,newerBtcUtcClose,newerNqRthReference,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
+import {publicIndexReference,newerBtcUtcClose,newerNqRthReference,NQ_YAHOO_PUBLIC_ACCESS,PUBLIC_BTC_NOTICE,PUBLIC_BTC_SOURCE,PUBLIC_BTC_URL} from '../market/phase15-index-public-history.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
 const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우지수','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물 금리','US10Y'],vix:['변동성 지수','VIX']};
@@ -43,7 +43,7 @@ function changeDate(d){
 function describe(c,row,change){
  const {model:m,brief}=c;
  if(!brief||c.q('.il-info').hidden)return;
- const upto=selected||m.points.at(-1).date;
+ const upto=row?.date||selected||m.points.at(-1).date;
  const pts=m.points.filter(p=>p.date<=upto);
  const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+shownUnit(m));
  const start=pts[0],end=pts.at(-1);
@@ -72,25 +72,29 @@ function describe(c,row,change){
 const observationKind=(m,row)=>!row?'미확보':row.kind||m.kindLabel||(row.estimated===true?'추정':row.estimated===false||m.reference?'보고/관측':m.item.estimated?'추정':'보고/관측');
 function update(c){
  const {model:m,q,probe,svg}=c;
- const {row,change}=atObservation(m,selected);
+ const {row,change,rangeChange,nearest}=atObservation(m,selected);
  const val=q('.il-last'),chg=q('.il-chg'),scalar=Number.isFinite(row?.value);
  describe(c,row,change);
  const start=m.points[0]?.date,last=m.points.at(-1)?.date;
- if(m.major&&c.dateLabel){c.dateLabel.textContent=row?row.date+' · '+observationKind(m,row)+(m.sparse?' · 공개 표본':''):selected?'선택일 관측 없음':'기준일 미확인';}
- val.classList.toggle('il-label',!scalar);
+ if(c.dateLabel){
+  c.dateLabel.textContent=row?row.date+' · '+observationKind(m,row)+(nearest?' · 가까운 관측일':'')+(m.sparse?' · 공개 표본':''):'기준일 미확인';
+ }
+ val.classList.toggle('il-label',!scalar&&!(m.kind==='range'&&row));
  if(scalar){
   val.textContent=number(row.value,m);
   if(m.unit==='%')val.append('%');
   else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+shownUnit(m)));
- }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
- const rangeChange=m.kind==='range'&&!selected&&m.view.changes?.upper?.value;
- const note=m.major&&!change&&row?'비교 보류':m.kind==='range'&&Number.isFinite(rangeChange)?(rangeChange>0?'+':'')+fmt(rangeChange,0)+' bp':change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
- chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change);
+ }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'—':c.fallback;
+ const rateDelta=rangeChange?.value;
+ const note=m.kind==='range'&&Number.isFinite(rateDelta)?(rateDelta>0?'+':'')+fmt(rateDelta,0)+' bp':change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.kind==='flow'?'순수급':'';
+ chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change&&!Number.isFinite(rateDelta));
+ if(m.priceOnly&&change){chg.textContent+=' (종가)';chg.title='연속선물 종가 변화 · 월물 교체 포함 · 투자수익률 아님';}
+ else chg.removeAttribute('title');
  if(!selected&&change&&period==='1m'&&['dow','us10y'].includes(m.item.id))chg.textContent='1개월 '+chg.textContent;
- const direction=change?.value;
+ const direction=change?.value??rateDelta;
  c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
  if(!start||!last||!c.x)return;
- const d=selected||last,inRange=d>=start&&d<=last;
+ const d=row?.date||selected||last,inRange=d>=start&&d<=last;
  const x=c.x(d),tip=one('.il-tip',svg),pin=one('.il-pin',svg),shade=one('.il-after',svg);
  shade.setAttribute('x',Math.max(c.x(start),x));shade.setAttribute('width',Math.max(0,c.x(last)-Math.max(c.x(start),x)+3));
  shade.setAttribute('visibility',selected&&d<last?'visible':'hidden');
@@ -100,7 +104,7 @@ function update(c){
  if(m.major){const label=one('.il-last-axis',svg);if(label){label.setAttribute('visibility',scalar&&inRange?'visible':'hidden');if(scalar&&inRange){label.setAttribute('y',c.y(row.value)+4);label.textContent=number(row.value,m)+(m.unit==='%'?'%':'');}}
   for(const tick of svg.querySelectorAll('.il-axis-tick'))tick.setAttribute('visibility',scalar&&inRange&&Math.abs(Number(tick.getAttribute('y'))-(c.y(row.value)+4))<17?'hidden':'visible');}
  probe.value=Math.max(0,m.points.findLastIndex(r=>r.date<=d));
- probe.setAttribute('aria-valuetext',date(d,true)+' '+val.textContent);
+ probe.setAttribute('aria-valuetext',date(d,true)+' '+val.textContent+(nearest?' · 가까운 관측일':''));
 }
 function draw(c){
  const {svg,panel,model:m}=c,points=m.points;
@@ -246,7 +250,7 @@ function build(card,m){
  const dowMonthPublic=id==='dow'&&period==='1m'&&!m.view.change&&Number.isFinite(publicRef?.change)&&(!m.view.latest||m.view.latest.date<=publicRef.asOf);
  if(m.major){
   if(publicRef){
-   if(m.publicPrimary){const note=make('p',publicRef.note);const link=make('a',publicRef.source);link.href=publicRef.url;link.target='_blank';link.rel='noopener noreferrer';info.append(note,link);for(const point of publicRef.points||[]){if(point.sourceUrl&&point.sourceUrl!==publicRef.url){const a=make('a',point.date+' 관측 출처');a.href=point.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';const p=make('p','');p.append(a);info.append(p);}}}
+   if(m.publicPrimary&&(m.primaryReference||m.source===publicRef.source)){const note=make('p',publicRef.note);const link=make('a',publicRef.source);link.href=publicRef.url;link.target='_blank';link.rel='noopener noreferrer';info.append(note,link);for(const point of publicRef.points||[]){if(point.sourceUrl&&point.sourceUrl!==publicRef.url){const a=make('a',point.date+' 관측 출처');a.href=point.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';const p=make('p','');p.append(a);info.append(p);}}}
    else {const detail=make('details','');detail.className='tracker-details';detail.append(make('summary','별도 공개 관측 · 원자료'),referenceBlock(publicRef,m.kind==='flow',id));info.append(detail);}
   }
  }else if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef,m.kind==='flow',id));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
@@ -265,18 +269,25 @@ function build(card,m){
   d.append(make('summary','12/30 NQ 정규장 '+fmt(nqRef.value,2)+' · 별도 보도'),referenceBlock(nqRef));
   const refBox=panel.querySelector('.tracker-public-reference');if(m.major)info.append(d);else (refBox||dateLabel).after(d);
  }
+ if(id==='btc'&&m.source===PUBLIC_BTC_SOURCE){const attribution=make('p',PUBLIC_BTC_NOTICE+' · '),a=make('a','Coin Metrics 원자료');a.href=PUBLIC_BTC_URL;a.target='_blank';a.rel='noopener noreferrer';const license=make('a',' CC BY-NC 4.0');license.href='https://creativecommons.org/licenses/by-nc/4.0/';license.target='_blank';license.rel='noopener noreferrer';attribution.append(a,license);info.append(attribution);}
  if(id==='nasdaq100_futures'){
+  if(m.priceOnly)info.append(make('p','연속선물 동일 출처 종가 변화 · 월물 교체 포함 · 정산가 및 투자수익률이 아닙니다.'));
   const access=NQ_YAHOO_PUBLIC_ACCESS,p=make('p',access.note+' · ');
   const a=make('a',access.source);a.href=access.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);
   const cme=make('p',access.cmeNote+' · '),b=make('a','CME 공개 정책');b.href=access.cmeUrl;b.target='_blank';b.rel='noopener noreferrer';cme.append(b);info.append(p,cme);
  }
- const available=m.points.length>1;
+ // Sparse long-period close samples are not a trend chart. Keep genuine
+ // short complete sessions; move incomplete samples to the details panel.
+ const sparseLong=m.major&&m.sparse&&['1m','6m','1y','3y'].includes(period);
+ const available=m.points.length>1&&!sparseLong;
+ c.available=available;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
  if(!available){
   const empty=q('.il-empty');empty.hidden=!m.major&&!!publicRef&&!m.view.latest;
-  empty.textContent=m.view.latest?(m.major?'선택 기간 관측점 부족':date(m.view.latest.date,true)+' · '+m.view.status):refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
+  empty.textContent=sparseLong?'일별 이력 · 계정 복원 필요':m.view.latest?(m.major?'선택 기간 관측점 부족':date(m.view.latest.date,true)+' · '+m.view.status):refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
   const history=m.history?.points?.length>=2?m.history.points:m.item.rows||[];const recent=history.slice(-12);
+  if(sparseLong){const source={dow:'https://fred.stlouisfed.org/series/DJIA',nasdaq:'https://fred.stlouisfed.org/series/NASDAQCOM',sox:'https://fred.stlouisfed.org/series/NASDAQSOX',nasdaq100_futures:'https://finance.yahoo.com/quote/NQ%3DF/history/'}[id];if(source){const a=make('a',' · 일별 원문');a.href=source;a.target='_blank';a.rel='noopener noreferrer';empty.append(a);}}
   if(!m.major&&!['range','multi','flow'].includes(m.kind)&&m.view.latest&&recent.length>=2&&recent.every((p,i)=>Number.isFinite(p.value)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(!i||p.date>recent[i-1].date))){
    const chart=make('div','');chart.className='tracker-recent-plot';
    appendReferencePlot(chart,{points:recent,unit:m.unit,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'},m.kind==='flow',id);empty.append(chart);
@@ -290,7 +301,7 @@ function build(card,m){
   if(['range','multi'].includes(m.kind)&&m.view.points?.length>0){
    const eventView=m.kind==='range'&&m.view.points.length<2&&m.item.rows?.length>=2?{...m.view,points:m.item.rows.slice(-8),step:false}:null;
    const old=eventView?structuredChart(m.item,eventView):m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
-   if(m.paired)info.append(make('p',m.note),make('p',m.source));
+   if(m.paired){info.append(make('p',m.note),make('p',m.source));if(m.kind==='range')empty.hidden=false;}
    if(old){empty.textContent='';empty.append(old);if(eventView)empty.append(make('small','최근 정책 결정 관측 · 선택 기간 변화 아님'));}
   }
  }
@@ -312,7 +323,10 @@ function build(card,m){
   if(m.reference)detail.append(make('p','아래는 기존 지표의 판본입니다. 위 참고 그래프와 관측일 및 출처가 다를 수 있습니다.'));
   detail.append(card);
   info.append(c.brief,detail);
- }else info.append(card);
+ }else {
+  if(sparseLong&&publicRef){const detail=make('details','');detail.append(make('summary','확인된 종가 표본'),referenceBlock(publicRef,false,id));info.append(detail);}
+  info.append(card);
+ }
  info.id='il-info-'+id;info.hidden=!expanded.has(id);
  more.setAttribute('aria-controls',info.id);more.setAttribute('aria-label',name+' 상세 정보');
  const toggle=()=>{more.setAttribute('aria-expanded',String(!info.hidden));more.firstChild.nodeValue=info.hidden?'상세':'접기'};
@@ -371,7 +385,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
  const [back,,next,clear]=one('.il-reading').children;
  back.onclick=()=>changeDate(axis[axis.indexOf(selected)-1]);next.onclick=()=>changeDate(axis[axis.indexOf(selected)+1]);clear.onclick=()=>changeDate(null);
  observer=new ResizeObserver(entries=>{for(const e of entries){const c=resizeSet.get(e.target);if(c)draw(c)}});
- for(const c of chartRows)if(c.model.points.length>1){resizeSet.set(c.svg,c);observer.observe(c.svg)}
+ for(const c of chartRows)if(c.available){resizeSet.set(c.svg,c);observer.observe(c.svg)}
  changeDate(selected);
  mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});menu();
 }

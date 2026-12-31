@@ -20,7 +20,7 @@ test('B198 inventory, periods, and original body stay available without new obse
  assert.equal((INDICATORS.length-1+SECTIONS.length)*6,354);
  for(const {id} of PERIODS)for(const item of INDICATORS){
   const m=overviewModel({...item,rows:[]},id);
-  assert.equal(m.item.id,item.id);assert.deepEqual(m.points,[]);
+  assert.equal(m.item.id,item.id);if(item.id==='tga'){assert.ok(m.points.length>=1);assert.equal(m.view.latest.date,'2026-12-23');}else assert.deepEqual(m.points,[]);
  }
  const html=await readFile(new URL('../market-trends.html',import.meta.url),'utf8');
  for(const selector of ['il-quick','indicatorGrid','indicatorPeriod','phase15LocalBatchFiles','phase15Briefings','accountHistoryStatus','il-sample'])

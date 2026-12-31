@@ -51,7 +51,7 @@ test('short private primary does not hide longer independent restored history',(
 test('same-basis completed weekly coverage gives exact change; partial or long observations do not',()=>{
  for(const [id,n,from,to] of [['dow',5,50106.46,49962.51],['nasdaq',5,25028.96,24729.82],['sox',5,9831.26,9491.35],['btc',8,47983.52,48033.08]]){
   const x=publicIndexReference(id,'1w');assert.equal(x.points.length,n);assert.ok(Math.abs(x.change-(to/from-1)*100)<1e-9);
-  assert.ok(!x.periodNote.includes('연속 시계열 아님'));if(id!=='dow')assert.equal(publicIndexReference(id,'1m').change,undefined);
+  assert.ok(!x.periodNote.includes('연속 시계열 아님'));if(!['dow','nasdaq'].includes(id))assert.equal(publicIndexReference(id,'1m').change,undefined);
  }
  assert.equal(publicIndexReference('nasdaq100_futures','1w').change,undefined);
 });
@@ -91,7 +91,8 @@ test('DJIA monthly return uses exact already reported endpoints; interior gaps r
  assert.equal(r.change.toFixed(2),'-1.69');assert.equal(r.changeUnit,'%');
  assert.match(r.changeBasis,/1개월/);assert.ok(r.sparse);assert.equal(r.gapDays,7);
  assert.match(r.periodNote,/연속 시계열 아님/);assert.match(r.note,/미확보/);
- for(const id of ['6m','1y','3y'])assert.equal(publicIndexReference('dow',id).change,undefined);
+ for(const id of ['dow','nasdaq'])for(const p of ['1m','6m','1y']){const x=publicIndexReference(id,p);assert.ok(x.sparse);assert.equal(x.change,(x.value/x.points[0].value-1)*100);}
+ assert.equal(publicIndexReference('dow','3y').change,undefined);
  const primary=[{date:'2026-12-28',value:50481.92},{date:'2026-12-30',value:49962.51}];
  assert.equal(dashboardReference(make('dow',primary),'1m').change,r.change);
  assert.equal(primary.length,2);
@@ -138,7 +139,7 @@ test('major cards use one invariant source and closing observation across all si
    const p=PERIODS[i].id;assert.equal(m.view.latest.date,first.view.latest.date,id+' '+p+' date');assert.equal(m.view.latest.value,first.view.latest.value,id+' '+p+' quote');assert.equal(m.source,first.source,id+' '+p+' source');
    assert.equal(m.points.at(-1).date,m.view.latest.date);assert.equal(m.points.at(-1).value,m.view.latest.value);assert.ok(m.points.length>=2,id+' '+p);
    if(m.view.change){const baseline=m.points.find(r=>r.date===m.view.baseline);assert.ok(baseline);const expect=m.kind==='rate'?(m.view.latest.value-baseline.value)*100:(m.view.latest.value-baseline.value)/baseline.value*100;assert.ok(Math.abs(m.view.change.value-expect)<1e-8);assert.equal(atObservation(m,m.view.latest.date).row.value,m.view.latest.value);}
-   if(id==='nasdaq100_futures')assert.equal(m.view.change,null);
+   if(id==='nasdaq100_futures'){assert.ok(m.priceOnly);assert.ok(m.view.change);}
   }
   if(hasAlt){assert.equal(first.view.latest.date,'2026-12-28');assert.equal(first.separatePrimary.date,'2026-12-30');assert.notEqual(first.view.latest.value,first.separatePrimary.value);}
   if(id==='usdkrw')assert.equal(first.source,'Federal Reserve H.10 DEXKOUS');
@@ -153,7 +154,8 @@ test('public-only index fallback remains one source and same end date; missing s
   const item=make(id);const models=PERIODS.map(({id:p})=>majorIndexModel(item,p));
   assert.ok(models.every(m=>m.publicPrimary&&m.view.latest.date===models[0].view.latest.date&&m.view.latest.value===models[0].view.latest.value));
   for(const m of models)assert.equal(m.points.at(-1).value,m.view.latest.value);
-  if(['dow','nasdaq','sox','btc','nasdaq100_futures'].includes(id)){assert.ok(models.every(m=>m.sparse));assert.equal(models.at(-1).view.change,null);}
+  if(['dow','nasdaq','sox','nasdaq100_futures'].includes(id)){assert.ok(models.every(m=>m.sparse));assert.equal(models.at(-1).view.change,null);}
+  if(id==='btc'){assert.ok(models.every(m=>!m.sparse&&m.view.change));assert.equal(models.at(-1).points.length,1097);}
  }
  const rows=[{date:'2026-11-30',value:100},{date:'2026-12-21',value:110},{date:'2026-12-30',value:120}];
  const m=majorIndexModel(make('sp500',rows),'1m');assert.equal(m.points.length,3);assert.equal(m.view.change,null);assert.ok(m.points[1].breakBefore&&m.points[2].breakBefore);
@@ -164,8 +166,41 @@ test('major index card keeps alternate references collapsed and labels the actua
  const ui=readFileSync('src/ui/phase15-overview.mjs','utf8');
  const css=readFileSync('src/ui/phase15-mobile.css','utf8');
  assert.match(ui,/if\(m\.major\)info\.append\(line\);else dateLabel\.after\(line\)/);
- assert.match(ui,/detail\.append\(make\('summary','별도 공개 관측 · 원자료'\),referenceBlock\(publicRef\)\);info\.append\(detail\)/);
+ assert.match(ui,/detail\.append\(make\('summary','별도 공개 관측 · 원자료'\),referenceBlock\(publicRef,m\.kind==='flow',id\)\);info\.append\(detail\)/);
  assert.match(ui,/info\.hidden=!expanded\.has\(id\)/);
  assert.match(ui,/il-last-axis/);
  assert.match(css,/#tracker-grid-indices\{align-items:stretch\}/);
+});
+
+test('Hansuk mobile long-history repair: government and permitted BTC fallback, every date real and all six periods',async()=>{
+ const {PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_ROWS,PUBLIC_BTC_NOTICE}=await import('../src/market/phase15-index-public-history.mjs');
+ const {majorIndexModel,atObservation}=await import('../src/market/phase15-overview-model.mjs');
+ assert.equal(PUBLIC_TGA_ROWS.length,158);
+ assert.equal(PUBLIC_TGA_ROWS.at(-1).value,872525);
+ assert.equal(PUBLIC_RATE_ROWS.length,1097);
+ assert.deepEqual(PUBLIC_RATE_ROWS.at(-1).value,{lower:4,upper:4.25});
+ assert.equal(PUBLIC_BTC_ROWS.length,1097);assert.equal(PUBLIC_BTC_ROWS.at(-1).value,49853.6489930684);
+ assert.match(PUBLIC_BTC_NOTICE,/CC BY-NC 4.0/);
+ for(const rows of [PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_ROWS])assert.ok(rows.every((r,i)=>!i||Date.parse(r.date)-Date.parse(rows[i-1].date)===(rows===PUBLIC_TGA_ROWS?7:1)*86400000));
+ for(const {id:p} of PERIODS){
+  const btc=majorIndexModel(make('btc'),p),tga=overviewModel(make('tga'),p),rate=overviewModel(make('fed_target_range'),p);
+  assert.ok(btc.view.change&&btc.points.length>=2);assert.equal(btc.view.latest.date,'2026-12-30');
+  assert.equal(tga.view.latest.date,'2026-12-23');assert.ok(p==='1d'?tga.points.length===1&&tga.view.change===null:tga.points.length>=2&&tga.view.change);
+  assert.ok(rate.view.step);assert.equal(rate.view.latest.date,'2026-12-30');
+  assert.deepEqual(rate.view.latest.value,{lower:4,upper:4.25});
+ }
+ const tga=overviewModel(make('tga'),'1y'),rate=overviewModel(make('fed_target_range'),'1y'),btc=majorIndexModel(make('btc'),'1y');
+ assert.equal(tga.points.length,54);assert.equal(rate.dailyPair.length,366);assert.equal(btc.points.length,366);
+ const picked=atObservation(tga,'2026-10-30');assert.equal(picked.row.date,'2026-10-28');assert.ok(picked.nearest&&picked.change);
+ assert.deepEqual(atObservation(rate,'2026-10-30').row.value,{lower:3.75,upper:4});
+ assert.equal(atObservation(rate,'2026-10-30').rangeChange.value,25);
+ assert.equal(atObservation(btc,'2026-10-30').row.date,'2026-10-30');
+});
+
+test('sparse latest does not erase an older verified daily archive; missing date reports actual nearest with earlier tie',async()=>{
+ const {majorIndexModel,atObservation}=await import('../src/market/phase15-overview-model.mjs');
+ const rows=Array.from({length:370},(_,i)=>({date:new Date(Date.UTC(2025,11,10+i)).toISOString().slice(0,10),value:100+i})).filter(r=>![0,6].includes(new Date(r.date).getUTCDay()));
+ const m=majorIndexModel(make('dow',[{date:'2026-12-30',value:99999},{date:'2026-12-31',value:99998}]),'1y',[{key:'fred-dow-b194',proof:'exact-receipt',rows}]);
+ assert.equal(m.view.latest.date,rows.at(-1).date);assert.ok(m.points.length>240);assert.equal(m.separatePrimary.value,99998);
+ const date='2026-10-31',picked=atObservation(m,date);assert.equal(picked.row.date,'2026-10-30');assert.equal(picked.nearest,true);assert.ok(picked.change);
 });
