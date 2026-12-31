@@ -193,7 +193,11 @@ export function inputPairSource(input,asOf){
   ['과거 사례 '+w.total+'건 중 비교 '+input.comparable+'건',w.short&&'관측 쌍 부족 '+w.short+'건',
    w.discontinuous&&'출처·기준 또는 시계열 단절 '+w.discontinuous+'건',w.stale&&'허용 간격 초과 '+w.stale+'건',
    w.total>input.comparable&&'미비교 구간은 중립 처리'].filter(Boolean).join(' · '):'';
+ const h=input.shortHistory;
+ const range=coverage&&w.short&&validDay(h?.first)&&h.first<=asOf&&Array.isArray(h.ends)&&
+  h.ends.length===w.short&&h.ends.every(d=>validDay(d)&&d<h.first)?
+  '게시 이력 시작 '+h.first+' · 이전 사례 종료일 '+h.ends[0]+(w.short>1?'~'+h.ends.at(-1):''):'';
  const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
-  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'');
+  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'')+(range?' · '+range:'');
  return {url,file,ticker,source:file+' · '+ticker,detail};
 }

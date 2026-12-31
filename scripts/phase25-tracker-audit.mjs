@@ -1,7 +1,7 @@
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {checkChange} from './phase25-change-audit.mjs';
-import {releaseLookup,referenceCoverage,previousSessions,coverageCsv} from './phase25-reference-coverage.mjs';
+import {releaseLookup,referenceCoverage,previousSessions,coverageCsv,encodeCsv} from './phase25-reference-coverage.mjs';
 import {etfCoverage,etfLines} from './phase25-etf-coverage.mjs';
 import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
@@ -145,7 +145,7 @@ export function verifyChartRows(id,plot,files,end){
 
 // Reconcile historical windows against the same raw files, independently
 // of adapter projections. Missing pairs stay neutral in the original group.
-export function verifyConsensusWindows({cases,coverage},files){
+export function verifyConsensusWindows({cases,coverage},files,ledger){
  const {weights,used}=coverage;
  const groups=new Map();
  for(const {group} of used)groups.set(group,(groups.get(group)??0)+1);
@@ -161,21 +161,33 @@ export function verifyConsensusWindows({cases,coverage},files){
    .sort((a,b)=>a.date.localeCompare(b.date));
   const anchor=rows.find(r=>r.date===input.date);
   if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
-  let count=0,short=0,discontinuous=0,stale=0;
+  const shortEnds=[];
+  let count=0,discontinuous=0,stale=0;
   for(const [i,{end}] of cases.entries()){
    const j=rows.findLastIndex(r=>r.date<=end);
-   if(j<1){short++;continue;}
+   // Record only dates and public provenance. Never turn a later close into a prior observation.
+   const record=reason=>ledger?.push([input.id,ticker,file+'.json',input.source,'보고',rows[0]?.date,
+    cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason]);
+   if(j<1){
+    shortEnds.push(end);
+    record(j<0?'게시 이력 시작 전':'관측 1건 · 직전값 없음');
+    continue;
+   }
    const a=rows[j-1],b=rows[j];
    if(a.date===b.date||rows[j-2]?.date===a.date)throw Error(input.id+' 과거 비교 원행 중복 '+end);
    if((anchor&&(b.basis!==anchor.basis||b.quoteModel!==anchor.quoteModel))||interrupted(input.id,a,b)){
-    discontinuous++;continue;
+    discontinuous++;record('기준 또는 시계열 단절');continue;
    }
-   if(!freshPair(a.date,b.date,end,age)){stale++;continue;}
+   if(!freshPair(a.date,b.date,end,age)){stale++;record('허용 간격 초과');continue;}
    if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
+   record('');
    count++;
    expected[i]+=0.5*input.signs[0]*Math.sign(b.value-a.value)/groups.get(input.group)/groups.size;
   }
+  const short=shortEnds.length;
+  if(input.shortHistory&&(input.shortHistory.first!==rows[0]?.date||
+     input.shortHistory.ends.join()!==shortEnds.sort().join()))throw Error(input.id+' 과거 사례 종료일 불일치');
   const w=input.windows;
   if(w&&(w.total!==cases.length||w.short!==short||w.discontinuous!==discontinuous||w.stale!==stale))
    throw Error(input.id+' 과거 비교 제외 사유 불일치');
@@ -256,19 +268,25 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareSamples=false,compareHeld=false,compareMajor=false,comparePeriods=false,comparePairs=false,compareFlows=false,compareFunds=false,compareWatch=false,sessionMap=false}={}){
+export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareSamples=false,compareHeld=false,compareMajor=false,comparePeriods=false,comparePairs=false,compareFlows=false,compareFunds=false,compareWatch=false,windowCsv=false,sessionMap=false}={}){
  const filesRead=new Map();
  const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={},pairedInputs=[];
+ const windows=[['지수','전망 기준일','지표 ID','코드','1.5 게시 파일','출처','구분','게시 이력 시작','사례 시작','사례 종료','직전 관측일','마지막 관측일','활용','미비교 사유']];
  for(const [symbol,rows] of indices){
   // Match the screen even if another archived model can issue a forecast.
   const forecasts=(compareArchived?Object.keys(models):[focusModel]).map(key=>forecast(rows,key,items,true));
   const selected=forecasts.find(f=>f.model===focusModel);
   const issued=selected.estimates.length>0;
-  const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead):null;
+  const ledger=windowCsv?[]:undefined;
+  const verifiedWindows=issued&&selected.model==='consensus'?verifyConsensusWindows(selected,filesRead,ledger):null;
+  if(windowCsv){
+   if(!verifiedWindows)throw Error(symbol+' 검증된 v3 사례 필요');
+   for(const entry of ledger)windows.push([symbol,rows.at(-1).date,...entry]);
+  }
   const verifiedPath=verifiedWindows?verifyConsensusPath(symbol,selected,filesRead,rows.at(-1).date):null;
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
@@ -327,6 +345,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }
+ if(windowCsv)return {windows:encodeCsv(windows)};
  if(compareWatch){
   const {watchCsv}=await import('./phase25-major-audit.mjs');
   const report=JSON.parse(await readFile(join(dir,'yahoo-public-review.json'),'utf8'));
@@ -424,8 +443,9 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),compareWatch:process.argv[3]==='--watch-csv',sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareHeld:process.argv[3]==='--held-csv',comparePairs:process.argv[3]==='--source-pairs-csv',comparePeriods:process.argv[3]==='--index-periods-csv',compareSamples:process.argv[3]==='--samples-csv',compareMajor:process.argv[3]==='--phase15-csv',compareFlows:process.argv[3]==='--flow-csv',compareFunds:process.argv[3]==='--fund-csv'});
- if(process.argv[3]==='--watch-csv')process.stdout.write(data.watch);
+ const now=new Date(),data=await audit(process.argv[2],now,{windowCsv:process.argv[3]==='--windows-csv',compareArchived:process.argv.includes('--compare-archived'),compareWatch:process.argv[3]==='--watch-csv',sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareHeld:process.argv[3]==='--held-csv',comparePairs:process.argv[3]==='--source-pairs-csv',comparePeriods:process.argv[3]==='--index-periods-csv',compareSamples:process.argv[3]==='--samples-csv',compareMajor:process.argv[3]==='--phase15-csv',compareFlows:process.argv[3]==='--flow-csv',compareFunds:process.argv[3]==='--fund-csv'});
+ if(process.argv[3]==='--windows-csv')process.stdout.write(data.windows);
+ else if(process.argv[3]==='--watch-csv')process.stdout.write(data.watch);
  else if(process.argv[3]==='--session-map'){
   const {DGS2_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
   const indices=Object.entries(data.results).map(([symbol,{asOf,sessionMap,matches,verifiedWindows,definitions}])=>{

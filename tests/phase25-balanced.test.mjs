@@ -1361,5 +1361,24 @@ test('직접 입력 과거 사례의 관측 부족·단절·시차를 구분하�
  const result=weigh(new Map([[item.id,item]]),cases,date(29),true);
  assert.equal(result.used[0].comparable,19);
  assert.deepEqual(result.used[0].windows,{total:22,short:1,discontinuous:1,stale:1});
+ assert.deepEqual(result.used[0].shortHistory,{first:date(0),ends:[date(0)]});
  assert.deepEqual(result.weights.filter(w=>w===1),[1,1,1]);
+});
+
+test('게시 시작 전 사례와 관측 한 건만 있는 사례는 이후 종가로 채우지 않는다',async()=>{
+ const {verifyConsensusWindows}=await import('../scripts/phase25-tracker-audit.mjs');
+ const observations=[1,2].map(i=>({ticker:'NDX',date:date(i),close:100+i}));
+ const files=new Map([['market-index-benchmarks',{observations}]]);
+ const input={id:'nasdaq100',group:'index',source:'Yahoo Finance',signs:[1],comparable:1,
+  shortHistory:{first:date(1),ends:[date(0),date(1)]}};
+ const cases=[2,0,1].map(i=>({end:date(i)}));
+ const ledger=[];
+ const check=()=>verifyConsensusWindows({cases,coverage:{used:[input],groups:1,weights:[1.5,1,1]}},files,ledger);
+ assert.equal(check(),3);
+ assert.deepEqual(ledger.map(r=>r.slice(-4)),[
+  [date(1),date(2),'비교',''],[undefined,undefined,'중립','게시 이력 시작 전'],
+  [undefined,date(1),'중립','관측 1건 · 직전값 없음']
+ ]);
+ input.shortHistory.first=date(0);
+ assert.throws(check,/과거 사례 종료일 불일치/);
 });

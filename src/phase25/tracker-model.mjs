@@ -101,7 +101,7 @@ function signal(def,item,balanced,asOf){
     prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
   values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }
- return (date,missing)=>{
+ return (date,missing,shortHistory)=>{
   let lo=0,hi=values.length;
   while(lo<hi){
    const mid=(lo+hi)>>1;
@@ -117,7 +117,11 @@ function signal(def,item,balanced,asOf){
    return null;
   }
   if(!a){
-   if(missing)missing.short++;
+   if(missing){
+    missing.short++;
+    shortHistory.first=values[0].date;
+    shortHistory.ends.push(date);
+   }
    return null;
   }
   if(b.gap||b.source!==a.source||a.estimated!==b.estimated){
@@ -173,9 +177,10 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   // historical rows or change the alignment and group weights.
   const missing=!comparison&&Number.isFinite(current.previousValue)?
    {total:matches.length,short:0,discontinuous:0,stale:0}:null;
+  const shortHistory={ends:[]};
   let otherEdition=0;
   const past=matches.map(m=>{
-   const previous=comparison?read(m.end):read(m.end,missing);
+   const previous=comparison?read(m.end):read(m.end,missing,shortHistory);
    if(previous&&(previous.source!==current.source||previous.estimated!==current.estimated)){
     otherEdition++;
     if(missing)missing.discontinuous++;
@@ -187,8 +192,10 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   if(comparable<minimumComparisons(matches.length)){
    excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
   }
+  shortHistory.ends.sort();
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
-    comparable,...(missing&&{windows:missing}),...current});
+    comparable,...(missing&&{windows:missing}),...current,
+    ...(shortHistory.ends.length&&{shortHistory})});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);
