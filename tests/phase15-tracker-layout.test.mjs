@@ -495,3 +495,31 @@ test('Hansuk/Muse usability: QQQ uses exact-period sector ETF proxy only; SPCX r
  assert.ok(rows.every(p=>p.kind==='보고'&&p.sourceUrl.startsWith('https://')));
  assert.equal(rows.at(-1).value,154.5);
 });
+
+test('QQQ retrospective June-to-December close facts reuse existing endpoints, not a historic roster or sector return',async()=>{
+ const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ const {supplementFilingPrices,sectorPriceCoverage,sectorSnapshot}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2026-12-31T00:00:00Z');
+ const base={...referenceSecPrices(secFilingView('QQQ',{now}),null,'6m',{now}),baseline:'2026-06-29',priceDate:'2026-12-29'};
+ const result=supplementFilingPrices(base);
+ assert.equal(result.priceCount,24);
+ assert.equal(result.tiles.length,101);
+ assert.ok(Math.abs(result.knownWeight-37.150033488877)<1e-9);
+ const mu=result.tiles.find(t=>t.ticker==='MU');
+ assert.equal(mu.baselineClose,1145.28);assert.equal(mu.priceClose,712.35);
+ assert.equal(mu.change,(712.35/1145.28-1)*100);
+ assert.match(mu.baselinePriceSourceUrl,/finance.yahoo.com/);
+ assert.match(mu.priceSourceUrl,/stockanalysis.com/);
+ assert.match(mu.priceEvidence,/사후 비교/);
+ const spcx=result.tiles.find(t=>t.ticker==='SPCX');assert.equal(spcx.baselineClose,164.19);assert.equal(spcx.priceClose,154.5);
+ assert.equal(supplementFilingPrices({...base,baseline:'2026-06-28'}).priceCount,0);
+ assert.equal(supplementFilingPrices({...base,priceDate:'2026-12-30'}).priceCount,0);
+ assert.equal(supplementFilingPrices({...base,version:'different'}).priceCount,0);
+ const primary={series:new Map([['MU',[{date:'2026-06-29',close:1000},{date:'2026-12-29',close:800}]]]),stale:new Set(),generatedOn:'2026-12-30'};
+ assert.equal(supplementFilingPrices(base,primary).tiles.find(t=>t.ticker==='MU').priceClose,800);
+ primary.series.get('MU').pop();assert.equal(supplementFilingPrices(base,primary).tiles.find(t=>t.ticker==='MU').change,null);
+ const snapshot=sectorSnapshot('QQQ',null,'6m',base.priceDate,base.baseline);
+ assert.ok(sectorPriceCoverage(snapshot,result).rows.every(r=>r.estimate===null));
+ assert.match(readFileSync('src/ui/phase15-overview-ui.mjs','utf8'),/사후 비교 · 당시 구성\/ETF 수익률 아님/);
+});
