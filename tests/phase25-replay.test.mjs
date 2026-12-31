@@ -480,3 +480,17 @@ test('사례별 보관값은 단절 구간을 비우고 관측일과 사후 보�
  assert.equal(cnn.toEdition,'2026-12-30');
  assert.ok(cnn.fromUrl!==cnn.toUrl&&Number.isFinite(cnn.fromValue)&&Number.isFinite(cnn.toValue));
 });
+
+test('보관판 사례는 종료월·후속 발표·불연속 호가·사례 밖 추정값을 구분한다',async()=>{
+ const {caseReports}=await import('../scripts/phase25-case-reports.mjs');
+ const read=(id,start,end)=>caseReports({id},'2026-12-29')({start,end});
+ const finra=read('margin_debt','2026-01-30','2026-02-27');
+ assert.deepEqual([finra.from,finra.to],['2025-12-31','2026-01-31']);
+ assert.match(read('sp500_forward_pe','2026-10-16','2026-11-12').reason,/2026-11-13/);
+ const nand=read('nand_price','2026-10-16','2026-11-12');
+ assert.deepEqual([nand.fromValue,nand.toValue],[16.883,16.152]);
+ assert.equal(read('nand_price','2026-10-01','2026-10-22').status,'참고 단일값');
+ assert.equal(read('algo_buying','2026-10-16','2026-11-12').status,'참고 단일값');
+ const cta=read('algo_buying','2026-10-09','2026-11-05');
+ assert.deepEqual([cta.fromValue,cta.toValue,cta.kind],[5.27,-4.41,'추정']);
+});
