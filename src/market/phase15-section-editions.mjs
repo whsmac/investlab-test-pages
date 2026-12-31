@@ -83,10 +83,20 @@ export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=nu
     // No mixing prices from unequal sources or share bases. Prefer the
     // longer, exact-basis archive only where Phase-1 has no matching view.
     const byDay=new Map(supplemental.map(r=>[r.date,r.value]));
-    const compatible=source?.url==='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'&&rows.every(r=>!byDay.has(r.date)||Math.abs(byDay.get(r.date)-r.value)<.005);
+    const primaryUrl=source?.url??priceSource?.url;
+    const primaryKnown=primaryUrl==='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'||primaryUrl===PORTFOLIO_PRICE_URL;
+    const primaryRows=primaryUrl===PORTFOLIO_PRICE_URL?(portfolioRowsFor(portfolioPrices,ticker)||[]).map(r=>({date:r.date,value:r.adjustedClose})):valid?rows:[];
+    const overlap=primaryRows.filter(r=>byDay.has(r.date));
+    const compatible=primaryKnown&&overlap.length>=2&&overlap.every(r=>Math.abs(byDay.get(r.date)-r.value)<(supplement.automatic?1e-8:.005));
     const incomplete=!v?.change||v.points.some((r,i)=>i&&Date.parse(r.date)-Date.parse(v.points[i-1].date)>7*86400000);
-    if(!v?.latest||(incomplete&&compatible&&compared.latest.date===v.latest.date&&compared.change&&Math.abs(compared.latest.value-v.latest.value)<.005)){
-     v=compared;source={label:supplement.label,url:supplement.url,checkedAt:supplement.checkedAt};
+    const noRollback=!primaryKnown||!primaryRows.length||compared.latest.date>=primaryRows.at(-1).date;
+    // A newer already-published Phase-1 close wins only with confirmed
+    // matching overlapping close basis; don't splice two source series.
+    const newer=!!v?.latest&&compared.latest.date>v.latest.date;
+    const sameDate=!!v?.latest&&compared.latest.date===v.latest.date;
+    const completeExtension=incomplete&&sameDate&&compared.change&&compared.points.length>=v.points.length&&Math.abs(compared.latest.value-v.latest.value)<.005;
+    if(noRollback&&(!v?.latest&&(!primaryKnown||!primaryRows.length||compatible)||(compatible&&((newer&&supplement.automatic&&!supplement.stale)||completeExtension)))){
+     v=compared;source={label:supplement.label,url:supplement.url,checkedAt:supplement.checkedAt,publishedAt:supplement.publishedAt,stale:supplement.stale};
      if(!v.change&&supplement.firstTrade===supplemental[0].date&&calendarStart(v.latest.date,period)<supplement.firstTrade){
       listingDate=supplement.firstTrade;listingChange=changeBetween('price',supplemental[0].value,v.latest.value);
       v={...v,points:supplemental,status:'상장 이후 이력 · 선택 기간 전체 수익률 아님'};

@@ -59,7 +59,7 @@ import {dailyReviewHistory,dailyReviewMissingLabel} from '../market/phase15-dail
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
-import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase15-model.mjs';
+import {adaptPhase1,loadPhase15,periodView,supportsPeriod,phase15PublishedReadOrigin} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows,monthlyBalanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
@@ -69,6 +69,7 @@ import {renderTextSections} from './phase15-editions-ui.mjs';
 import {readMissingWatchQuoteResult,watchQuoteView} from '../market/phase15-watchlist-quotes.mjs';
 import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
 import {publicWatchHistory} from '../market/phase15-watchlist-close-history.mjs';
+import {loadPublishedWatchYahoo,publishedWatchHistory,retainLatestWatchYahoo} from '../market/phase15-watchlist-published-yahoo.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
@@ -176,13 +177,22 @@ const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),
 let watchPhaseOneReady=false;
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),getMissingQuotes:readMissingWatchQuoteResult,quoteView:watchQuoteView,onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
- return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,watchHistory:publicWatchHistory,period};
+ return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,watchHistory:ticker=>publishedWatchHistory(state.watchYahooPrices,ticker,publicWatchHistory(ticker)),period};
 }
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;
  const options=watchPriceOptions();
  if(watchPhaseOneReady)void watchReader.resolveMissingPrices(options);
- renderWatchlistRead(root,watchReader,options);
+ renderWatchlistRead(root,watchReader,{...options,onRefresh:()=>void refreshWatchReader()});
+}
+// Explicit watchlist refresh reuses the latest existing public artifact only;
+// period changes and detail toggles never re-request it.
+async function refreshWatchReader(){
+ const current=state,token=request;
+ const [snapshot]=await Promise.all([loadPublishedWatchYahoo({origin:phase15PublishedReadOrigin(location.href)}).catch(()=>null),watchReader.open({consent:true})]);
+ if(current!==state||token!==request||document.hidden)return;
+ state.watchYahooPrices=retainLatestWatchYahoo(state.watchYahooPrices,snapshot);
+ drawWatchReader();refreshWatchStatus();
 }
 function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
@@ -652,7 +662,8 @@ function renderReservedSections(){
 }
 async function refresh(){
  const id=++request;watchPhaseOneReady=false;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
- const loaded=await loadPhase15({origin:location.href});
+ const [loaded,yahoo]=await Promise.all([loadPhase15({origin:location.href}),loadPublishedWatchYahoo({origin:phase15PublishedReadOrigin(location.href)}).catch(()=>null)]);
+ loaded.watchYahooPrices=retainLatestWatchYahoo(state.watchYahooPrices,yahoo);
  if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;watchPhaseOneReady=true;publicPolicyItem=policyRead.replace(loaded.items.get('fed_target_range'));for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';

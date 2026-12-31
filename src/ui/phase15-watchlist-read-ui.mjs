@@ -35,6 +35,8 @@ export function renderWatchlistRead(root,controller,options={}){
   }
   if(x.baseline)detail.append(el('span','muted','비교 '+x.baseline));
   if(x.source?.checkedAt)detail.append(el('p','muted','정규장 종가 · 공개 이력 확인 '+x.source.checkedAt));
+  if(x.source?.publishedAt)detail.append(el('p','muted','기존 자동수집 파일 게시 '+new Date(x.source.publishedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST'));
+  if(x.source?.stale)detail.append(el('p','muted','최신 종가 지연 · 마지막 확인 거래일 기준'));
   if(x.source){const link=el('a','muted',x.source.label);link.href=x.source.url;link.target='_blank';link.rel='noopener noreferrer';detail.append(link);}
   li.append(value);
   if(x.source&&x.points?.some((p,i)=>i>0&&!p.breakBefore))li.append(renderScalarChart({id:x.ticker,label:x.ticker,kind:'price',unit:'USD',references:[],cadence:'일간',binding:{source:x.source.label,sourceUrl:x.source.url}},{points:x.points,latest:x.latest,change:x.change,baseline:x.baseline,status:x.status},{interactive:true}));
@@ -50,6 +52,6 @@ export function renderWatchlistRead(root,controller,options={}){
   li.append(detail);
   list.append(li);
  }
- admin.append(button('다시 조회',()=>void controller.open({consent:true})),button('본인 목록 해제',()=>controller.clear()));root.prepend(list);
+ admin.append(button('다시 조회',()=>typeof options.onRefresh==='function'?options.onRefresh():void controller.open({consent:true})),button('본인 목록 해제',()=>controller.clear()));root.prepend(list);
 }
 

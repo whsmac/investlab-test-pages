@@ -27,7 +27,9 @@ const series=Array.from({length:40},(_,i)=>({date:date(40-i),close:100+i}));
 const prices=['^TNX','CL=F','GC=F','XLK'].flatMap((ticker,j)=>series.map((r,i)=>({ticker,source_symbol:ticker,trading_date:r.date,close_price:String(j===0?4+i/100:r.close),currency:'USD',price_basis:'unadjusted_close'})));
 const benchmark=['SPX','NDX'].flatMap(ticker=>series.map(r=>({ticker,source_symbol:ticker==='SPX'?'^GSPC':'^NDX',date:r.date,close:String(r.close),unit:'index_points',currency:'USD',price_basis:'index_close'})));
 const origin='https://whsmac.github.io/investlab-test-pages/';
+const watchRows=['MSFT','GOOGL','AMZN','META','TSLA','SPCX'].map(ticker=>({ticker,trading_date:date(1),close_price:'100',currency:'USD',price_basis:'unadjusted_close'}));
 const fixtures={
+ 'data/yahoo-public-review.json':{mode:'REVIEW_ONLY',source:'Yahoo Finance',database_insert_authorized:false,writes_performed:0,published_at:new Date(fixtureNow).toISOString(),observations:watchRows,row_count:watchRows.length},
  'data/market-trends-public-review.json':{mode:'MARKET_TRENDS_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,generated_on:date(0),observations:prices,row_count:prices.length},
  'data/market-index-benchmarks.json':{mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',generated_on:date(0),database_writes:0,writes_performed:0,observations:benchmark,row_count:benchmark.length},
  'data/portfolio-public-history.json':{format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,rows:[{ticker:'USDKRW',date:date(2),close:1400}]},
@@ -91,19 +93,19 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
   filter.value='hold';filter.onchange();assert.equal(list.children.length,16);assert.match(document.getElementById('phase15UpdateCount').textContent,/16 \/ 전체 60/);
   assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-nasdaq100_futures').textContent,'CME 나스닥100 선물');
-  search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,5);
+  search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,6);
   select('6개월');assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
   assert.equal(holdDetails('hy_spread').open,true);
   search.value='VIX';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
   filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
-  search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
+  search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,6);
   const dailySelect=document.getElementById('phase15DailyRun'),dailyStatus=document.getElementById('phase15DailyStatus');
   assert.ok(dailySelect.children.length>=4);dailySelect.value=DAILY_REVIEW_LOG[1].completedAt;dailySelect.onchange();
   assert.match(dailyStatus.textContent,/읽기\/관측값은 현재 기준/);assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/웹 보도 확인 · 이용조건 보류/);
   dailySelect.value=DAILY_REVIEW_LOG[2].completedAt;dailySelect.onchange();
   assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/신규\/정정\/보강 관측 저장 확인/);
   assert.match(dailyStatus.textContent,/저장 확인 19/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,20);
-  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[3].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 21/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,18);assert.ok(!list.children.some(n=>['cnn_fear_greed','sp500_forward_pe'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[4].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 23/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,16);assert.ok(!list.children.some(n=>['cdx_ig','cdx_hy'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
+  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,6);filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[3].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 21/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,18);assert.ok(!list.children.some(n=>['cnn_fear_greed','sp500_forward_pe'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[4].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 23/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,16);assert.ok(!list.children.some(n=>['cdx_ig','cdx_hy'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
 
   assert.equal(descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length,11);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(document.getElementById('heatmap_'+id).textContent,/과거 구성 판본/);
@@ -111,21 +113,21 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   detail('sp500').open=true;detail('cpi_core').open=true;by(detail('cpi_core'),n=>n.dataset.detailKey==='references').open=true;
   select('1일');assert.equal(detail('sp500').open,true);assert.equal(detail('cpi_core').open,true);assert.equal(by(detail('cpi_core'),n=>n.dataset.detailKey==='references').open,true);
   const svg=by(detail('sp500'),n=>n.tag==='svg'),info=by(detail('sp500'),n=>cls(n,'chart-detail'));svg.events.keydown({key:'Home',preventDefault(){}});assert.match(info.textContent,new RegExp(date(2)));
-  select('3년');assert.match(card('sp500').textContent,/기간 시작 관측값 부족/);assert.equal(calls.length,5);
+  select('3년');assert.match(card('sp500').textContent,/기간 시작 관측값 부족/);assert.equal(calls.length,6);
   // B161 actual application wiring using synthetic VIX pair, no extra request.
   const selected=(name,text)=>{const blob=new Blob([text]);return {name,size:blob.size,text:()=>blob.text(),arrayBuffer:()=>blob.arrayBuffer()};};
   const batchFiles=document.getElementById('phase15LocalBatchFiles'),batchStatus=document.getElementById('phase15LocalBatchStatus');
   batchFiles.files=[selected('VIX_History.csv','DATE,OPEN,HIGH,LOW,CLOSE\n12/07/2026,12,16,11,14\n12/08/2026,13,17,12,15\n'),selected('VIXCLS.csv','observation_date,VIXCLS\n2026-12-07,14\n2026-12-08,15\n')];
   await document.getElementById('phase15LocalBatchOpen').onclick();
   assert.match(batchStatus.textContent,/2개 파일 \/ 1개 조회 경로/);
-  assert.match(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,5);
+  assert.match(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,6);
   document.getElementById('phase15LocalBatchClear').onclick();
-  assert.match(batchStatus.textContent,/해제/);assert.doesNotMatch(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,5);
+  assert.match(batchStatus.textContent,/해제/);assert.doesNotMatch(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,6);
   const watch=document.getElementById('watchlist');by(watch,n=>n.tag==='button'&&n.textContent==='본인 인증 후 관심종목 불러오기').onclick();
   for(let i=0;i<10&&!watch.textContent.includes('본인 인증 실패');i++)await new Promise(resolve=>setImmediate(resolve));
-  assert.match(watch.textContent,/본인 인증 실패/);assert.equal(calls.length,5);
+  assert.match(watch.textContent,/본인 인증 실패/);assert.equal(calls.length,6);
   await document.getElementById('m2PrivateRead').onclick();
-  assert.match(document.getElementById('m2PrivateStatus').textContent,/실패/);assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.equal(calls.length,5);
+  assert.match(document.getElementById('m2PrivateStatus').textContent,/실패/);assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.equal(calls.length,6);
   listeners.storage({key:null});assert.match(document.getElementById('m2PrivateStatus').textContent,/해제/);
   // Existing SDK facade only; simulated owner / document reads. No credentials or external SDK.
   const owner='11111111-1111-4111-8111-111111111111',identity={data:{user:{id:owner,is_anonymous:false}}};
@@ -194,14 +196,14 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   await document.getElementById('phase15LocalBatchOpen').onclick();assert.doesNotMatch(cumulative.textContent,/누적 대조 완료/);
   await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(8개/);assert.match(cumulative.textContent,/고정 SHA\/원천 판본 미확인/);assert.doesNotMatch(cumulative.textContent,/876543/);
   document.getElementById('phase15LocalBatchClear').onclick();assert.doesNotMatch(cumulative.textContent,/누적 대조 완료/);
-  assert.equal(calls.length,5);assert.deepEqual(readCalls,firstReadPlan);
+  assert.equal(calls.length,6);assert.deepEqual(readCalls,firstReadPlan);
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(referenceStatus.textContent,'');assert.doesNotMatch(card('hbm_price').textContent,/보조 이력 .*건/);
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');for(const id of hasNew)assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
-  assert.equal(calls.length,5);assert.deepEqual(readCalls,firstReadPlan);
+  assert.equal(calls.length,6);assert.deepEqual(readCalls,firstReadPlan);
   document.hidden=false;documentEvents.visibilitychange();omitNext=true;
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/일부 복원/);
@@ -209,7 +211,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   listeners.storage({key:AUTH_STORAGE});assert.equal(referenceStatus.textContent,'');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
-  assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);assert.equal(pinnedNqCalls.length,1);
+  assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,6);assert.equal(pinnedNqCalls.length,1);
 
   assert.match(by(card('vix'),n=>cls(n,'latest')).textContent,/15\.43/);assert.match(card('vix').textContent,/Yahoo/);assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
  }finally{
