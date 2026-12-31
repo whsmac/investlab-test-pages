@@ -6,6 +6,7 @@ import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs'
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
 import {TRACKER_LAYOUT} from '../market/phase15-tracker-layout.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
+import {newerBtcUtcClose} from '../market/phase15-index-public-history.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
 const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우존스 산업평균','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물','US10Y'],vix:['변동성 지수','VIX']};
@@ -231,6 +232,15 @@ function build(card,m){
  }
  const longPublic=period!=='1d'&&publicRef?.points?.length>m.points.length&&!m.view.change&&['dow','nasdaq','sox','us2y','btc','nasdaq100_futures'].includes(id);
  if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ const btcClose=newerBtcUtcClose(id,m.view.latest?.date,publicRef?.asOf);
+ if(btcClose){
+  const line=make('small','');line.className='tracker-date-label';
+  line.append(document.createTextNode('12/30 UTC 종가 $'+fmt(btcClose.value,0)+' · '));
+  const link=make('a','CoinGecko · 별도 보고');link.href=btcClose.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);
+  // Insert after any independent reference block, not inside its time series.
+  const refBox=panel.querySelector('.tracker-public-reference');(refBox||dateLabel).after(line);
+  info.append(make('p',btcClose.note+' · '+btcClose.priorDate+' $'+fmt(btcClose.prior,0)+' 대비 '+((btcClose.value/btcClose.prior-1)*100).toFixed(2)+'% (동일 제공처 비교)'));
+ }
  const available=m.points.length>1;
  q('.il-title').after(q('.il-numbers'));
  q('.il-plot').hidden=!available;zoom.hidden=!available;
