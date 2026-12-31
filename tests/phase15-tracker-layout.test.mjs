@@ -47,12 +47,14 @@ test('public evidence is visible as a separate read-only reference, never overri
  assert.equal(p.value,18.9);assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
  assert.equal(dashboardReference(item('sox_forward_pe'),'1m').display,'12배 미만');
  assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
- assert.equal(dashboardReference(item('nasdaq'),'1m').value,24936.33);
- assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-28',value:25090.63}]},'1m').asOf,'2026-12-29');
+ assert.equal(dashboardReference(item('nasdaq'),'1m').value,24729.82);
+ assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-28',value:25090.63}]},'1m').asOf,'2026-12-30');
  const shortNasdaq={...item('nasdaq'),rows:[{date:'2026-12-29',value:24936.33}]};
  assert.equal(dashboardReference(shortNasdaq,'1m').sparse,true);
- assert.equal(dashboardReference(shortNasdaq,'1d'),null);
- assert.equal(dashboardReference({...shortNasdaq,rows:[{date:'2026-11-29',value:24400},...shortNasdaq.rows]},'1m'),null);
+ assert.equal(dashboardReference(shortNasdaq,'1d').asOf,'2026-12-30');
+ const currentNasdaq={...shortNasdaq,rows:[...shortNasdaq.rows,{date:'2026-12-30',value:24729.82}]};
+ assert.equal(dashboardReference(currentNasdaq,'1d'),null);
+ assert.equal(dashboardReference({...currentNasdaq,rows:[{date:'2026-11-30',value:24479.21},...currentNasdaq.rows]},'1m'),null);
  assert.equal(dashboardReference(item('cpi_core'),'1m').value,2.9);
  assert.equal(dashboardReference({...item('cpi_core'),rows:[{date:'2026-11-01',value:2.888}]},'1m'),null);
 });
