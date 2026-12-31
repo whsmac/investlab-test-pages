@@ -1,3 +1,5 @@
+import {usableNdxEstimate} from './ndx-estimate.mjs';
+import {NDX_PE_PROVIDER,NDX_PE_ALTERNATIVE} from '../market/phase15-dollarliquidity-ndx-policy.mjs';
 import {pendingReason,publicationDay} from './observation-status.mjs';
 import {IRATES_CDX_PROVIDER,IRATES_CDX_SOURCE,IRATES_CDX_ARCHIVE_NOTICE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
@@ -24,7 +26,7 @@ const specs=[
  ['srf',ny,'USD 백만',session,-1],
  ['btc','Coin Metrics','USD/BTC',daily,1],
  ['fear_greed','Alternative.me','포인트',daily,1],
- ['nasdaq100_forward_pe','Dollar Liquidity (dollarliquidity.com)','배',['12-26','12-27'],-1],
+ ['nasdaq100_forward_pe',NDX_PE_PROVIDER,'배',['12-26','12-27'],-1],
  ['dram_price',ecos,'지수 (2020=100)',monthly,1],
  ['nand_price',ecos,'지수 (2020=100)',monthly,1],
  ['margin_debt',fed,'USD 백만',quarter,1],
@@ -46,10 +48,11 @@ function direction(items,[id,source,unit,dates,polarity]){
     publications.some(d=>d===null||d>'2026-12-28'))return null;
  if(dates===credit&&rows.some(r=>r.sourceUrl!==IRATES_CDX_SOURCE||r.expiration!==rows[0].expiration||
   !validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel])))return null;
- if(dates===quarter||id==='nasdaq100_forward_pe'){
+ if(source===NDX_PE_PROVIDER&&!rows.every(r=>usableNdxEstimate(r,'2026-12-28')))return null;
+ if(dates===quarter){
   if(!rows.every(r=>r.estimated===true))return null;
  }
- const note=dates===credit?IRATES_CDX_ARCHIVE_NOTICE:id==='btc'?BTC_NOTICE:item.alternativeDefinition;
+ const note=source===NDX_PE_PROVIDER?NDX_PE_ALTERNATIVE:dates===credit?IRATES_CDX_ARCHIVE_NOTICE:id==='btc'?BTC_NOTICE:item.alternativeDefinition;
  const alternative=!!note||dates===quarter||source===ecos;
  const classification=dates===credit?(id==='cdx_ig'?'보고 거래 중앙값':'등가 스프레드 추정'):
   rows.some(r=>r.estimated??item.estimated)?'추정':'보고';

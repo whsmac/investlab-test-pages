@@ -1236,3 +1236,16 @@ test('v3 조기 폐장 후 확인한 관측은 다음 실제 거래일에만 반
  assert.equal(used('2026-12-24').date,'2026-12-23');
  assert.equal(used('2026-12-28').date,'2026-12-24');
 });
+
+test('restored single-report evidence stays outside the model after CSV link shortening',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {CURATED_REPORTS}=await import('../src/market/phase15-curated-report-policy.mjs');
+ for(const [id,report] of Object.entries(CURATED_REPORTS)){
+  const row={date:report.observation,source:report.provider,sourceUrl:report.url.split('?')[0]};
+  assert.ok(alternativeInput({id,rows:[row]}),id);
+ }
+ const cbc=CURATED_REPORTS.dow;
+ const row={date:cbc.observation,source:cbc.provider,sourceUrl:cbc.url.split('?')[0]};
+ assert.equal(alternativeInput({id:'dow',rows:[{...row,sourceUrl:row.sourceUrl+'?idxno=2'}]}),false);
+ assert.equal(alternativeInput({id:'dow',rows:[{...row,date:'2026-12-23'}]}),false);
+});

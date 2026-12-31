@@ -155,3 +155,32 @@ test('owner CDX comparison joins both accepted endpoints and maturities, indepen
  assert.equal(run().count,3);
  assert.doesNotMatch(JSON.stringify(run()),/2031|printCount|quoteModel/);
 });
+
+import {historyDirections} from '../src/phase25/owner-history-directions.mjs';
+import {alternativeInput} from '../src/phase25/alternative-editions.mjs';
+import {NDX_PE_PROVIDER as provider,NDX_PE_CANONICAL as api,NDX_PE_SERIES as series} from '../src/market/phase15-dollarliquidity-ndx-policy.mjs';
+
+test('independent NDX estimates stay descriptive across archive and API forms',()=>{
+ const id='nasdaq100_forward_pe';
+ for(const identity of [{sourceUrl:api},{url:api+'?days=1096'},{seriesId:series},{source:provider}]){
+  assert.ok(alternativeInput({id,rows:[identity]}));
+  assert.ok(alternativeInput({id:'sp500_forward_pe',binding:identity}));
+ }
+ const rows=[26,27].map(day=>({source:provider,sourceUrl:api,date:'2026-12-'+day,value:day,estimated:true,breakBefore:false}));
+ rows[1].sourceUrl+='?days=1096';
+ const items=new Map([[id,{id,rows,private:true,modelEligible:false,unit:'배'}]]);
+ const [record]=historyDirections(items);
+ assert.ok(record.history.alternative);
+ assert.deepEqual(record.history.publications,[null,null]);
+ for(const patch of [{estimated:false},{sourceUrl:api+'?days=9999'},{value:0},{series:'SOX'},{unit:'%'},{state:'revision'},{releaseDate:'2026-12-29'}]){
+  rows[1]={...rows[0],date:'2026-12-27',...patch};
+  assert.deepEqual(historyDirections(items),[]);
+ }
+});
+
+test('valuation calendar omits unresolved or later editions without filling the gap',()=>{
+ const rows=dates.map(date=>({date,value:21,source:provider,sourceUrl:api,estimated:true}));
+ rows[1].releaseDate='2026-10-02';
+ rows[2].state='revision';
+ assert.deepEqual(valuationDates({rows},market,provider).map(m=>[m.unique,m.missing]),[[1,2],[1,0]]);
+});

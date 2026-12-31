@@ -1,3 +1,5 @@
+import {usableNdxEstimate} from './ndx-estimate.mjs';
+import {NDX_PE_PROVIDER} from '../market/phase15-dollarliquidity-ndx-policy.mjs';
 import {alternativeEditions} from './alternative-editions.mjs';
 import {IRATES_CDX_SOURCE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
 import {creditEditionSummary,consecutiveEdition,isBoardBalance,matchesWeeklyAverage,publicationDay,pendingReason} from './observation-status.mjs';
@@ -162,6 +164,7 @@ export function valuationDates(item,market,source){
  const seen=new Map();
  for(const row of item.rows){
   if(row.source!==source||!validDay(row.date)||row.date>market.asOf)continue;
+  if(source===NDX_PE_PROVIDER&&!usableNdxEstimate(row,market.asOf))continue;
   seen.set(row.date,(seen.get(row.date)??0)+1);
  }
  if(!seen.size)return [];

@@ -1,3 +1,5 @@
+import {CURATED_REPORTS,curatedEditions} from '../market/phase15-curated-report-policy.mjs';
+import {ndxEstimateOrigin} from './ndx-estimate.mjs';
 import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mjs';
 import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
@@ -174,6 +176,16 @@ const excludedReferences=Object.freeze({
  fear_greed:referenceSet([SENTIMENT_PUBLIC.fear_greed.crosscheck,SENTIMENT_PUBLIC.fear_greed.url]),
  hbm_price:hbmReferences,gpu_price:gpuReferences
 });
+// The owner CSV removes query strings, including the article identifier.
+// Match the shortened path only together with the original provider and day.
+const archivedReports=Object.keys(CURATED_REPORTS).flatMap(id=>curatedEditions(id));
+function archivedObservation(row){
+ if(row.curatedReport===true)return true;
+ if(!row.date||!row.source)return false;
+ return archivedReports.some(report=>row.date===report.observation&&row.source===report.provider&&
+  [row.sourceUrl,row.url].some(url=>url===report.url.split('?')[0]||referenceKey(url)===referenceKey(report.url)));
+}
+
 export function alternativeInput(item){
  const spec=definition(item.id);
  const excluded=excludedReferences[item.id];
@@ -182,7 +194,7 @@ export function alternativeInput(item){
   if(!r)return false;
   // Identify stored proxies before routing by destination ID. A misplaced
   // ECOS row in the general PPI series must not become a model observation.
-  if(r.source===BOK_MEMORY_PROVIDER||[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
+  if(archivedObservation(r)||ndxEstimateOrigin(r)||r.source===BOK_MEMORY_PROVIDER||[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
     typeof v==='string'&&(v.startsWith(Z1_MARGIN_SOURCE)||v.startsWith(BOK_MEMORY_SOURCE)||
      alternativeSeries.some(code=>v.includes(code)))))return true;
   if(!spec&&!excluded&&!flowReport)return false;
