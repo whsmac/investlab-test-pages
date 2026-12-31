@@ -13,7 +13,7 @@ test('B250 actual 12/29 provider observation from default API, normalized row, d
  assert.equal(FNG_PUBLIC.rowsSha,createHash('sha256').update(JSON.stringify(FNG_PUBLIC.rows)).digest('hex'));
  assert.equal(new Date(+FNG_PUBLIC.timestamp*1000).toISOString(),FNG_PUBLIC.observedAt);
  assert.equal(FNG_PUBLIC.value,12);assert.equal(FNG_PUBLIC.priorCommittedThrough,'2026-12-28');assert.equal(FNG_PUBLIC.accountWrites,0);
- assert.equal(RECURRING_RECEIPTS.filter(r=>r.id==='fear_greed').map(r=>r.last).sort().at(-1),FNG_PUBLIC.priorCommittedThrough);
+ assert.equal(RECURRING_RECEIPTS.filter(r=>r.id==='fear_greed'&&r.retrievedOn<=FNG_PUBLIC.checkedOn).map(r=>r.last).sort().at(-1),FNG_PUBLIC.priorCommittedThrough); // historical B250 evidence, not a limit on later successful receipts
  assert.match(evidenceLines('fear_greed').at(-1).detail,/12점.*계정 저장\/자동수집 성공 미확인/);assert.deepEqual(fngPublicEvidence('vix'),[]);
 });
 test('B250 default API is one row only, exact URL preserved through local prepare and mock restore',async()=>{
