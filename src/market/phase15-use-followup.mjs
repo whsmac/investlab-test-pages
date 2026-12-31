@@ -6,6 +6,7 @@ import {PUBLIC_FACTS} from './phase15-public-evidence.mjs';
 import {validDay} from './phase15-model.mjs';
 import {gpuUrl} from './phase15-account-gpu.mjs';
 import {GS_FLOW} from './phase15-public-gap-followup.mjs';
+import {FNG_DISPLAY_PUBLIC} from './phase15-fng-public-reference.mjs';
 
 export function annualForecasts(releases=[]){
  const valid=r=>r?.format==='P15_ANNUAL_PREVIEW_1'&&r.id==='sp500_growth_margin'&&/^CY20\d\d$/.test(r.target)&&validDay(r.published)&&r.source==='FactSet'&&/^https:\/\/insight\.factset\.com\/sp-500-cy-/.test(r.url)&&[r.earningsGrowth,r.revenueGrowth,r.netMargin].every(Number.isFinite);
@@ -255,7 +256,7 @@ export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
  vix:{date:'2026-12-30',value:16.82,prior:15.55,priorDate:'2026-12-29',source:'Yahoo Finance · ^VIX 종가',url:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d',kind:'보고',observedAt:'2026-12-30T15:15:01-06:00'},
- fear_greed:{date:'2026-12-30',value:10,prior:12,priorDate:'2026-12-29',source:'Alternative.me',url:'https://alternative.me/crypto/fear-and-greed-index/',kind:'보고'},
+ fear_greed:FNG_DISPLAY_PUBLIC,
  cnn_fear_greed:{date:'2026-12-30',value:44,prior:49,source:'The Papermates · CNN 2차 표시',url:'https://mypapermates.com/fear-and-greed',kind:'보고/2차 · 12/30 18:59 EST 장후 · 마감 미확정',observedAt:'2026-12-30T18:59:00-05:00',week:52,month:30,year:46}
 };
 
