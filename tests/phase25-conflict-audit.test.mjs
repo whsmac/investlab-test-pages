@@ -88,7 +88,12 @@ test('공통일 대조 기록은 출처 차이 및 사후 발표를 모델에서
  }
  const last=rows.find(r=>r[2]==='cnn_fear_greed'&&r[3]===day);
  assert.equal(last[6],'2026-12-30');
- assert.equal(rows.filter(r=>r[16].includes('표시')).length,13);
+ assert.equal(rows.filter(r=>r[2]!=='btc'&&r[16].includes('표시')).length,13);
+ const btc=rows.filter(r=>r[2]==='btc');
+ assert.equal(btc.filter(r=>r[16].startsWith('선택한')).length,9);
+ assert.equal(btc.at(-1)[9],48033.08);
+ assert.match(btc.at(-1)[15],/미국 장 마감 후.*모델 제외/);
+ assert.ok(btc.every(r=>r[11].includes('statmuse.com')&&r[13]===Math.abs(r[5]-r[9])));
  assert.match(last[16],/기준일 이후 보도/);
  assert.match(rows.find(r=>r[2]==='cnn_fear_greed'&&r[3]==='2026-12-28')[16],/종가 전 공개 미확인/);
  assert.match(last[15],/기준일 이후/);

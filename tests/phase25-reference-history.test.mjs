@@ -59,7 +59,15 @@ test('reference charts retain gaps, ranges and report cutoff without changing so
  const cpi=at('cpi_headline');
  assert.deepEqual(cpi.labels.filter((_,i)=>cpi.breaks[i]),['2025-11','2026-11']);
  assert.equal(at('cnn_fear_greed').labels.at(-1),'2026-12-24');
- assert.equal(at('btc').labels.at(-1),'2026-12-29');
+ const bitcoin=at('btc');
+ assert.equal(bitcoin.labels.at(-1),'2026-12-29');
+ assert.match(bitcoin.notice,/Coin Metrics/);
+ const last=bitcoin.samples.at(-1);
+ assert.equal(last.value,48051.7421656809);
+ assert.equal(last.crossCheck.value,48033.08);
+ assert.match(last.crossCheck.detail,/사후 참고/);
+ assert.doesNotMatch(bitcoin.samples.at(-2).crossCheck.detail,/사후 참고/);
+ assert.equal(bitcoin.lines['USD/BTC'].at(-1),last.value);
  assert.deepEqual(Object.values(at('fed_target_range').lines).map(v=>v.at(-1)),[4,4.25]);
  const sofr=at('sofr');
  assert.equal(sofr.breaks[sofr.labels.indexOf('2026-11-12')],true);
@@ -73,7 +81,14 @@ test('direct chart pins both H.10 endpoints, ignores fallback and rejects estima
  const source='Federal Reserve H.10 DEXKOUS';
  const rows=[{date:input.previousDate,value:input.previousValue,source},{date:input.date,value:1333.06,source},
   {date:'2026-12-29',value:1337,source:'Yahoo Finance KRW=X'}];
- const plot=()=>directPlot(input,{id:input.id,unit:input.unit,rows},'2026-12-29');
+ const plot=fx=>directPlot(input,{id:input.id,unit:input.unit,rows},'2026-12-29',fx);
+ const quote={source:'Yahoo Finance KRW=X',date:input.date,value:1334};
+ const paired=plot({yahooEvidence:[quote,rows[2]]});
+ assert.equal(paired.samples[1].crossCheck.value,1334);
+ assert.deepEqual(paired.lines,plot().lines);
+ for(const fx of [{yahooEvidence:[quote,quote]},{yahooEvidence:[{...quote,private:true}]},
+  {yahooEvidence:[{...quote,estimated:true}]},{fallbackFailed:true,yahooEvidence:[quote]}])
+  assert.deepEqual(plot(fx),plot());
  assert.deepEqual(plot().labels,['2026-12-23','2026-12-24']);
  rows[0].value++;
  assert.equal(plot(),null);

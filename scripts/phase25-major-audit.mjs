@@ -188,7 +188,7 @@ export function periodReview(d,history,periods){
  return [conflicts,holds.join(' / ')];
 }
 
-export async function majorCsv(items,results,report='major',checkChart){
+export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
@@ -283,7 +283,7 @@ export async function majorCsv(items,results,report='major',checkChart){
    if(basis&&change[0])change[0]=basis+change[0];
    const h=o?null:referenceHistory(id,asOf);
    const plot=o?directPlot({id,fields:o.values,unit:o.unit,date:o.date,source:o.source,estimated:o.classification!=='보고',
-    previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf):referencePlot(id,asOf);
+    previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
    if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
@@ -304,8 +304,10 @@ export async function majorCsv(items,results,report='major',checkChart){
      if(p.release)assert.ok(p.release.day<asOf||p.release.day===asOf&&!p.release.afterClose);
      assert.deepStrictEqual(p.receipt,nyFedReceipt(id,p.date,asOf,receipts.RECURRING_RECEIPTS));
      const check=p.crossCheck;
-     if(id==='cnn_fear_greed'||id==='nasdaq100_futures'){
-      const other=id==='cnn_fear_greed'?follow.CNN_CLOSE_REFERENCE:history.NQ_RTH_REFERENCE;
+     if(['cnn_fear_greed','nasdaq100_futures','btc'].includes(id)){
+      const other=id==='btc'?history.publicIndexReference(id,'3y'):
+       id==='cnn_fear_greed'?follow.CNN_CLOSE_REFERENCE:history.NQ_RTH_REFERENCE;
+      if(id==='btc')assert.equal(plot.notice,history.PUBLIC_BTC_NOTICE);
       const matches=other.points.filter(point=>point.date===p.date);
       assert.ok(matches.length<=1);
       assert.equal(!!check,matches.length===1);
@@ -321,7 +323,7 @@ export async function majorCsv(items,results,report='major',checkChart){
       assert.ok(url.startsWith('https://')&&Number.isFinite(line[i]));
       assert.equal(line[i],p.upperUrl?(j?p.value.upper:p.value.lower):p.value);
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
-       plot.kind,p.published??'미확인',p.source,url,p.role??'참고 · 계산 제외',scalarSources.get(id)?.notice,
+       plot.kind,p.published??'미확인',p.source,url,p.role??'참고 · 계산 제외',plot.notice??scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
        check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
        p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url,releaseBoundary(p,asOf)]);
@@ -348,7 +350,17 @@ export async function majorCsv(items,results,report='major',checkChart){
  if(report==='pairs'){
   const days=new Set(Object.values(results).map(r=>r.asOf));
   if(days.size!==1)throw Error('공통 전망 기준일 확인 필요');
-  return encodeCsv(sourcePairs(release,[...days][0],history,follow));
+  const [day]=days;
+  const ledger=sourcePairs(release,day,history,follow);
+  // Only the H.10 series participates in v3. The Yahoo side was checked
+  // against the separate saved file in verifyChartRows.
+  for(const p of seen.get(day+'usdkrw')?.samples??[]){
+   const q=p.crossCheck;
+   if(q)ledger.push([release,day,'usdkrw',p.date,p.source,p.value,'미확인',p.url,
+    q.source,q.value,'미확인',q.url,'KRW/USD',q.difference,'관측 시각·기준 별도 · 등락률 아님',
+    'H.10 '+p.role+' · Yahoo 보조값 모델 제외','선택한 관측값 출처에 표시']);
+  }
+  return encodeCsv(ledger);
  }
  return encodeCsv(report==='samples'?samples:report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);
 }

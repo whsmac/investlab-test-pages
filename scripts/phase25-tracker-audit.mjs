@@ -120,6 +120,15 @@ export function verifyChartRows(id,plot,files,end){
   if(!eligibleClose(id,r)||date!==p.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
      (i&&quoteBreak(rows[i-1],r)&&!plot.breaks[i]))
    throw Error(id+' 그래프 원행 불일치 '+date);
+  if(id==='usdkrw'){
+   const yahoo=files.get('recent-usdkrw-history');
+   const matches=yahoo?.rows.filter(q=>q.date===date)??[];
+   const q=matches[0],check=p.crossCheck;
+   if(matches.length>1||!!check!==!!q||q&&(q.ticker!=='USDKRW'||!reportedClose(q)||!fxSourceMatches(q,true)||
+      yahoo.source!=='Yahoo Finance KRW=X'||check.source!==yahoo.source||check.value!==q.close||
+      check.difference!==Math.abs(q.close-p.value)))
+    throw Error(id+' 보조 환율 대조 불일치 '+date);
+  }
  });
 }
 
@@ -310,7 +319,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
  if(compareSamples||comparePairs||compareMajor||comparePeriods||compareFlows||compareFunds){
   const {majorCsv}=await import('./phase25-major-audit.mjs');
   const report=compareSamples?'samples':comparePairs?'pairs':comparePeriods?'periods':compareFunds?'funds':compareFlows?'flows':'major';
-  return {major:await majorCsv(items,results,report,(id,plot,end)=>verifyChartRows(id,plot,filesRead,end))};
+  return {major:await majorCsv(items,results,report,(id,plot,end)=>verifyChartRows(id,plot,filesRead,end),fx)};
  }
  return {etfs:etfCoverage(quotes,portfolio,today),sixMonthEtfs:etfCoverage(quotes,portfolio,today,'6m'),date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
 }

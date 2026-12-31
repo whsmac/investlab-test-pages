@@ -8,7 +8,7 @@ import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 import {issuedValue,reportedClose} from './public-inputs.mjs';
-import {DGS2_ROWS,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
@@ -96,7 +96,7 @@ function dailyBreak(p,i,rows){
 
 // The model uses the direct pair, not every point visible on the chart.
 // Pin both endpoints and keep H.10 separate from the later Yahoo fallback.
-export function directPlot(input,item,asOf){
+export function directPlot(input,item,asOf,fx){
  if(!input||!issuedValue(input)||!input.publicSourceUrl||!validDay(asOf)||
     item?.private||item?.id!==input.id||item.unit!==input.unit||!Array.isArray(item.rows)||
     !validDay(input.date)||input.date>asOf)return null;
@@ -111,6 +111,12 @@ export function directPlot(input,item,asOf){
  if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
  const samples=rows.map(({date,value})=>({date,value,source,url:binding.sourceUrl,
   role:date===input.date?'직접 입력 · 기준값':date===input.previousDate?'직접 입력 · 직전값':'과거 이력 · 현재 방향 산출 제외'}));
+ if(input.id==='usdkrw'&&!input.private&&!fx?.private&&!fx?.fallbackFailed&&Array.isArray(fx?.yahooEvidence)){
+  const source='Yahoo Finance KRW=X';
+  const points=fx.yahooEvidence.map(p=>({date:p.date,value:p.source===source&&reportedClose(p)&&p.value>0?p.value:null}));
+  attachComparisons(samples,{source,points,url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json'},
+   input.date,input.unit,'H.10과 관측 시각·기준 별도 · 등락률 아님');
+ }
  return {samples,labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
   breaks:rows.map((p,i)=>i>0&&(dailyBreak(p,i,rows)||quoteBreak(rows[i-1],p))),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
 }
@@ -121,9 +127,9 @@ function attachComparisons(samples,other,asOf,unit,limit){
  for(const {first,second,difference} of pairedReports(samples,other.points,asOf)){
   const timing=other.checked?(other.checked>asOf?'전망일 이후 대조 ':'대조 ')+other.checked:'공개 시각 미확인';
   first.crossCheck={source:other.source,url:second.sourceUrl??other.url,value:second.value,
-   checked:other.checked,difference,detail:[first.date+' 마감 보고',second.value.toLocaleString('ko-KR')+' '+unit,
+   checked:other.checked,difference,detail:[first.date+(unit==='KRW/USD'?' 환율 보고':' 마감 보고'),second.value.toLocaleString('ko-KR')+' '+unit,
     difference?'출처 간 절대 차이 '+difference.toLocaleString('ko-KR')+' '+unit:'보고값 일치',
-    timing,limit,'모델 제외'].join(' · ')};
+    timing,limit,unit==='USD/BTC'&&first.date===asOf?'기준일 미국 장 마감 후 · 사후 참고':'','모델 제외'].filter(Boolean).join(' · ')};
  }
 }
 
@@ -167,7 +173,7 @@ export function referencePlot(id,asOf){
   id==='sofr'?'SOFR 유효일 기준 · 다음 영업일 공표':
   id==='srf'?'전체 담보 낙찰 합계 · 시험 포함 · 정규 SRF 사용액과 구분':
   id==='fed_target_range'?'일별 효력 범위':id==='us2y'?'미 국채 2년물 금리':id==='tga'?'수요일 잔액':
-  id==='btc'?'UTC 일말 기준가격':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
+  id==='btc'?'UTC 일말 기준가격 · 미국 장 마감 후':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
  const samples=rows.map(p=>{
   const events=h.events.get(period(p))??[];
   const [,,day,agency,link,afterClose]=events.length===1?events[0]:[];
@@ -176,8 +182,13 @@ export function referencePlot(id,asOf){
    receipt:nyFedReceipt(id,p.date,asOf),
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
+ if(id==='btc'){
+  const last=samples.at(-1);
+  if(last.date===asOf)last.role='기준일 미국 장 마감 후 · 사후 참고 · 계산 제외';
+  attachComparisons(samples,publicIndexReference('btc','3y'),asOf,unit,'UTC 일말과 산출 시점 별도 · 등락률 아님');
+ }
  if(cnn)attachComparisons(samples,CNN_CLOSE_REFERENCE,asOf,'점','2차 집계 · 공식 종가 미확인');
- return {lines,labels,breaks,basis,source:h.source,kind:h.kind,samples};
+ return {lines,labels,breaks,basis,notice:id==='btc'?PUBLIC_BTC_NOTICE:undefined,source:h.source,kind:h.kind,samples};
 }
 
 // Open only on a user's click. Do not mirror or download the underlying series.

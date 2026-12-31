@@ -54,6 +54,8 @@ export function sourcePairs(release,asOf,history,follow){
  const a=follow.CNN_BENZINGA_HISTORY,b=follow.CNN_CLOSE_REFERENCE;
  const nq=history.publicIndexReference('nasdaq100_futures','3y'),rth=history.NQ_RTH_REFERENCE;
  for(const [id,left,right,unit,note] of [
+  ['btc',{source:history.PUBLIC_BTC_ROWS[0].source,points:history.PUBLIC_BTC_ROWS},
+   history.publicIndexReference('btc','3y'),'USD/BTC',history.PUBLIC_BTC_NOTICE+' · UTC 일말과 산출 시점 별도 · 등락률 아님'],
   ['cnn_fear_greed',a,b,'점','2차 마감 보도 · 공식 종가 미확정'],
   ['nasdaq100_futures',nq,rth,'pt','정규장 마감 보도 · 월물·롤·정산가 미확인']
  ]){
@@ -62,18 +64,19 @@ export function sourcePairs(release,asOf,history,follow){
   if(!pairs.length)throw Error(id+' 공통 관측 누락');
   for(const {date,first,second,difference} of pairs){
    const url=first.url??first.sourceUrl;
-   if(!url||!right.url||id==='cnn_fear_greed'&&(!validDay(first.published)||first.published<date||!validDay(right.checked)))
+   const rightUrl=second.sourceUrl??right.url;
+   if(!url||!rightUrl||id==='cnn_fear_greed'&&(!validDay(first.published)||first.published<date||!validDay(right.checked)))
     throw Error(id+' 보도일·출처 확인 필요');
    const later=first.published>asOf||right.checked>asOf;
    const sample=displayed.get(date);
    if(sample&&(sample.value!==first.value||sample.url!==url||sample.crossCheck?.value!==second.value||
-      sample.crossCheck?.difference!==difference||sample.crossCheck?.url!==right.url))
+      sample.crossCheck?.difference!==difference||sample.crossCheck?.url!==rightUrl))
     throw Error(id+' '+date+' 그래프와 출처 대조표 불일치');
    const status=sample?'선택한 관측값 출처에 표시':first.published>asOf?'기준일 이후 보도':
     first.published===asOf?'당일 보도 · 종가 전 공개 미확인':'그래프 표시 구간 밖';
    rows.push([release,asOf,id,date,left.source,first.value,first.published??'미확인',url,
-    right.source,second.value,right.checked??'미확인',right.url,unit,difference,note,
-    (later?'기준일 이후 보도·대조 포함':'공개 시각 미확인')+' · 모델 제외',status]);
+    right.source,second.value,right.checked??'미확인',rightUrl,unit,difference,note,
+    (id==='btc'&&date===asOf?'기준일 UTC 일말 · 미국 장 마감 후 · 사후 참고':later?'기준일 이후 보도·대조 포함':'공개 시각 미확인')+' · 모델 제외',status]);
   }
  }
  return rows;

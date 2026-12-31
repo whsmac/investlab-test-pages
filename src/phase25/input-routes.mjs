@@ -245,7 +245,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model)],{type:'text/csv;charset=utf-8'}));
+  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model,market)],{type:'text/csv;charset=utf-8'}));
   a.download=asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
@@ -262,7 +262,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
    audit.select(r);
-   const chart=input?directPlot(input,market?.items?.get(r.id),asOf):referencePlot(r.id,asOf);
+   const chart=input?directPlot(input,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
    if(chart){
     const figure=el(section,'div');
     figure.className='reference-plot';
@@ -271,6 +271,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      chart.samples?v=>v.toLocaleString('ko-KR',{maximumFractionDigits:3}):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
+    if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
      const {source,url,upperUrl,published,session,release,role,crossCheck,receipt}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
@@ -395,7 +396,7 @@ function referenceText(note,comparisons,urls){
 
 // Export public evidence only. Keep columns explicit so later internal
 // metadata or raw observations cannot accidentally appear in a download.
-export function routeCsv(rows,symbol,asOf,model){
+export function routeCsv(rows,symbol,asOf,model,market){
  const escape=v=>{
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
@@ -408,8 +409,10 @@ export function routeCsv(rows,symbol,asOf,model){
   const comparisons=[...(ref?.comparisons??[])];
   const event=!v&&releaseCitation(r.id,ref,asOf);
   if(event)comparisons.push(event);
-  const chart=!v&&ref&&referencePlot(r.id,asOf);
+  const chart=v&&r.id==='usdkrw'?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):
+   !v&&ref&&referencePlot(r.id,asOf);
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
+  if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
   for(const {crossCheck,receipt} of chart?.samples??[]){
    if(crossCheck)comparisons.push(crossCheck);
    if(receipt&&!comparisons.some(c=>c.detail.includes(receipt.note)))
