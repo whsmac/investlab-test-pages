@@ -676,3 +676,34 @@ test('동일 출처 별도 비교는 직전 관측 보류와 그래프 단절을
  assert.match(observationReading(hy.at(-1),day),/-0.02 가격 포인트 · 등가 347 bp .*정수 반올림.*기준일 이후 확인/);
  assert.doesNotMatch(observationReading(hy.at(-2),day),/정수 반올림|기준일 이후 확인/);
 });
+
+test('BTC 사례 대조는 두 미국 거래일의 직전 UTC 일말값만 사용한다',async()=>{
+ const {sessionEvidenceFor}=await import('../src/phase25/public-history-reference.mjs');
+ const {PUBLIC_BTC_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
+ const start='2026-04-01',end='2026-04-13',prior='2026-04-10';
+ const previous=new Map([[end,prior]]);
+ const rows=PUBLIC_BTC_ROWS.filter(p=>p.date>=start&&p.date<=end);
+ const check=points=>sessionEvidenceFor('btc',[{start,end}],previous,end,points).windows;
+ assert.deepEqual(check(rows),[{prior,end,from:'2026-04-09',to:'2026-04-12',
+  fromValue:rows.find(p=>p.date==='2026-04-09').value,toValue:rows.find(p=>p.date==='2026-04-12').value}]);
+ const sunday=rows.find(p=>p.date==='2026-04-12');
+ const other=rows.filter(p=>p!==sunday);
+ for(const points of [other,[...rows,sunday],[...other,{...sunday,estimated:true}],
+  [...other,{...sunday,source:'StatMuse'}],rows.filter(p=>p.date!=='2026-04-09')])
+  assert.deepEqual(check(points),[]);
+ assert.deepEqual(sessionEvidenceFor('btc',[{start,end}],previous,prior,rows).windows,[]);
+});
+
+test('연방기금금리 사례는 두 효력일의 상한·하한과 출처를 모두 요구한다',async()=>{
+ const {sessionEvidenceFor,historySeries}=await import('../src/phase25/public-history-reference.mjs');
+ const start='2026-04-01',end='2026-04-13',prior='2026-04-10';
+ const previous=new Map([[end,prior]]);
+ const [a,b]=historySeries.get('fed_target_range').filter(p=>[prior,end].includes(p.date));
+ const check=(points,day=end)=>sessionEvidenceFor('fed_target_range',[{start,end}],previous,day,points).windows;
+ assert.deepEqual(check([a,b]),[{prior,end,from:prior,to:end,fromValue:a.value,toValue:b.value}]);
+ for(const patch of [{upperUrl:null},{value:{lower:3}},{value:{upper:4}},
+  {value:{lower:5,upper:4}},{estimated:true}])
+  assert.deepEqual(check([a,{...b,...patch}]),[]);
+ assert.deepEqual(check([a,b],prior),[]);
+ assert.deepEqual(check([a,a,b]),[]);
+});

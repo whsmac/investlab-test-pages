@@ -297,7 +297,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
-  const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date,today).map(r=>[r.route.id,r]));
+  const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues,cases:selected.cases,previous},rows.at(-1).date,today).map(r=>[r.route.id,r]));
   const releaseFor=releaseLookup(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
@@ -313,7 +313,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
    const route=routes?.items.find(r=>r.id===id);
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
    const item=items.get(id);
-   const connection={route:item?.binding?.route??null,rows:item?.rows?.length??0,
+   const connection={...(roles.get(id).sessionEvidence&&{sessionEvidence:roles.get(id).sessionEvidence}),route:item?.binding?.route??null,rows:item?.rows?.length??0,
     exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
     ...(reviewLinks.length?{reviewLinks}:{}),
     release:releaseFor(id,reference?.date,row?undefined:reference),

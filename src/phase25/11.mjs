@@ -24,6 +24,7 @@ import {trackerDefinitions} from './tracker-model.mjs';
 import {releaseDelay} from './release-delay.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {oppositionPanel} from './opposition.mjs';
+import {previousSessions} from './index-sessions.mjs';
 import {inputRoutePanel} from './input-routes.mjs';
 import {ownerCitations} from './source-notes.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
@@ -76,7 +77,7 @@ export async function render(root,market){
  function show(){
   disposeRoutes?.();disposeStudy?.();
   area.replaceChildren();
-  const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items);
+  const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items,true);
   const {estimates:path,coverage}=selected;
   const pair=publicPair(ticker.value,last.date,last.close,selected);
   if(path.length){
@@ -277,7 +278,7 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market);
+  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows));
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);

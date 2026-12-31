@@ -83,3 +83,37 @@ export function indexReferences(id,asOf){
  }
  return refs;
 }
+
+// The UTC close for a US trading date occurs after that market's close.
+// Check the preceding UTC day at each endpoint, without filling missing days
+// or claiming the retrospective edition was published by that session.
+export function sessionEvidenceFor(id,cases,previous,asOf,rows=historySeries.get(id)){
+ const btc=id==='btc';
+ if(!btc&&id!=='fed_target_range')return null;
+ if(!cases?.length||!previous||!validDay(asOf))return null;
+ const priorDay=date=>new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
+ const source=historySeries.get(id)[0];
+ const byDate=new Map();
+ for(const r of rows){
+  if(!validDay(r.date)||r.date>asOf||(btc&&r.date===asOf))continue;
+  const valid=r.source===source.source&&r.sourceUrl===source.sourceUrl&&r.estimated===false&&
+   (btc?r.kind===source.kind&&Number.isFinite(r.value)&&r.value>0:
+    r.upperUrl===source.upperUrl&&Number.isFinite(r.value?.lower)&&Number.isFinite(r.value?.upper)&&
+    r.value.lower<=r.value.upper);
+  byDate.set(r.date,valid&&!byDate.has(r.date)?r:null);
+ }
+ const windows=[];
+ for(const {start,end} of cases){
+  const prior=previous.get(end);
+  if(!validDay(start)||!validDay(end)||!validDay(prior)||prior<start||prior>=end||end>asOf)continue;
+  const from=btc?priorDay(prior):prior,to=btc?priorDay(end):end;
+  const a=byDate.get(from),b=byDate.get(to);
+  if(!a||!b)continue;
+  windows.push({prior,end,from,to,fromValue:a.value,toValue:b.value});
+ }
+ const kind=btc?source.kind:'보고';
+ const basis=btc?'미국 직전·종료 거래일 각각의 전날 UTC 일말값':'직전·종료 거래일의 효력 상·하한 (결정일과 별도)';
+ const detail=source.source+' · '+kind+' · '+basis+' 대조 '+
+  windows.length+'/'+cases.length+'건 · 당시 공개 시각 미확인 · 모델 제외';
+ return {source:source.source,url:source.sourceUrl,upperUrl:source.upperUrl,kind,asOf,windows,detail};
+}

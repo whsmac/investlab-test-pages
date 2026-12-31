@@ -188,6 +188,10 @@ export function referenceCoverage(id,previous,cases,asOf){
 export {previousSessions} from '../src/phase25/index-sessions.mjs';
 
 // No account filenames, private values or internal receipt identifiers.
+function sessionValue(value){
+ return typeof value==='number'?value+' USD':value.lower+'~'+value.upper+'%';
+}
+
 export function coverageCsv(results){
  const rows=[['지수','전망 기준일','지표 ID','지표','모델 활용','공개 입력 경로','전달 행 수','모델 입력 제외 사유',
   '표시값','관측·발표일','보고·추정','출처','출처 링크','변화량 또는 비교 보류 사유',
@@ -202,7 +206,7 @@ export function coverageCsv(results){
   '별도 참고 비교(기본 비교 보류·모델 제외)','별도 시작','별도 종료','별도 이전 값','별도 이후 값','별도 값 단위','별도 차이','별도 차이 단위','별도 이전 근거','별도 이후 근거',
   '별도 근거 보고·추정','별도 근거 시점 주의','이전 또는 A 발표·보도일','이후 또는 B 발표·보도일',
   '병렬 대조 기준(차이 산출 제외)','A 항목·기준일·값','A 원문','B 항목·기준일·값','B 원문',
-  '전망일까지 별도 관측(모델 제외)','관측값(점)','직전 관측일','직전값(점)','별도 변화량(점)','시점과 대조 근거','별도 출처','별도 원문','직전 원문','같은 날 상충 보고값(점)','상충 출처','상충 원문']];
+  '전망일까지 별도 관측(모델 제외)','관측값(점)','직전 관측일','직전값(점)','별도 변화량(점)','시점과 대조 근거','별도 출처','별도 원문','직전 원문','같은 날 상충 보고값(점)','상충 출처','상충 원문','별도 사례 대조(모델 제외)','대조 원문','상한 원문','지수 직전일→종료일 / 지표 대조일 및 값']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
@@ -239,7 +243,9 @@ export function coverageCsv(results){
     status?.kind,status?.timing,pair?.a.published,pair?.b.published,
     context?.basis,side(context?.a),context?.a.url,side(context?.b),context?.b.url,
     cutoff?.date,cutoff?.value,cutoff?.prior?.date,cutoff?.prior?.value,cutoff?.delta,cutoff?.detail,
-    cutoff?.source,cutoff?.url,cutoff?.prior?.url,cutoff?.alternate?.value,cutoff?.alternate?.source,cutoff?.alternate?.url]);
+    cutoff?.source,cutoff?.url,cutoff?.prior?.url,cutoff?.alternate?.value,cutoff?.alternate?.source,cutoff?.alternate?.url,
+    c.sessionEvidence?.detail,c.sessionEvidence?.url,c.sessionEvidence?.upperUrl,
+    c.sessionEvidence?.windows.map(w=>w.prior+'→'+w.end+' / '+w.from+' '+sessionValue(w.fromValue)+'→'+w.to+' '+sessionValue(w.toValue)).join(' · ')]);
   }
  }
  return encodeCsv(rows);

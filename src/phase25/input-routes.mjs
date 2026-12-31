@@ -1,3 +1,4 @@
+import {sessionEvidenceFor} from './public-history-reference.mjs';
 import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
@@ -27,7 +28,7 @@ function reviewLinks(receipt){
  }));
 }
 
-export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Date()){
+export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},asOf,now=new Date()){
  const review=intakeStatus(asOf,now);
  const fresh=new Map(review?.rows.filter(r=>r.outcome==='new-observation'&&r.date&&r.url?.startsWith('https://'))
   .map(r=>[r.id,r]));
@@ -68,12 +69,13 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
   const btc=id==='btc_etf'&&holdSourceReview(id);
   const reference=trackerReference(id,input,fx,asOf);
   const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
+  const sessionEvidence=issued&&!input&&!window?sessionEvidenceFor(id,cases,previous,asOf):null;
   const reason=[hold,why==='이력 없음'?missing:why,
-   !input&&referenceHistory(id,asOf)?.label,
+   !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
-  return {route,input,window,sessions,role,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
+  return {route,input,window,sessions,role,sessionEvidence,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
  });
 }
 
@@ -294,8 +296,8 @@ function routeOverview(box,rows,asOf,selectRow){
  controls.hidden=controls.childElementCount<2;
 }
 
-export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market){
- const rows=inputRoutes(coverage,issued,market,asOf);
+export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous){
+ const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  routeOverview(box,rows,asOf,({role,route})=>{
   filter.value=role;
