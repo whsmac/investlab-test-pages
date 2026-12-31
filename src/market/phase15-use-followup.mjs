@@ -448,6 +448,22 @@ export const GPU_EXECUTED_ROLLING=Object.freeze({
  ],
  askComparison:{asOf:'2026-12-23',published:'2026-12-25',value:53500,executedMedian:28500,sample:null,source:'Taiwu Insights · CCIR 2차 인용',url:'https://taiwu.ltd/insights/global-gpu-compute-token-market-weekly-2026-12-25/',basis:'H100 PCIe · 80GB 원표 재대조 미완료 · 이동 집계 중앙값 재인용 · 개별 신규 체결 아님',later:{asOf:'2026-12-27',value:52000,sample:10,source:'CCIR · 원표',url:'https://ccir.io/hardware'}}
 });
+// Independently calculated monthly summaries of the ten visible reported GPU Sold trades.
+// Keep derived summaries only; not a raw sale feed, full monthly census, or a daily close.
+export const GPU_SOLD_SAMPLE_MONTHS=Object.freeze({
+ sku:'NVIDIA H100 PCIe 80GB',unit:'USD/카드',kind:'보고 표본 기반 계산',checked:'2026-12-31',
+ first:'2026-08-03',last:'2026-12-01',sample:10,source:'GPU Sold · 미국 eBay 완료 거래 집계',url:'https://gpusold.com/gpu/h100-80',
+ methodUrl:'https://gpusold.com/how',termsUrl:'https://gpusold.com/legal/terms',crosscheckUrl:'https://compute-rfq.ai/secondary-market',
+ note:'배송비 포함 중고 단일 카드 · 미국 태평양시간 거래일 · 공개 최근 10개 표본만 월별 중앙값 계산 · 개별 eBay 원거래 미대조 · 표본 중복 가능하여 CCIR 이동 집계와 합산 금지 · 월 전체 및 일별 시장 시세 아님',
+ points:Object.freeze([
+  {month:'2026-08',date:'2026-08-07',value:25445,sample:2},
+  {month:'2026-09',date:'2026-09-20',value:28500,sample:2},
+  {month:'2026-10',date:'2026-10-26',value:29280,sample:2},
+  {month:'2026-11',date:'2026-11-20',value:30000,sample:3},
+  {month:'2026-12',date:'2026-12-01',value:25880,sample:1},
+ ].map(Object.freeze)),
+ latest:Object.freeze({date:'2026-12-01',value:25880,sample:1,condition:'중고 · 외관 흠집 표시'})
+});
 export const GPU_PUBLIC_MTD={month:'2026-12',checked:'2026-12-31',value:42324,low:39175,high:47812,url:gpuUrl('2026-12')};
 
 // Public month summaries previously collected; no private receipt or account metadata.
