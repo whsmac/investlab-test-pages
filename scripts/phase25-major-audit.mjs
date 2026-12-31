@@ -10,12 +10,13 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {publicValue} from '../src/phase25/public-inputs.mjs';
 import {routeDisplay} from '../src/phase25/input-routes.mjs';
+import {flowReview,flowColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
 import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='f3d1def1d34bdfe9145e0bc1fd022bdc8735ce60';
+const release='c36cc0f3551e0dc564f6b9767cfab626a1637212';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -59,7 +60,8 @@ export function compareCard(d,asOf,card){
  return id==='nasdaq100_futures'?'마감 보도 일치 · 정산가 미확인':'참고값 일치';
 }
 
-export async function majorCsv(items,results){
+export async function majorCsv(items,results,flowsOnly=false){
+ const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
   dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
  const cnn=cnnTrackerView();
@@ -98,6 +100,7 @@ export async function majorCsv(items,results){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
    const {id,observation:o,reference:r}=d;
+   for(const row of flowReview(d,asOf,follow,gap))review.push([release,symbol,asOf,...row]);
    const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,cnn,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
@@ -110,7 +113,7 @@ export async function majorCsv(items,results){
     ...settlementReview(d,asOf,gap)]);
   }
  }
- return encodeCsv(rows);
+ return encodeCsv(flowsOnly?review:rows);
 }
 
 export async function rateReceiptCsv(asOf){
