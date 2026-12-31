@@ -23,12 +23,16 @@ export function dashboardReference(item,period){
    points,periodNote:periodResult.points.length>=2?'선택 기간 월별 관측':'최근 6개월 참고 · 선택 기간 변화 아님',
    change:(F.rows[0][1]/F.rows[1][1]-1)*100,changeBasis:'전월 대비'};
  }
- if((id==='dow'||id==='nasdaq')&&!item.rows?.some(r=>r.date>='2026-12-29'))return quote(id==='dow'?50455.94:24936.33,'pt','2026-12-29','Associated Press · 마감 보도','https://apnews.com/article/a258be904578b15928e8122c9aebd531','공개 마감 보도 · 공식 일별 원표와 별도');
+ if((id==='dow'||id==='nasdaq')&&!item.rows?.some(r=>r.date>='2026-12-29')){
+  const value=id==='dow'?50455.94:24936.33,prior=id==='dow'?50481.92:25090.63;
+  const url='https://apnews.com/article/a258be904578b15928e8122c9aebd531';
+  return {...quote(value,'pt','2026-12-29','Associated Press · 마감 보도',url,'공개 마감 보도 · 공식 일별 원표와 별도 · 12/28 원문 https://apnews.com/article/1ddfc7c05f6a6ae4723282764044f2be'),points:[{date:'2026-12-28',value:prior,sourceUrl:'https://apnews.com/article/1ddfc7c05f6a6ae4723282764044f2be'},{date:'2026-12-29',value,sourceUrl:url}],change:(value/prior-1)*100,changeBasis:'직전 거래일 대비',periodNote:'공개 마감 2점 · 선택 기간 수익률 아님'};
+ }
  // Never supplant a restored exact value with an older public report.
  if(item.rows?.length)return null;
  if(PUBLIC_GAP_REFS[id])return PUBLIC_GAP_REFS[id];
  if(id==='nasdaq100')return quote(27755.77,'pt','2026-12-29','Nasdaq Global Indexes · 일별 확정 표','https://beta.indexes.nasdaq.com/Index/History/NDX','일별 Index Performance 표의 12/29 종가 · 기존 공개 Overview 표시 27,747.73과 구분 · 12/30 장중값 미사용');
- if(id==='sox')return quote(9634.80,'pt','2026-12-29','Nasdaq Global Indexes · 공식 전일 종가','https://indexes.nasdaq.com/index/overview/SOX','12/30 장중 표시의 전일 종가 · Yahoo 12/29 마감값 일치');
+ if(id==='sox'){const old=E.rows.find(r=>r.id==='sox'),value=9634.80;return {...quote(value,'pt','2026-12-29','Nasdaq Global Indexes · 공식 전일 종가','https://indexes.nasdaq.com/index/overview/SOX','12/30 장중 표시의 전일 종가 · Yahoo 12/29 마감값 일치 · 이전 FRED/Nasdaq 종가 대조'),points:[{date:E.date,value:old.fredClose,sourceUrl:old.fredUrl},{date:'2026-12-29',value}],change:(value/old.fredClose-1)*100,changeBasis:'직전 거래일 대비',periodNote:'확인 종가 2점 · 선택 기간 수익률 아님'};}
  if(id==='sp500_growth_margin')return {...quote(16.4,'%','CY2027','FactSet Earnings Insight','https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf?mod=article_inline','2026-12-18 발표 · CY2027 순이익률 전망 · 매출 성장률 전망 9.9% · 실적 아님','추정/전망'),display:'순이익률 16.4%',asOf:null};
  if(id==='nasdaq100_growth_margin')return {...quote(40.5,'%',null,'Longbridge','https://longbridge.com/en/news/308283438','2026-12-04 보도 · CY2027 EPS 성장 컨센서스 · 지수 순이익률 전망은 미확보 · EPS 성장률을 순이익률로 대체하지 않음','추정/전망'),display:'EPS 성장률 40.5%'};
  if(id==='fear_greed')return {...quote(G.value,'점',G.asOf,G.source,G.url,G.classification+' · 공개 보관판 · 조회 '+G.checkedOn),change:G.value-G.priorProviderReported,changeUnit:'점',changeBasis:'직전 보관일 대비',points:[{date:G.priorCommittedThrough,value:G.priorProviderReported},{date:G.asOf,value:G.value}],periodNote:'확인된 두 날짜 참고 · 선택 기간 수익률 아님'};

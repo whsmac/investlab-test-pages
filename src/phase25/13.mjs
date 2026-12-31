@@ -11,7 +11,7 @@ function download(name,text){
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 export function render(root,market,shareClient=null){
- el(root,'p','로그인 후 올린 자료는 내 보관함에 만료 없이 저장됩니다. 새 뉴스와 기관 전망은 전체 회원에게 공유됩니다. 개인용은 공유할 수 없으며 연구 근거와 JSON은 기본 비공개입니다.');
+ el(fold(root,'뉴스·기관 전망은 기본 공유 · 개인용은 비공개'),'p','로그인 후 올린 자료는 내 보관함에 만료 없이 저장됩니다. 새 뉴스와 기관 전망은 전체 회원에게 공유됩니다. 개인용은 공유할 수 없으며 연구 근거와 JSON은 기본 비공개입니다.');
  const box=fold(root,'내 보관함 · 계정 전용');
  const load=el(box,'button','보관 자료 조회'),info=el(box,'p'),contents=el(box,'div');
  const identity=r=>JSON.stringify(validate(r));

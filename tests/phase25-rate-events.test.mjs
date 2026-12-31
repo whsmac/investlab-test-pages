@@ -545,3 +545,14 @@ test('71f8cf1c keeps the original CDX session and labels each quarterly net inco
  assert.equal(income.detail.match(/% 보고/g).length,10);
  assert.equal(income.detail.match(/% 당시 추정/g).length,2);
 });
+
+test('313c40c3 close pairs stay in references, with a dated one-session comparison',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},false);
+ for(const [id,prior,change] of [['dow','50481.92','-0.05%'],['nasdaq','25090.63','-0.61%'],['sox','9825.07','-1.94%']]){
+  const row=rows.find(r=>r.route.id===id);
+  assert.equal(row.role,'미사용');
+  assert.equal(row.reference.date,'2026-12-29');
+  assert.equal(row.reference.closeChange,'직전 거래일 대비 '+change);
+  assert.ok(row.reference.note.includes('2026-12-28 보고 종가 '+prior+' pt · '+row.reference.closeChange));
+ }
+});

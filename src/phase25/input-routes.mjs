@@ -58,9 +58,52 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
  });
 }
 
+// Reuse the CSV rows. Never promote a reference to fill a missing model value.
+function routeOverview(box,rows,asOf,selectRow){
+ const direct=rows.filter(r=>r.role==='직접 입력').length;
+ const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
+ const grid=el(overview,'div');
+ grid.className='route-overview';
+ for(const row of rows){
+  const {route,input,reference,role}=row;
+  const value=publicValue(input);
+  const card=el(grid,'button');
+  card.type='button';
+  card.dataset.id=route.id;
+  el(card,'span',route.label);
+  const statusLine=el(card,'span');
+  // Group digits without changing decimals, ranges or CSV precision.
+  const display=input?value||'수치 비교 보류':reference?.display||'수치 확인 대기';
+  el(card,'b',display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,',')));
+  if(!input&&reference?.closeChange)el(card,'span',reference.closeChange).className='route-change';
+  const date=input?input.date:reference?.date;
+  const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
+  const status=[role==='미사용'?'모델 미사용':role];
+  if(!input&&reference){
+   status.push('참고');
+   if(reference.conflict)status.push('출처 충돌');
+   if(asOf&&date>asOf)status.push('기준일 이후');
+  }
+  statusLine.textContent=status.join(' · ');
+  if(input)statusLine.className='route-used';
+  if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
+  card.onclick=()=>{
+   overview.open=false;
+   selectRow(row);
+  };
+ }
+}
+
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market){
  const rows=inputRoutes(coverage,issued,market,asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
+ routeOverview(box,rows,asOf,({role,route})=>{
+  filter.value=role;
+  draw(route.id);
+  const picker=detail.querySelector('select');
+  picker.focus({preventScroll:true});
+  picker.scrollIntoView({block:'center'});
+ });
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
@@ -110,10 +153,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
  };
  const detail=el(box,'div');
  const audit=routeChecks(box,rows);
- function draw(){
+ function draw(selectedId){
   detail.replaceChildren();
   const list=groups.find(([role])=>role===filter.value)[1];
   const picker=select(detail,'지표 선택',Object.fromEntries(list.map(({route:r})=>[r.id,r.label])));
+  if(selectedId)picker.value=selectedId;
   const section=el(detail,'article');
   function show(){
    section.replaceChildren();
@@ -131,37 +175,40 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note)el(section,'small',reference.note);
-    for(const {source,url,detail} of reference.comparisons??[]){
-     const link=el(el(section,'p'),'a',source);
+    const comparisons=reference.comparisons??[];
+    const sources=comparisons.length?fold(section,'출처별 상세 대조 · '+comparisons.length+'건'):section;
+    for(const {source,url,detail} of comparisons){
+     const link=el(el(sources,'p'),'a',source);
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     el(section,'small',detail);
+     el(sources,'small',detail);
     }
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
-   el(section,'p','1.5 '+r.modeLabel+' · '+r.source);
-   el(section,'small',r.scope);
+   const originInfo=fold(section,'1.5 수집 경로와 트래커 대조');
+   el(originInfo,'p','1.5 '+r.modeLabel+' · '+r.source);
+   el(originInfo,'small',r.scope);
    const gap=sourceGap(r.id);
-   if(gap)el(section,'p','1.5 B320 · '+gap.label);
+   if(gap)el(originInfo,'p','1.5 B320 · '+gap.label);
    const review=checks[r.id];
    if(review){
-    el(section,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
-    el(section,'small','2026-12-29 · 1.5 B192·B285 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
+    el(originInfo,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
+    el(originInfo,'small','2026-12-29 · 1.5 B192·B285 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
    }
    const ref=trackerSourceRoute(r.id);
    if(ref){
-    el(section,'p',ref.asOf+' · '+ref.kind+' · '+ref.limitation);
+    el(originInfo,'p',ref.asOf+' · '+ref.kind+' · '+ref.limitation);
     for(const link of ref.routes){
-     const a=el(el(section,'p'),'a',link.source+' →');
+     const a=el(el(originInfo,'p'),'a',link.source+' →');
      a.href=link.url;a.rel='noopener noreferrer';a.target='_blank';
-     el(section,'small',link.method+' · '+link.access);
+     el(originInfo,'small',link.method+' · '+link.access);
     }
    }
   }
   picker.onchange=show;show();
  }
- filter.onchange=draw;draw();
+ filter.onchange=()=>draw();draw();
  return audit.dispose;
 }
 
