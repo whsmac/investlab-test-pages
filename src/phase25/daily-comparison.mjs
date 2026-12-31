@@ -6,7 +6,14 @@ import {operationBasis} from './rate-editions.mjs';
 import {pairedReports} from './paired-reports.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// Each AP or Daily Silicon edition has its own article URL.
+const apArticle=/^https:\/\/apnews\.com\/article\/[a-f0-9]{32}$/;
+const articleSeries=new Map([
+ ['dow',apArticle],['nasdaq',apArticle],
+ ['sox',/^https:\/\/www\.vlsi\.kr\/en\/daily-silicon-20\d\d-\d\d-\d\d-en\/$/]
+]);
 const specs=new Map([
+ ...Array.from(articleSeries.keys(),id=>[id,['pt','pt',1]]),
  ['sofr',['%','bp',100]],['us2y',['%','bp',100]],
  ['on_rrp',['USD 백만','USD 백만',1]],['srf',['USD 백만','USD 백만',1]],
  ['cdx_ig',['bp','bp',1]],['cdx_hy',['가격 포인트','가격 포인트',1]]
@@ -32,7 +39,7 @@ export function dailyComparisons(id,plot,asOf){
  if(!plot.lines[unit])return plot;
  // Same-day reconciliation within 1.5 is not independent corroboration.
  const ref=PUBLIC_GAP_REFS[id];
- if(ref?.unit===unit&&ref.kind==='보고'){
+ if(!articleSeries.has(id)&&ref?.unit===unit&&ref.kind==='보고'){
   const scope=operationBasis[id];
   for(const {first,second,difference} of pairedReports(plot.samples,ref.points,asOf)){
    const result=scope?scope+' · 동일 기준 비교 제외':difference?'보고값 불일치':'보고값 일치';
@@ -50,7 +57,13 @@ export function dailyComparisons(id,plot,asOf){
   if(!valid(p))continue;
   if(id.startsWith('cdx_'))p.credit=creditReport(id,p,unit,asOf);
   const prior=plot.samples[i-1];
-  if(!prior||!valid(prior)||prior.date>=p.date||prior.source!==p.source||prior.url!==p.url)continue;
+  if(!prior||!valid(prior)||prior.date>=p.date)continue;
+  const articles=articleSeries.get(id);
+  const sameSeries=articles?articles.test(prior.url)&&articles.test(p.url):prior.url===p.url;
+  if(prior.source!==p.source||!sameSeries){
+   if(articles)p.comparisonHold='직전 관측과 동일 보도 계열 미확인 · 증감 비교 보류';
+   continue;
+  }
   const delta=Number(((p.value-prior.value)*multiplier).toFixed(3));
   const gap=!!plot.breaks[i];
   const detail=prior.date+' 관측값 '+prior.value.toLocaleString('ko-KR')+' '+unit+' 대비 '+

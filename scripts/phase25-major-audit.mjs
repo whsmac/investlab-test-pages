@@ -396,6 +396,19 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
      assert.deepEqual(plot.samples.map(({date,value,url})=>({date,value,url})),
       expected.sort((a,b)=>a.date.localeCompare(b.date)),'1.5 DDR5 호가 표본 대조');
     }
+    if(['dow','nasdaq','sox','nasdaq100_futures'].includes(id)){
+     const rows=history.publicIndexReference(id,'3y').points.filter(p=>p.date<=asOf&&
+      Date.parse(asOf)-Date.parse(p.date)<=(id==='nasdaq100_futures'?90:30)*86400000);
+     assert.deepEqual(plot.samples.map(p=>[p.date,p.value,p.url]),rows.map(p=>[p.date,p.value,p.sourceUrl]),id);
+     for(const [i,p] of plot.samples.entries()){
+      if(!p.daily)continue;
+      assert.ok(i>0&&id!=='nasdaq100_futures');
+      const prev=rows[i-1];
+      assert.equal(p.daily.prior,prev.date);
+      assert.equal(p.daily.value,prev.value);
+      assert.equal(p.daily.delta,(Math.round(rows[i].value*100)-Math.round(prev.value*100))/100);
+     }
+    }
     if(['dow','nasdaq'].includes(id)){
      const report=ap.AP_CLOSE_BASIS;
      const point=plot.samples.find(p=>p.date===report.observedOn);

@@ -105,12 +105,12 @@ test('direct chart pins both H.10 endpoints, ignores fallback and rejects estima
  assert.equal(plot(),null);
 });
 
-test('sparse index reports stay within a month and never bridge long gaps',async()=>{
+test('sparse reports stay within their respective windows and never bridge long gaps',async()=>{
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  for(const id of ['dow','nasdaq','sox','nasdaq100_futures']){
   const plot=referencePlot(id,'2026-12-29');
   assert.equal(plot.labels.at(-1),'2026-12-29');
-  assert.ok(plot.labels[0]>='2026-11-29');
+  assert.ok(plot.labels[0]>=(id==='nasdaq100_futures'?'2026-09-30':'2026-11-29'));
   assert.ok(plot.breaks.some(Boolean));
  }
 });
@@ -458,4 +458,20 @@ test('AP 마감 보도와 동일 규격 DDR5 관측은 원문 날짜와 세션�
  assert.equal(dec14.session,'11:00 GMT+8');
  assert.equal(dec14.published,dec14.date);
  assert.equal(samples.at(-1).value,49.141);
+});
+
+test('같은 계열 종가 보도만 비교하고 선물 표본은 월물 미확인 상태로 보존한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const plot=id=>referencePlot(id,'2026-12-29');
+ for(const [id,delta] of [['dow',-25.98],['nasdaq',-154.3]]){
+  const {samples}=plot(id);
+  assert.equal(samples.at(-1).daily.delta,delta);
+  assert.match(samples.at(-2).daily.detail,/전일 대비 아님/);
+ }
+ const sox=plot('sox').samples;
+ assert.deepEqual(sox.filter(p=>p.daily).map(p=>p.daily.delta),[168.63]);
+ assert.match(sox.at(-1).comparisonHold,/비교 보류/);
+ const nq=plot('nasdaq100_futures');
+ assert.equal(nq.labels[0],'2026-10-05');
+ assert.ok(nq.breaks[1]&&nq.samples.every(p=>!p.daily));
 });

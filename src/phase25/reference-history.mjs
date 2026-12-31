@@ -163,7 +163,10 @@ function attachComparisons(samples,other,asOf,unit,limit){
 function sampledIndex(id,asOf){
  if(!validDay(asOf)||!['dow','nasdaq','sox','nasdaq100_futures'].includes(id))return null;
  const ref=publicIndexReference(id,'3y');
- const rows=ref.points.filter(p=>p.date<=asOf&&Date.parse(asOf)-Date.parse(p.date)<=30*86400000);
+ // Profitabul's sparse regular-session samples span a quarter. Do not
+ // interpolate missing sessions or treat the series as a rolled contract.
+ const days=id==='nasdaq100_futures'?90:30;
+ const rows=ref.points.filter(p=>p.date<=asOf&&Date.parse(asOf)-Date.parse(p.date)<=days*86400000);
  if(rows.length<2)return null;
  const samples=rows.map(p=>({date:p.date,value:p.value,url:p.sourceUrl,
   source:id==='sox'?new URL(p.sourceUrl).hostname:ref.source}));
