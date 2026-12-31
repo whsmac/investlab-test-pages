@@ -155,7 +155,8 @@ test('point sources follow the selected date and revised estimates wait for publ
 test('release evidence belongs to its exact period and cannot precede publication',async()=>{
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  const sample=day=>referencePlot('cpi_core',day).samples;
- assert.equal(sample('2026-12-09').at(-1).release,null);
+ assert.ok(sample('2026-12-09').every(p=>p.date<'2026-11-01'));
+ assert.equal(sample('2026-12-10').at(-1).date,'2026-11-01');
  assert.equal(sample('2026-12-29').at(-1).release.day,'2026-12-10');
  assert.equal(sample('2026-12-29').at(-2).release,null);
 });
@@ -203,4 +204,27 @@ test('secondary closes match the selected date only and stay outside plot values
  assert.equal(q.crossCheck.difference,180.25);
  assert.match(q.crossCheck.detail,/정산가 미확인/);
  assert.ok(nq.samples.some(x=>!x.crossCheck));
+});
+
+test('display cutoff respects later releases and keeps separate collection evidence',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {scalarReferences}=await import('../src/phase25/scalar-reference.mjs');
+ for(const id of ['fed_assets','fed_treasuries','bank_reserves','tga']){
+  assert.equal(referencePlot(id,'2026-12-28').labels.at(-1),'2026-12-16');
+  assert.equal(referencePlot(id,'2026-12-29').labels.at(-1),'2026-12-23');
+ }
+ for(const [id,day] of [['ppi_core','14'],['pce_headline','22'],['m2','21']])
+  assert.equal(referencePlot(id,'2026-12-'+day).labels.at(-1),'2026-10');
+ assert.equal(referencePlot('pce_core','2026-09-15').labels.at(-1),'2026-08');
+ assert.match(referenceHistory('sofr','2026-12-29').label,/그래프 제외 · 2026-12-29 다음 영업일 공표/);
+ const at=id=>referencePlot(id,'2026-12-29').samples.at(-1);
+ assert.equal(at('sofr').date,'2026-12-28');
+ assert.equal(at('sofr').receipt.late,true);
+ assert.equal(at('sofr').published,undefined);
+ assert.match(scalarReferences('sofr','2026-12-29')[0].detail,/다음 영업일 공표/);
+ for(const id of ['on_rrp','srf']){
+  assert.equal(at(id).date,'2026-12-29');
+  assert.equal(at(id).receipt.late,true);
+  assert.equal(at(id).release,null);
+ }
 });

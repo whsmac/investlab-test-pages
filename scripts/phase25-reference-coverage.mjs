@@ -175,7 +175,7 @@ export function referenceCoverage(id,previous,cases,asOf){
    url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl};
  }):[];
  const scope=scalar&&[scalar.basis,id==='srf'&&'정규 SRF 사용액으로 해석 금지',
-  id==='sofr'&&'금리 적용일과 발표일 구분','종가 시점 공개 미확인 · 모델 제외'].filter(Boolean).join(' · ');
+  id==='sofr'&&'금리 적용일과 발표일 구분 · 당일 관측분은 다음 영업일 공표 · 사후 참고 전용','종가 시점 공개 미확인 · 모델 제외'].filter(Boolean).join(' · ');
  const pairBasis=!currentPair?'두 거래일 관측 미충족':
   breaks.has(asOf)?'시계열 단절 · 비교 제외':
   scalar?[scope,...sessionRows.map(p=>nyFedReceipt(id,p.date,asOf)?.note)].filter(Boolean).join(' · '):

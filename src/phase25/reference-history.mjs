@@ -11,12 +11,41 @@ import {issuedValue,reportedClose} from './public-inputs.mjs';
 import {DGS2_ROWS,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
-import {scalarSources} from './scalar-reference.mjs';
+import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 
 export const priceIds=['cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core'];
 const editions=new Map([...historySeries,...Array.from(scalarSources,([id,s])=>[id,s.rows]),
  ['us2y',DGS2_ROWS],['cnn_fear_greed',CNN_BENZINGA_HISTORY.points],
  ...priceIds.map(id=>[id,PUBLIC_GAP_REFS[id].points])]);
+
+// An observation, a release and a later collection are different events.
+// Retain the complete archive span while separating known late observations.
+function historyWindow(id,asOf,rows,period){
+ const events=new Map(),excluded=new Map();
+ for(const entry of receiptCalendar(asOf)){
+  const event=reportingCalendar.find(r=>r[1]===entry[1]&&r[2]===entry[2]&&r[4]===entry[4])??entry;
+  const [ids,key]=event;
+  if(!ids.includes(id))continue;
+  if(!events.has(key))events.set(key,[]);
+  events.get(key).push(event);
+ }
+ if(!events.size&&id!=='sofr'&&id!=='cnn_fear_greed')return {events,excluded};
+ for(const p of rows){
+  if(p.date>asOf)break;
+  const key=period(p);
+  // A month key is not a publication timestamp for a completed monthly series.
+  if(key.length===7&&asOf.startsWith(key))excluded.set(p.date,key+' 해당 월 집계 미완료');
+  // NY Fed announces SOFR the next business day. Do not guess the exact date.
+  if(id==='sofr'&&p.date===asOf)excluded.set(p.date,key+' 다음 영업일 공표');
+  if(id==='cnn_fear_greed'&&p.published>=asOf)
+   excluded.set(p.date,key+(p.published===asOf?' 종가 전 보도 미확인':' 기준일 이후 보도'));
+  for(const [,,day,,,afterClose] of events.get(key)??[]){
+   if(day>asOf||day===asOf&&afterClose)
+    excluded.set(p.date,key+' 관측분 '+day+(afterClose?' 장 마감 후':'')+' 발표');
+  }
+ }
+ return {events,excluded};
+}
 
 export function referenceHistory(id,asOf){
  const rows=editions.get(id);
@@ -52,8 +81,9 @@ export function referenceHistory(id,asOf){
  const timing=cnn?['기준일 전 보도 '+(count-after-sameDay)+'건',
   sameDay&&'당일 보도 '+sameDay+'건 (종가 전 공개 미확인)',after&&'기준일 후 보도 '+after+'건 포함',
   prior&&'직전 보도 '+prior.published+' ('+prior.date+' 마감 '+prior.value+'점 · 2차 보고)'].filter(Boolean).join(' · '):'관측일과 당시 공개 시점은 별도';
- const label=['1.5 참고 이력 '+range,gaps.length&&'보관본 누락 '+gaps.join(', '),late&&'이후 '+late+unit+' 제외',timing].filter(Boolean).join(' · ');
- return {first,last,count,late,after,sameDay,prior,source,url,kind,label};
+ const {events,excluded}=historyWindow(id,asOf,rows,period);
+ const label=['1.5 참고 이력 '+range,excluded.size&&'그래프 제외 · '+[...excluded.values()].join(', '),gaps.length&&'보관본 누락 '+gaps.join(', '),late&&'이후 '+late+unit+' 제외',timing].filter(Boolean).join(' · ');
+ return {first,last,count,late,after,sameDay,prior,source,url,kind,label,events,excluded};
 }
 
 // Read the same edition as the audit. Keep each release cadence and leave
@@ -115,10 +145,12 @@ export function referencePlot(id,asOf){
  const monthly=priceIds.includes(id)||id==='m2';
  const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
  const cnn=id==='cnn_fear_greed';
- const rows=editions.get(id).slice(0,h.count).filter(p=>!cnn||p.published<asOf)
+ const period=p=>p.date.slice(0,monthly?7:10);
+ const rows=editions.get(id).slice(0,h.count)
+  .filter(p=>!h.excluded.has(p.date))
   .slice(-(monthly?24:weekly?26:id==='fed_target_range'?90:60));
  if(rows.length<2)return null;
- const labels=rows.map(p=>monthly?p.date.slice(0,7):p.date);
+ const labels=rows.map(period);
  const breaks=rows.map((p,i)=>{
   if(!i)return false;
   const days=(Date.parse(p.date)-Date.parse(rows[i-1].date))/86400000;
@@ -132,18 +164,16 @@ export function referencePlot(id,asOf){
  const lines=id==='fed_target_range'?{'하한 %':rows.map(p=>p.value.lower),'상한 %':rows.map(p=>p.value.upper)}:
   {[unit]:rows.map(p=>p.value)};
  const basis=cnn?'마감일 기준 · 기준일 전 2차 보도만 · 공식 종가 미확인':
+  id==='sofr'?'SOFR 유효일 기준 · 다음 영업일 공표':
   id==='srf'?'전체 담보 낙찰 합계 · 시험 포함 · 정규 SRF 사용액과 구분':
   id==='fed_target_range'?'일별 효력 범위':id==='us2y'?'미 국채 2년물 금리':id==='tga'?'수요일 잔액':
   id==='btc'?'UTC 일말 기준가격':priceIds.includes(id)?'전년 동월 대비':scalarSources.get(id)?.basis;
- // Match an exact reference period only. An event is not proof of the
- // vintage of a later revised series, nor necessarily the effective date.
- const calendar=receiptCalendar(asOf).map(entry=>reportingCalendar.find(r=>
-  r[1]===entry[1]&&r[2]===entry[2]&&r[4]===entry[4])??entry);
- const samples=rows.map((p,i)=>{
-  const events=calendar.filter(([ids,period,day])=>ids.includes(id)&&period===labels[i]&&day<=asOf);
+ const samples=rows.map(p=>{
+  const events=h.events.get(period(p))??[];
   const [,,day,agency,link,afterClose]=events.length===1?events[0]:[];
   return {date:p.date,value:p.value,source:p.source??h.source,
    url:cnn?p.url:p.sourceUrl??h.url,upperUrl:p.upperUrl,published:p.published,
+   receipt:nyFedReceipt(id,p.date,asOf),
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
  if(cnn)attachComparisons(samples,CNN_CLOSE_REFERENCE,asOf,'점','2차 집계 · 공식 종가 미확인');

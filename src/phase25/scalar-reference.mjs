@@ -52,7 +52,8 @@ export function scalarReferences(id,asOf){
  const quote=p=>(id==='m2'?p.date.slice(0,7):p.date)+' '+p.value.toLocaleString('en-US',{maximumFractionDigits:6})+' '+s.unit;
  const pair=id==='hy_spread'&&datedSpread();
  const receipt=current&&nyFedReceipt(id,current.date,asOf);
- const text=[pair||current&&quote(current),last.date>asOf&&(pair?'전망 기준일 이후 관측':quote(last)+' (전망 기준일 이후 관측)'),
+ const postClose=id==='sofr'&&current?.date===asOf;
+ const text=[pair||current&&quote(current)+(postClose?' (다음 영업일 공표 · 사후 참고 · 기준일 그래프 제외)':''),last.date>asOf&&(pair?'전망 기준일 이후 관측':quote(last)+' (전망 기준일 이후 관측)'),
   last.kind,s.basis,operationBasis[id],receipt?.note,historyReviewDay+' KST 대조',historyReviewDay>asOf&&'전망 기준일 이후 확인','최초 공개시각 미확인 · 모델 입력 제외',s.notice];
  return [{source:s.source,url:s.url,detail:text.filter(Boolean).join(' · ')}];
 }

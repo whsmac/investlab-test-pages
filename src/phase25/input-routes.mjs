@@ -265,11 +265,15 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const onRead=citation?i=>{
-     const {source,url,upperUrl,published,session,release,role,crossCheck}=chart.samples[i];
+     const {source,url,upperUrl,published,session,release,role,crossCheck,receipt}=chart.samples[i];
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
      link.textContent=[source,upperUrl&&'하한',chart.labels[i]+' 기준',session,chart.kind,role,published?'발표·보도 '+published:'게시일 미확인'].filter(Boolean).join(' · ');
+     if(receipt){
+      const other=el(citation,'a',' · '+receipt.note+' ↗');
+      other.href=receipt.url;other.target='_blank';other.rel='noopener noreferrer';
+     }
      if(crossCheck){
       const other=el(citation,'a',' · '+crossCheck.source+' · '+crossCheck.detail+' ↗');
       other.href=crossCheck.url;other.target='_blank';other.rel='noopener noreferrer';
@@ -395,7 +399,11 @@ export function routeCsv(rows,symbol,asOf,model){
   const comparisons=[...(ref?.comparisons??[])];
   const chart=!v&&ref&&referencePlot(r.id,asOf);
   const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hostedPlot(r.id,asOf));
-  for(const {crossCheck} of chart?.samples??[])if(crossCheck)comparisons.push(crossCheck);
+  for(const {crossCheck,receipt} of chart?.samples??[]){
+   if(crossCheck)comparisons.push(crossCheck);
+   if(receipt&&!comparisons.some(c=>c.detail.includes(receipt.note)))
+    comparisons.push({source:'뉴욕연준 별도 수집 기록',detail:receipt.note,url:receipt.url});
+  }
   if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
   const summary=!v&&reportFacts(r.id,asOf);
   if(summary){

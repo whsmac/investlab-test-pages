@@ -261,7 +261,7 @@ export async function majorCsv(items,results,report='major',checkChart){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)']];
+ const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처']];
  const seen=new Map();
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
@@ -300,6 +300,8 @@ export async function majorCsv(items,results,report='major',checkChart){
      assert.ok(validDay(p.date)&&p.date<=asOf&&plot.labels[i]===p.date.slice(0,plot.labels[i].length));
      assert.ok(!p.published||validDay(p.published)&&p.published>=p.date&&p.published<=asOf);
      assert.ok(p.source&&p.url.startsWith('https://')&&plot.kind);
+     if(p.release)assert.ok(p.release.day<asOf||p.release.day===asOf&&!p.release.afterClose);
+     assert.deepStrictEqual(p.receipt,nyFedReceipt(id,p.date,asOf,receipts.RECURRING_RECEIPTS));
      const check=p.crossCheck;
      if(id==='cnn_fear_greed'||id==='nasdaq100_futures'){
       const other=id==='cnn_fear_greed'?follow.CNN_CLOSE_REFERENCE:history.NQ_RTH_REFERENCE;
@@ -320,7 +322,8 @@ export async function majorCsv(items,results,report='major',checkChart){
       samples.push([release,asOf,id,d.label,plot.basis,plot.labels[i],p.session,line[i],unit,
        plot.kind,p.published??'미확인',p.source,url,p.role??'참고 · 계산 제외',scalarSources.get(id)?.notice,
        p.release?.day,p.release?.agency,p.release?.link,p.release?.afterClose?'장 마감 후':'',
-       check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail]);
+       check?.source,check?.value,check?.difference,check&&(check.checked??'미확인'),check?.url,check?.detail,
+       p.receipt?.collectedAt,p.receipt&&(p.receipt.late?'기준 종가 이후':'기준 종가 이내'),p.receipt?.url]);
      }
     }
    }
