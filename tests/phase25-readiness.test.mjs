@@ -161,11 +161,17 @@ test('v45 requires ten common observations on both sides and hides rates',async(
 
 test('v46 pairs only continuous reported quarters on a consistent basis',async()=>{
  const {pairedHistory,earningsPairs}=await import('../src/phase25/tracker-readiness.mjs');
- const pair=Array.from({length:12},(_,i)=>({date:date(i),quarter:(2023+Math.floor(i/4))+'-Q'+(i%4+1),basis:'members',value:{margin:i,growth:-i}}));
+ const pair=Array.from({length:12},(_,i)=>({date:new Date(Date.UTC(2023,3*(i+1),0)).toISOString().slice(0,10),quarter:(2023+Math.floor(i/4))+'-Q'+(i%4+1),basis:'members',value:{margin:i,growth:-i}}));
  const read=()=>earningsPairs(['nasdaq100_growth_margin','sp500_growth_margin'].map(id=>({
-  id,kind:'보고',history:pairedHistory({id,pair,asOf:date(11)},{paired:true})})));
+  id,kind:'보고',history:pairedHistory({id,pair,asOf:pair.at(-1).date},{paired:true})})));
  assert.equal(read().length,8);
  assert.equal(read()[0].ndx.growth,'하락');
+ pair[11].date='2025-12-30';
+ assert.deepEqual(read(),[]);
+ pair[11].date='2025-12-31';
+ pair[11].sourceUrl='https://www.filings.report/indices/sp-500';
+ assert.deepEqual(read(),[]);
+ delete pair[11].sourceUrl;
  pair[6].basis='changed';
  assert.equal(read().length,1);
  pair[10].breakBefore=true;
@@ -443,4 +449,37 @@ test('ongoing rate regime uses all exact report days, independently of ten-day p
  assert.equal(read().bands[0].inside,12);
  items.get('sofr').rows[1].unit='bp';
  assert.equal(read(),null);
+});
+
+test('목표금리 효력일의 수준이 맞아도 조기 변경·일시 변경·변동폭 불일치는 보류한다',async()=>{
+ const {pairedHistory}=await import('../src/phase25/tracker-readiness.mjs');
+ const dailyPair=[4,4,4,4.25,4.25].map((lower,i)=>({date:date(i),value:{lower,upper:lower+.25}}));
+ const event={date:date(3),value:{...dailyPair[3].value},changeBp:25};
+ const read=()=>pairedHistory({id:'fed_target_range',asOf:date(4)},{paired:true,dailyPair},[event]);
+ assert.equal(read().changes.length,1);
+ dailyPair[2].value=dailyPair[3].value;
+ assert.equal(read(),null);
+ dailyPair[2].value=dailyPair[0].value;
+ dailyPair[1].value=dailyPair[3].value;
+ assert.equal(read(),null);
+ dailyPair[1].value=dailyPair[0].value;
+ event.changeBp=-25;
+ assert.equal(read(),null);
+});
+
+test('주간 평균의 원천 코드·중복 날짜를 방향 집계 전에 확인한다',async()=>{
+ const {weeklyContext}=await import('../src/phase25/tracker-readiness.mjs');
+ const rows=['2026-12-02','2026-12-09','2026-12-16'].map((date,i)=>({date,value:100+i,source:'Federal Reserve Board'}));
+ const item={id:'tga',rows,unit:'USD 백만',estimated:false};
+ const weekly=rows.map(r=>({asOf:r.date,value:r.value+1,file:'WTREGEN.csv'}));
+ let calls=0;
+ const run=()=>weeklyContext(item,{id:'tga',unit:item.unit,asOf:rows[2].date,weekly},()=>calls++);
+ weekly[2].file='WRESBAL.csv';
+ assert.equal(run(),null);
+ weekly[2].file='WTREGEN.csv';
+ weekly.push(weekly[2]);
+ assert.equal(run(),null);
+ assert.equal(calls,0);
+ weekly.pop();
+ assert.equal(run().aligned,2);
 });

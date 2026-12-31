@@ -1,25 +1,53 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {reportedObservation,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,knownByClose,timestampDay} from './observation-status.mjs';
+import {reportedObservation,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,knownByClose,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
 import {pairedOverview} from '../market/phase15-pair-view.mjs';
-import {pairedSeries} from '../market/phase15-account-pairs.mjs';
+import {WEEKLY} from '../market/phase15-account-weekly.mjs';
+import {pairedSeries,QUARTERS} from '../market/phase15-account-pairs.mjs';
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {btcTrailingUnconfirmedDates} from '../market/phase15-btc-farside-audit.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// The 1.5 chart compares levels on Board event dates. For retrospective
+// windows also require the daily path to change on exactly those dates.
+// No inference outside the overlap or from the first daily level alone.
+function policyChangesAgree(rows,events){
+ if(!events?.length)return false;
+ const byDay=new Map(rows.map((r,i)=>[r.date,i]));
+ const expected=new Set();
+ for(const event of events){
+  const d=event.effectiveDate??event.date;
+  if(!validDay(d)||d!==event.date||event.estimated||pendingReason(event))return false;
+  if(d<rows[0].date)continue;
+  const i=byDay.get(d);
+  if(i===undefined||expected.has(d))return false;
+  const current=rows[i].value;
+  if(current.lower!==event.value?.lower||current.upper!==event.value?.upper)return false;
+  expected.add(d);
+  if(!i)continue;
+  const prior=rows[i-1].value;
+  if(current.lower===prior.lower&&current.upper===prior.upper)return false;
+  if(event.changeBp!=null&&(!Number.isFinite(Number(event.changeBp))||
+    ['lower','upper'].some(k=>Math.abs((current[k]-prior[k])*100-Number(event.changeBp))>1e-6)))return false;
+ }
+ return rows.every(({date,value},i)=>!i||expected.has(date)||
+  (value.lower===rows[i-1].value.lower&&value.upper===rows[i-1].value.upper));
+}
+
 // Descriptive owner-only summary of an already reconciled pair. Do not
 // return account levels or translate the direction into a market signal.
-export function pairedHistory(r,verified){
+export function pairedHistory(r,verified,events){
  const rows=verified?.dailyPair??r.pair;
  if(!verified?.paired||rows?.at(-1)?.date!==r.asOf||!validDay(r.asOf))return null;
  const direction=(a,b)=>b>a?'상승':b<a?'하락':'보합';
  if(r.id==='fed_target_range'){
-  if(!verified.dailyPair||rows.length<2||rows.some((row,i)=>!validDay(row.date)||
+  if(!verified.dailyPair||rows.length<2||rows.some((row,i)=>!validDay(row.date)||row.estimated||pendingReason(row)||i&&row.breakBefore||
     !Number.isFinite(row.value?.lower)||!Number.isFinite(row.value?.upper)||row.value.lower>row.value.upper||
     i&&Date.parse(row.date)-Date.parse(rows[i-1].date)!==86400000))return null;
+  if(events!==undefined&&!policyChangesAgree(rows,events))return null;
   const changes=[];
   for(let i=1;i<rows.length;i++){
    const a=rows[i-1].value,b=rows[i].value;
@@ -30,6 +58,8 @@ export function pairedHistory(r,verified){
    receipts:new Map(rows.map(r=>[r.date,r.collectedAt]))};
  }
  if(!['nasdaq100_growth_margin','sp500_growth_margin'].includes(r.id)||rows.length<5)return null;
+ const spec=Object.values(QUARTERS).find(x=>x.id===r.id);
+ if(r.url!=null&&r.url!==spec.url)return null;
  const last=rows.at(-1),prior=rows.at(-5);
  if(!last.basis||!/^\d{4}-Q[1-4]$/.test(last.quarter))return null;
  const latest=Number(last.quarter.slice(0,4))*4+Number(last.quarter.at(-1))-1;
@@ -38,7 +68,9 @@ export function pairedHistory(r,verified){
   const end=rows[i],start=rows[i-4];
   if(rows.slice(i-4,i+1).some((row,k)=>{
    const n=latest-(rows.length-1-i)-4+k;
-   return row.quarter!==Math.floor(n/4)+'-Q'+(n%4+1)||row.basis!==last.basis||
+   const year=Math.floor(n/4);
+   return row.quarter!==year+'-Q'+(n%4+1)||row.date!==year+'-'+['03-31','06-30','09-30','12-31'][n%4]||
+    row.basis!==last.basis||row.estimated||pendingReason(row)||(row.sourceUrl!=null&&row.sourceUrl!==spec.url)||
     !Number.isFinite(row.value?.growth)||!Number.isFinite(row.value?.margin)||k&&row.breakBefore;
   }))break;
   quarters.push({quarter:end.quarter,margin:direction(start.value.margin,end.value.margin),
@@ -170,7 +202,13 @@ export function earningsPairs(references){
 export function weeklyContext(item,release,onPair){
  if(!['bank_reserves','tga'].includes(release.id)||item?.unit!=='USD 백만'||item.estimated!==false||
     release.unit!==item.unit||!release.weekly?.length||item.archiveCoverage?.complete===false)return null;
- const balances=new Map(item.rows.filter(r=>r.source==='Federal Reserve Board'&&Number.isFinite(r.value)).map(r=>[r.date,r]));
+ const symbol=Object.keys(WEEKLY).find(key=>WEEKLY[key].id===release.id);
+ if((item.id!=null&&item.id!==release.id)||!item.rows?.length||release.weekly.some((r,i)=>
+    !validDay(r.asOf)||i&&r.asOf<=release.weekly[i-1].asOf||r.asOf>release.asOf||
+    (r.id!=null&&r.id!==release.id)||(r.file!=null&&r.file!==symbol+'.csv')||
+    (r.unit??item.unit)!==item.unit||r.estimated||pendingReason(r)||!Number.isFinite(r.value)))return null;
+ const balances=new Map(item.rows.filter(r=>reportedObservation(r,'Federal Reserve Board',item.unit)&&
+   !matchesWeeklyAverage(release.id,r)).map(r=>[r.date,r]));
  if(balances.size!==item.rows.length)return null;
  const pairs=release.weekly.filter(r=>validDay(r.asOf)&&r.asOf<=release.asOf&&
   new Date(r.asOf).getUTCDay()===3&&Number.isFinite(r.value)&&balances.has(r.asOf));
@@ -179,7 +217,7 @@ export function weeklyContext(item,release,onPair){
  for(let i=1;i<pairs.length;i++){
   const a=pairs[i-1],b=pairs[i];
   if(a.asOf>=b.asOf)return null;
-  if(Date.parse(b.asOf)-Date.parse(a.asOf)!==7*86400000||balances.get(b.asOf).breakBefore)continue;
+  if(Date.parse(b.asOf)-Date.parse(a.asOf)!==7*86400000||b.breakBefore||balances.get(b.asOf).breakBefore)continue;
   const product=(b.value-a.value)*(balances.get(b.asOf).value-balances.get(a.asOf).value);
   onPair?.(a.asOf,b.asOf,Math.sign(product));
   if(product>0)aligned++;else if(product<0)opposed++;else flat++;
@@ -211,8 +249,15 @@ export function referenceEditions(archive,releases,member,tenYear,indices,basis)
    const item=archive?.items.get(r.id);
    const view=item&&pairedOverview(item,'3y',[],updates);
    if(!view){g.held.add(r.asOf);g.note='기존 판본과 대조 보류';continue;}
-   if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
-    g.history=pairedHistory(r,view);
+   if(['single','revision'].includes(r.state)||updates.filter(x=>x.id===r.id&&x.pair).length!==1){
+    g.held.add(r.asOf);g.note='판본 대조 보류';continue;
+   }
+   g.history=pairedHistory(r,view,item.rows);
+   if(!g.history){
+    g.held.add(r.asOf);
+    g.note=r.id==='fed_target_range'?'효력일·일별 상하한 변동 대조 보류':'분기말·구성 기준 대조 보류';
+    continue;
+   }
    if(g.history?.changes?.length){
     g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes,tenYear,indices);
     g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date,null,tenYear,indices);
