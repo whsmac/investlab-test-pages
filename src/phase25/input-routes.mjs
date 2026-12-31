@@ -86,6 +86,7 @@ function routeOverview(box,rows,asOf,selectRow){
    status.push('참고');
    if(reference.conflict)status.push('출처 충돌');
    if(asOf&&/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)status.push('기준일 이후');
+   else if(reference.lateRelease)status.push('기준 종가 이후 발표');
   }
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';

@@ -565,3 +565,17 @@ test('overview compares adjacent releases and preserves missing CPI months',()=>
  assert.equal(label('tga'),'전주 대비 -51874 USD 백만');
  assert.equal(label('sofr'),'2026-12-24 대비 0 bp');
 });
+
+test('public changes retain quote units and distinguish delayed publication from the observation day',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},false,{},'2026-12-16');
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.equal(ref('cdx_ig').changeLabel,'2026-12-28 대비 +0.3 bp');
+ assert.equal(ref('cdx_hy').changeLabel,'2026-12-28 대비 -0.02 가격 포인트');
+ assert.equal(ref('vix').changeLabel,'직전 종가 대비 +0.12점');
+ assert.equal(ref('margin_debt').changeLabel,'전월 대비 -6.05%');
+ assert.equal(ref('nasdaq100_forward_pe').changeLabel,'2026-12-02 대비 -1.26배');
+ assert.equal(ref('nasdaq100_forward_pe').lateRelease,true);
+ assert.equal(ref('cpi_core').lateRelease,false);
+ assert.equal(ref('m2').lateRelease,true);
+ assert.equal(ref('cnn_fear_greed').changeLabel,undefined);
+});

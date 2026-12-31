@@ -1,4 +1,4 @@
-// Reuse the Phase 1.5 price join (f5a05140) on the same public snapshot.
+// Reuse the Phase 1.5 price join (a93f01f2) on the same public snapshot.
 // Disclosed holdings and dated close pairs are diagnostics only, never votes.
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
@@ -109,6 +109,12 @@ export function etfCoverage(trends,portfolioPrices,now,period='1m'){
   reports.push({id,period,composition:compositionReview(id,trends,view),sectors:sectorReview(id,trends,period,view),excluded,unmapped,missingPair:missing-unmapped-excluded.length,filingDate:view.date,source:view.source,url:view.sourceUrl,
    start:view.baseline,end:view.priceDate,kind:'보고 종가 기준 계산',total:view.tiles.length,
    matched:pairs.length,weight:view.knownWeight,up,down,flat,missing,
+   // A list of unique URLs alone cannot trace a two-source closing pair.
+   ...(id==='QQQ'&&period==='6m'?{reportedPairs:pairs.map(t=>({
+    ticker:t.ticker,securityId:t.securityId,baselineClose:t.baselineClose,priceClose:t.priceClose,
+    baselineSource:t.baselinePriceSourceUrl||t.priceSourceUrl,endSource:t.priceSourceUrl,
+    changePct:t.change
+   }))}:{}),
    sources:[...new Set(pairs.flatMap(t=>[t.priceSourceUrl,t.baselinePriceSourceUrl]).filter(Boolean))]});
  }
  return reports;
