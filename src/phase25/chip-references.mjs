@@ -24,6 +24,17 @@ const NAND_REPORTS=[
  ['2026-12-07',10.069,'https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/'],
  ['2026-12-14',9.375,'https://www.trendforce.com/news/2026/12/16/insights-memory-spot-price-update-ddr5-prices-fall-5-28-nand-price-declines-expected-to-moderate/']
 ];
+// 1.5 B239 corroboration and the Dec 23 link from the daily review.
+// The weekly story describes the same wafer quote, not another session.
+export const waferReport=Object.freeze({published:'2026-12-23',source:'TrendForce · 주간 대조 보도',
+ url:'https://www.trendforce.com/news/2026/12/23/insights-memory-spot-price-update-dram-selling-pressure-mounts-as-ddr5-2gx8-prices-slide-16-since-early-december'});
+export function waferEvidence(spot,sku,value){
+ if(spot.board!=='Wafer Spot Price'||spot.asOf!=='2026-12-21T14:40:00+08:00'||
+    sku!=='512Gb TLC wafer'||value!==9.236)return;
+ const [date,prior,url]=NAND_REPORTS.at(-1);
+ if(Date.parse(spot.asOf.slice(0,10))-Date.parse(date)!==7*86400000||!(prior>0))return;
+ return {prior:{date,value:prior,url},report:waferReport};
+}
 const GPU_REPORT='https://aliteq.com/h100-price';
 // Same three-listing average as 1.5 d946d67c chipPriceViews. The Dec 30
 // article repeats the second sample, not a third observation.
@@ -36,8 +47,11 @@ const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
 // Only compare the two latest reports in the same stack series. These
 // points are neither USD/Gb prices nor dates of executed contracts.
+export function stackReports(asOf){
+ return hbm.filter(p=>p.date<=asOf).slice(-2).map(p=>({...p}));
+}
 function stackReportChange(){
- const [prev,last]=hbm.slice(-2);
+ const [prev,last]=stackReports(hbm.at(-1).date);
  const delta=last.value-prev.value;
  return '직전 보도 추정치 대비 '+(delta>0?'+':'')+delta+' USD/스택 · 실제 계약가 증감 아님';
 }

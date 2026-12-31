@@ -3,7 +3,7 @@ import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.m
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
-import {chipReferences} from './chip-references.mjs';
+import {chipReferences,waferReport} from './chip-references.mjs';
 import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
@@ -125,6 +125,7 @@ const secondaryCloses=referenceSet([SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMEN
  ...cnnSnapshots.flatMap(r=>[r.source,r.url]),CNN_BENZINGA_HISTORY.source,CNN_BENZINGA_HISTORY.excluded.url,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 const chipLinks=new Map(Object.entries(chipReferences).map(([id,rows])=>[id,referenceSet([
+ ...(id==='nand_price'?[waferReport.url,waferReport.source]:[]),
  ...(id==='dram_price'?[tf.source,tf.corroboration.source,tf.channelUrl,tf.primaryUrl]:[]),
  ...rows.map(r=>r.url),...(['dram_price','nand_price'].includes(id)?[CFM_SERVER_CONTRACT_FORECAST.source]:[])
 ])]));

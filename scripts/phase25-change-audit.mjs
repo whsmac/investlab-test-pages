@@ -1,4 +1,5 @@
 // Read only published observations. Never reconstruct a price from a quoted rate.
+import {stackReports} from '../src/phase25/chip-references.mjs';
 import {publicSnapshot,fsrPrior,hyPrior,hyPriorPct} from '../src/phase25/tracker-references.mjs';
 import {ICI_DOMESTIC} from '../src/market/phase15-public-gap-followup.mjs';
 import {NASDAQ_NTM,ctaComparablePoints,PENSION_MID_REVISION} from '../src/market/phase15-use-followup.mjs';
@@ -21,12 +22,49 @@ function priorPoint(id,r){
  return r.points?.at(-2);
 }
 
+// A separate, comparable pair can explain a hold, never fill the primary series.
+function heldEvidence({id,reference:ref,connection},asOf){
+ if(!ref||!validDay(asOf))return;
+ const fail=()=>{throw Error(id+' 별도 비교 근거 불일치')};
+ if(id==='btc'){
+  const pair=connection.separateHistory?.sessionRows;
+  if(!pair?.length||ref.date!==asOf)return;
+  const [a,b]=pair;
+  if(!b||b.date!==asOf||a.date>=b.date||a.unit!==b.unit||a.value<=0)fail();
+  const amount=Number((100*(b.value-a.value)/a.value).toFixed(2));
+  if(!ref.note.includes('일말 대비 '+amount.toFixed(2)+'%'))fail();
+  return {basis:'StatMuse 일말 보고 · 장중가 제외',a,b,amount,unit:'%'};
+ }
+ if(id==='hbm_price'){
+  const [a,b]=stackReports(asOf);
+  if(!b||!ref.comparisons.some(p=>p.url===b.url&&p.detail.includes('직전 보도 추정치 대비')))return;
+  const amount=b.value-a.value;
+  if(!ref.comparisons.some(p=>p.url===b.url&&p.detail.includes((amount>0?'+':'')+amount+' USD/스택')))fail();
+  return {basis:'HBM3E 36GB 12-Hi 장기 계약가 보도 추정 · 실거래 제외',a,b,amount,unit:'USD/스택'};
+ }
+ if((id==='cpi_core'||id==='cpi_headline')&&!ref.lateRelease&&ref.date<=asOf.slice(0,7)){
+  const r=publicSnapshot(id,asOf);
+  const prior=(Number(ref.date.slice(0,4))-1)+ref.date.slice(4);
+  const point=month=>{
+   const rows=r.points.filter(p=>p.date.slice(0,7)===month);
+   if(rows.length!==1||!Number.isFinite(rows[0].value))fail();
+   return {date:month,value:rows[0].value,url:rows[0].sourceUrl??r.url};
+  };
+  if(!ref.note.includes('1년 전 같은 달 상승률'))return;
+  const a=point(prior),b=point(ref.date);
+  const amount=Number((b.value-a.value).toFixed(1));
+  if(!ref.note.includes(prior+' '+a.value.toFixed(1)+'% 대비 '+(amount>0?'+':'')+amount.toFixed(1)+'%p'))fail();
+  return {basis:'BLS 보고 · 전년 동월비 상승률의 1년 전 같은 달 대비 차이',a,b,amount,unit:'%p'};
+ }
+}
+
 export function checkChange(d,asOf){
  const {id,comparison,observation:o,reference:ref}=d;
  const fail=()=>{throw Error(id+' 비교 기준·변화량 불일치')};
  if(comparison.hold){
-  if(comparison.change)fail();
-  return {basis:'비교 보류'};
+  if(comparison.change||(!o&&ref&&(ref.comparisonHold&&ref.comparisonHold!==comparison.hold||
+     ref.changeLabel&&ref.changeLabel!==comparison.hold)))fail();
+  return {basis:'비교 보류',supplement:o?undefined:heldEvidence(d,asOf)};
  }
  const r=o?null:publicSnapshot(id,asOf);
  if(!o&&(!r||r.url!==ref?.url||ref.date!==r.asOf&&ref.date!==r.asOf?.slice(0,7)))fail();
@@ -35,6 +73,14 @@ export function checkChange(d,asOf){
   const match=comparison.change?.match(/([+-]?\d+(?:\.\d+)?)\s*([^\d]*)$/);
   if(!Number.isFinite(amount)||!match||Number(match[1])!==amount||match[2]!==unit)fail();
  };
+ if(id==='nand_price'&&r.wafer&&r.report.published<=asOf){
+  const {prior}=r.wafer;
+  const amount=Number(((r.value-prior.value)/prior.value*100).toFixed(2));
+  if(amount!==r.change||Number.parseFloat(ref.display)!==r.value||ref.report?.url!==r.report.url)fail();
+  check(amount,'%');
+  return {basis:'동일 규격 주간 호가 변동률',old:prior.date,period:r.asOf.slice(0,10),
+   before:prior.value,after:r.value,valueUnit:'USD/wafer',priorUrl:prior.url,amount,unit:'%'};
+ }
  if(id==='dram_price'||id==='nand_price'||id==='fed_target_range'){
   const policy=id==='fed_target_range';
   const amount=policy?Number(r.note.match(/([+-]\d+)bp/)?.[1]):r.change;

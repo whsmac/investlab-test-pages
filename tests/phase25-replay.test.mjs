@@ -235,10 +235,51 @@ test('recheck public changes without filling gaps or combining different units',
  assert.equal(check('hy_spread').amount,-1);
  assert.equal(check('cdx_hy').unit,'가격 포인트');
  assert.equal(check('gpu_price').amount,21.82);
- assert.equal(check('nand_price').before,undefined);
+ const wafer=check('nand_price');
+ assert.equal(wafer.before,9.375);
+ assert.equal(wafer.after,9.236);
+ assert.equal(wafer.amount,-1.48);
+ assert.equal(wafer.period,'2026-12-21');
+ assert.throws(()=>check('nand_price','공개 호가 변동률 -1.49%'),/불일치/);
  assert.throws(()=>check('cdx_hy','2026-12-28 대비 -0.02 bp'),/불일치/);
  assert.throws(()=>check('cpi_core','전월 대비 +0.3%p'),/불일치/);
  assert.throws(()=>check('dow',undefined,[{date:'2026-12-28',value:0}]),/불일치/);
  assert.throws(()=>check('hy_spread','2026-12-23 대비 -1 bp'),/불일치/);
  assert.throws(()=>check('gpu_price','직전 보도 호가 대비 -21.82%'),/불일치/);
+});
+
+test('wafer corroboration retains the quote date and never substitutes for first publication',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {releaseLookup}=await import('../scripts/phase25-reference-coverage.mjs');
+ const {waferEvidence}=await import('../src/phase25/chip-references.mjs');
+ const ref=trackerReference('nand_price',null,null,'2026-12-22');
+ const lookup=releaseLookup([]);
+ assert.equal(lookup('nand_price',undefined,undefined),null);
+ assert.equal(ref.date,'2026-12-21T14:40:00+08:00');
+ assert.equal(ref.published,undefined);
+ assert.ok(!ref.note.includes('전주 2026-12-14'));
+ assert.ok(ref.comparisons.some(p=>p.url===ref.report.url&&p.detail.includes('기준일 이후 공개')));
+ assert.equal(lookup('nand_price',ref.date,ref).published,'2026-12-23');
+ assert.equal(lookup('nand_price','2026-12-23',ref),null);
+ assert.equal(waferEvidence({board:'Wafer Spot Price',asOf:ref.date},'256Gb TLC wafer',9.236),undefined);
+});
+
+test('alternative measurements remain separate from held changes and respect cutoffs',async()=>{
+ const {checkChange}=await import('../scripts/phase25-change-audit.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const at=(id,day='2026-12-29')=>{
+  const reference=trackerReference(id,null,null,day);
+  const separateHistory=referenceCoverage(id,new Map([[day,'2026-12-28']]),[],day);
+  const result=checkChange({id,reference,comparison:{hold:reference.comparisonHold},connection:{separateHistory}},day);
+  assert.equal(result.amount,undefined);
+  return result.supplement;
+ };
+ assert.equal(at('btc').amount,-1.9);
+ assert.equal(at('cpi_headline').amount,1);
+ assert.equal(at('cpi_core').amount,0.3);
+ assert.equal(at('cpi_core','2026-12-09'),undefined);
+ assert.equal(at('hbm_price').amount,62);
+ assert.equal(at('hbm_price','2026-10-01'),undefined);
+ assert.equal(at('nasdaq100_futures'),undefined);
 });

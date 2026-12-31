@@ -16,11 +16,14 @@ import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 export function releaseLookup(rows){
  const sessions=releaseSessions(rows,rows.length,reportingCalendar);
  return (id,period,reference)=>{
+  if(!period)return null;
   for(const day of sessions){
    const event=day.events.find(e=>e.period===period&&e.ids.includes(id));
    if(event)return {published:event.date,source:event.source,url:event.url,
     timing:event.afterClose?'장 마감 후 · 다음 거래일':'발표일',session:day.date};
   }
+  if(reference?.date===period&&validDay(reference.report?.published)&&reference.report.source&&reference.report.url)
+   return {...reference.report,timing:'재확인 보도일 · 최초 게시일 미확인',session:null};
   // A dated reference is evidence of publication only, not a trading session.
   // A press report must not stand in for the original model's release.
   if(reference?.date===period&&validDay(reference?.published)&&reference.source&&reference.url){
@@ -196,12 +199,13 @@ export function coverageCsv(results){
   '전망 기준일 직전 두 거래일 보도 내역(참고용)','직전 두 거래일 보도 링크','참고값 시점 주의','참고값 출처 충돌 여부','1.5 별도 점검 관측·수집 기록','점검 원문 링크',
   '화면 표시값','비교 근거','비교 추가 출처','별도 이력 대조 기준(모델 제외)',
   '직전 거래일 관측','직전 보도일','직전 원문','기준 거래일 관측','기준일 값의 보도일','기준일 원문','직접 입력 직전 관측일','직접 입력 직전 보고값','직접 입력 게시 파일','게시 종목 코드',
-  '변화량 대조 방식','비교 시작','비교 종료','이전 값','이후 값','값 단위','이전 근거 링크','검산·공표 변동폭','변동 단위']];
+  '변화량 대조 방식','비교 시작','비교 종료','이전 값','이후 값','값 단위','이전 근거 링크','검산·공표 변동폭','변동 단위',
+  '별도 참고 비교(기본 비교 보류·모델 제외)','별도 시작','별도 종료','별도 이전 값','별도 이후 값','별도 값 단위','별도 차이','별도 차이 단위','별도 이전 근거','별도 이후 근거']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
    const {observation:o,reference:r,connection:c,comparison:p,changeAudit:a}=d;
-   const h=c?.separateHistory,e=c?.release;
+   const h=c?.separateHistory,e=c?.release,s=a?.supplement;
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
@@ -222,7 +226,9 @@ export function coverageCsv(results){
      const point=h?.sessionRows?.[i];
      return point?[point.date+' '+point.value+' '+point.unit,point.published,point.url]:['','',''];
     }),o?.previousDate,o?.publishedPair?.previousValue,o?.publishedPair?.file,o?.publishedPair?.ticker,
-    a?.basis,a?.old,a?.period,a?.before,a?.after,a?.valueUnit,a?.priorUrl,a?.amount,a?.unit]);
+    a?.basis,a?.old,a?.period,a?.before,a?.after,a?.valueUnit,a?.priorUrl,a?.amount,a?.unit,
+    s?.basis,s?.a.date,s?.b.date,s?.a.value,s?.b.value,s?.a.unit??(s?.unit==='%p'?'%':s?.unit),
+    s?.amount,s?.unit,s?.a.url,s?.b.url]);
   }
  }
  const quote=v=>{

@@ -9,7 +9,7 @@ import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mj
 import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.mjs';
 import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-import {chipReferences,DRAM_LATEST_PUBLIC,gpuOfferPair} from './chip-references.mjs';
+import {waferEvidence,chipReferences,DRAM_LATEST_PUBLIC,gpuOfferPair} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
@@ -649,7 +649,10 @@ function publicChange(id,r,asOf){
  if((id==='dram_price'||id==='nand_price')&&Number.isFinite(r.change)){
   // The board reports a rate, not a second execution price.
   const label='공개 호가 변동률 '+(r.change>0?'+':'')+r.change.toFixed(2)+'%';
-  return {label,note:label+' · 게시판 표시 기준'};
+  const prior=r.wafer?.prior;
+  const weekly=prior&&validDay(asOf)&&r.report.published<=asOf?
+   ' · 전주 '+prior.date+' '+prior.value+' → '+r.asOf.slice(0,10)+' '+r.value+' USD/wafer 보고':'';
+  return {label,note:label+' · 게시판 표시 기준'+weekly};
  }
  if(id==='institutional_buying'){
   const prev=ICI_DOMESTIC.points.at(-2),last=ICI_DOMESTIC.points.at(-1);
@@ -774,7 +777,10 @@ export function publicSnapshot(id,asOf){
   const row=spot.rows.find(([name])=>id==='nand_price'?name==='512Gb TLC wafer':name.startsWith('DDR5 16Gb'));
   if(!row)continue;
   const [sku,value,change]=row;
-  return {source:MEMORY_SPOT.source,url:MEMORY_SPOT.url,kind:MEMORY_SPOT.kind,asOf:spot.asOf,value,change,unit:MEMORY_SPOT.unit,note:sku+' · '+MEMORY_SPOT.scope};
+  const wafer=id==='nand_price'&&waferEvidence(spot,sku,value);
+  const note=sku+' · '+MEMORY_SPOT.scope;
+  return {source:MEMORY_SPOT.source,url:MEMORY_SPOT.url,kind:MEMORY_SPOT.kind,asOf:spot.asOf,value,change,unit:MEMORY_SPOT.unit,note,
+   ...(wafer?{wafer,report:wafer.report}: {})};
  }
  if(id==='hbm_price'){
   const r=HBM_GB_REPORTS.at(-1);
@@ -888,6 +894,8 @@ export function trackerReference(id,input,fx,asOf){
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
+ if(r.report)comparisons.push({source:r.report.source,url:r.report.url,
+  detail:r.report.published+' 보도 · '+date.slice(0,10)+' 관측 재확인 · 최초 게시일 미확인 · 추가 관측 제외'+publicationNote(r.report.published,asOf)});
  if(session)comparisons.push(...session.rows);
  const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  if(closePair&&r.points[0].sourceUrl&&r.points[0].sourceUrl!==close?.fredUrl){
@@ -933,5 +941,5 @@ export function trackerReference(id,input,fx,asOf){
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
  return {...(validDay(published)?{published,publicationKind}:{}),
-  comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
+  ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind.replace(/ · (마감|종가) 미확정$/,'')+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }
