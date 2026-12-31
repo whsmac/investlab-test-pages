@@ -53,3 +53,38 @@ export function flowReview({id,reference:r},asOf,{BOFA_CLIENT_FLOW:sample},gap){
  }
  return rows;
 }
+
+// --fund-csv keeps reports for the same week together. Only the first report
+// is an observation. Later articles may repeat rounded values or revise them.
+export const fundColumns=['종료 주간','보도일','판본','구분','단위','순유입','최초 보도일','최초 보도 대비 차이','공개 시점','대조 결과','출처','링크','비고'];
+export function fundReview({id,reference},asOf,fund){
+ if(id!=='institutional_buying')return [];
+ const fail=date=>{throw Error('Lipper 주간 자료 판본·공개일·표시값 확인 필요 '+date)};
+ const originals=new Map(),seen=new Set(),rows=[];
+ const reports=reference.comparisons.filter(c=>c.source.includes('Lipper'));
+ const later=[...fund.otherVintages,fund.priorVintage];
+ if(!validDay(asOf)||!fund.points.length||reports.length!==fund.points.length+later.length)fail(asOf);
+ for(const p of [...fund.points,...later]){
+  const first=originals.get(p.date);
+  const key=p.date+'|'+p.published+'|'+p.url;
+  if(!validDay(p.date)||!validDay(p.published)||p.date>p.published||!Number.isFinite(p.value)||
+     !p.url||seen.has(key)||first&&first.published>=p.published)fail(p.date);
+  seen.add(key);
+  const label=first?'후속 보도':'보도';
+  const approx=first&&p.date==='2026-09-09'?'약 ':'';
+  const matching=reports.filter(c=>c.url===p.url&&(
+   c.source===fund.source&&c.detail.startsWith(p.date+' 종료 주간 · '+p.published+' '+label+' · '+fund.kind+
+    ' · 미국 주식형 펀드 순유입 '+approx+p.value+' 십억 USD · ')||
+   !first&&c.source==='LSEG Lipper / Reuters'&&c.detail.includes(' · '+p.value+' USD 십억 · 보고 · '+p.date+
+    ' 종료 주간 · 기준일 '+p.date+' · 보도 '+p.published+' · ')));
+  if(matching.length!==1||matching[0].detail.includes('전망 기준일 이후 공개')!==(p.published>asOf))fail(p.date);
+  if(!first)originals.set(p.date,p);
+  const delta=first?Number((p.value-first.value).toFixed(2)):'';
+  rows.push([p.date,p.published,first?'후속 보도':'최초 확인',fund.kind+(approx?' · 근삿값':''),'십억 USD',
+   p.value,first?.published??p.published,delta,p.published<asOf?'기준일 전':p.published===asOf?'당일 시각 미확인':'기준일 이후',
+   first?(delta?'보고값 차이 · 중복 집계 제외':'재인용 · 중복 집계 제외'):'주간 관측',
+   matching[0].source,p.url,p.basis??'']);
+ }
+ if(originals.size!==fund.points.length||fund.points.some((p,i)=>i&&p.date<=fund.points[i-1].date))fail(asOf);
+ return rows.sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1]));
+}

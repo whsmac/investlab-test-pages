@@ -25,3 +25,20 @@ test('ICI weekly estimates retain their own release dates and reject a mismatche
  const changed={...gap,ICI_COMBINED_DOMESTIC:{...gap.ICI_COMBINED_DOMESTIC,published:asOf}};
  assert.throws(()=>flowReview(route('institutional_buying'),asOf,follow,changed),/확인 필요/);
 });
+
+import {fundReview} from '../scripts/phase25-flow-review.mjs';
+test('Lipper follow-ups stay with the original week and do not replace its first amount',()=>{
+ const d=route('institutional_buying'),fund=follow.LIPPER_US_EQUITY;
+ const rows=fundReview(d,asOf,fund);
+ assert.equal(rows.filter(r=>r[2]==='최초 확인').length,fund.points.length);
+ assert.deepEqual(rows.filter(r=>r[0]==='2026-04-01').map(r=>[r[1],r[5],r[7]]),
+  [['2026-04-06',7.05,''],['2026-04-10',5.42,-1.63]]);
+ assert.equal(rows.filter(r=>r[0]==='2026-01-07').length,3);
+ assert.throws(()=>fundReview(d,asOf,{...fund,priorVintage:{...fund.priorVintage,value:0}}),/확인 필요/);
+});
+test('same-day and later reports do not qualify as prior-day observations',()=>{
+ const day='2026-12-18',id='institutional_buying';
+ const rows=fundReview({id,reference:trackerReference(id,null,null,day)},day,follow.LIPPER_US_EQUITY);
+ assert.equal(rows.find(r=>r[1]===day)[8],'당일 시각 미확인');
+ assert.equal(rows.at(-1)[8],'기준일 이후');
+});
