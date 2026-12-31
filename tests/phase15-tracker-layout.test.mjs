@@ -641,7 +641,7 @@ test('CFM 2027 Q2 specific forecast remains distinct from confirmed TrendForce o
  assert.deepEqual(c.server.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',0,0]]);
  assert.deepEqual(c.enterprise.map(r=>[r.quarter,r.lo,r.hi]),[['2027-Q1',0,0],['2027-Q2',-5,0]]);
  assert.match(c.kind,/전망/);assert.match(c.note,/별도/);assert.equal(c.published,'2026-12-16');
- const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/q==='2027-Q2'&&!available\(r\)/);assert.match(ui,/TrendForce 동일 기준 수치 미확보, 실측 아님/);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');assert.match(ui,/q==='2027-Q2'&&!available\(r\)/);assert.match(ui,/TrendForce 인용 전망과 별도, 실측 아님/);
 });
 test('Samsung DS division inventory reuses Q3 and preserves distinct accounting basis',async()=>{
  const {SAMSUNG_DS_INVENTORY:d}=await import('../src/market/phase15-public-gap-followup.mjs');
@@ -704,4 +704,24 @@ test('BuySellRam public completed-sale aggregate preserves sample range and does
  assert.equal(g.sample,10);assert.equal(g.points.length,5);assert.equal(r.points.length,7);assert.equal(m.length,11);
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8');const part=ui.slice(ui.indexOf('const batch=GPU_BUYSELLRAM_SAMPLE;'),ui.indexOf('card.append(soldDetail);',ui.indexOf('const batch=GPU_BUYSELLRAM_SAMPLE;')));
  assert.match(part,/batch.first.*batch.last.*batch.asOf.*batch.kind.*batch.note/);assert.match(part,/batch.source,batch.url/);assert.doesNotMatch(part,/pointLine|\.points|sold.sample\+/);
+});
+
+
+test('Server DRAM 2027 Q2 uses one dated TrendForce secondary forecast without replacing primary evidence', async()=>{
+ const {TF_SERVER_CONTRACT_SECONDARY:t,serverContractSecondaryFor:ref,serverContractDisplayRows:display,contractsWithPublic}=await import('../src/market/phase15-public-gap-followup.mjs');
+ assert.equal(t.published,'2026-11-30');assert.equal(t.asOf,null);assert.equal(t.unit,'% QoQ');assert.match(t.kind,/전망\/2차 인용/);
+ assert.deepEqual(t.rows.map(r=>[r.quarter,r.lo,r.hi]),[['2026-Q4',10,15],['2027-Q1',3,8],['2027-Q2',0,5],['2027-Q3',0,0],['2027-Q4',0,0]]);
+ assert.deepEqual(t.corroboration.prior.find(r=>r.quarter==='2027-Q2'),{quarter:'2027-Q2',lo:3,hi:8});
+ assert.equal(t.corroboration.published,'2026-12-01');assert.match(t.note,/같은 전망.*실제 체결가 아님/);
+ assert.match(t.primaryUrl,/RP261130FX/);assert.match(t.url,/45262/);assert.match(t.corroboration.url,/innovestx/);
+ assert.equal(ref('2026-Q4'),null);assert.equal(ref('2027-Q3'),null);
+ const restored={quarter:'2027-Q2',lo:0,hi:0,kind:'보고'};
+ assert.equal(ref('2027-Q2',restored),null);assert.equal(ref('2027-Q1',{direction:'상승'}),null);
+ const input=contractsWithPublic({server:[restored]}).server,old=JSON.stringify(input),rows=display(input);
+ assert.equal(JSON.stringify(input),old);assert.equal(rows.find(r=>r.quarter==='2027-Q2'),restored);
+ assert.deepEqual(rows.find(r=>r.quarter==='2027-Q1'),{quarter:'2027-Q1',lo:3,hi:8,kind:'전망',label:'서버 DRAM',secondary:true});
+ assert.equal(display(contractsWithPublic({}).server).find(r=>r.quarter==='2027-Q2').hi,5);
+ const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
+ assert.match(ui,/serverContractSecondaryFor\(q,r\)/);assert.match(ui,/11\/30 · TrendForce 인용 전망/);
+ assert.match(ui,/bars\(serverContractDisplayRows\(contracts.server\)\)/);assert.match(ui,/같은 전망판의 두 인용이며 실제 체결가 아님/);
 });
