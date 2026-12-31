@@ -2,7 +2,7 @@ import {releaseOutcomes} from '../src/phase25/release-outcomes.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rateAdjustment,breadthAdjustment} from '../src/phase25/rate-events.mjs';
-import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeCsv,routeComparison} from '../src/phase25/input-routes.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 function fixture(){
@@ -578,4 +578,30 @@ test('public changes retain quote units and distinguish delayed publication from
  assert.equal(ref('cpi_core').lateRelease,false);
  assert.equal(ref('m2').lateRelease,true);
  assert.equal(ref('cnn_fear_greed').changeLabel,undefined);
+});
+
+test('public comparisons keep spot quotes, ETF issuance and revised forecasts on their own bases',()=>{
+ const refs=day=>new Map(inputRoutes({used:[],excluded:[]},false,{},day).map(r=>[r.route.id,r.reference]));
+ const before=refs('2026-12-29'),after=refs('2026-12-30');
+ assert.equal(before.get('fed_target_range').changeLabel,'직전 결정 대비 +25 bp');
+ assert.equal(before.get('institutional_buying').changeLabel,'ETF 순발행 전주 대비 +22.309 십억 USD');
+ assert.equal(before.get('nand_price').changeLabel,'공개 호가 변동률 -1.48%');
+ assert.equal(before.get('dram_price').changeLabel,'공개 호가 변동률 -0.05%');
+ assert.equal(after.get('dram_price').changeLabel,'공개 호가 변동률 -1.51%');
+ assert.match(before.get('pension_buying').comparisonHold,/비교 보류/);
+ assert.equal(after.get('pension_buying').changeLabel,'연말 전망 수정 -20 십억 USD');
+ assert.equal(after.get('pension_buying').comparisonHold,undefined);
+ for(const id of ['btc','hy_spread','nasdaq100_futures','cnn_fear_greed','retail_buying','algo_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hbm_price','gpu_price']){
+  const ref=before.get(id);
+  assert.equal(ref.changeLabel,undefined);
+  assert.ok(ref.comparisonHold&&ref.note.includes(ref.comparisonHold),id);
+ }
+});
+
+test('missing direct comparisons never inherit another source or count as zero',()=>{
+ const reference={changeLabel:'다른 출처의 변동'};
+ assert.ok(routeComparison({input:{},reference}).hold);
+ assert.ok(routeComparison({}).hold);
+ assert.deepEqual(routeComparison({input:{changeLabel:'0 bp'},reference}),{change:'0 bp'});
+ assert.deepEqual(routeComparison({reference:{comparisonHold:'공백',changeLabel:'비교 제외'}}),{hold:'공백'});
 });

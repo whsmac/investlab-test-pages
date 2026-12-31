@@ -58,6 +58,14 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
  });
 }
 
+// Match the screen and the offline audit, even when a published file is missing.
+export function routeComparison({input,reference}){
+ if(input)return input.changeLabel?{change:input.changeLabel}:{hold:'직접 입력의 직전 보고값 대조 보류'};
+ if(reference?.comparisonHold)return {hold:reference.comparisonHold};
+ if(reference?.changeLabel)return {change:reference.changeLabel};
+ return {hold:reference?'동일 기준 직전 관측 대조 보류':'공개 참고값 확인 대기'};
+}
+
 // Reuse the CSV rows. Never promote a reference to fill a missing model value.
 function routeOverview(box,rows,asOf,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
@@ -77,8 +85,8 @@ function routeOverview(box,rows,asOf,selectRow){
   // Group digits without changing decimals, ranges or CSV precision.
   const display=input?value||'수치 비교 보류':reference?.display||'수치 확인 대기';
   el(card,'b',display.replace(/^[-+]?\d{4,}(?=\.|\s|$)/,n=>n.replace(/\B(?=(\d{3})+$)/g,',')));
-  const change=input?input.changeLabel:reference?.changeLabel;
-  if(change)el(card,'span',change).className='route-change';
+  const {change,hold}=routeComparison(row);
+  if(hold||change)el(card,'span',hold||change).className=hold?'route-hold':'route-change';
   const date=input?input.date:reference?.date;
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
   const status=[role==='미사용'?'모델 미사용':role];
@@ -100,7 +108,8 @@ function routeOverview(box,rows,asOf,selectRow){
  for(const [name,match] of [
   ['전체',()=>true],
   ['직접 입력',r=>r.role==='직접 입력'],
-  ['그 외',r=>r.role!=='직접 입력']
+  ['그 외',r=>r.role!=='직접 입력'],
+  ['비교 보류',r=>routeComparison(r).hold]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;

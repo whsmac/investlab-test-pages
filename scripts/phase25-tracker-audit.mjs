@@ -19,7 +19,7 @@ import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
 import {marketPublicationDay,reportedClose} from '../src/phase25/public-inputs.mjs';
-import {inputRoutes} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeComparison} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
 import {dailyRouteCoverageSummary} from '../src/market/phase15-daily-route-coverage.mjs';
@@ -161,7 +161,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
    const {role,sessions,window,reference,reason}=roles.get(id);
    const route=routes?.items.find(r=>r.id===id);
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
-   return {id,label,group,role,sessions,window,reference,
+   return {id,label,group,role,sessions,window,reference,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
     used:!!row,reason,
@@ -205,6 +205,13 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ for(const [symbol,r] of Object.entries(results)){
+  if(!r.definitions?.every(d=>d.comparison))continue;
+  const changes=r.definitions.filter(d=>d.comparison.change).length;
+  const holds=r.definitions.filter(d=>d.comparison.hold).length;
+  if(changes+holds!==r.definitions.length)throw Error(symbol+' 지표별 비교 상태 불일치');
+  lines.push('- '+symbol+' · 변화량 '+changes+'개 · 비교 보류 '+holds+'개 · 모델 직접 입력 '+r.used+'개');
+ }
  lines.push(...etfLines(etfs),...etfLines(sixMonthEtfs));
  if(publication)lines.push('','## 게시 자료 기준일','',...publication.map(s=>'- '+s));
  if(shared)lines.push('','## 제안 v122 · 47개 지표의 공개 모델 공통 가정','',...publicPairText(shared).map(t=>'- '+t));
