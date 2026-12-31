@@ -1225,3 +1225,14 @@ test('v3는 같은 UTC 날짜의 뉴욕 장후 발표·검증을 당일 종가�
   assert.equal(current(32),date(29));
  }
 });
+
+test('v3 조기 폐장 후 확인한 관측은 다음 실제 거래일에만 반영한다',()=>{
+ const item=series('us10y');
+ const items=new Map([[item.id,item]]);
+ item.rows.push({source:'test',date:'2026-12-22',value:4.4},
+  {source:'test',date:'2026-12-23',value:4.5},
+  {source:'test',date:'2026-12-24',value:4.6,verifiedAvailableAt:'2026-12-24T13:10:00-05:00'});
+ const used=day=>weigh(items,matches,day,true).used[0];
+ assert.equal(used('2026-12-24').date,'2026-12-23');
+ assert.equal(used('2026-12-28').date,'2026-12-24');
+});

@@ -356,3 +356,25 @@ test('1.5 public reference matching checks precision, provenance and forecast bo
  assert.throws(()=>check('retail_buying',{kind:'보고'}),/참고값/);
  assert.throws(()=>check('institutional_buying',{published:'2026-12-28'}),/참고값/);
 });
+
+test('조기 폐장일의 오후 1시 이후 발표와 검증은 뉴욕 종가에 소급하지 않는다',async()=>{
+ const {closeBoundaryDay}=await import('../src/phase25/observation-status.mjs');
+ const {reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ for(const [date,utcHour] of [['2025-07-03','17'],['2026-11-27','18'],['2026-12-24','18']]){
+  const next=new Date(Date.parse(date)+86400000).toISOString().slice(0,10);
+  const at=date+'T'+utcHour+':00:00';
+  assert.equal(closeBoundaryDay(at+'.000000Z'),date);
+  assert.equal(closeBoundaryDay(at+'.000001Z'),next);
+  for(const field of ['publishedAt','verifiedAvailableAt']){
+   const row={date,close:100,[field]:at+'Z'};
+   assert.ok(reportedClose(row)&&visibleOn(row,date));
+   row[field]=at+'.001Z';
+   assert.equal(reportedClose(row),false);
+   assert.equal(visibleOn(row,date),false);
+   assert.ok(visibleOn(row,next));
+  }
+ }
+ assert.equal(closeBoundaryDay('2026-12-25T03:00:00+09:00'),'2026-12-24');
+ assert.equal(closeBoundaryDay('2026-12-25T03:00:01+09:00'),'2026-12-25');
+ assert.equal(closeBoundaryDay('2026-12-23T19:00:00Z'),'2026-12-23');
+});

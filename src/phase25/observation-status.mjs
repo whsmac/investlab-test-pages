@@ -16,18 +16,31 @@ export function timestampDay(at){
  return Number.isFinite(ms)?new Date(ms).toISOString().slice(0,10):null;
 }
 
-// A timestamp after 16:00 New York cannot have been known at that close.
-// This is an upper bound, not evidence of a full session on early-close days.
-// Preserve the publication date separately. The next actual trading date
-// is selected by the caller, even across weekends and holidays.
+// XNYS equities calendar, exchange_calendars 4.13.4, checked 2026-12-31.
+// https://pypi.org/project/exchange-calendars/4.13.4/
+// Calendar-derived schedule, not measured trade times. Refresh before 2030.
+// Only the existing index series determines whether a session actually exists.
+const earlyCloses=new Set([
+ '2021-11-26','2022-11-25','2023-07-03','2023-11-24',
+ '2024-07-03','2024-11-29','2024-12-24',
+ '2025-07-03','2025-11-28','2025-12-24',
+ '2026-11-27','2026-12-24','2027-11-26','2028-07-03','2028-11-24',
+ '2029-07-03','2029-11-23','2029-12-24'
+]);
 const nyClock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',
  hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
 export function closeBoundaryDay(at){
  const utc=timestampDay(at);
  if(!utc)return null;
  const instant=new Date(at);
- // Early UTC hours already belong to the next day relative to New York.
- if(instant.getUTCHours()<20||nyClock.format(instant)<='16:00:00.000')return utc;
+ // Before 17 UTC even the earliest US equity close has not passed.
+ // This also handles New York evenings falling on the next UTC date.
+ if(instant.getUTCHours()<17)return utc;
+ const cutoff=earlyCloses.has(utc)?'13:00:00.000':'16:00:00.000';
+ const time=nyClock.format(instant);
+ // Date truncates fractional seconds beyond milliseconds.
+ const submillisecond=time===cutoff&&/\.\d{3}0*[1-9]/.test(at);
+ if(time<cutoff||(time===cutoff&&!submillisecond))return utc;
  return new Date(Date.parse(utc)+86400000).toISOString().slice(0,10);
 }
 
