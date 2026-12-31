@@ -815,3 +815,31 @@ test('contract price title is explicit and adjacent negative axis labels do not 
  const dram=contractQuarterBars(server),b=labels(dram);
  assert.ok(b[0]-b[Math.max(...Object.keys(b).map(Number))]>=18);assert.doesNotMatch(dram,/tracker-contract-axis-leader/);
 });
+
+test('CNN tracker screenshot wins current and comparison display; one visible chart uses real dated reference points',async()=>{
+ const {cnnTrackerView,cnnTrackerCard}=await import('../src/ui/phase15-tracker-layout.mjs');
+ const {CNN_BENZINGA_HISTORY:b}=await import('../src/market/phase15-use-followup.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const view=cnnTrackerView();
+ assert.deepEqual([view.current.date,view.current.value,...view.comparisons.map(r=>r[1])],['2026-12-30',49,49,51,30,46]);
+ assert.deepEqual(view.points.at(-1).date,view.current.date);assert.equal(view.points.at(-1).value,49);
+ assert.ok(view.points.slice(0,-1).every(p=>b.points.some(r=>r.date===p.date&&r.value===p.value)));
+ assert.ok(view.points.every((p,i,a)=>!i||p.date>a[i-1].date));
+ assert.deepEqual([view.points.at(-2).date,view.points.at(-2).value],['2026-12-29',49]);
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)},configurable:true});
+ try{
+  const archive=new Node('article');archive.append(new Node('svg'));
+  const card=cnnTrackerCard({panel:archive});
+  const visible=n=>n.children.flatMap(c=>c.tag==='details'&&!c.open?[c.children[0]]:[c,...visible(c)]);
+  const shown=visible(card),txt=shown.filter(n=>!n.children.length).map(n=>n.textContent).join(' ');
+  assert.equal(shown.filter(n=>n.tag==='svg').length,1);
+  assert.match(txt,/49 점 · 중립/);assert.match(txt,/1주 전 51 · 중립/);assert.match(txt,/1개월 전 30 · 공포/);
+  assert.match(txt,/과거 공개 마감 보도 참고 · 마지막 점 트래커/);assert.doesNotMatch(txt,/장후 44|출처별 차이|CNN 마감 2차 집계 · 별도 이력/);
+  assert.ok(descendants(card).filter(n=>n.tag==='details').every(n=>!n.open));
+  assert.match(card.textContent,/The Papermates 44점/);
+  const graph=shown.find(n=>n.tag==='svg');
+  assert.ok(descendants(graph).some(n=>n.tag==='title'&&n.textContent.includes('2026-12-30 · 49 점 · 형님 트래커')));
+  assert.match(readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),/if\(key==='sentiment'&&c.model.item.id==='cnn_fear_greed'\)return cnnTrackerCard\(c\)/);
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
