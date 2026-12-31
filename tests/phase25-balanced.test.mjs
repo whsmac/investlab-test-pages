@@ -834,3 +834,37 @@ test('long public histories fit spreadsheet cells with ordered dates and recover
   }
  }
 });
+
+test('publication diff matches by ticker and date and reports revisions independently of metadata',async()=>{
+ const {compareTable}=await import('../scripts/phase25-publication-diff.mjs');
+ const oil={ticker:'CL=F',trading_date:'2026-12-30',close_price:'78.30'};
+ const gold={...oil,ticker:'GC=F',close_price:'3562'};
+ const before={observations:[oil,gold],published_at:'first'};
+ const after={observations:[gold,{...oil,close_price:'78.03'}],published_at:'second'};
+ const result=compareTable(before,after,'observations');
+ assert.deepEqual(result.metadata,['published_at']);
+ assert.deepEqual(result.changes,[{ticker:'CL=F',date:oil.trading_date,status:'revised',fields:['close_price'],previous:'78.30',current:'78.03'}]);
+ assert.throws(()=>compareTable(before,{observations:[oil,oil]},'observations'),/중복/);
+});
+
+test('supplemental evidence does not lift holds, interpolate CPI, or use a later report',()=>{
+ const read=(id,day='2026-12-29')=>trackerReference(id,null,null,day);
+ for(const id of ['cpi_headline','cpi_core','gpu_price','sox_forward_pe','hbm_price','retail_buying']){
+  assert.ok(read(id).comparisonHold);
+  assert.match(read(id).note,/별도 참고 · /);
+ }
+ assert.match(read('cpi_core').note,/두 관측월 차이 \+0.3%p · 전월 변화 아님/);
+ assert.doesNotMatch(read('cpi_core','2026-12-09').note,/두 관측월 차이/);
+ assert.doesNotMatch(read('gpu_price').note,/2026-12-27/);
+ assert.ok(read('hbm_price').comparisons.some(r=>r.detail.includes('2026-07-12 보도')&&r.url.startsWith('https://')));
+});
+
+test('1.5 closes stay separate from the intraday BTC quote and CME settlement',()=>{
+ for(const id of ['btc','nasdaq100_futures']){
+  const r=trackerReference(id,null,null,'2026-12-29');
+  assert.ok(r.comparisonHold);
+  assert.match(r.note,id==='btc'?/일말 대비 -1.90%/:/월물·정산 기준 미확인/);
+  assert.equal(r.comparisons.filter(c=>c.detail.includes('2026-12-31 대조 · 모델 입력 제외')).length,2);
+  assert.doesNotMatch(trackerReference(id,null,null,'2026-12-28').note,/일말 대비|월물·정산 기준/);
+ }
+});

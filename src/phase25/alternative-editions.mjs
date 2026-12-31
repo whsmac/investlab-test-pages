@@ -1,3 +1,4 @@
+import {publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {chipReferences} from './chip-references.mjs';
 import {Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
@@ -107,8 +108,13 @@ const secondaryCloses=referenceSet([SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMEN
 const chipLinks=new Map(Object.entries(chipReferences).map(([id,rows])=>[id,referenceSet(rows.map(r=>r.url))]));
 // Only the comparison page exported by the UI, never the original data files.
 const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>[r.id,referenceSet([r.fredUrl])]));
+function sessionLinks(id){
+ const ref=publicIndexReference(id,"1d");
+ return referenceSet([ref.source,...ref.points.map(p=>p.sourceUrl)]);
+}
 const excludedReferences=Object.freeze({
  ...closePages,
+ btc:sessionLinks('btc'),nasdaq100_futures:sessionLinks('nasdaq100_futures'),
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,
  nasdaq100_growth_margin:earningsReports,cnn_fear_greed:secondaryCloses,

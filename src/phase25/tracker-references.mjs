@@ -1,3 +1,4 @@
+import {publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
@@ -192,7 +193,8 @@ function referenceComparisons(id,asOf){
   },...chip,hbmEstimate,{
    source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
    detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
-  }];
+  },...HBM_GB_REPORTS.slice(0,-1).map(p=>({source:p.source,url:p.url,
+   detail:p.date+' 보도 · HBM3E '+p.low+'~'+p.high+' USD/Gb 추정 · 규격·계약조건 미확인 · 변동률 제외'+publicationNote(p.date,asOf)}))];
  }
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf:basis,earnings,revenue}=NDX_CY_ESTIMATE;
@@ -398,6 +400,53 @@ const comparisonLimits={
  hbm_price:'동일 규격·계약조건의 가격 쌍 미확인',
  gpu_price:'매물 호가와 중고 체결가의 기준 차이'
 };
+
+// Separate evidence never substitutes for a held observation. The cited
+// editions remain linked in the source list and in the same CSV row.
+function sessionEvidence(id,asOf){
+ if(!['btc','nasdaq100_futures'].includes(id)||!validDay(asOf))return;
+ const {points,source,unit,asOf:day,change}=publicIndexReference(id,'1d');
+ if(day>asOf||points.length!==2||points[0].date>=day)return;
+ const basis=id==='btc'?'일말 종가':'정규장 마감';
+ const rows=points.map(p=>({source,url:p.sourceUrl,
+  detail:p.date+' '+basis+' '+p.value.toFixed(2)+' '+unit+' 보고 · 2026-12-31 대조 · 모델 입력 제외'}));
+ const note=source+' · '+points.map(p=>p.date+' '+p.value.toFixed(2)).join(' / ')+' '+unit+
+  (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'% · 장중가와 별도':' · 월물·정산 기준 미확인으로 등락률 제외');
+ return {rows,note};
+}
+
+function supplementalBasis(id,r,asOf,gap){
+ if(!validDay(asOf))return;
+ if(gap&&inflation.test(id)){
+  const [a,b]=r.points.slice(-2);
+  if(b.date>asOf||!releases.some(([ids,key,day])=>ids.includes(id)&&key===b.date.slice(0,7)&&day<=asOf))return;
+  const delta=Number((b.value.toFixed(1)-a.value.toFixed(1)).toFixed(1));
+  return 'BLS 전년 동월비 보고값 · '+a.date.slice(0,7)+' '+a.value.toFixed(1)+'% → '+b.date.slice(0,7)+' '+b.value.toFixed(1)+
+   '% · 두 관측월 차이 '+(delta>0?'+':'')+delta.toFixed(1)+'%p · 전월 변화 아님';
+ }
+ if(id==='sox_forward_pe'){
+  const pair=SOX_NTM.filter(p=>validDay(p.published)&&p.published<=asOf&&p.date<=asOf).slice(-2);
+  if(pair.length===2&&pair[0].date<pair[1].date)
+   return 'Nasdaq 대시보드 선행 P/E 추정 · '+pair.map(p=>p.date+' '+p.value.toFixed(2)+'배').join(' / ')+
+    ' · WTS와 별도 · 반복 표시는 일별 변동 근거에서 제외';
+ }
+ if(id==='gpu_price'){
+  const pair=GPU_EXECUTED_ROLLING.points.filter(p=>validDay(p.published)&&p.published<=asOf&&p.date<=asOf).slice(-2);
+  if(pair.length===2&&pair[0].source===pair[1].source)
+   return 'CCIR 중고 체결 중앙값 2차 보고 · '+pair.map(p=>p.date+' '+p.value.toLocaleString('en-US')+' USD ('+p.sample+'건)').join(' / ')+
+    ' · 이동 표본 중복 가능 · 호가와 별도';
+ }
+ if(id==='retail_buying'){
+  const {direction:a,weekly:b}=BOFA_CLIENT_FLOW;
+  if(a.published<=asOf&&b.published<=asOf&&a.retail==='sell'&&b.retail<0)
+   return 'BofA 개인 고객 표본 2차 보고 · '+a.weekEnding+' 및 '+b.weekEnding+' 종료 주간(추정) 모두 순매도 · 시장 전체 누적액과 별도';
+ }
+ if(id==='hbm_price'){
+  const prior=HBM_GB_REPORTS.at(-2);
+  if(prior&&prior.date<r.asOf&&r.asOf<=asOf)
+   return prior.date+' 보도 추정 '+prior.low+'~'+prior.high+' USD/Gb · 두 보도 범위를 계약가 추이로 연결하지 않음';
+ }
+}
 
 function publicChange(id,r){
  if(id==='fed_target_range'&&r.asOf==='2026-12-10'&&r.note?.includes('+25bp 인상'))
@@ -605,11 +654,14 @@ export function trackerReference(id,input,fx,asOf){
  const release=releaseNote(id,r,asOf);
  const comparisonHold=periodChange?.gap?periodChange.label:
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
- const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const session=comparisonHold&&sessionEvidence(id,asOf);
+ const supplement=comparisonHold&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
+ const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
+ if(session)comparisons.push(...session.rows);
  const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  const priorMatch=close&&input?.previousDate===CLOSE_CROSSCHECK.date&&Number.isFinite(input.previousValue)&&input.publicSourceUrl;
  const priorMismatch=priorMatch&&input.previousValue.toFixed(2)!==close.fredClose.toFixed(2);
