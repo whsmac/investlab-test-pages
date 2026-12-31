@@ -431,6 +431,32 @@ export const HBM4_CUSTOMER_PRICE_REFERENCE=Object.freeze({
 export const HBM4_PRIOR_CONTRACT_REPORT=Object.freeze({asOf:null,published:'2025-11-05',supplyYear:2026,sku:'HBM4 36GB 12-Hi',value:560,unit:'USD/스택',kind:'보고/2차',source:'VLSI Korea Market · 서울경제 인용',url:'https://market.vlsi.kr/markets/memory/hbm/',basis:'SK하이닉스 NVIDIA 공급계약 체결 보도 · 계약서 및 원보도 직접 확인 미완료 · 기존 VLSI 참고 자료 재사용 · 36GB/12-Hi는 VLSI 분류',
  corroboration:Object.freeze({published:'2025-11-06',source:'서울경제 AI 프리즘 · 네이트 전재',url:'https://m.news.nate.com/view/20251106n03417',value:560,unit:'USD/제품',priorHBM3E:370,kind:'동일 언론사 후속 요약/보고',originalURL:'https://www.sedaily.com/NewsView/2H0C65C1I4',note:'같은 보도 재확인 · 원 기사 직접 열람 불가 · 세부 스택 규격 재확인되지 않음 · 새 계약 관측 아님'})});
 export const HBM4_INITIAL_LOT_REPORT=Object.freeze({asOf:null,published:'2025-11-11',value:580,unit:'USD (보도 가격)',vendor:'SK하이닉스',buyer:'NVIDIA',sku:'HBM4 (세부 규격 미확인)',kind:'보고/공개 검색표 참고',source:'EBN · 업계 전언',url:'https://www.ebn.co.kr/externalArticle/posco/view.html?idxno=1686207',note:'초도 물량 계약가격 보도 · 원문 직접 열람 및 계약서 미대조 · 세부 규격·가격 단위·체결일·기존 $560과 동일 계약 여부 미확인 · 기간별 변동률/가격 시계열에 사용하지 않음'});
+// Annual price outlooks and confirmed contract direction are separate from dated HBM3E LTA reports.
+export const HBM4_ANNUAL_PRICE_REFERENCE=Object.freeze({
+ asOf:null,published:'2026-10-01',sku:'HBM4 36GB 12-Hi',unit:'USD/스택',kind:'업계 추정/전망',
+ source:'서울경제 영문판 · 업계 추정 인용',url:'https://en.sedaily.com/business/2026/10/01/hbm-prices-to-more-than-double-next-year-as-shortage',
+ current:Object.freeze({year:2026,value:600,kind:'추정'}),forecast:Object.freeze({year:2027,value:1300,kind:'전망'}),
+ note:'약값 · 고객·규격·계약 조건별 차이 · 2026 가격은 보도 추정, 계약 체결일/원계약 미확인 · 기존 VLSI 600달러 보도 참고의 원문 대조이며 새 체결 관측 아님'
+});
+export const HBM_TF_ROADSHOW_REFERENCE=Object.freeze({
+ asOf:null,published:'2026-11-18',eventDate:'2026-11-18',kind:'전망/2차 인용',unit:'USD/Gb',
+ source:'조선비즈 · TrendForce 로드쇼 인용',url:'https://biz.chosun.com/it-science/ict/2026/11/18/62CPYNPGWNG4BIG5N2WUWKGKJE/',
+ eventUrl:'https://seminar.trendforce.com/Roadshow/Korea2026-11/US/index/',
+ corroboration:Object.freeze({source:'토큰포스트 · 차이롄서 인용',published:'2026-11-18',url:'https://www.tokenpost.kr/news/tech/440293'}),
+ blended:Object.freeze({estimate2026:1.67,forecast2027:3.70,reportedGrowthPct:122,kind:'혼합 ASP 전망'}),
+ hbm4:Object.freeze({estimate2026Lower:2.05,forecast2027Low:3,forecast2027High:5.5}),
+ hbm4e:Object.freeze({initialQuoteLower:5,kind:'초기 제시 가격'}),
+ prior:Object.freeze({published:'2026-09-29',reportedGrowthPct:121,source:'TrendForce · 기존 B142 공식 혼합 ASP 전망',url:'https://www.trendforce.com/presscenter/news/20260929-13255.html'}),
+ note:'연간 제품 혼합·세대별 전망 · 2026 HBM4는 하한 · 2027 HBM4E 제시가 별도 · 혼합 ASP 전망은 B142 재사용 및 11/18 보도 비교, 신규 관측 또는 1%p 수정으로 단정하지 않음 · 실제 계약가격·HBM3E 이력과 별도'
+});
+export const MICRON_HBM_CONTRACT_DIRECTION=Object.freeze({
+ asOf:null,published:'2026-12-17',target:'CY2027',priceReset:'2027-01-01',unit:null,value:null,kind:'보고/기업 발표·정성',
+ source:'Micron · FY27 Q1 실적발표',url:'https://s25.q4cdn.com/621799436/files/doc_financials/2027/q1/Q1FY27-Prepared-Remarks.pdf#page=3',
+ callUrl:'https://www.roic.ai/quote/MU/transcripts/2027-year/1-quarter',
+ premiumUrl:'https://www.marketbeat.com/earnings/reports/2026-12-17-micron-technology-inc-stock/',
+ direction:'2027년 계약가격·공급량 확정, 전년보다 크게 인상 · 추가 공급 시 계약가보다 높은 가격',
+ note:'CEO Q&A 가격 리셋은 2027-01-01 · 추가 물량은 조건부 · 공급사 공식 단가·계약일은 미공개 · 숫자 추정하지 않음'
+});
 // Retailer-specific quote observations: not an executed trade or comparable average.
 // Dated retailer offer for matching H100 PCIe 80GB; not an execution or multi-listing average.
 export const GPU_DIRECT_OFFER=Object.freeze({asOf:'2026-12-30',checked:'2026-12-31',value:20117.67,sku:'PNY NVIDIA H100 PCIe 80GB',mpn:'NVH100TCGPU-KIT',kind:'보고/판매처 제시 호가',condition:null,source:'GPU Hardware Supply · 직접 판매처',url:'https://gpuhardwaresupply.com/product/nvidia-h100-80gb-pcie-tensor-core-gpu-pny/',datedSource:'https://gpuhardwaresupply.com/nvidia-h100-price-pcie-nvl-sxm5/'});

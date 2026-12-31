@@ -1,6 +1,8 @@
+import {HBM4_ANNUAL_PRICE_REFERENCE as annual,HBM_TF_ROADSHOW_REFERENCE as road,
+ MICRON_HBM_CONTRACT_DIRECTION as micron} from '../market/phase15-use-followup.mjs';
 import {HBM4_CUSTOMER_PRICE_REFERENCE as hbm4,HBM4_PRIOR_CONTRACT_REPORT as contract,HBM4_INITIAL_LOT_REPORT as lot} from '../market/phase15-use-followup.mjs';
 import {CFM_SERVER_CONTRACT_FORECAST as cfm,TF_SERVER_CONTRACT_SECONDARY as tf,serverContractSecondaryFor} from '../market/phase15-public-gap-followup.mjs';
-// Reused from 1.5 through 787b9a77 src/ui/phase15-tracker-layout.mjs chipPriceViews.
+// Reused from 1.5 through d946d67c src/ui/phase15-tracker-layout.mjs chipPriceViews.
 // Only public references missing from the existing 2.5 display are included.
 import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 // Publicly reported individual facts, not a licensed daily history. Preserve the
@@ -80,6 +82,31 @@ const hbm4Reports=[
   detail:lot.vendor+' → '+lot.buyer+' · '+lot.sku+' · 약 '+lot.value+' '+lot.unit+
    ' · '+lot.kind+' · '+lot.note}
 ];
+// Publication dates qualify these references only. None has a dated transaction.
+const {blended,hbm4:generation,hbm4e,prior}=road;
+const annualReferences=[
+ {source:annual.source,url:annual.url,published:annual.published,
+  detail:annual.sku+' · '+annual.unit+' · '+annual.current.year+'년 약 '+annual.current.value+' '+annual.current.kind+
+   ' → '+annual.forecast.year+'년 약 '+annual.forecast.value.toLocaleString('en-US')+' '+annual.forecast.kind+
+   ' · '+annual.kind+' · 기존 보도 대조 · 계약일·원계약 미확인 · 신규 체결 제외'},
+ {source:prior.source,url:prior.url,published:prior.published,
+  detail:'2027년 HBM 혼합 평균판매가격 전년 대비 +'+prior.reportedGrowthPct+'% 전망 · 기존 발표 재사용'},
+ {source:road.source,url:road.url,published:road.published,
+  detail:road.kind+' · '+road.unit+' · 혼합 평균판매가격 2026년 '+blended.estimate2026+' 추정 → 2027년 '+
+   blended.forecast2027.toFixed(2)+' 전망 (보도 +'+blended.reportedGrowthPct+'%) · 기존 전망 유지 발언 · 수정폭 계산 제외 · '+
+   'HBM4 2026년 '+generation.estimate2026Lower+' 이상 추정 → 2027년 '+generation.forecast2027Low+'~'+
+   generation.forecast2027High+' 전망 · 2027년 HBM4E '+hbm4e.kind+' '+hbm4e.initialQuoteLower+' 이상 · 실제 계약가 아님'},
+ {source:road.corroboration.source,url:road.corroboration.url,published:road.corroboration.published,
+  detail:'HBM4 전망 범위 대조 · 동일 로드쇼 2차 인용 · 추가 관측 제외'},
+ {source:'TrendForce · 한국 로드쇼 행사 안내',url:road.eventUrl,date:road.eventDate,
+  detail:road.eventDate+' 행사일 확인 · 수치 원표 및 게시일 미확인'},
+ {source:micron.source,url:micron.url,published:micron.published,
+  detail:micron.kind+' · '+micron.target+' HBM 계약가격·공급량 확정 · 단가·계약일 미공개 · 수치 추정 제외'},
+ {source:'Micron CEO 질의응답 · 가격 재설정',url:micron.callUrl,date:micron.published,
+  detail:micron.published+' 실적발표 질의응답 보고 · '+micron.priceReset+' 가격 재설정 · 전년 대비 큰 폭 인상 · 전사본 게시일 미확인'},
+ {source:'Micron CEO 질의응답 · 추가 물량',url:micron.premiumUrl,date:micron.published,
+  detail:micron.published+' 실적발표 질의응답 보고 · 추가 공급 시 계약가보다 높은 가격 · 조건부 · 별도 체결 제외'}
+];
 export const chipReferences={
  dram_price:[
   ...sessions.flatMap(r=>{
@@ -106,7 +133,7 @@ export const chipReferences={
  }))],
  hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,
   detail:'HBM3E 36GB 12-Hi 장기 계약가 추정 (USD/스택) · 보도일 기준 · '+format(hbm)+
-   ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'},...hbm4Reports],
+   ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'},...hbm4Reports,...annualReferences],
  gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:'2026-12-29',
   detail:'2026-12-22 참고 · H100 PCIe 80GB 호가 추정 39,247 USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
 };

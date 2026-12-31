@@ -981,7 +981,10 @@ test('HBM4 고객별 추정가와 스택당 계약 보도는 HBM3E 입력과 분
  const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
  const get=day=>trackerReference('hbm_price',null,null,day);
  const ref=get('2026-12-29');
- const reports=ref.comparisons.filter(r=>r.detail.includes('HBM4'));
+ const {HBM4_CUSTOMER_PRICE_REFERENCE:customer,HBM4_PRIOR_CONTRACT_REPORT:prior,HBM4_INITIAL_LOT_REPORT:lot}=
+  await import('../src/market/phase15-use-followup.mjs');
+ const urls=[customer.url,customer.independent.url,prior.url,prior.corroboration.url,lot.url];
+ const reports=ref.comparisons.filter(r=>urls.includes(r.url)&&r.detail.includes('HBM4'));
  assert.equal(reports.length,5);
  assert.match(reports[3].detail,/560 USD\/제품.*후속 요약.*새 계약 관측 아님.*2025-11-06/);
  assert.match(reports[4].detail,/약 580 USD.*검색표 참고.*계약서 미대조.*변동률.*2025-11-11/);
@@ -1043,4 +1046,28 @@ test('GPU 표본 기간과 확인일을 분리하고 GPU·HBM 참고 자료는 �
  assert.equal(rows.length,1);
  assert.match(rows[0].detail,/11-26 기준.*08-27 ~ 2026-11-25.*용량 명시 없음.*29,275 USD\/카드 \(6건\).*합산 금지.*최초 공개일 미확인.*전망 기준일 이후 확인/);
  assert.doesNotMatch(survey('2026-12-31')[0].detail,/전망 기준일 이후 확인/);
+});
+
+test('HBM 연간 스택 추정·혼합 ASP·정성 보고는 단위와 공개 시점을 분리하고 거래값으로 집계하지 않는다',async()=>{
+ const {HBM4_ANNUAL_PRICE_REFERENCE:annual,HBM_TF_ROADSHOW_REFERENCE:road,MICRON_HBM_CONTRACT_DIRECTION:mu}=
+  await import('../src/market/phase15-use-followup.mjs');
+ const get=day=>trackerReference('hbm_price',null,null,day);
+ const ref=get('2026-12-29');
+ const details=(url,day='2026-12-29')=>{
+  const rows=get(day).comparisons.filter(r=>r.url===url);
+  assert.equal(rows.length,1);
+  return rows[0].detail;
+ };
+ assert.match(ref.display,/USD\/Gb/);
+ assert.ok(ref.comparisonHold);
+ assert.equal(ref.changeLabel,undefined);
+ assert.match(details(annual.url),/USD\/스택.*600 추정.*1,300 전망.*신규 체결 제외/);
+ assert.match(details(road.prior.url),/121% 전망/);
+ assert.match(details(road.url),/USD\/Gb.*1\.67 추정.*3\.70 전망.*122%.*수정폭 계산 제외.*2\.05 이상.*3~5\.5 전망.*초기 제시 가격 5 이상/);
+ assert.match(details(road.corroboration.url),/추가 관측 제외/);
+ assert.match(details(road.url,'2026-11-17'),/기준일 이후 공개/);
+ assert.doesNotMatch(details(road.url,'2026-11-18'),/기준일 이후 공개/);
+ assert.match(details(mu.url,'2026-12-16'),/단가·계약일 미공개.*기준일 이후 공개/);
+ assert.match(details(mu.callUrl),/2027-01-01 가격 재설정/);
+ assert.match(details(mu.premiumUrl),/조건부/);
 });
