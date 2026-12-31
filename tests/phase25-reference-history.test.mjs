@@ -613,3 +613,18 @@ test('한 발표판의 여러 관측일과 재확인 보도를 최초 공개일�
  }
  assert.match(referencePlot('nand_price',day).samples.at(-1).publicationKind,/재확인 보도/);
 });
+
+test('selected chart readings follow the saved observation and its comparison boundary',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {observationReading}=await import('../src/phase25/input-routes.mjs');
+ const notes=id=>referencePlot(id,'2026-12-29').samples.map(observationReading);
+ assert.deepEqual(notes('institutional_buying').slice(-2),[
+  '2026-12-09 대비 -12.763 십억 USD','2026-12-16 대비 +22.309 십억 USD'
+ ]);
+ assert.match(notes('tga').at(-1),/-51,874 USD 백만 · 주간 평균과 방향 반대/);
+ assert.deepEqual(notes('fed_target_range').filter(Boolean),['2026-12-09 대비 상·하한 각각 +25 bp']);
+ assert.equal(notes('btc').at(-1),'사후 참고 · 계산 제외');
+ assert.equal(notes('cpi_core').at(-1),'전월 공표 공백 · 비교 제외');
+ assert.equal(notes('sox_forward_pe').at(-1),'증감 비교 보류');
+ assert.equal(observationReading({daily:{prior:'2026-12-28',delta:null,display:'하락 (반올림 전)'}}),'2026-12-28 대비 하락 (반올림 전)');
+});

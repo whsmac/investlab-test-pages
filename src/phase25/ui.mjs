@@ -30,7 +30,7 @@ export function linkIndex(picker){
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead,readingNote}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
@@ -86,6 +86,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
    if(start>=edge){c.fillStyle='#fff';c.fillText(text,start,17,w);edge=start+width+8;}
   }
   c.fillStyle='#b3d7ff88';c.fillRect(x(selected),top,1,bottom-top);
+  const highlights=[];
   const details=[labels[selected],...marked.filter(([i])=>i===selected).map(m=>m[1])];
   data.forEach((line,j)=>{
    const color=colors[j];
@@ -105,14 +106,25 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
     // The projection starts on the observed close for line continuity only.
     if(j===forecast&&i===reference&&data[0][i]===v)return;
     const active=calendar?labels[i]===labels[selected]:i===selected;
-    if(!active&&!calendar&&line.length>14&&Number.isFinite(line[i+1])&&Number.isFinite(line[i-1]))return;
-    c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),active?4.5:2.9,0,Math.PI*2);c.fill();
     if(active){
-     c.strokeStyle='#101b2d';c.lineWidth=1.5;c.stroke();
+     highlights.push({i,v,color});
      details.push((sources[i]||names[j])+' '+formatValue(v));
+     return;
     }
+    // Keep the full path and hit targets. Only thin dots inside continuous runs.
+    if(Number.isFinite(line[i+1])&&Number.isFinite(line[i-1])){
+     if(!calendar&&line.length>14)return;
+     if(calendar&&!sameDate&&!breaks[i]&&!breaks[i+1]&&Math.min(x(i)-x(i-1),x(i+1)-x(i))<9)return;
+    }
+    c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),2.9,0,Math.PI*2);c.fill();
    });
   });
+  for(const {i,v,color} of highlights){
+   c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),4.5,0,Math.PI*2);c.fill();
+   c.strokeStyle='#101b2d';c.lineWidth=1.5;c.stroke();
+  }
+  const note=readingNote?.(selected);
+  if(note)details.push(note);
   const text=details.join(' · ');
   if(reading.textContent!==text){reading.textContent=text;onRead?.(selected);}
   canvas.setAttribute('aria-valuenow',selected);
@@ -125,7 +137,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
  }
  canvas.onpointerdown=canvas.onpointermove=pick;
  canvas.onkeydown=e=>{
-  const index={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:labels.length-1}[e.key];
+  const index={ArrowLeft:selected-1,ArrowDown:selected-1,ArrowRight:selected+1,ArrowUp:selected+1,Home:0,End:labels.length-1}[e.key];
   if(!Number.isInteger(index))return;
   e.preventDefault();selected=Math.max(0,Math.min(index,labels.length-1));draw();
  };

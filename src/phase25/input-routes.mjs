@@ -137,6 +137,20 @@ function referenceValue(id,value){
 }
 
 // Keep the chart observation distinct from a card's other edition or metric.
+export function observationReading(p){
+ if(!p)return '';
+ if(p.role?.includes('사후 참고'))return '사후 참고 · 계산 제외';
+ if(p.excludeChange||p.comparisonHold)return '증감 비교 보류';
+ if(p.monthly)return p.monthly.label;
+ const change=p.estimateChange??p.daily??p.bounds?.[0]??p.balance;
+ if(!change?.prior)return '';
+ const {prior,delta,unit,display,gap}=change;
+ const amount=display??(Number.isFinite(delta)?(delta>0?'+':'')+delta.toLocaleString('ko-KR')+' '+unit:'');
+ if(!amount)return '';
+ return [prior+' 대비 '+(p.bounds?'상·하한 각각 ':'')+amount,
+  gap&&'관측 간격 있음',change.week?.opposite&&'주간 평균과 방향 반대'].filter(Boolean).join(' · ');
+}
+
 function pointEvidence(chart,i,asOf){
  const p=chart.samples[i];
  const change=p.estimateChange??p.daily??p.bounds?.[0];
@@ -382,7 +396,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
        release.day+(release.afterClose?' 장 마감 후':'')+' 발표')+' · 최초 발표값 여부 미확인 ↗';
      }
     }:undefined;
-    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead});
+    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
+     readingNote:i=>observationReading(chart.samples?.[i])});
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
