@@ -7,6 +7,7 @@ import {referenceHistory,priceIds} from '../src/phase25/reference-history.mjs';
 import {PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
 import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
 import {CNN_BENZINGA_HISTORY} from '../src/market/phase15-use-followup.mjs';
+import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
 import {scalarSources,datedSpread,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {historySeries,indexComparison} from '../src/phase25/public-history-reference.mjs';
@@ -16,7 +17,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
-import {publicValue} from '../src/phase25/public-inputs.mjs';
+import {publicValue,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 import {routeConflict,routeDisplay} from '../src/phase25/input-routes.mjs';
 import {flowReview,flowColumns,fundReview,fundColumns} from './phase25-flow-review.mjs';
 import {changeReview} from './phase25-change-review.mjs';
@@ -25,15 +26,16 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='4e058cb52921ae5a4048ee1e0d2b99c4ffc5197a';
-async function sourceModules(ratesOnly=false){
+const release='c8cf69d0f772ada3f79473149978b173769e66da';
+async function sourceModules(scope='major'){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
  const dir=await mkdtemp(join(tmpdir(),'phase25-compare-'));
  try{
   execFileSync('tar',['-xf','-','-C',dir],{input:archive});
   const load=name=>import(pathToFileURL(join(dir,'src/market/phase15-'+name+'.mjs')).href);
-  if(ratesOnly)return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
+  if(scope==='watch')return await load('watchlist-published-yahoo');
+  if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
    load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts')]);
@@ -284,7 +286,35 @@ export async function majorCsv(items,results,report='major'){
 
 export async function rateReceiptCsv(asOf){
  const {rateRows,nyFedRows}=await import('./phase25-rate-receipts.mjs');
- const [{PUBLIC_GAP_REFS},{US2Y_PUBLIC_ROWS},{OFFICIAL_GAP_KEYS},{RECURRING_RECEIPTS}]=await sourceModules(true);
+ const [{PUBLIC_GAP_REFS},{US2Y_PUBLIC_ROWS},{OFFICIAL_GAP_KEYS},{RECURRING_RECEIPTS}]=await sourceModules('rates');
  const rows=rateRows(asOf,PUBLIC_GAP_REFS,US2Y_PUBLIC_ROWS,[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS],release);
  return encodeCsv([...rows,...nyFedRows(asOf,RECURRING_RECEIPTS,release)]);
+}
+
+// Reuse the pinned 1.5 pure projector, never its network loader. Compare
+// split-adjusted quotes only. No company prices enter the 47 indicator set.
+export async function watchCsv(report,portfolio,results,today){
+ const {projectPublishedWatchYahoo,publishedWatchHistory}=await sourceModules('watch');
+ const snapshot=projectPublishedWatchYahoo(report,{today});
+ if(report.observations.some(r=>!reportedMarketClose(r)))
+  throw Error('관심종목 미확정 종가 포함');
+ const rows=[['1.5 배포 기준','지수','전망 기준일','종목','출처','게시 파일','게시 시각','첫 관측일','마지막 관측일','보고 종가(USD)','기준일까지 관측 수','이후 제외 수','과거 사례 수','종료일과 직전 거래일 모두 관측','포트폴리오 공통일','분할조정 종가 일치','대조 파일','참고 구분']];
+ for(const ticker of snapshot.series.keys()){
+  const h=publishedWatchHistory(snapshot,ticker,null,{today});
+  if(!h)throw Error(ticker+' 게시 이력 부족');
+  const other=portfolioRowsFor(portfolio,ticker);
+  for(const [symbol,{sessionMap,asOf,verifiedWindows}] of Object.entries(results)){
+   if(!validDay(asOf)||!sessionMap?.length||sessionMap.length!==verifiedWindows)throw Error(symbol+' 사례 기준 확인 필요');
+   const quotes=new Map(h.rows.filter(p=>p.date<=asOf).map(p=>[p.date,p.close]));
+   const dates=[...quotes.keys()];
+   const common=other?.filter(p=>quotes.has(p.date))??[];
+   const matched=common.filter(p=>Math.abs(p.adjustedClose-quotes.get(p.date))<=1e-8).length;
+   if(matched!==common.length)throw Error(ticker+' 분할조정 종가 불일치');
+   const pairs=sessionMap.filter(({start,prior,end})=>start<=prior&&prior<end&&quotes.has(prior)&&quotes.has(end));
+   rows.push([release,symbol,asOf,ticker,h.label,h.url,h.publishedAt,dates[0],dates.at(-1),quotes.get(dates.at(-1)),
+    dates.length,h.rows.length-dates.length,sessionMap.length,pairs.length,other?common.length:null,
+    other?matched:null,other?'portfolio-public-history.json':'','사후 날짜 대조 · 당시 공개 시각 미확인 · 모델 제외']);
+  }
+ }
+ return encodeCsv(rows);
 }
