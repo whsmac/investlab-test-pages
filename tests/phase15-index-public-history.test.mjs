@@ -109,3 +109,16 @@ test('NQ separate RTH reference preserves 15 sparse published observations witho
  assert.equal(newerNqRthReference('nasdaq100_futures',null,'2026-12-30'),null);
  assert.equal(newerNqRthReference('btc',null,null),null);
 });
+
+test('CME public access change stays in collapsed detail and does not replace restored or sparse NQ prices',async()=>{
+ const {NQ_YAHOO_PUBLIC_ACCESS:a}=await import('../src/market/phase15-index-public-history.mjs');
+ assert.equal(a.effective,'2026-12-29');assert.equal(a.cmeEffective,'2026-12-12');
+ assert.match(a.note,/기존 개인 저장 이력 유지/);assert.match(a.note,/우회 수집하지 않음/);
+ assert.match(a.url,/help.yahoo.com/);assert.match(a.cmeUrl,/cmegroup.com/);
+ assert.equal(publicIndexReference('nasdaq100_futures','3y').points.length,20);
+ assert.equal(publicIndexReference('nasdaq100_futures','3y').change,undefined);
+ assert.equal(newerNqRthReference('nasdaq100_futures','2026-12-30','2026-12-29'),null);
+ const {readFileSync}=await import('node:fs');
+ const ui=readFileSync('src/ui/phase15-overview.mjs','utf8');
+ assert.match(ui,/info\.append\(p,cme\)/);assert.match(ui,/info\.hidden=!expanded\.has\(id\)/);
+});
