@@ -8,12 +8,28 @@ export function uploadMode(kind,bundle,personal){
  return memberKind(kind)?'members':'selected';
 }
 
+// Owner backups are deliberately distinct from exchange packets. Even a
+// previously shared copy cannot be republished by importing the backup.
+export function ownerBackup(item){
+ return JSON.stringify({format:'InvestLab-25-private',items:[{...validate(item),personal:true}]});
+}
+
+export function readBundle(text){
+ const {format,items}=JSON.parse(text);
+ if(!['InvestLab-25','InvestLab-25-private'].includes(format)||!Array.isArray(items)||!items.length)
+  throw Error('공유 파일 형식 오류');
+ // A single archive call has one access mode. Fail closed for mixed files.
+ const personal=format==='InvestLab-25-private'||items.some(r=>r?.personal);
+ return {entries:items,mode:personal?'personal':'selected'};
+}
+
 export async function uploads(client){
  client??=await existingM2Client();
  const id=await owner(client);
  const check=async()=>{if(await owner(client)!==id)throw Error('계정 변경');};
  return {
   async save(entries,mode){
+   if(mode!=='personal'&&entries.some(r=>r.personal))throw Error('개인용 자료는 공유할 수 없습니다.');
    const items=entries.map(validate);
    if(!items.length||!['personal','selected','members'].includes(mode)||
     mode==='members'&&items.some(r=>!memberKind(r.kind)))throw Error('자료 구분 확인 필요');

@@ -189,3 +189,20 @@ test('all 47 routes respect zoned publication times independently of availabilit
  items.get('sofr').rows[26].publishedAt=date(26)+'T18:15:00';
  assert.equal(weigh(items,matches,date(26),true).used.length,46);
 });
+
+test('owner backups and mixed JSON stay private even before validation removes flags',async()=>{
+ const {readBundle,ownerBackup}=await import('../src/phase25/uploads.mjs');
+ const item={kind:'news',title:'A',body:'private',source:'B',date:'2026-01-01'};
+ const backup=readBundle(ownerBackup(item));
+ assert.equal(backup.mode,'personal');
+ assert.deepEqual(backup.entries,[{...item,personal:true}]);
+ const packet=items=>JSON.stringify({format:'InvestLab-25',items});
+ assert.equal(readBundle(packet([item])).mode,'selected');
+ assert.equal(readBundle(packet([item,...backup.entries])).mode,'personal');
+ const id='10000000-0000-0000-0000-000000000001';
+ let calls=0;
+ const api=await uploads({auth:{getUser:async()=>({data:{user:{id}}})},rpc:async()=>{calls++;return {data:1};}});
+ for(const mode of ['selected','members'])await assert.rejects(api.save(backup.entries,mode),/개인용/);
+ assert.equal(calls,0);
+ assert.equal(await api.save(backup.entries,backup.mode),1);
+});

@@ -1,4 +1,5 @@
 """Run with python tests/phase25_browser.py [unpacked Pages data directory].
+Use --core for screens 08–14 without switching to historical model variants.
 The archived 2026-12-29 fixture tests its original eligibility window.
 """
 import sys
@@ -10,7 +11,7 @@ import math
 base='http://127.0.0.1:8765/'
 rows=[dict(ticker=t,source_symbol=s,date=str(date.today()-timedelta(days=1249-i)),close=v+1.1*i+135*math.sin(i*.56)+52*math.sin(i*.85),currency='USD',unit='index_points',price_basis='index_close') for t,s,v in [('NDX','^NDX',21000),('SPX','^GSPC',5000)] for i in range(1250)]
 calls=[]
-published=Path(sys.argv[1]) if len(sys.argv)>1 else None
+published=next((Path(a) for a in sys.argv[1:] if a!='--core'),None)
 def serve(route):
  u=route.request.url
  if u.startswith(base):
@@ -84,7 +85,7 @@ with sync_playwright() as pw:
    assert p.locator('canvas').count()==2
    p.locator('#app select').nth(1).select_option('3')
   if n=='10':
-   p.locator('summary').first.click()
+   p.get_by_text('포트폴리오 입력 및 비용 가정 · 제안',exact=True).click()
    p.locator('input').first.fill('5')
    p.get_by_text('다시 계산').click()
    p.wait_for_selector('text=추정 손익')
@@ -125,6 +126,18 @@ with sync_playwright() as pw:
    p.get_by_text('이 탭에 반영',exact=True).click()
    assert p.get_by_text('개인용 · 공유 제외',exact=True).is_visible()
    assert p.get_by_text('자료 선택',exact=True).count()==0
+   with p.expect_download() as backup:
+    p.get_by_text('개인 백업 저장',exact=True).click()
+   payload=json.loads(Path(backup.value.path()).read_text())
+   assert payload['format']=='InvestLab-25-private' and payload['items'][0]['personal']
+   assert payload['items'][0]['body']=='local text'
+   # Restore in an empty tab. The stub accepts only a private archive RPC.
+   p.get_by_text('이 탭에서만 제거',exact=True).click()
+   p.locator('input[type=file]').set_input_files(dict(name='backup.json',mimeType='application/json',buffer=json.dumps(payload).encode()))
+   p.locator('form button').first.click()
+   p.wait_for_selector('text=신규 자료 전체 개인용 보관')
+   assert p.get_by_text('개인용 · 공유 제외',exact=True).is_visible()
+   assert p.get_by_text('자료 선택',exact=True).count()==0
   if n=='14':
    assert p.locator("a[href^='https://www.goldmansachs.com/']").count()==2
    p.get_by_text('나스닥100 EPS 성장률 전망',exact=False).first.click()
@@ -141,6 +154,10 @@ with sync_playwright() as pw:
    p.set_viewport_size(dict(width=width,height=740))
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
   print(n,'passed')
+ if '--core' in sys.argv:
+  assert not errors,errors
+  b.close()
+  sys.exit(0)
  p.goto(base+"market-forecast.html")
  p.wait_for_selector("#tradeAlert")
  assert "TQQQ" in p.inner_text("#tradeAlert")
@@ -163,7 +180,7 @@ with sync_playwright() as pw:
   p.wait_for_selector('canvas')
   if n!='12':assert p.locator('main > label select').input_value()=='tracker'
   if n=='10':
-   p.locator('summary').first.click()
+   p.get_by_text('포트폴리오 입력 및 비용 가정 · 제안',exact=True).click()
    p.get_by_text('본인 원장 읽기',exact=True).click()
    p.get_by_text('기존 로그인과 원장 자료를 확인할 수 없습니다.',exact=False).wait_for()
    assert not p.locator('[role=alert]').count()

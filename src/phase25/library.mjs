@@ -124,7 +124,7 @@ export function report(market,items,monthly){
   const date=r.observationBasis?'보도 '+r.date:r.date;
   lines.push([date,r.source,r.kind,r.observationBasis,r.title].filter(Boolean).join(' · ')+'\n'+r.text+'\n'+r.url);
  }
- for(const r of items.filter(r=>r.date>=from&&r.date<=end)){
+ for(const r of items.filter(r=>!r.personal&&r.date>=from&&r.date<=end)){
   lines.push(r.date+' · '+r.source+' · '+r.title+'\n'+r.body.slice(0,240));
   if(r.kind==='target')lines.push(r.index+' 목표 '+r.level+' · '+r.target+' 추정');
  }

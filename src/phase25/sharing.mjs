@@ -45,6 +45,7 @@ export async function sharing(client){
    await check();
    if(error)throw Error('공유 목록을 읽을 수 없습니다.');
    return data.flatMap(row=>{
+    if(row.payload?.personal)return [];
     if(row.audience==='members'){
      if(row.recipient_id!==null||!memberKind(row.payload?.kind))return [];
     }else if(row.owner_id!==id&&row.recipient_id!==id)return [];

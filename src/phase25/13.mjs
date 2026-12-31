@@ -1,4 +1,4 @@
-import {uploads,uploadMode} from './uploads.mjs';
+import {uploads,uploadMode,ownerBackup,readBundle} from './uploads.mjs';
 import {watchModel} from './model-window.mjs';
 import {modelAppendix} from './model-appendix.mjs';
 import {sharePanel,memberKind} from './sharing.mjs';
@@ -17,7 +17,10 @@ export function render(root,market,shareClient=null){
  const identity=r=>JSON.stringify(validate(r));
  function reflect(rows){
   const next=new Map(library().map(r=>[identity(r),r]));
-  for(const r of rows)next.set(identity(r),r);
+  for(const r of rows){
+   const id=identity(r);
+   if(!next.get(id)?.personal)next.set(id,r);
+  }
   store([...next.values()]);draw();
  }
  async function show(offset){
@@ -33,6 +36,9 @@ export function render(root,market,shareClient=null){
     const row=el(contents,'article');
     el(row,'p',(r.personal?'개인용 · ':'')+r.title);
     el(row,'small',r.source+' · '+r.date+' · '+screens[r.kind]);
+    el(row,'button','개인 백업 저장').onclick=()=>{
+     if(key===libraryKey())download('investlab-private-'+r.date+'.json',ownerBackup(r));
+    };
     el(row,'button','이 탭에 반영').onclick=()=>{
      if(key!==libraryKey())return;
      try{reflect([r]);info.textContent='반영 완료 · '+r.title;}
@@ -78,17 +84,16 @@ export function render(root,market,shareClient=null){
  form.onsubmit=async e=>{
   e.preventDefault();
   if(submit.disabled)return;
-  const bundle=meta.disabled,mode=uploadMode(type.value,bundle,personal.checked),key=libraryKey();
+  const bundle=meta.disabled,key=libraryKey();
+  let mode=uploadMode(type.value,bundle,personal.checked);
   submit.disabled=meta.disabled=file.disabled=true;
   try{
    const f=file.files[0];
-   if(f.size>2000000)throw Error('2MB 이하 파일을 선택하세요.');
+   if(f.size>(bundle?3000000:2000000))throw Error(bundle?'JSON은 3MB 이하 파일을 선택하세요.':'2MB 이하 파일을 선택하세요.');
    const text=await f.text();
    let entries;
    if(bundle){
-    const data=JSON.parse(text);
-    if(data.format!=='InvestLab-25'||!Array.isArray(data.items))throw Error('공유 파일 형식 오류');
-    entries=data.items;
+    ({entries,mode}=readBundle(text));
    }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.disabled?year.value+'년 말':target.value,precision:precision.value,url:url.value}];
    const incoming=[...new Map(entries.map(validate).map(r=>[identity(r),r])).values()];
    if(!incoming.length)throw Error('자료가 없습니다.');
@@ -105,6 +110,7 @@ export function render(root,market,shareClient=null){
    if(key!==libraryKey())return;
    info.textContent='보관 자료를 다시 조회하세요.';contents.replaceChildren();
    msg.textContent='DB 보관 완료 '+saved+'건 · 중복 제외 '+(entries.length-saved)+'건';
+   if(bundle&&mode==='personal'&&saved)msg.textContent+=' · 신규 자료 전체 개인용 보관';
    if(mode==='members'&&saved)msg.textContent+=' · 전체 회원 공유 완료';
    if(saved!==incoming.length){
     msg.textContent+=' · 기존 자료의 공유 범위는 유지됩니다. 내 보관함에서 조회해 반영하세요.';
