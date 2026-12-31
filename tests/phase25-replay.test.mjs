@@ -556,3 +556,18 @@ test('별도 보고 근거는 만기·공개일·전망 대상을 보존하며 �
  assert.match(earnings('2026-11-05').timing,/마감 전 여부 미확인/);
  assert.equal(earnings('2026-11-12').timing,'종료일 전 공개');
 });
+
+test('shared funding gap retains actual dates only as separate evidence',async()=>{
+ const {referenceCoverage}=await import('../src/phase25/case-coverage.mjs');
+ const end='2026-11-12',missing='2026-11-11',prior='2026-11-10';
+ const previous=new Map([[end,missing],[missing,prior]]);
+ for(const [id,values] of Object.entries({on_rrp:[152,250],srf:[5,1],sofr:[3.89,3.9],us2y:[4.73,4.86]})){
+  const check=start=>referenceCoverage(id,previous,[{start,end}],end).daily[0];
+  const w=check(prior),q=w.alternateSession;
+  assert.match(w.reason,/관측 누락/);
+  assert.equal(w.from,missing);
+  assert.equal(w.fromValue,undefined);
+  assert.deepEqual([q.from,q.to,q.fromValue,q.toValue],[prior,end,...values]);
+  assert.equal(check(missing).alternateSession,undefined);
+ }
+});

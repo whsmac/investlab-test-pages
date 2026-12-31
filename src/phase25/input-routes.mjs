@@ -80,7 +80,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
   const separateHistory=reviewCases?referenceCoverage(id,previous,cases,asOf):null;
   const caseCounts=reviewCases?referenceCounts(id,cases,asOf,reference,sessionEvidence,separateHistory):null;
   const reason=[hold,why==='이력 없음'?missing:why,
-   !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,!sessionEvidence&&caseCounts?.detail,
+   !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,!sessionEvidence&&caseCounts?.detail,caseCounts?.caution,
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');

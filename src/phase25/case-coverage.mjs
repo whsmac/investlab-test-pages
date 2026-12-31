@@ -1,4 +1,4 @@
-import {caseReports,earlierCase} from './case-reports.mjs';
+import {caseReports,earlierCase,caseTiming} from './case-reports.mjs';
 import {caseSupplements} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
@@ -9,6 +9,17 @@ import {publicIndexReference,DGS2_ROWS} from '../market/phase15-index-public-his
 import {FARSIDE_B174,farsideB174Disposition} from '../market/phase15-btc-farside-audit.mjs';
 import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
 import {validDay} from '../market/phase15-model.mjs';
+// Separate evidence only when all four archives bracket the same missing
+// equity session. Never substitute these dates in the exact-session pair.
+const fundingDates=['sofr','srf','on_rrp','us2y'].map(id=>{
+ const rows=id==='us2y'?DGS2_ROWS:scalarSources.get(id).rows;
+ return {id,dates:new Set(rows.map(p=>p.date))};
+});
+function commonGap(a,missing,b){
+ return validDay(a)&&a<missing&&missing<b&&fundingDates.every(({dates})=>
+  dates.has(a)&&dates.has(b)&&!dates.has(missing));
+}
+
 // Compare fixed pairs one and two sessions before each cutoff. Never
 // search backwards over a missing close or assume a time for a dated story.
 function reportCoverage(records,previous,cases,asOf){
@@ -120,6 +131,7 @@ export function referenceCoverage(id,previous,cases,asOf){
  const breaks=new Set(records.filter(p=>p.breakBefore).map(p=>p.date));
  const gaps={session:0,outside:0,missing:0},missingDates=new Set();
  let count=0,disconnected=0;
+ const url=p=>rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl;
  const daily=eligible.map(({start,end})=>{
   const from=previous.get(end),a=indexed.get(from),b=indexed.get(end);
   const hold=reason=>({end,from,to:end,reason});
@@ -135,14 +147,22 @@ export function referenceCoverage(id,previous,cases,asOf){
    gaps.missing++;
    const absent=[from,end].filter(day=>!dates.has(day));
    for(const day of absent)missingDates.add(day);
-   return hold(absent.join(', ')+' 관측 누락');
+   const w=hold(absent.join(', ')+' 관측 누락');
+   const prior=previous.get(from);
+   if(!a&&b&&!b.breakBefore&&fundingDates.some(r=>r.id===id)&&prior>=start&&commonGap(prior,from,end)
+      &&!sorted.some(day=>prior<day&&day<end)){
+    const p=indexed.get(prior);
+    w.unit=ref.unit;
+    w.alternateSession={from:prior,to:end,fromValue:p.value,toValue:b.value,fromUrl:url(p),toUrl:url(b),
+     note:from+' 공동 미관측 · 별도 기간 보고값 · 모델 제외'+(id==='sofr'?' · 종료일분 다음 영업일 공표':'')};
+   }
+   return w;
   }
   count++;
   if(breaks.has(end)){
    disconnected++;
    return hold('시계열 단절');
   }
-  const url=p=>rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl;
   return {end,from,to:end,fromValue:a.value,toValue:b.value,fromUrl:url(a),toUrl:url(b),
    fromEdition:a.published,toEdition:b.published,unit:cnn?'점':ref.unit};
  });
@@ -226,10 +246,17 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,sampled=0,extra=0;
+ let pairs=0,singles=0,held=0,sampled=0,extra=0,alternate=0,late=0;
+ const reasons=new Map();
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
-  if(w.reason)held++;
+  if(w.alternateSession)alternate++;
+  if(caseTiming(id,w,session.end).startsWith('종료일 이후'))late++;
+  if(w.reason){
+   held++;
+   const reason=w.reason.endsWith(' 관측 누락')?'관측 누락':w.reason;
+   reasons.set(reason,(reasons.get(reason)??0)+1);
+  }
   else if(w.status==='참고 단일값')singles++;
   else pairs++;
   if(w.samples?.length)sampled++;
@@ -238,5 +265,9 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
  const detail=['과거 '+cases.length+'건 · 사후 참고(모델 제외)','두 값 대조 '+pairs+'건',
   singles&&'단일값 '+singles+'건','보류 '+held+'건',sampled&&'보류 중 구간 표본 '+sampled+'건',
   extra&&'별도 자료 '+extra+'건(중복 합산 제외)'].filter(Boolean).join(' · ');
- return {pairs,singles,held,sampled,extra,detail};
+ const top=[...reasons].sort((a,b)=>b[1]-a[1])[0];
+ const caution=[top&&'주요 보류 사유 '+top[0]+' '+top[1]+'건',
+  alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
+  late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
+ return {pairs,singles,held,sampled,extra,alternate,late,detail,caution};
 }
