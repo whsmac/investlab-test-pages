@@ -189,7 +189,7 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date(),{compareArchived=false,compareMajor=false}={}){
+export async function audit(dir,today=new Date(),{compareArchived=false,compareMajor=false,sessionMap=false}={}){
  const filesRead=new Map();
  const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
@@ -249,6 +249,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareM
    contrasts.push({a,b,decline:declineContrast(x.coverage.cross,y.coverage.cross),labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
   }
   results[symbol]={verifiedWindows,verifiedPath,contrasts,contract:contractComparison(coverage,selected.estimates,today),stability:coverage.stability,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+   ...(sessionMap?{sessionMap:selected.cases.map(({start,end})=>({start,prior:previous.get(end),end}))}:{}),
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -338,8 +339,16 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),compareMajor:process.argv[3]==='--phase15-csv'});
- if(process.argv[3]==='--phase15-csv')process.stdout.write(data.major);
+ const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived'),sessionMap:process.argv[3]==='--session-map',compareMajor:process.argv[3]==='--phase15-csv'});
+ if(process.argv[3]==='--session-map'){
+  const {DGS2_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
+  const indices=Object.entries(data.results).map(([symbol,{asOf,sessionMap,matches,verifiedWindows}])=>{
+   if(!matches||matches!==verifiedWindows||matches!==sessionMap.length)throw Error(symbol+' 검증된 비교 구간 필요');
+   return {symbol,asOf,sessionMap};
+  });
+  console.log(JSON.stringify({indices,dgs2:DGS2_ROWS}));
+ }
+ else if(process.argv[3]==='--phase15-csv')process.stdout.write(data.major);
  else if(['--compare-published','--compare-audit'].includes(process.argv[3])){
   const saved=process.argv[3]==='--compare-audit';
   if(saved&&!process.argv[4])throw Error('이전 전체 대조 JSON 필요');
