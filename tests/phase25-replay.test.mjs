@@ -283,3 +283,37 @@ test('alternative measurements remain separate from held changes and respect cut
  assert.equal(at('hbm_price','2026-10-01'),undefined);
  assert.equal(at('nasdaq100_futures'),undefined);
 });
+
+test('held evidence keeps estimates, incompatible reports and post-cutoff revisions apart',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {checkChange}=await import('../scripts/phase25-change-audit.mjs');
+ const {heldCsv}=await import('../scripts/phase25-reference-coverage.mjs');
+ const asOf='2026-12-29';
+ const row=(id,day=asOf)=>{
+  const reference=trackerReference(id,null,null,day);
+  const d={id,reference,comparison:{hold:reference.comparisonHold}};
+  return {...d,changeAudit:checkChange(d,day)};
+ };
+ const retail=row('retail_buying');
+ assert.equal(retail.changeAudit.supplement.amount,-69);
+ assert.equal(row('retail_buying','2026-12-28').changeAudit.supplement,undefined);
+ assert.equal(row('pension_buying','2026-12-26').changeAudit.context,undefined);
+ const definitions=['cnn_fear_greed','nasdaq100_futures','pension_buying','btc_etf',
+  'sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'].map(id=>row(id));
+ for(const {changeAudit:a} of definitions){
+  assert.equal(a.amount,undefined);
+  assert.equal(a.supplement,undefined);
+  assert.ok(a.context.a.url&&a.context.b.url);
+ }
+ const cnn=definitions[0].changeAudit.context;
+ assert.ok(cnn.afterCutoff);
+ assert.deepEqual([cnn.a.value,cnn.b.value],[52,51]);
+ assert.equal(cnn.a.date,cnn.b.date);
+ const csv=heldCsv({NDX:{asOf,definitions:[...definitions,retail]}});
+ assert.match(csv,/사후 대조 전용/);
+ assert.equal(csv.match(/차이 산출 제외/g).length,7);
+ assert.match(csv,/"-69","%"/);
+ const wrong=definitions[1];
+ wrong.reference.comparisons=[];
+ assert.throws(()=>checkChange(wrong,asOf),/대조 출처/);
+});

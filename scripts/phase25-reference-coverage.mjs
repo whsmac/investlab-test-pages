@@ -231,6 +231,31 @@ export function coverageCsv(results){
     s?.amount,s?.unit,s?.a.url,s?.b.url]);
   }
  }
+ return encodeCsv(rows);
+}
+
+// Keep unlike measurements out of the change columns, even if both are numeric.
+export function heldCsv(results){
+ const rows=[['지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','기본 자료 기준','기본 자료 구분','기본 출처','기본 링크',
+  '별도 근거 구분','출처 및 비교 기준(모델 제외)','A 항목','A 기준일','A 값','A 보도·발표일','A 원문',
+  'B 항목','B 기준일','B 값','B 보도·발표일','B 원문','값 단위','별도 변화량','변화량 단위','시점 주의']];
+ for(const [symbol,{asOf,definitions}] of Object.entries(results)){
+  for(const {id,label,comparison,changeAudit,reference:r} of definitions){
+   if(!comparison.hold)continue;
+   const {supplement,context}=changeAudit;
+   const pair=supplement??context;
+   const point=(p,name)=>[p?.label??(supplement?name:''),p?.date,p?.value,p?.published,p?.url];
+   rows.push([symbol,asOf,id,label,comparison.hold,r?.date,r?.kind,r?.source,r?.url,
+    supplement?'별도 변화량':context?'병렬 대조 · 차이 산출 제외':'별도 자료 미확인',pair?.basis,
+    ...point(pair?.a,'이전'),...point(pair?.b,'이후'),
+    pair?.a.unit??(supplement?.unit==='%p'?'%':supplement?.unit),supplement?.amount,supplement?.unit,
+    context?.afterCutoff?'전망 기준일 이후 보도 포함 · 사후 대조 전용':referenceTiming(r,asOf)]);
+  }
+ }
+ return encodeCsv(rows);
+}
+
+function encodeCsv(rows){
  const quote=v=>{
   if(typeof v==='number'&&Number.isFinite(v))return '"'+v+'"';
   const text=String(v??'').replaceAll('"','""');
