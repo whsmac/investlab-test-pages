@@ -217,8 +217,8 @@ export function referenceCase(id,session,e,h,readReport){
  if(e){
   const w=e.windows.find(p=>p.end===end)??e.missing.find(p=>p.end===end);
   if(!w)throw Error(id+' 참고 구간 누락 '+end);
-  return {...w,unit:e.unit,kind:e.kind,source:e.source,fromUrl:w.fromUrl??e.url,toUrl:w.toUrl??e.url,
-   upperUrl:e.upperUrl,note:'사후 판본 · 당시 공개 여부 미확인'};
+  return {...w,unit:e.unit,kind:e.kind,source:e.source,fromUrl:w.fromUrl??(w.reason?undefined:e.url),toUrl:w.toUrl??(w.reason?undefined:e.url),
+   upperUrl:w.reason?undefined:e.upperUrl,note:(w.partial?'한 달만 확인 · 증감 제외 · ':'')+'사후 판본 · 당시 공개 여부 미확인'};
  }
  if(!h)return readReport(session);
  const base={source:h.source,kind:h.kind};
@@ -246,10 +246,11 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,sampled=0,extra=0,unconfirmed=0,alternate=0,late=0;
+ let pairs=0,singles=0,held=0,sampled=0,extra=0,partial=0,unconfirmed=0,alternate=0,late=0;
  const reasons=new Map();
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
+  if(w.partial)partial++;
   if(w.alternateSession)alternate++;
   if(caseTiming(id,w,session.end).startsWith('종료일 이후'))late++;
   if(w.reason){
@@ -269,8 +270,9 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   extra&&'별도 자료 '+extra+'건(중복 합산 제외)'].filter(Boolean).join(' · ');
  const top=[...reasons].sort((a,b)=>b[1]-a[1])[0];
  const caution=[top&&'주요 보류 사유 '+top[0]+' '+top[1]+'건',
+  partial&&'보류 중 한 달만 확인 '+partial+'건(증감 제외)',
   unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,sampled,extra,unconfirmed,alternate,late,detail,caution};
+ return {pairs,singles,held,sampled,extra,partial,unconfirmed,alternate,late,detail,caution};
 }

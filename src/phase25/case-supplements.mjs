@@ -1,7 +1,9 @@
 // Public 1.5 excerpts only. A report can describe a different maturity,
 // forecast horizon or measure. Never substitute these for v3 observations.
+import {reportSamples} from './report-samples.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {CDX_MATTERFACT_HISTORY as cdx,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,
+ NDX_KRUNGSRI_EPS,NDX_QUARTER_REPORT,NDX_SIGNAL_FRESCO_PE,
  GPU_PUBLIC_MONTHS,HBM4_CUSTOMER_PRICE_REFERENCE,HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT,BOFA_CLIENT_FLOW,
  NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../market/phase15-use-followup.mjs';
 import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prior-local-report.mjs';
@@ -9,11 +11,13 @@ import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prio
 const reports=new Map();
 function add(id,r,date,metric,value,unit,scope){
  const {source,url,kind,published=r.publishedOn}=r;
+ const publicationMonth=r.publishedMonth;
+ const monthOnly=published===undefined&&publicationMonth&&validDay(publicationMonth+'-01')&&date.slice(0,7)<=publicationMonth;
  const monthlyAsk=id==='gpu_price'&&published===null;
- if(!validDay(date)||(!monthlyAsk&&(!validDay(published)||date>published))||!source||!url?.startsWith('https://')||
+ if(!validDay(date)||(!monthOnly&&!monthlyAsk&&(!validDay(published)||date>published))||!source||!url?.startsWith('https://')||
     !kind||value!==null&&!Number.isFinite(value))throw Error(id+' 별도 보관 자료 확인 필요');
  if(!reports.has(id))reports.set(id,[]);
- reports.get(id).push({id,date,metric,value,unit,scope,source,url,kind,published});
+ reports.get(id).push({id,date,metric,value,unit,scope,source,url,kind,published:monthOnly?publicationMonth:published});
 }
 
 // Public summaries only. Month end labels the period, not a sale or release.
@@ -55,6 +59,19 @@ for(const r of [...Object.values(PENSION_PRIOR_REPORTS),PENSION_NOVEMBER_REPORT]
   '십억 USD',(r.memoDate?'메모일':'보도일 기준 · 원모델 기준일 미확인')+' · 음수는 매도 전망 · 실거래 아님');
 }
 const ndx='nasdaq100_growth_margin';
+// Keep historical EPS forecasts and trailing growth distinct. The report
+// does not date its margin observation, so do not attach it to quarter end.
+for(const p of NDX_KRUNGSRI_EPS.points){
+ add(ndx,NDX_KRUNGSRI_EPS,NDX_KRUNGSRI_EPS.asOf,p.year+'년 EPS 성장률 전망',p.value,'%',
+  '17쪽 그래프 · 발표 월만 확인 · 순이익률과 구분');
+}
+const quarter=NDX_QUARTER_REPORT;
+for(const [label,value] of [['EPS',quarter.ltmEpsGrowth],['주당 매출',quarter.ltmSalesPerShareGrowth]]){
+ add(ndx,{...quarter,kind:'보고 · 직전 12개월'},quarter.ltmAsOf,label+' 성장률(직전 12개월)',value,'%',
+  '발표 월만 확인 · 연간 전망 및 기준일 미상 순이익률 제외');
+}
+const pe=NDX_SIGNAL_FRESCO_PE;
+add('nasdaq100_forward_pe',{...pe,kind:pe.kind+' · 선행 추정'},pe.asOf,'나스닥100 선행 P/E',pe.value,'배',pe.basis);
 add(ndx,NDX_Q3_PRESEASON,NDX_Q3_PRESEASON.published,'2026-Q3 발표 전 EPS 성장률 전망(약)',
  NDX_Q3_PRESEASON.epsGrowthApprox,'%','보도일 기준 · 산정일 미확인 · 순이익률 아님');
 for(const r of NDX_Q2_EARNINGS_RELEASES){
@@ -72,10 +89,31 @@ for(const r of FACTSET_GROWTH_PRIOR_COORDS){
   '공개 문서 위치 · 개인 보관 수치 제외 · 순이익률 미확인');
 }
 
+// Only carry over observations that the dated chart could not use at
+// case close. Do not count a later citation as another market observation.
+function laterCitations(id,start,end,asOf){
+ if(!['sp500_forward_pe','retail_buying'].includes(id))return [];
+ const plot=reportSamples(id,asOf);
+ if(!plot)return [];
+ return plot.samples.filter(p=>p.date>=start&&p.date<end&&p.published>=end&&p.published<=asOf)
+  .map(p=>({id,date:p.date,metric:plot.basis,value:p.value,unit:Object.keys(plot.lines)[0],
+   scope:'공통 인용판 · 당시 공개 근거로 사용하지 않음',source:p.source,url:p.url,kind:plot.kind,published:p.published}));
+}
+
+function timing(p,end){
+ const date=p.published;
+ if(!date)return '게시일 미확인 · 사후 참고';
+ if(date.length===7&&date===end.slice(0,7))return '종료월 공개 · 발표일 미확인';
+ if(date>end)return '종료일 이후 공개';
+ return date===end?'종료일 공개 · 마감 전 여부 미확인':'종료일 전 공개';
+}
+
 export function caseSupplements(id,{start,end},asOf){
  if(!validDay(start)||!validDay(end)||!validDay(asOf)||start>=end||end>asOf)return [];
- return (reports.get(id)??[]).filter(p=>p.date>=start&&p.date<=end&&(p.published===null||p.published<=asOf))
-  .map(p=>({...p,unconfirmed:p.value!==null&&(!p.published||p.published>=end),
-   timing:p.published===null?'게시일 미확인 · 사후 참고':p.published>end?'종료일 이후 공개':p.published===end?
-   '종료일 공개 · 마감 전 여부 미확인':'종료일 전 공개'}));
+ const items=(reports.get(id)??[]).filter(p=>p.date>=start&&p.date<=end&&
+  (p.published===null||(p.published.length===7?p.published<asOf.slice(0,7):p.published<=asOf)));
+ return items.concat(laterCitations(id,start,end,asOf)).map(p=>{
+  const label=timing(p,end);
+  return {...p,unconfirmed:p.value!==null&&label!=='종료일 전 공개',timing:label};
+ });
 }

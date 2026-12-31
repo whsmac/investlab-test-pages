@@ -740,7 +740,12 @@ test('월간 사례는 종료월을 제외하고 연속 두 달의 자료와 인
   assert.equal(check(id,'2026-01-30','2026-01-29').windows.length,0);
  }
  for(const id of ['cpi_headline','cpi_core']){
-  assert.match(check(id,'2025-12-08').missing[0].reason,/2025-10/);
+  const right=check(id,'2025-12-08').missing[0];
+  assert.match(right.reason,/2025-10/);
+  assert.deepEqual([right.partial,right.to,right.fromValue,right.fromUrl],['to','2025-11',undefined,undefined]);
+  assert.ok(Number.isFinite(right.toValue)&&right.toUrl.startsWith('https://'));
+  const left=check(id,'2026-11-12').missing[0];
+  assert.deepEqual([left.partial,left.from,left.toValue,left.toUrl],['from','2026-09',undefined,undefined]);
   assert.match(check(id,'2026-11-12').missing[0].reason,/2026-10/);
  }
  assert.match(check('ppi_core','2026-05-08','2026-12-29').missing[0].reason,/2026-05-13 최초 발표/);

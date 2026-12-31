@@ -339,18 +339,27 @@ export function monthlyCaseEvidence(id,cases,previous,asOf){
   cursor.setUTCDate(1);
   const back=()=>{cursor.setUTCMonth(cursor.getUTCMonth()-1);return cursor.toISOString().slice(0,7)};
   const to=back(),from=back(),a=byMonth.get(from),b=byMonth.get(to);
-  if(!a||!b){
-   const absent=[from,to].filter(month=>!byMonth.get(month)).join(', ');
-   const reason=absent+' '+(from<rows[0].date.slice(0,7)?'보관 시작일 이전':'보관판 관측값 미확인');
-   missing.push({end,from,to,reason});
-   continue;
-  }
-  const {excluded}=historyWindow(id,end,[a,b],p=>p.date.slice(0,7));
-  if(excluded.size){
-   missing.push({end,from,to,reason:[...excluded.values()].join(' · ')});
-   continue;
-  }
   const edition=p=>prices?priceEdition(id,p.url,end,p.date):{edition:'H.6 사후 관측판'};
+  const {excluded}=historyWindow(id,end,[a,b].filter(Boolean),p=>p.date.slice(0,7));
+  if(!a||!b||excluded.size){
+   const absent=[from,to].filter(month=>!byMonth.get(month));
+   const reasons=absent.map(month=>month+' '+(month<rows[0].date.slice(0,7)?'보관 시작일 이전':'보관판 관측값 미확인'));
+   const w={end,from,to,reason:[...reasons,...excluded.values()].join(' · ')};
+   // Preserve only the eligible side, in its original month. A revision
+   // date documents the citation, not availability at the case close.
+   for(const [side,p] of [['from',a],['to',b]]){
+    if(!p||excluded.has(p.date))continue;
+    const e=edition(p);
+    w.partial=side;
+    w[side+'Value']=p.value;
+    w[side+'Url']=p.url;
+    w[side+'Edition']=e.edition;
+    w[side+'Vintage']=e.editionDate;
+    w[side+'First']=e.firstRelease;
+   }
+   missing.push(w);
+   continue;
+  }
   const left=edition(a),right=edition(b);
   windows.push({prior,end,from,to,fromValue:a.value,toValue:b.value,fromUrl:a.url,toUrl:b.url,
    fromEdition:left.edition,toEdition:right.edition,

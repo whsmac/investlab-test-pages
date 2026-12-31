@@ -588,3 +588,17 @@ test('historical listing months, buyer estimates and inferred client weeks retai
  assert.match(flow.scope,/종료일 추정/);
  assert.deepEqual(read('institutional_buying',{...week,end:'2026-11-05'},asOf),[]);
 });
+
+test('late citations and month-only publication dates stay retrospective',async()=>{
+ const {caseSupplements:read}=await import('../src/phase25/case-supplements.mjs');
+ const spring={start:'2026-05-27',end:'2026-06-24'},fall={start:'2026-10-16',end:'2026-11-12'};
+ const id='nasdaq100_growth_margin';
+ assert.deepEqual(read(id,spring,spring.end),[]);
+ const estimates=read(id,spring,'2026-07-01').filter(p=>p.published==='2026-06');
+ assert.deepEqual(estimates.map(p=>p.value),[23.18,13.5]);
+ assert.ok(estimates.every(p=>p.unconfirmed&&p.timing.includes('발표일 미확인')));
+ assert.deepEqual(read('sp500_forward_pe',fall,fall.end),[]);
+ const [pe]=read('sp500_forward_pe',fall,'2026-11-13');
+ assert.deepEqual([pe.date,pe.value,pe.published,pe.unconfirmed],['2026-10-28',18.98,'2026-11-13',true]);
+ assert.deepEqual(read('sp500_forward_pe',{...fall,end:'2026-11-16'},'2026-11-16'),[]);
+});
