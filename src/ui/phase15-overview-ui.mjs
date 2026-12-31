@@ -183,21 +183,27 @@ function compactHeatmap(root,data,id,trends,period){
  const result=sectorPriceCoverage(snapshot,data),sectorRows=result.rows;
  const changeText=r=>Number.isFinite(r.displayChange)?(r.displayChange>0?'+':'')+num(r.displayChange)+'%':'등락 미확인';
  const basisText=r=>r.displayBasis==='proxy'?'대표 ETF 참고':r.displayBasis==='filing-estimate'?'공시 비중 가중 추정':'비교 불가';
- const head=el('p','muted','섹터 비중 '+snapshot.date+' · 색: 대표 ETF 또는 공시 구성 종가 추정 · 회색: 미확인');
+ const head=el('p','tracker-map-note','섹터 비중 '+snapshot.date.slice(5)+' · 회색: 등락 미확인 · * 공시 추정 / † 대표 ETF');
  const map=document.createElementNS('http://www.w3.org/2000/svg','svg');map.classList.add('tracker-sector-map');map.setAttribute('viewBox','0 0 1000 435');map.setAttribute('role','group');map.setAttribute('aria-label',id+' 섹터 비중');
  const selection=el('div','tracker-sector-selection');const all=el('details','tracker-details');all.append(el('summary','','전체 섹터 비중 및 출처'),link(snapshot.source,snapshot.url));
  const select=r=>{
   selection.replaceChildren(el('strong','',r.name+' · '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)));
   const members=r.members;
   if(!members.length){selection.append(el('small','muted','공시 구성의 개별 섹터 분류 미확보'));return;}
-  const list=el('ul','phase15-members');for(const t of members){list.append(el('li','',t.ticker+' '+t.name+' · '+num(t.weight)+'% · '+(Number.isFinite(t.change)?num(t.change)+'%':'등락 미확인')));}
-  selection.append(el('small','muted',data.date+' 공시 구성 · 종가 '+r.known+'/'+r.comparable+' · '+(data.baseline||'—')+' → '+(data.priceDate||'—')),list);
+  const memberDetail=el('details','tracker-details tracker-member-detail');
+  memberDetail.append(el('summary','','구성종목 '+members.length+'개 보기 · 종가 '+r.known+'/'+r.comparable));
+  const list=el('div','tracker-member-list');
+  for(const t of members){const row=el('div','tracker-member-row'),name=el('span','',t.ticker||t.name),w=el('span','',num(t.weight)+'%'),chg=el('strong',Number.isFinite(t.change)?t.change>.1?'positive':t.change<-.1?'negative':'muted':'muted',Number.isFinite(t.change)?(t.change>0?'+':'')+num(t.change)+'%':'미확인');name.title=t.name;row.append(name,w,chg);list.append(row);}
+  memberDetail.append(list,el('small','muted',data.date+' 공시 · '+(data.baseline||'—')+' → '+(data.priceDate||'—')));selection.append(memberDetail);
  };
- for(const r of weightRectangles(sectorRows,1000,435)){
+ const keyLegend=el('div','tracker-map-key');
+ for(const [index,r] of weightRectangles(sectorRows,1000,435).entries()){
   const g=document.createElementNS(map.namespaceURI,'g'),rect=document.createElementNS(map.namespaceURI,'rect'),title=document.createElementNS(map.namespaceURI,'title');
   for(const [k,v] of Object.entries({x:r.x+1,y:r.y+1,width:Math.max(0,r.w-2),height:Math.max(0,r.h-2),rx:5,fill:!Number.isFinite(r.displayChange)?'#354158':Math.abs(r.displayChange)<=.1?'#46536a':heatColor(r.displayChange)}))rect.setAttribute(k,String(v));
   title.textContent=r.name+' '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)+' · 가격 '+r.known+'/'+r.comparable;g.append(rect,title);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',title.textContent);
-  if(r.w>=80&&r.h>=44){const t=document.createElementNS(map.namespaceURI,'text');t.setAttribute('x',r.x+r.w/2);t.setAttribute('y',r.y+r.h/2);t.setAttribute('text-anchor','middle');t.setAttribute('fill','#f2f6fd');t.setAttribute('font-size',r.w<160?'18':'24');t.textContent=r.w<125&&r.name.length>4?r.name.slice(0,3)+'…':r.name;g.append(t);if(r.h>=70){const sub=document.createElementNS(map.namespaceURI,'text');sub.setAttribute('x',r.x+r.w/2);sub.setAttribute('y',r.y+r.h/2+27);sub.setAttribute('text-anchor','middle');sub.setAttribute('fill','#e2e8f0');sub.setAttribute('font-size','18');sub.textContent=Number.isFinite(r.displayChange)?changeText(r)+(r.displayBasis==='filing-estimate'?'*':''):num(r.weight)+'%';g.append(sub);}}
+  const mark=String(index+1),large=r.w>=100&&r.h>=52;
+  if(r.w>=20&&r.h>=17){const t=document.createElementNS(map.namespaceURI,'text');t.setAttribute('x',r.x+r.w/2);t.setAttribute('y',r.y+r.h/2+(large?-2:4));t.setAttribute('text-anchor','middle');t.setAttribute('fill','#f2f6fd');t.setAttribute('font-size',large?(r.w<160?'18':'24'):'14');t.textContent=large?(r.w<125&&r.name.length>4?r.name.slice(0,3)+'…':r.name):mark;g.append(t);if(large&&r.h>=70){const sub=document.createElementNS(map.namespaceURI,'text');sub.setAttribute('x',r.x+r.w/2);sub.setAttribute('y',r.y+r.h/2+23);sub.setAttribute('text-anchor','middle');sub.setAttribute('fill','#e2e8f0');sub.setAttribute('font-size','16');sub.textContent=Number.isFinite(r.displayChange)?changeText(r)+(r.displayBasis==='proxy'?'†':'*'):'미확인';g.append(sub);}}
+  const key=el('button','tracker-map-key-item',mark+' '+r.name+' '+num(r.weight)+'% · '+changeText(r)+(r.displayBasis==='proxy'?'†':r.displayBasis==='filing-estimate'?'*':''));key.type='button';key.onclick=()=>select(r);keyLegend.append(key);
   g.onclick=()=>select(r);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r);}};map.append(g);
   const row=el('p','muted',r.name+' · '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)+' · 가격 '+r.known+'/'+r.comparable);all.append(row);
  }
@@ -207,10 +213,10 @@ function compactHeatmap(root,data,id,trends,period){
   for(const t of [...result.unassigned,...result.ambiguous]){const ref=SECTOR_CLASSIFICATION_REFERENCE[t.ticker];const row=el('p','muted',(t.ticker||t.name)+' · '+(t.priceUnavailableReason||'현재 표시 섹터와 별도 또는 분류 미확인'));if(ref)row.append(link('공개 회사 분류',ref.source));all.append(row);}
  }
  for(const [ticker,ref] of Object.entries(SECTOR_CLASSIFICATION_REFERENCE))if(data.tiles.some(t=>t.ticker===ticker))all.append(link(ticker+' 회사 분류 · '+ref.checkedOn,ref.source));
- root.prepend(head,map,selection);stockDetails.before(all);
+ root.prepend(head,map,keyLegend,selection);stockDetails.before(all);
  const ref=FUND_CURRENT_REFERENCE[id];
  if(ref&&(!data.date||data.date<ref.date)){
-  const latest=el('p','muted',ref.date+' '+ref.scope+' '+ref.count+'개 · 아래 가격 확보율은 '+(data.date||'별도')+' 구성 기준 · ');latest.append(link(ref.source+' · 보고',ref.url));root.prepend(latest);
+  const latest=el('p','muted',ref.date+' '+ref.scope+' '+ref.count+'개 · 아래 가격 확보율은 '+(data.date||'별도')+' 구성 기준 · ');latest.append(link(ref.source+' · 보고',ref.url));detail.append(latest);
  }
  if(id==='QQQ'&&data.date)for(const event of [QQQ_OCT_CHANGE,QQQ_INDEX_CHANGE].filter(e=>data.date<e.effective)){
   const rows=qqqIndexAdditionPrices(trends,data.baseline,data.priceDate,event),confirmed=rows.filter(r=>Number.isFinite(r.change)).length;
@@ -256,8 +262,11 @@ function compactHeatmap(root,data,id,trends,period){
  const breadth=INDEX_BREADTH[id];
  if(breadth){
   const b=el('div','tracker-index-breadth');
-  b.append(el('strong','','최근 공개 일간 참여도 · '+breadth.date),el('p','muted','상승 '+breadth.up+' ('+num(100*breadth.up/breadth.total)+'%) · 하락 '+breadth.down+' ('+num(100*breadth.down/breadth.total)+'%) · '+(breadth.flat===null?'기타 '+(breadth.total-breadth.up-breadth.down)+' (보합 미확인)':'보합 '+breadth.flat)+' · 가격 확인 '+breadth.total+'개'),el('small','muted','최근 1거래일 공개 지수 표본 · 선택 기간·ETF 공시 구성 및 ±0.1% 보합 기준과 별도'),link(breadth.source,breadth.url));stockDetails.before(b);
+  b.append(el('strong','','최근 공개 일간 참여도 · '+breadth.date),el('p','muted','상승 '+breadth.up+' ('+num(100*breadth.up/breadth.total)+'%) · 하락 '+breadth.down+' ('+num(100*breadth.down/breadth.total)+'%) · '+(breadth.flat===null?'기타 '+(breadth.total-breadth.up-breadth.down)+' (보합 미확인)':'보합 '+breadth.flat)+' · 가격 확인 '+breadth.total+'개'),el('small','muted','최근 1거래일 공개 지수 표본 · 선택 기간·ETF 공시 구성 및 ±0.1% 보합 기준과 별도'),link(breadth.source,breadth.url));detail.append(b);
  }
+ const disclosures=el('details','tracker-details tracker-heatmap-disclosures');disclosures.append(el('summary','','공시·구성 변경·출처 상세'));
+ for(const child of [...root.children])if(child.tagName==='DETAILS')disclosures.append(child);
+ root.append(disclosures);
  select(sectorRows.reduce((a,b)=>a.weight>b.weight?a:b));
 }
 export function renderEtfSections(roots,state,period){
