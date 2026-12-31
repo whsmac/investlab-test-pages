@@ -87,3 +87,21 @@ test('발표일 대조는 같은 관측 기간만 연결하고 장 마감 후에
   assert.equal(event.session,'2026-12-29');
  }
 });
+
+test('CNN 마감일과 보도일을 구분하고 미보도·단절 구간을 건너뛰지 않는다',async()=>{
+ const {referenceCoverage,previousSessions}=await import('../scripts/phase25-reference-coverage.mjs');
+ const days=['2026-12-23','2026-12-24','2026-12-28','2026-12-29'];
+ const sessions=previousSessions(days.map(date=>({date})));
+ const check=(map,start,end)=>referenceCoverage('cnn_fear_greed',map,[{start,end}],end).reports;
+ const r=check(sessions,days[0],days[3]);
+ assert.equal(r.published,1);
+ assert.equal(r.beforeDay,0);
+ assert.equal(r.lagged,1);
+ assert.deepEqual(r.current.map(p=>p.date),days.slice(1,3));
+ assert.equal(check(sessions,days[1],days[3]).lagged,0);
+ assert.equal(check(sessions,days[2],days[3]).published,0);
+ const gap=previousSessions(['2026-06-03','2026-06-05','2026-06-08'].map(date=>({date})));
+ assert.equal(check(gap,'2026-06-03','2026-06-08').published,0);
+ const early=previousSessions(['2026-12-23','2026-12-24','2026-12-25'].map(date=>({date})));
+ assert.deepEqual(check(early,'2026-12-23','2026-12-25').current,[]);
+});
