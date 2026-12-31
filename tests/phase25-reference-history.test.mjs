@@ -567,6 +567,11 @@ test('47개 내역은 카드와 별도로 그래프 마지막 값과 날짜별 �
   const p=chart.samples.at(-1),links=cells[14].split(' ');
   assert.ok(cells[25].includes('참고 그래프 마지막 관측'),id);
   assert.ok(cells[25].includes(chart.labels.at(-1)+' 기준'),id);
+  for(const sample of chart.samples.filter(q=>q.sameSource)){
+   assert.ok(links.includes(sample.sameSource.url));
+   assert.ok(cells[25].includes(sample.date+' 기준'));
+   assert.equal(cells[25].split(sample.sameSource.detail).length,2,id+' 동일 출처 비교 누락 또는 중복');
+  }
   for(const url of [p.url,p.upperUrl,p.receipt?.url,p.decision?.url,p.release?.link,
    p.estimateChange?.url,p.daily?.url,p.monthly?.url].filter(Boolean))
    assert.ok(links.includes(url),id+' '+url);

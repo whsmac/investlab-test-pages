@@ -130,16 +130,21 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   canvas.setAttribute('aria-valuenow',selected);
   canvas.setAttribute('aria-valuetext',text);
  }
+ function selectPoint(index){
+  if(!Number.isInteger(index)||index<0||index>=labels.length||selected===index)return;
+  selected=index;draw();
+ }
  function pick(event){
   const offset=event.clientX-canvas.getBoundingClientRect().left;
   const index=pixels.reduce((best,x,i)=>Math.abs(x-offset)<Math.abs(pixels[best]-offset)?i:best,0);
-  if(selected!==index){selected=index;draw();}
+  selectPoint(index);
  }
  canvas.onpointerdown=canvas.onpointermove=pick;
  canvas.onkeydown=e=>{
   const index={ArrowLeft:selected-1,ArrowDown:selected-1,ArrowRight:selected+1,ArrowUp:selected+1,Home:0,End:labels.length-1}[e.key];
   if(!Number.isInteger(index))return;
-  e.preventDefault();selected=Math.max(0,Math.min(index,labels.length-1));draw();
+  e.preventDefault();selectPoint(index);
  };
  const observer=new ResizeObserver(draw);observer.observe(canvas);
+ return selectPoint;
 }

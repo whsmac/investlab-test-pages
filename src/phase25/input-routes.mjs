@@ -188,6 +188,13 @@ function chartCitations(id,chart,asOf){
  const values=Object.entries(chart.lines).map(([unit,line])=>referenceValue(id,line.at(-1))+' '+unit);
  const refs=[{source:'참고 그래프 마지막 관측',url:p.url,
   detail:[chart.basis,values.join(' / '),p.source,detail].filter(Boolean).join(' · ')}];
+ // The final observation is already cited above. Preserve earlier same-source
+ // comparisons without promoting them to consecutive observations.
+ for(const [i,q] of chart.samples.slice(0,-1).entries()){
+  if(!q.sameSource)continue;
+  refs.push({source:'동일 출처 별도 비교',url:q.url,
+   detail:[chart.labels[i]+' 기준',q.source,chart.kind,referenceValue(id,q.value)+' '+q.sameSource.unit,q.sameSource.detail].join(' · ')});
+ }
  if(p.upperUrl)refs.push({source:p.source,detail:'상한 원문',url:p.upperUrl});
  if(priorUrl&&priorUrl!==p.url)refs.push({source:'직전 관측',detail:'그래프 비교 원문',url:priorUrl});
  if(p.decision)refs.push({source:'적용 결정',detail:p.decision.detail,url:p.decision.url});
@@ -378,8 +385,12 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
      chart.samples?v=>referenceValue(r.id,v):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
+    const dates=citation&&select(citation,'관측일 선택',chart.labels.map((label,i)=>
+     label+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
+    if(dates)dates.selectedIndex=chart.labels.length-1;
     if(citation&&chart.notice)el(citation,'div',chart.notice);
     const onRead=citation?i=>{
+     dates.selectedIndex=i;
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
      const {detail,priorUrl}=pointEvidence(chart,i,asOf);
      citation.querySelectorAll('a').forEach(a=>a.remove());
@@ -414,8 +425,9 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
        release.day+(release.afterClose?' 장 마감 후':'')+' 발표')+' · 최초 발표값 여부 미확인 ↗';
      }
     }:undefined;
-    plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
+    const selectPoint=plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
      readingNote:i=>observationReading(chart.samples?.[i],asOf)});
+    if(dates&&selectPoint)dates.onchange=()=>selectPoint(dates.selectedIndex);
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
