@@ -24,13 +24,13 @@ export function dashboardReference(item,period){
    points,periodNote:periodResult.points.length>=2?'선택 기간 월별 관측':'최근 6개월 참고 · 선택 기간 변화 아님',
    change:(F.rows[0][1]/F.rows[1][1]-1)*100,changeBasis:'전월 대비'};
  }
- // Latest AP observation can remain a separate reference if restored history
- // ends earlier. For other indicators a restored owner observation wins.
- if((id==='dow'||id==='nasdaq')&&!item.rows?.some(r=>r.date>='2026-12-29'))return publicIndexReference(id,period);
+ // Preserve each primary series. A newer public close is shown separately,
+ // not appended to or substituted for independently restored history.
  const indexRef=publicIndexReference(id,period);
  if(indexRef){
   if(!item.rows?.length)return indexRef;
   const own=periodView(item,item.rows,period);
+  if(['dow','nasdaq','sox','us2y'].includes(id)&&own.latest?.date<indexRef.asOf)return indexRef;
   if(period!=='1d'&&!own.change&&indexRef.points.length>own.points.length)return indexRef;
  }
  if(item.rows?.length)return null;
