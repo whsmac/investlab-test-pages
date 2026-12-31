@@ -1,3 +1,4 @@
+import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
 import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -29,6 +30,10 @@ function reviewLinks(receipt){
 }
 
 export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},asOf,now=new Date()){
+ const ready=issued&&cases?.length&&previous&&validDay(asOf)&&cases.every(({start,end})=>{
+  const prior=previous.get(end);
+  return validDay(start)&&validDay(end)&&validDay(prior)&&start<=prior&&prior<end&&end<=asOf;
+ });
  const review=intakeStatus(asOf,now);
  const fresh=new Map(review?.rows.filter(r=>r.outcome==='new-observation'&&r.date&&r.url?.startsWith('https://'))
   .map(r=>[r.id,r]));
@@ -69,14 +74,17 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
   const btc=id==='btc_etf'&&holdSourceReview(id);
   const reference=trackerReference(id,input,fx,asOf);
   const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
-  const sessionEvidence=issued&&!input&&!window?
+  const reviewCases=ready&&!input&&!window;
+  const sessionEvidence=reviewCases?
    sessionEvidenceFor(id,cases,previous,asOf)??monthlyCaseEvidence(id,cases,previous,asOf):null;
+  const separateHistory=reviewCases?referenceCoverage(id,previous,cases,asOf):null;
+  const caseCounts=reviewCases?referenceCounts(id,cases,asOf,reference,sessionEvidence,separateHistory):null;
   const reason=[hold,why==='이력 없음'?missing:why,
-   !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,
+   !input&&referenceHistory(id,asOf)?.label,sessionEvidence?.detail,!sessionEvidence&&caseCounts?.detail,
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
-  return {route,input,window,sessions,role,sessionEvidence,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
+  return {route,input,window,sessions,role,sessionEvidence,separateHistory,caseCounts,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
  });
 }
 

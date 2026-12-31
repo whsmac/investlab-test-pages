@@ -677,3 +677,18 @@ test('Treasury CMT and complete market weeks become visible only at their own cu
   assert.match(week[0].detail,/2026-12-23 보고 종가 .*2026-12-30.*모델 입력 제외/);
  }
 });
+
+test('지표 상세는 사례별 별도 자료를 대조 성공으로 중복 집계하지 않는다',()=>{
+ const start='2026-03-16',end='2026-04-13';
+ const read=prior=>inputRoutes({used:[],excluded:[]},true,{
+  cases:[{start,end}],previous:new Map([[end,prior]])
+ },'2026-12-29');
+ const rows=read('2026-04-10');
+ const credit=rows.find(r=>r.route.id==='cdx_ig');
+ assert.equal(credit.caseCounts.held,1);
+ assert.equal(credit.caseCounts.extra,1);
+ assert.equal(credit.caseCounts.pairs,0);
+ assert.ok(credit.reason.includes(credit.caseCounts.detail));
+ assert.equal(rows.find(r=>r.route.id==='margin_debt').caseCounts.pairs,1);
+ assert.ok(read(end).every(r=>!r.caseCounts));
+});

@@ -1,0 +1,242 @@
+import {caseReports,earlierCase} from './case-reports.mjs';
+import {caseSupplements} from './case-supplements.mjs';
+import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
+import {dashboardEditions} from './dashboard-valuation.mjs';
+import {fundFlowAt} from './fund-flow-reference.mjs';
+// Read-only date alignment, not a second forecasting or ingestion path.
+// A match is not proof that the report was available on that trading day.
+import {publicIndexReference,DGS2_ROWS} from '../market/phase15-index-public-history.mjs';
+import {FARSIDE_B174,farsideB174Disposition} from '../market/phase15-btc-farside-audit.mjs';
+import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+// Compare fixed pairs one and two sessions before each cutoff. Never
+// search backwards over a missing close or assume a time for a dated story.
+function reportCoverage(records,previous,cases,asOf){
+ const indexed=new Map(records.map(r=>[r.date,r]));
+ const pair=(end,start)=>{
+  const b=indexed.get(previous.get(end)),a=indexed.get(previous.get(b?.date));
+  if(!end||!a||!b||a.date<start||a.date>=b.date||b.date>=end||b.breakBefore)return;
+  if(a.published>end||b.published>end)return;
+  return [a,b];
+ };
+ const matches=[];
+ for(const {start,end} of cases){
+  const recent=pair(end,start);
+  // Require both reports by the prior session date. This is a separate
+  // diagnostic, never a substitute for the more recent pair.
+  const earlier=pair(previous.get(end),start);
+  if(recent||earlier)matches.push({start,end,recent,earlier});
+ }
+ return {published:matches.filter(m=>m.recent).length,
+  beforeDay:matches.filter(m=>m.recent?.every(r=>r.published<m.end)).length,
+  lagged:matches.filter(m=>m.earlier).length,matches,current:pair(asOf,'')??[]};
+}
+
+// B174 is a retrospective audit of a specific edition, not a daily flow
+// series. A date outside the flagged ranges does not verify a total.
+function fundWindowReview(previous,cases,asOf){
+ const audit=FARSIDE_B174;
+ if(!validDay(asOf)||asOf<audit.checkedOn)return null;
+ const review=(start,end)=>{
+  const prior=previous.get(end);
+  if(!validDay(prior)||prior>=end||prior<start)return '직전 거래일 미확인';
+  const days=[prior,end];
+  if(days.includes(audit.latestAllBlankNotInCoinBoss))return 'Farside 공란 · CoinBoss 미수록';
+  if(prior<audit.first||end>audit.last)return '공통 대조 기간 밖';
+  const flags=days.map(farsideB174Disposition);
+  if(flags.includes('source-unconfirmed'))return '원표 공란';
+  if(flags.includes('different-provider-total'))return '합계 불일치 구간';
+  return '기록상 경고 없음 · 개별 값 미검증';
+ };
+ const windows=cases.filter(c=>validDay(c.start)&&validDay(c.end)&&c.start<c.end&&c.end<=asOf)
+  .map(({start,end})=>({end,prior:previous.get(end),status:review(start,end)}));
+ const counts=new Map();
+ for(const {status} of windows)counts.set(status,(counts.get(status)??0)+1);
+ return {source:'Farside / CoinBoss · B174',url:audit.sourceUrl,kind:'보고 · 사후 대조 기록',asOf:audit.checkedOn,
+  cases:windows.length,windows,current:review('',asOf),
+  limitation:audit.checkedOn+' 대조 · '+audit.first+' ~ '+audit.last+' · 모델 입력 제외 · '+
+   [...counts].map(([status,n])=>status+' '+n+'건').join(' / ')};
+}
+
+function weeklyFundCoverage(cases,asOf){
+ const current=fundFlowAt(asOf);
+ const windows=cases.flatMap(({start,end})=>{
+  if(!validDay(start)||!validDay(end)||start>=end||end>asOf)return [];
+  const pair=fundFlowAt(end);
+  if(!pair||pair.prior.date<start)return [];
+  return [{end,prior:pair.prior,latest:pair.latest,change:pair.change,conflicts:pair.conflicts}];
+ });
+ if(!current&&!windows.length)return null;
+ const source=current??fundFlowAt(windows.at(-1).end);
+ const disputed=windows.filter(w=>w.conflicts.length).length;
+ return {source:source.source,url:source.latest.url,kind:source.kind,asOf,observations:current?.observations,
+  cases:cases.length,windows,weeklyPair:current,limitation:'사례 종료일 전 보도 · 연속 두 주 '+windows.length+'건 중 후속 보도 불일치 '+
+   disputed+'건 · 증감 비교 '+(windows.length-disputed)+'건 · 기관 실거래 및 모델 입력 제외'};
+}
+
+function valuationCoverage(id,cases,asOf){
+ const editions=dashboardEditions(asOf);
+ if(!editions.length)return null;
+ const key=id==='sox_forward_pe'?'sox':'ndx';
+ const known=editions.filter(e=>e.known);
+ const windows=[];
+ for(const {start,end} of cases){
+  if(!validDay(start)||!validDay(end)||start>=end||end>asOf)continue;
+  const edition=known.findLast(e=>e.date>=start&&e.published<end);
+  if(edition)windows.push({end,date:edition.date,published:edition.published,url:edition.url,...edition[key]});
+ }
+ const repeated=windows.filter(w=>w.repeated).length;
+ return {source:'Nasdaq Global Markets Dashboard · '+key.toUpperCase(),url:known.at(-1)?.url,
+  kind:'보고서의 12개월 선행 P/E 추정',asOf,observations:known.length,cases:cases.length,windows,
+  limitation:'공통 평가일 '+editions.length+'건 · 발표일 미확인·기사만 확인·기준일 당일 이후 제외 · 사례 구간 내 평가 및 종료일 전 발표 '+
+   windows.length+'건 (직전 표와 같은 배수·평균 '+repeated+'건 포함) · 일별 변동·모델 입력 제외'};
+}
+
+export function referenceCoverage(id,previous,cases,asOf){
+ if(id==='nasdaq100_forward_pe'||id==='sox_forward_pe')return valuationCoverage(id,cases,asOf);
+ if(id==='institutional_buying')return weeklyFundCoverage(cases,asOf);
+ if(id==='btc_etf')return fundWindowReview(previous,cases,asOf);
+ const cnn=id==='cnn_fear_greed';
+ // Daily 1.5 display editions only. Never carry a weekly balance forward.
+ const scalar=['on_rrp','srf','sofr','fear_greed'].includes(id)?scalarSources.get(id):null;
+ if(!scalar&&!cnn&&!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
+ const ref=scalar??(cnn?CNN_BENZINGA_HISTORY:publicIndexReference(id,'3y'));
+ const rates=id==='us2y';
+ // Use FRED alone. Do not splice in the later Treasury observation.
+ const records=rates?DGS2_ROWS:scalar?.rows??ref.points;
+ const indexed=new Map(),dates=new Set();
+ for(const p of records){
+  if(!validDay(p.date)||!Number.isFinite(p.value)||dates.has(p.date))throw Error(id+' 공개 참고 이력 오류');
+  if(scalar&&(p.estimated!==false||p.sourceUrl!==scalar.url||p.source!==scalar.source||!p.kind.startsWith('보고')))
+   throw Error(id+' 참고 판본 확인 필요');
+  if(cnn&&(!validDay(p.published)||p.published<p.date||!p.url))throw Error(id+' 보도일·출처 오류');
+  if(p.date<=asOf){dates.add(p.date);indexed.set(p.date,p)}
+ }
+ const pair=(from,to)=>from<to&&to<=asOf&&dates.has(from)&&dates.has(to);
+ const eligible=cases.filter(c=>validDay(c.end)&&validDay(c.start)&&c.start<c.end&&c.end<=asOf);
+ // Retain exact date matches as a calendar diagnostic. A break can still
+ // prevent comparing the two values even when both dates are present.
+ const sorted=[...dates].sort(),first=sorted[0],last=sorted.at(-1);
+ const breaks=new Set(records.filter(p=>p.breakBefore).map(p=>p.date));
+ const gaps={session:0,outside:0,missing:0},missingDates=new Set();
+ let count=0,disconnected=0;
+ const daily=eligible.map(({start,end})=>{
+  const from=previous.get(end),a=indexed.get(from),b=indexed.get(end);
+  const hold=reason=>({end,from,to:end,reason});
+  if(!validDay(from)||from<start||from>=end){
+   gaps.session++;
+   return hold('직전 거래일 미확인 또는 구간 밖');
+  }
+  if(!first||from<first||end>last){
+   gaps.outside++;
+   return hold('보관 기간 밖');
+  }
+  if(!a||!b){
+   gaps.missing++;
+   const absent=[from,end].filter(day=>!dates.has(day));
+   for(const day of absent)missingDates.add(day);
+   return hold(absent.join(', ')+' 관측 누락');
+  }
+  count++;
+  if(breaks.has(end)){
+   disconnected++;
+   return hold('시계열 단절');
+  }
+  const url=p=>rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl;
+  return {end,from,to:end,fromValue:a.value,toValue:b.value,fromUrl:url(a),toUrl:url(b),
+   fromEdition:a.published,toEdition:b.published,unit:cnn?'점':ref.unit};
+ });
+ if(cnn||id==='sofr')daily.forEach((w,i)=>{
+  w.earlier=earlierCase(id,eligible[i],previous,indexed);
+  if(w.earlier.from)w.unit=cnn?'점':ref.unit;
+ });
+ // Preserve isolated close reports on verified trading dates, without
+ // promoting them to a matching pair or inferring their release dates.
+ if(['dow','nasdaq','sox','nasdaq100_futures'].includes(id))daily.forEach((w,i)=>{
+  if(!w.reason)return;
+  const {start,end}=eligible[i];
+  w.samples=records.filter(r=>start<=r.date&&r.date<end&&previous.has(r.date)&&r.sourceUrl?.startsWith('https://'))
+   .map(r=>({date:r.date,value:r.value,url:r.sourceUrl}));
+  if(w.samples.length)w.unit=ref.unit;
+ });
+ const alignment=[first?first+' ~ '+last:'기준일까지 관측 없음',
+  '사례 '+eligible.length+'건 중 직전 거래일 미확인·구간 밖 '+gaps.session+'건',
+  '관측 기간 밖 '+gaps.outside+'건','기간 내 관측 누락 '+gaps.missing+'건',
+  missingDates.size>0&&'보관본에 없는 날짜 '+[...missingDates].sort().join(', '),
+  '날짜 일치 '+count+'건 (그중 시계열 단절 '+disconnected+'건)',
+  breaks.has(asOf)&&pair(previous.get(asOf),asOf)&&'현재 두 날짜 사이 시계열 단절'].filter(Boolean).join(' · ');
+ // A calendar match alone does not establish availability by the close.
+ // Retain both public citations even when a change must be withheld.
+ const prior=previous.get(asOf);
+ const currentPair=pair(prior,asOf);
+ const sessionRows=currentPair?[prior,asOf].map(date=>{
+  const p=records.find(row=>row.date===date);
+  return {date,value:p.value,unit:cnn?'점':ref.unit,published:cnn?p.published:undefined,
+   url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?p.url:p.sourceUrl};
+ }):[];
+ const scope=scalar&&[scalar.basis,id==='srf'&&'정규 SRF 사용액으로 해석 금지',
+  id==='sofr'&&'금리 적용일과 발표일 구분 · 당일 관측분은 다음 영업일 공표 · 사후 참고 전용','종가 시점 공개 미확인 · 모델 제외'].filter(Boolean).join(' · ');
+ const pairBasis=!currentPair?'두 거래일 관측 미충족':
+  breaks.has(asOf)?'시계열 단절 · 비교 제외':
+  scalar?[scope,...sessionRows.map(p=>nyFedReceipt(id,p.date,asOf)?.note)].filter(Boolean).join(' · '):
+  cnn?sessionRows.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고 전용':'2차 보도 · 마감 전 이용 미확인':
+  rates?'FRED DGS2 보고 · 최초 발표판 미확인':
+  id==='btc'?'일말 종가 보고 · 장중가와 별도':
+  id==='nasdaq100_futures'?'정규장 마감 보고 · 정산가 미확인':'종가 보고 · 원문별 대조';
+ const reports=cnn?reportCoverage(records.filter(p=>p.date<=asOf),previous,eligible,asOf):null;
+ return {source:rates?'Federal Reserve H.15 · FRED DGS2':ref.source,
+  url:rates?'https://fred.stlouisfed.org/data/DGS2':cnn?reports.current.at(-1)?.url:records.findLast(p=>p.date<=asOf)?.sourceUrl,
+  kind:scalar?records[0].kind+' · 날짜 대조 전용':cnn?ref.kind+' · 날짜 대조 전용':'보고 · 날짜 대조 전용',reports,asOf,observations:dates.size,
+  daily,currentPair,sessionRows,pairBasis,matchedPairs:count,cases:eligible.length,gaps,disconnected,alignment,
+  limitation:scalar?scope:cnn?'공식 종가 미확인 · 출처별 불일치 · 당일 보도 시각 미확인 시 장중 이용 가정 금지 · 모델 제외':rates?'2026-12-30 공개판 · 과거 최초 발표판 미확인':
+   id==='nasdaq100_futures'?'월물·정산 기준 미확인':id==='btc'?'일말 종가와 장중 보도 분리':'공개 종가 표본 · 연속 이력 미확인'};
+}
+
+export function referenceCase(id,session,e,h,readReport){
+ const {end}=session;
+ if(e){
+  const w=e.windows.find(p=>p.end===end)??e.missing.find(p=>p.end===end);
+  if(!w)throw Error(id+' 참고 구간 누락 '+end);
+  return {...w,unit:e.unit,kind:e.kind,source:e.source,fromUrl:w.fromUrl??e.url,toUrl:w.toUrl??e.url,
+   upperUrl:e.upperUrl,note:'사후 판본 · 당시 공개 여부 미확인'};
+ }
+ if(!h)return readReport(session);
+ const base={source:h.source,kind:h.kind};
+ if(h.daily){
+  const w=h.daily.find(p=>p.end===end);
+  return {...base,...w,note:id==='cnn_fear_greed'&&(w.fromEdition>end||w.toEdition>end)?
+   '종료일 이후 보도 · 사후 대조 전용':h.limitation};
+ }
+ const w=h.windows.find(p=>p.end===end);
+ if(id==='btc_etf')return {...base,reason:w?.status??'합계 미확인',note:'보관판 점검 기록 · 일별 수치 아님',toUrl:h.url};
+ if(id==='institutional_buying'){
+  if(!w)return {...base,reason:'구간 내 종료일 전 보도된 유효한 연속 두 주 미확인'};
+  const {prior:a,latest:b,conflicts}=w;
+  return {...base,from:a.date,to:b.date,fromValue:a.value,toValue:b.value,unit:'십억 USD',
+   fromUrl:a.url,toUrl:b.url,fromEdition:a.published,toEdition:b.published,
+   reason:conflicts.length?'후속 보도 불일치 · 증감 보류':'',
+   note:'미국 주식형 펀드 순유입 · 기관 실거래와 구분 '+conflicts.map(p=>p.date+' '+p.value+' '+p.url).join(' · ')};
+ }
+ if(!w)return {...base,reason:'구간 내 평가 및 종료일 전 발표판 미확인'};
+ return {...base,to:w.date,toValue:w.value,toUrl:w.url,toEdition:w.published,unit:'배',
+  status:'참고 단일값',note:'12개월 선행 추정 · 일간 변화 아님'+(w.repeated?' · 직전 판과 동일':'')};
+}
+
+// Use the same partitions as the case ledger. A standalone observation
+// never completes a pair. Supplementary citations can overlap a held case.
+export function referenceCounts(id,cases,asOf,reference,e,h){
+ const readReport=!e&&!h?caseReports({id,reference},asOf):null;
+ let pairs=0,singles=0,held=0,sampled=0,extra=0;
+ for(const session of cases){
+  const w=referenceCase(id,session,e,h,readReport);
+  if(w.reason)held++;
+  else if(w.status==='참고 단일값')singles++;
+  else pairs++;
+  if(w.samples?.length)sampled++;
+  if(caseSupplements(id,session,asOf).some(p=>p.value!==null))extra++;
+ }
+ const detail=['과거 '+cases.length+'건 · 사후 참고(모델 제외)','두 값 대조 '+pairs+'건',
+  singles&&'단일값 '+singles+'건','보류 '+held+'건',sampled&&'보류 중 구간 표본 '+sampled+'건',
+  extra&&'별도 자료 '+extra+'건(중복 합산 제외)'].filter(Boolean).join(' · ');
+ return {pairs,singles,held,sampled,extra,detail};
+}

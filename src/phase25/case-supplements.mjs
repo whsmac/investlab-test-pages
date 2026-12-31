@@ -1,9 +1,9 @@
 // Public 1.5 excerpts only. A report can describe a different maturity,
 // forecast horizon or measure. Never substitute these for v3 observations.
-import {validDay} from '../src/market/phase15-model.mjs';
+import {validDay} from '../market/phase15-model.mjs';
 import {CDX_MATTERFACT_HISTORY as cdx,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,
- NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../src/market/phase15-use-followup.mjs';
-import {FACTSET_GROWTH_PRIOR_COORDS} from '../src/market/phase15-factset-growth-prior-local-report.mjs';
+ NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../market/phase15-use-followup.mjs';
+import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prior-local-report.mjs';
 
 const reports=new Map();
 function add(id,r,date,metric,value,unit,scope){

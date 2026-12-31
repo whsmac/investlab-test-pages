@@ -1,12 +1,12 @@
 // The same public samples used by the charts, never a current snapshot
 // carried back to an earlier case. Publication on the cutoff day is ambiguous.
-import {reportSamples} from '../src/phase25/report-samples.mjs';
-import {validDay} from '../src/market/phase15-model.mjs';
+import {reportSamples} from './report-samples.mjs';
+import {validDay} from '../market/phase15-model.mjs';
 
-import {VIX_B185_SOURCE_AUDIT as vix,VIX_CBOE_HISTORY,VIX_FRED_SERIES} from '../src/market/phase15-vix-policy.mjs';
-import {FRED_LOCAL_SOURCES} from '../src/market/phase15-fred-local-history.mjs';
-import {disposition} from '../src/phase25/source-gaps.mjs';
-import review from '../src/phase25/gap-snapshot.mjs';
+import {VIX_B185_SOURCE_AUDIT as vix,VIX_CBOE_HISTORY,VIX_FRED_SERIES} from '../market/phase15-vix-policy.mjs';
+import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
+import {disposition} from './source-gaps.mjs';
+import review from './gap-snapshot.mjs';
 
 // Review dates describe source availability, not historical publication dates.
 const gaps=disposition(Date.parse(review.preparedAt));

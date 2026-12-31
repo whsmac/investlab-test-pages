@@ -482,7 +482,7 @@ test('사례별 보관값은 단절 구간을 비우고 관측일과 사후 보�
 });
 
 test('보관판 사례는 종료월·후속 발표·불연속 호가·사례 밖 추정값을 구분한다',async()=>{
- const {caseReports}=await import('../scripts/phase25-case-reports.mjs');
+ const {caseReports}=await import('../src/phase25/case-reports.mjs');
  const read=(id,start,end)=>caseReports({id},'2026-12-29')({start,end});
  const finra=read('margin_debt','2026-01-30','2026-02-27');
  assert.deepEqual([finra.from,finra.to],['2025-12-31','2026-01-31']);
@@ -496,7 +496,7 @@ test('보관판 사례는 종료월·후속 발표·불연속 호가·사례 밖
 });
 
 test('사례 당일 대조와 선행 두 거래일의 공개 범위는 서로 대체하지 않는다',async()=>{
- const {earlierCase,caseTiming,reviewColumns}=await import('../scripts/phase25-case-reports.mjs');
+ const {earlierCase,caseTiming,reviewColumns}=await import('../src/phase25/case-reports.mjs');
  const [from,to,prior,end]=['2026-12-23','2026-12-24','2026-12-28','2026-12-29'];
  const previous=new Map([[end,prior],[prior,to],[to,from]]);
  const records=new Map([[from,{value:0,published:to}],[to,{value:1,published:prior}]]);
@@ -513,7 +513,7 @@ test('사례 당일 대조와 선행 두 거래일의 공개 범위는 서로 �
 });
 
 test('사례별 물가 인용판의 날짜를 관측월이나 최초 발표일로 대체하지 않는다',async()=>{
- const {caseTiming}=await import('../scripts/phase25-case-reports.mjs');
+ const {caseTiming}=await import('../src/phase25/case-reports.mjs');
  const {monthlyCaseEvidence}=await import('../src/phase25/reference-history.mjs');
  const end='2026-06-24',previous=new Map([[end,'2026-06-23']]);
  const pair=id=>monthlyCaseEvidence(id,[{start:'2026-05-27',end}],previous,end).windows[0];
@@ -537,7 +537,7 @@ test('사례 내 별도 보도 표본은 확인된 거래일만 남기고 종료
 });
 
 test('별도 보고 근거는 만기·공개일·전망 대상을 보존하며 개인 원값을 노출하지 않는다',async()=>{
- const {caseSupplements:read}=await import('../scripts/phase25-case-supplements.mjs');
+ const {caseSupplements:read}=await import('../src/phase25/case-supplements.mjs');
  const spring={start:'2026-03-16',end:'2026-04-13'},asOf='2026-12-29';
  for(const id of ['cdx_ig','cdx_hy']){
   assert.deepEqual(read(id,spring,spring.end),[]);

@@ -313,7 +313,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
    }
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
    const stored=ALL_PRIVATE_IDS.includes(id);
-   const {role,sessions,window,reference,reason,reviewLinks}=roles.get(id);
+   const {role,sessions,window,reference,reason,reviewLinks,caseCounts,separateHistory}=roles.get(id);
    const route=routes?.items.find(r=>r.id===id);
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
    const item=items.get(id);
@@ -321,7 +321,8 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
     exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
     ...(reviewLinks.length?{reviewLinks}:{}),
     release:releaseFor(id,reference?.date,row?undefined:reference),
-    separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
+    caseCounts,
+    separateHistory:caseCounts?separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
    return {id,label,group,role,sessions,window,reference,connection,comparison:routeComparison(roles.get(id)),
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
