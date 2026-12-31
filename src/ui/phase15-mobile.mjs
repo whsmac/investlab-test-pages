@@ -1,4 +1,4 @@
-import {contractsWithPublic,MICRON_INVENTORY,SUPPLIER_INVENTORY,PUBLIC_GAP_REFS,CFM_SERVER_CONTRACT_FORECAST,TF_SERVER_CONTRACT_SECONDARY,serverContractSecondaryFor,serverContractDisplayRows,SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
+import {contractsWithPublic,MICRON_INVENTORY,SUPPLIER_INVENTORY,PUBLIC_GAP_REFS,CFM_SERVER_CONTRACT_FORECAST,TF_SERVER_CONTRACT_SECONDARY,serverContractDisplayRows,SAMSUNG_DS_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import {mountTrackerLayout,trackerJump} from './phase15-tracker-layout.mjs';
 import {evidenceLines} from '../market/phase15-public-evidence.mjs';
 import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
@@ -8,7 +8,7 @@ import {quantitySeries,quantityReport} from '../market/phase15-inventory-quantit
 import {topics,compareIndices,contractCharts,inventoryReports,pcRelease} from '../market/phase15-mobile.mjs';
 import {DDR5_SOURCE} from '../market/phase15-server-ddr5-contract-local-report.mjs';
 import {SEP_REUSE} from '../market/phase15-sep-reuse.mjs';
-import {bars,trajectory,sign,fmt,date,safe} from './phase15-mobile-charts.mjs';
+import {bars,contractQuarterBars,inventoryAmountBars,trajectory,sign,fmt,date,safe} from './phase15-mobile-charts.mjs';
 
 const controls=[['home','브리핑','M3 4h18v16H3z M7 8h10M7 12h10M7 16h5'],
  ['market','시장 흐름','M2 20h20M3 16l6-7 4 3 8-9m-6 0h6v6'],
@@ -104,6 +104,23 @@ function chips(view,data,inventory,updates,series){
   '<small>밝은 띠는 발표 범위, 점선은 근사치, 화살표는 방향입니다.</small>'+btn('bands','품목별 계약가격 '+count+'개 범위 더 보기')+btn('inventory','재고 현황 보기');
 }
 
+// A display-only six-quarter projection. Restored product-specific observations
+// always win; where absent, use the already-recorded product-specific forecast.
+// NAND-wide numbers remain in the reference table, never on an enterprise SSD bar.
+export const CONTRACT_QUARTERS=['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2'];
+const availableContract=r=>r&&(Number.isFinite(r.lo)||Number.isFinite(r.near)||r.direction);
+export function contractPresentationRows(contracts){
+ const serverRows=serverContractDisplayRows(contracts.server);
+ const server=CONTRACT_QUARTERS.map(q=>serverRows.find(r=>r.quarter===q)||{quarter:q});
+ const enterprise=CONTRACT_QUARTERS.map(q=>{
+  const record=contracts.enterprise.find(r=>r.quarter===q);
+  if(availableContract(record))return record;
+  const forecast=CFM_SERVER_CONTRACT_FORECAST.enterprise.find(r=>r.quarter===q);
+  return forecast?{...forecast,kind:'전망',label:'서버 eSSD',cfm:true,source:{sourceDate:CFM_SERVER_CONTRACT_FORECAST.published,url:CFM_SERVER_CONTRACT_FORECAST.url}}:record||{quarter:q};
+ });
+ return {server,enterprise};
+}
+
 export const mobileJump=trackerJump;
 export function mountMobile(root,chartRows,period,releases,context,reset){
  const $=id=>document.getElementById(id),screen=$('mb-screen'),nav=$('mb-nav');
@@ -146,32 +163,38 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
   ('<p>H.4.1 주간 평균(12/23 종료) · 지급준비금 '+fmt(H41.rows.bank_reserves.average/100,1)+'억달러 (전주 '+sign(H41.rows.bank_reserves.averageWeeklyChange/100,1)+'억) · TGA '+fmt(H41.rows.tga.average/100,1)+'억달러 (전주 '+sign(H41.rows.tga.averageWeeklyChange/100,1)+'억) · 수요일 잔액과 별도 · '+link(H41.sourceUrl,'연준 12/28 발표 · 보고')+'</p>')+
   (policyLatest?.value&&Number.isFinite(policyLatest.value.lower)?'<p>기준금리 '+range(policyLatest.value)+' · '+safe(policyLatest.date)+'</p>':'')+
   (events.length?events.map(r=>'<p>'+safe(r.title)+' · '+safe(r.desc)+' · '+safe(r.date)+' '+link(SEP_REUSE.releaseUrl,'연준 발표')+'</p>').join(''):'<p>선택 기간 신규 정책 발표 요약 없음</p>')+'</details>';
- const qs=['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2'];
- const cell=(r)=>r?Number.isFinite(r.lo)?safe(r.lo+'~'+r.hi+'% · '+(r.kind||'보고')):r.near?'약 '+r.near+'% · '+r.kind:r.direction?safe(r.direction+' · '+(r.kind||'보고')):'미확보':'—';
+ const qs=CONTRACT_QUARTERS;
  const actual=(arr,q)=>arr.find(r=>r.quarter===q);
- const productCell=(primary,broader)=>{const has=r=>r&&(Number.isFinite(r.lo)||r.near||r.direction);if(has(primary))return cell(primary)+srcNote(primary);return has(broader)?'<small>'+safe(broader.label)+' (참고)</small> '+cell(broader)+srcNote(broader):'—';};
  const srcNote=(r)=>r?.source?.url?' '+link(r.source.url,(r.source.sourceDate||r.source.publishedOn||'공개 발표')+' · 출처'):'';
  const formatQuarter=q=>q.slice(2,4)+'.'+q.at(-1)+'Q';
- const compactCell=(r,broader,q,server)=>{
-  const available=x=>x&&(Number.isFinite(x.lo)||Number.isFinite(x.near)||x.direction);
-  const tf=server?serverContractSecondaryFor(q,r):null;
-  if(tf)return '<strong class="tracker-forecast">'+safe(tf.lo+'~'+tf.hi+'%')+'</strong><small>11/30 · TrendForce 인용 전망</small>';
-  // CFM is a separate product-specific forecast, never a synthetic primary row.
-  const c=q==='2027-Q2'&&!available(r)?(server?CFM_SERVER_CONTRACT_FORECAST.server:CFM_SERVER_CONTRACT_FORECAST.enterprise).find(v=>v.quarter===q):null;
-  if(c)return '<strong class="tracker-forecast">'+safe(c.lo===c.hi?c.lo+'%':c.lo+'~'+c.hi+'%')+'</strong><small>CFM '+(server?'서버 DDR5':'서버 eSSD')+' · 전망</small>';
-  const x=available(r)?r:available(broader)?broader:null,proxy=x&&x!==r;
-  if(!x)return '<span class="tracker-q-missing">'+(q==='2027-Q2'&&server?'수치 미공개':'미확인')+'</span>';
-  return '<strong class="'+(x.kind==='전망'?'tracker-forecast':x.kind==='추정'?'tracker-estimate':'')+'">'+safe(Number.isFinite(x.lo)?x.lo+'~'+x.hi+'%':Number.isFinite(x.near)?'약 '+x.near+'%':x.direction)+'</strong><small>'+safe((proxy?x.label+' · ':'')+(x.kind||'보고'))+'</small>';
+ const rows=contractPresentationRows(contracts);
+ const contractValue=x=>Number.isFinite(x.lo)?(x.lo===x.hi?x.lo+'%':x.lo+'~'+x.hi+'%'):Number.isFinite(x.near)?'약 '+x.near+'%':x.direction;
+ const compactCell=(r,broader,q)=>{
+  const proxy=availableContract(broader)&&!availableContract(r);
+  const x=availableContract(r)?r:proxy?broader:null;
+  if(!x)return '<span class="tracker-q-missing">미확인</span>';
+  const value=contractValue(x);
+  const basis=x.secondary?'11/30 · TrendForce 인용 전망':x.cfm?'12/16 · CFM 서버 eSSD 전망':(proxy?x.label+' · 참고 · ':'')+(x.kind||'보고');
+  const note=x.secondary?' '+link(TF_SERVER_CONTRACT_SECONDARY.url,'출처'):srcNote(x);
+  // A broader-product reference is useful context, but not the product's price.
+  const other=availableContract(broader)&&!proxy&&q.startsWith('2027')?'<small>'+safe(broader.label+' (별도 참고) · '+contractValue(broader)+' · '+(broader.kind||'보고'))+srcNote(broader)+'</small>':'';
+  return '<strong class="'+(x.kind==='전망'?'tracker-forecast':x.kind==='추정'?'tracker-estimate':'')+'">'+safe(value)+'</strong><small>'+safe(basis)+note+'</small>'+other;
  };
- const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비</p></div><div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map(q=>'<tr><th>'+formatQuarter(q)+(q.startsWith('2027')?' 전망':'')+'</th><td>'+compactCell(actual(contracts.server,q),actual(contracts.dram,q),q,true)+'</td><td>'+compactCell(actual(contracts.enterprise,q),actual(contracts.nand,q),q,false)+'</td></tr>').join('')+'</tbody></table></div><p class="tracker-insight">2Q27 공개 전망: 서버 DRAM 0~5% 상승(TrendForce 인용) · SSD 0~5% 하락(CFM)</p><details class="tracker-details"><summary>분기별 그래프·전망 근거</summary><div class="tracker-contract-graphs">'+box(heading('서버 DRAM','전분기 대비')+bars(serverContractDisplayRows(contracts.server))+ '<small>2027년 인용 전망은 11/30 판본(실측 아님)</small>')+box(heading('기업용 SSD','전분기 대비')+bars(contracts.enterprise))+'</div><p>'+link(TF_SERVER_CONTRACT_SECONDARY.primaryUrl,'TrendForce 11/30 서버 DIMM 전망')+' · 정성 공개 소개, 상세 수치 원표 미대조</p><p>'+link(TF_SERVER_CONTRACT_SECONDARY.url,'메리츠증권 11/30 DRAMeXchange 인용')+' · '+link(TF_SERVER_CONTRACT_SECONDARY.corroboration.url,'InnovestX 12/1 교차 확인')+' · 서버 DRAM 1Q +3~8%, 2Q 0~+5%(종전 +3~8%), 3Q·4Q 보합 전망. 같은 전망판의 두 인용이며 실제 체결가 아님. 2026 Q4 +10~15%는 11/30 별도 전망판으로 기존 관측과 혼합하지 않음.</p><p>'+link(CFM_SERVER_CONTRACT_FORECAST.url,'CFM 12/16 별도 전망')+' · 서버 DDR5: 1Q 0%, 2Q 0% · 서버 eSSD: 1Q 0%, 2Q -5~0% · '+link(CFM_SERVER_CONTRACT_FORECAST.tableUrl,'공개 전망 원표')+' · TrendForce 인용 전망과 별도, 실측 아님</p><table><tbody>'+qs.map(q=>'<tr><th>'+q+'</th><td>'+(serverContractSecondaryFor(q,actual(contracts.server,q))?compactCell(actual(contracts.server,q),actual(contracts.dram,q),q,true):productCell(actual(contracts.server,q),actual(contracts.dram,q)))+'</td><td>'+productCell(actual(contracts.enterprise,q),actual(contracts.nand,q))+'</td></tr>').join('')+'</tbody></table></details>';
+ const contractTable='<div class="tracker-contract-table"><table><thead><tr><th>분기</th><th>서버 DRAM</th><th>기업용 SSD</th></tr></thead><tbody>'+qs.map((q,i)=>'<tr><th>'+formatQuarter(q)+(q.startsWith('2027')?' 전망':'')+'</th><td>'+compactCell(rows.server[i],actual(contracts.dram,q),q)+'</td><td>'+compactCell(rows.enterprise[i],actual(contracts.nand,q),q)+'</td></tr>').join('')+'</tbody></table></div>';
+ const contractMain='<div class="mb-lead"><strong>계약가 상승폭 둔화 · 공급사 재고 낮은 수준(보도)</strong><p>최근 4분기 및 향후 2분기 · 전분기 대비</p></div><div class="tracker-contract-graphs">'+box(heading('서버 DRAM','전분기 대비')+contractQuarterBars(rows.server))+box(heading('기업용 SSD','전분기 대비')+contractQuarterBars(rows.enterprise))+'</div><details class="tracker-details tracker-contract-evidence"><summary>분기별 가격 표 · 전망 근거 및 출처</summary>'+contractTable+'<p>'+link(TF_SERVER_CONTRACT_SECONDARY.primaryUrl,'TrendForce 11/30 서버 DIMM 전망')+' · 정성 공개 소개, 상세 수치 원표 미대조</p><p>'+link(TF_SERVER_CONTRACT_SECONDARY.url,'메리츠증권 11/30 DRAMeXchange 인용')+' · '+link(TF_SERVER_CONTRACT_SECONDARY.corroboration.url,'InnovestX 12/1 교차 확인')+' · 서버 DRAM 1Q +3~8%, 2Q 0~+5%(종전 +3~8%), 3Q·4Q 보합 전망. 같은 전망판의 두 인용이며 실제 체결가 아님. 2026 Q4 +10~15%는 11/30 별도 전망판으로 기존 관측과 혼합하지 않음.</p><p>'+link(CFM_SERVER_CONTRACT_FORECAST.url,'CFM 12/16 별도 전망')+' · 서버 DDR5: 1Q 0%, 2Q 0% · 서버 eSSD: 1Q 0%, 2Q -5~0% · '+link(CFM_SERVER_CONTRACT_FORECAST.tableUrl,'공개 전망 원표')+' · TrendForce 인용 전망과 별도, 실측 아님</p></details>';
  const mu=MICRON_INVENTORY,muLast=mu.rows.at(-1),muPrior=mu.rows.at(-2);
  const micronDetails='<details class="tracker-details"><summary>Micron 재고 구성·DIO 및 출처 (보고)</summary><div class="tracker-contract-table"><table><thead><tr><th>기말</th><th>총액</th><th>완제품</th><th>재공품</th><th>DIO(일)</th></tr></thead><tbody>'+mu.rows.map(r=>'<tr><th>'+link(r.url,r.date.slice(5))+'</th><td>'+fmt(r.total,0)+'</td><td>'+fmt(r.finished,0)+'</td><td>'+fmt(r.wip,0)+'</td><td>'+link(r.dioUrl,String(r.dio))+'</td></tr>').join('')+'</tbody></table></div><small>재고금액 USD 백만 · 날짜별 재고 공시 및 DIO 실적발표</small><p>DRAM DIO 상한(보고): '+mu.rows.filter(r=>Number.isFinite(r.dramDioUpperExclusive)).map(r=>safe(r.date.slice(5)+' '+r.dramDioUpperExclusive+'일 미만')).join(' · ')+'</p><small>'+safe(muLast.productDirection)+' · '+safe(mu.note)+'</small></details>';
- const inventoryBreakdown=c=>c.rows.every(r=>Number.isFinite(r.finished)&&Number.isFinite(r.wip))?'<table class="tracker-contract-table"><thead><tr><th>기말</th><th>완제품 (조원)</th><th>재공품 (조원)</th></tr></thead><tbody>'+c.rows.map(r=>'<tr><th>'+safe(r.date.slice(0,7))+'</th><td>'+fmt(r.finished/1e6,2)+'</td><td>'+fmt(r.wip/1e6,2)+'</td></tr>').join('')+'</tbody></table><small>연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님</small>':'';
+ const inventoryBreakdown=c=>'<div class="tracker-contract-table"><table><thead><tr><th>기말</th><th>총액 (조원)</th>'+(c.rows.every(r=>Number.isFinite(r.finished)&&Number.isFinite(r.wip))?'<th>완제품</th><th>재공품</th>':'')+'</tr></thead><tbody>'+c.rows.map(r=>'<tr><th>'+safe(r.date)+'</th><td>'+fmt(r.total/1e6,2)+'</td>'+(Number.isFinite(r.finished)&&Number.isFinite(r.wip)?'<td>'+fmt(r.finished/1e6,2)+'</td><td>'+fmt(r.wip/1e6,2)+'</td>':'')+'</tr>').join('')+'</tbody></table></div><small>연결 재고 장부금액 · 보고 · 제품별 실물 수량 아님</small>';
+ const ds=SAMSUNG_DS_INVENTORY;
+ const graphInventory=(name,rows,unit,digits,divisor,extra='')=>box(heading(name,'보고 · '+unit)+inventoryAmountBars(rows.map(r=>({date:r.date,value:r.total/divisor})),unit,digits)+extra);
+ const inventoryCharts='<div class="tracker-inventory-grid">'+graphInventory('Micron 연결 재고금액',mu.rows,'USD 백만',0,1,'<small class="tracker-inventory-dio">DIO '+muPrior.dio+'일 → '+muLast.dio+'일</small>')+SUPPLIER_INVENTORY.map(c=>graphInventory(c.name+' 연결 재고금액',c.rows,'조원',2,1e6)).join('')+graphInventory('삼성전자 DS 부문 재고금액',ds.rows,'조원',2,1e6)+'</div>';
+ const inventorySources='<details class="tracker-details tracker-inventory-evidence"><summary>공시·재고 구성 및 출처</summary>'+micronDetails+SUPPLIER_INVENTORY.map(c=>'<details class="tracker-details"><summary>'+safe(c.name)+' 연결 재고 구성·출처</summary>'+inventoryBreakdown(c)+'<p>'+c.sources.map(r=>link(r.url,r.label)).join(' · ')+'</p></details>').join('')+'<details class="tracker-details"><summary>삼성전자 DS 부문 재고 구성·출처</summary>'+inventoryBreakdown(ds)+'<p>'+ds.rows.map(r=>link(r.source,r.date+' 공시')).join(' · ')+'</p><small>'+safe(ds.note)+'</small></details></details>';
+ const inventoryReportsDetails='<details class="tracker-details"><summary>공급사 재고 보도 근거</summary><div class="tracker-inventory-list">'+supplierReports.filter(r=>['2026-08-05','2026-09-07','2026-12-04','2026-12-17'].includes(r.date)).map(r=>'<p><strong>'+safe(r.title)+'</strong> · '+safe(r.text)+' '+link(r.url,r.source)+'</p>').join('')+'</div></details>';
  mountTrackerLayout(root,chartRows,period,{
   briefHtml:brief(pair,models.get('us10y'),period,'home',news),
   comparisonHtml:pair?brief(pair,models.get('us10y'),period,'market',news)+brief(pair,models.get('us10y'),period,'low',news):'<p>공통 관측일 비교 대기</p>',
   contractHtml:contractMain,
-  inventoryMain:heading('공급사 재고','공개 보고·추정')+ '<details class="tracker-details"><summary>공급사 재고 보도 근거</summary><div class="tracker-inventory-list">'+supplierReports.filter(r=>['2026-08-05','2026-09-07','2026-12-04','2026-12-17'].includes(r.date)).map(r=>'<p><strong>'+safe(r.title)+'</strong> · '+safe(r.text)+' '+link(r.url,r.source)+'</p>').join('')+'</div></details>'+quantitySeries(qty).slice(0,2).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+box(heading('Micron 연결 재고금액','10-Q · 보고 · USD 백만')+bars(mu.rows.map(r=>({quarter:r.fiscal,window:r.date.slice(5),lo:r.total,hi:r.total,kind:'보고'})),'USD 백만')+'<p>'+safe(muLast.date.slice(5))+' '+fmt(muLast.total,0)+' · DIO '+muPrior.dio+'일 → '+muLast.dio+'일</p>'+micronDetails)+'<details><summary>삼성전자·SK하이닉스 연결·DS 부문 재고금액 (보고)</summary>'+SUPPLIER_INVENTORY.map(c=>box(heading(c.name+' 연결 재고금액','보고 · 조원')+bars(c.rows.map(r=>({quarter:r.date.slice(0,7),window:r.date,lo:r.total/1e6,hi:r.total/1e6,kind:'보고'})),'조원')+'<p>'+c.rows.map(r=>safe(r.date+' '+fmt(r.total/1e6,2)+'조원')).join(' → ')+'</p>'+inventoryBreakdown(c)+c.sources.map(r=>link(r.url,r.label)).join(' · '))).join('')+box(heading('삼성전자 DS 부문 재고금액','보고 · 조원')+bars(SAMSUNG_DS_INVENTORY.rows.map(r=>({quarter:r.date.slice(0,7),window:r.date,lo:r.total/1e6,hi:r.total/1e6,kind:'보고'})),'조원')+'<p>2025년 말 '+fmt(SAMSUNG_DS_INVENTORY.rows[0].total/1e6,2)+' → 2026년 3Q '+fmt(SAMSUNG_DS_INVENTORY.rows.at(-1).total/1e6,2)+'조원 · 완제품 '+fmt(SAMSUNG_DS_INVENTORY.rows.at(-1).finished/1e6,2)+'조원 · 재공품 '+fmt(SAMSUNG_DS_INVENTORY.rows.at(-1).wip/1e6,2)+'조원</p><p>'+SAMSUNG_DS_INVENTORY.rows.slice(1).map(r=>link(r.source,r.date+' 공시')).join(' · ')+'</p><small>'+safe(SAMSUNG_DS_INVENTORY.note)+'</small>')+'</details><small>연결 재고금액은 제품별 실물 재고 수량 아님 · 공급사별 동일 제품 재고량 이력 미확보</small>',
+  inventoryMain:heading('공급사 재고','공개 보고·추정')+inventoryCharts+'<small>보고 재고금액 · 제품별 실물 재고량 아님</small>'+quantitySeries(qty).slice(0,2).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+inventorySources+inventoryReportsDetails,
   inventoryHtml:chips('inventory',contracts,inventories,updates,quantitySeries(qty)),
   bandsHtml:chips('chips',contracts,inventories,updates,quantitySeries(qty))+chips('bands',contracts,inventories,updates,quantitySeries(qty)),
   basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml,releases
