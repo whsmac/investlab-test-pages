@@ -639,8 +639,8 @@ function renderReservedSections(){
   if(['contracts_table','contracts_band'].includes(section.id)){card.classList.add('phase15-contract-card');const body=el('div');body.id=section.id;card.append(body,el('p','muted','공개 보도 범위와 실제 원표를 구분하여 표시합니다.'));}
   else if(['market_summary','fed_briefing','inventory','glossary','watchlist'].includes(section.id)||section.id.startsWith('heatmap_')){const body=el('div');body.id=section.id;card.append(body);}
   else card.append(el('p','muted',section.id==='watchlist'?'사용자별 저장 경로 확인 대기 · 공용 자료에 포함하지 않음':'자료 및 이용조건·원천 범위 확인 대기 · 미구현'));
-  card.append(el('p','muted',SECTION_GUIDANCE[section.id]));
-  const update=el('p','muted');update.id='phase15-update-'+section.id;card.append(update);
+  const statusDetail=el('details','tracker-details');statusDetail.append(el('summary','','표시 기준 및 갱신 상태'),el('p','muted',SECTION_GUIDANCE[section.id]));
+  const update=el('p','muted');update.id='phase15-update-'+section.id;statusDetail.append(update);card.append(statusDetail);
   $(slot).append(card);
  }
 }
