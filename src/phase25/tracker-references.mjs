@@ -8,7 +8,7 @@ import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 7fd0efb4, public display evidence only. Never join these snapshots
+// Phase 1.5 through a8884e64, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
@@ -721,6 +721,14 @@ export function trackerReference(id,input,fx,asOf){
  if(session)comparisons.push(...session.rows);
  const later=laterClose(id,asOf);
  if(later)comparisons.push(later);
+ if(later&&id==='dow'){
+  const month=publicIndexReference(id,'1m'),start=month.points[0];
+  if(Number.isFinite(month.change)&&start?.sourceUrl&&month.url===later.url){
+   comparisons.push({source:month.source,url:start.sourceUrl,
+    detail:start.date+' 보고 종가 '+start.value.toFixed(2)+' pt → '+month.asOf+' '+month.value.toFixed(2)+
+     ' pt · 1개월 '+(month.change>0?'+':'')+month.change.toFixed(2)+'% · 중간 거래일 보간 없음 · 전망 기준일 이후 · 모델 입력 제외'});
+  }
+ }
  const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  const priorMatch=close&&input?.previousDate===CLOSE_CROSSCHECK.date&&Number.isFinite(input.previousValue)&&input.publicSourceUrl;
  const priorMismatch=priorMatch&&input.previousValue.toFixed(2)!==close.fredClose.toFixed(2);

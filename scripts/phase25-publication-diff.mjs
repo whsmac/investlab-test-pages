@@ -48,3 +48,27 @@ export async function comparePublished(previous,current){
  }
  return result;
 }
+
+// Schedule-only use can change without changing the direct input flag.
+export function compareIndicators(previous,current){
+ const indexById=rows=>{
+  const map=new Map();
+  for(const row of rows){
+   if(typeof row.id!=='string'||!row.id.trim()||map.has(row.id))
+    throw Error('대조 지표 ID 누락 또는 중복');
+   map.set(row.id,row);
+  }
+  return map;
+ };
+ const before=indexById(previous),after=indexById(current);
+ const ids=[...new Set([...before.keys(),...after.keys()])];
+ const changed=(...fields)=>ids.filter(id=>!before.has(id)||!after.has(id)||
+  fields.some(field=>!isDeepStrictEqual(before.get(id)[field],after.get(id)[field])));
+ return {
+  matchedIndicators:ids.filter(id=>before.has(id)&&after.has(id)).length,
+  changedObservations:changed('observation'),changedComparisons:changed('comparison'),
+  changedReferences:changed('reference'),changedInputRoles:changed('used','role'),
+  changedSchedules:changed('window','sessions'),changedReasons:changed('reason'),
+  comparisonHolds:current.filter(d=>d.comparison?.hold).map(d=>d.id)
+ };
+}

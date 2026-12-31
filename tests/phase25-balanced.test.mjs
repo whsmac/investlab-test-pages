@@ -1,7 +1,7 @@
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeCsv,routeComparison} from '../src/phase25/input-routes.mjs';
 import {weigh,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {forecast,readForecast} from '../src/analysis/phase25-market-forecast.mjs';
 
@@ -174,6 +174,13 @@ test('public direction uses the issued observation pair, not the later display q
  assert.equal(reference.display,'1350.00 KRW/USD');
  const csv=routeCsv(rows,'NDX',date(3),'v3');
  assert.ok(csv.includes(input.description)&&csv.includes(input.publicSourceUrl));
+ const fxRow=csv.split('\r\n').find(line=>line.includes('"usdkrw"')).split('","');
+ const hold=routeComparison({input,reference}).hold;
+ assert.ok(hold&&fxRow[10].includes(hold)&&!fxRow[25].includes(hold));
+ const pair=inputRoutes({used:[{...original,previousValue:1310}],excluded:[]},true,{fx},date(3));
+ const line=routeCsv(pair,'NDX',date(3),'v3').split('\r\n').find(r=>r.includes('"usdkrw"')).split('","');
+ assert.ok(line[10].includes('2026-01-02 대비 -10 KRW/USD'));
+ assert.ok(!line[25].includes('2026-01-02 대비 -10 KRW/USD'));
  assert.equal(original.url,undefined);
  const other=inputRoutes({used:[{...original,source:'other'}],excluded:[]},true);
  assert.equal(other.find(r=>r.route.id==='usdkrw').input.publicSourceUrl,undefined);
@@ -820,6 +827,11 @@ test('long public histories fit spreadsheet cells with ordered dates and recover
   assert.equal(lines.length,48);
   const cells=lines.slice(1).map(line=>line.slice(1,-1).split('","').map(v=>v.replaceAll('""','"')));
   assert.ok(cells.every(row=>row.length===26&&row.every(v=>v.length<=32767)));
+  for(const route of rows){
+   const exported=cells.find(r=>r[3]===route.route.id);
+   const {hold,change}=routeComparison(route);
+   assert.ok(exported[route.reference?25:10].includes(hold??change),route.route.id);
+  }
   const row=cells.find(r=>r[3]==='cnn_fear_greed'),urls=row[14].split(' ');
   const ref=rows.find(r=>r.route.id===row[3]).reference;
   assert.ok(row[25].startsWith(ref.note));
@@ -876,6 +888,9 @@ test('1.5 release 7fd0efb4 keeps post-cutoff closes and unlike estimates out of 
   assert.equal(r.date,'2026-12-29');
   assert.ok(r.comparisons.some(c=>c.detail.includes('2026-12-30')&&c.detail.includes('전망 기준일 이후 · 모델 입력 제외')));
  }
+ const dow=ref('dow');
+ assert.ok(dow.comparisons.some(c=>c.detail.includes('1개월 -1.69%')&&c.detail.includes('전망 기준일 이후')));
+ assert.equal(dow.changeLabel,'직전 거래일 대비 -0.05%');
  assert.match(ref('btc').note,/2026-12-22 대비 \+0.10%/);
  for(const id of ['sp500_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hy_spread','cnn_fear_greed','btc_etf','algo_buying','pension_buying']){
   const r=ref(id);
@@ -885,4 +900,17 @@ test('1.5 release 7fd0efb4 keeps post-cutoff closes and unlike estimates out of 
  assert.match(ref('cnn_fear_greed').note,/52점 .*후속 보도 전일값 51점/);
  assert.match(ref('btc_etf').note,/공란 제외 742일 중 표시 합계 일치 690일/);
  assert.doesNotMatch(ref('sp500_forward_pe').display,/17.1/);
+});
+
+test('publication audit distinguishes event-only use, schedule and reason from numerical changes',async()=>{
+ const {compareIndicators}=await import('../scripts/phase25-publication-diff.mjs');
+ const a={id:'cpi_core',used:false,role:'미사용',observation:null,sessions:[],reason:'대기'};
+ const b={...a,id:'cpi_headline'};
+ const next={...a,role:'발표일만 사용',sessions:['2026-12-10'],reason:'발표 수치 제외'};
+ const result=compareIndicators([a,b],[b,next]);
+ assert.deepEqual(result.changedInputRoles,[a.id]);
+ assert.deepEqual(result.changedSchedules,[a.id]);
+ assert.deepEqual(result.changedReasons,[a.id]);
+ assert.deepEqual(result.changedObservations,[]);
+ assert.throws(()=>compareIndicators([a],[b,b]),/중복/);
 });

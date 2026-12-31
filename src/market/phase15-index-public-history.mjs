@@ -820,7 +820,7 @@ export function newerBtcUtcClose(id,primaryDate,publicDate){
  return BTC_UTC_CLOSE_REFERENCE;
 }
 // A sparse chart is a set of dated facts, not a daily historical series. The
-// current quote stays on the same basis; no selected-period return inferred.
+// current quote stays on the same basis; do not infer missing observations.
 export function publicIndexReference(id,period){
  if(id==='us2y'){
   const view=periodView({id,kind:'rate',unit:'%',cadence:'일간'},US2Y_PUBLIC_ROWS,period);
@@ -841,9 +841,12 @@ export function publicIndexReference(id,period){
  // elapsed BTC UTC days. Do not infer a return merely from a sparse boundary.
  const exactWeek=id==='btc'?['2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29']:['2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30'];
  const week=period==='1w'&&['dow','nasdaq','sox','btc'].includes(id)&&points.map(p=>p.date).join()===exactWeek.join();
- const compared=daily?latestDaily:week?points[0]:null;
+ // Hansuk: exact 1-month DJIA endpoints identify the return even without
+ // the interior daily observations. Keep the sparse chart and its gaps.
+ const dowMonth=id==='dow'&&period==='1m'&&boundary?.date===start&&boundary.value>0;
+ const compared=daily?latestDaily:week?points[0]:dowMonth?boundary:null;
  return {value:last.value,unit:s.unit,asOf:last.date,source:s.source,url:last.sourceUrl,kind:'보고/참고',
-  ...(compared?{change:(last.value/compared.value-1)*100,changeUnit:'%',changeBasis:daily?'직전 확인 종가 대비':'확인 종가 · '+compared.date.slice(5)+' 대비'}:{}),
+  ...(compared?{change:(last.value/compared.value-1)*100,changeUnit:'%',changeBasis:daily?'직전 확인 종가 대비':dowMonth?'1개월 · '+compared.date.slice(5)+' 종가 대비':'확인 종가 · '+compared.date.slice(5)+' 대비'}:{}),
   points,sparse:true,gapDays:7,periodNote:'공개 종가 '+points.length+'점 · '+(week?'선택 기간 확인 종가':'선택 기간 연속 시계열 아님'),
-  note:s.note||'공개 종가 보고 좌표 · 일별 원표와 별도 · 장기 기간 전체 수익률 산출하지 않음'};
+  note:s.note||(dowMonth?'동일 AP 마감 보도 시작·종료 종가로 1개월 등락률 계산 · 중간 미확보 거래일은 채우지 않음':'공개 종가 보고 좌표 · 일별 원표와 별도 · 장기 기간 전체 수익률 산출하지 않음')};
 }

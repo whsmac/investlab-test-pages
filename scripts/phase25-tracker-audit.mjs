@@ -275,7 +275,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived')});
  if(process.argv[3]==='--compare-published'){
   if(!process.argv[4])throw Error('이전 게시 파일 디렉터리 필요');
-  const {comparePublished}=await import('./phase25-publication-diff.mjs');
+  const {comparePublished,compareIndicators}=await import('./phase25-publication-diff.mjs');
   const {isDeepStrictEqual}=await import('node:util');
   const files=await comparePublished(process.argv[4],process.argv[2]);
   const prior=await audit(process.argv[4],now);
@@ -284,16 +284,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    const old=prior.results[symbol];
    const observations=x=>x.definitions.filter(d=>d.used).map(d=>[d.id,d.observation]);
    const path=x=>x.models.find(m=>m.name===x.model)?.path;
-   const before=new Map(old.definitions.map(d=>[d.id,d]));
-   const after=new Map(row.definitions.map(d=>[d.id,d]));
-   const ids=new Set([...before.keys(),...after.keys()]);
-   const changed=field=>[...ids].filter(id=>!before.has(id)||!after.has(id)||
-    !isDeepStrictEqual(before.get(id)[field],after.get(id)[field]));
    results[symbol]={asOf:row.asOf,previousAsOf:old.asOf,model:row.model,
-    matchedIndicators:[...ids].filter(id=>before.has(id)&&after.has(id)).length,
-    changedObservations:changed('observation'),changedComparisons:changed('comparison'),
-    changedReferences:changed('reference'),changedInputRoles:changed('used'),
-    comparisonHolds:row.definitions.filter(d=>d.comparison?.hold).map(d=>d.id),
+    ...compareIndicators(old.definitions,row.definitions),
     sameInputs:isDeepStrictEqual(observations(row),observations(old)),
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};
   }
