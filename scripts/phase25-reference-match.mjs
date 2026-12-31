@@ -1,0 +1,89 @@
+// Compare only the published 1.5 edition. No account restoration or collection.
+export function compareReference(d,asOf,modules){
+ const {id,reference:r}=d;
+ const {dashboard,follow,gap,spot,chip,etf,xtb,sessions}=modules;
+ const fail=()=>{throw Error(id+' 1.5 참고값·출처·기준 확인 필요')};
+ if(!r||d.used)fail();
+ const check=(row,status='참고값 일치')=>{
+  if(!row.date||!row.source||!row.url||!row.kind||row.value==null)fail();
+  return {...row,status:row.date.slice(0,10)>asOf?'전망 기준일 이후 · '+status:status};
+ };
+ const match=(q,display,kind=q.kind)=>{
+  if(q.date!==r.date||q.source!==r.source||q.url!==r.url||display!==r.display||kind!==r.kind)fail();
+  return check(q);
+ };
+ if(chip){
+  const {latest:p,unit,source,kind,points}=chip;
+  const row={date:p.date,value:p.value,url:p.url,unit,source,kind};
+  if(id==='hbm_price'){
+   const range=follow.HBM_GB_REPORTS.at(-1);
+   const stack=d.changeAudit.supplement?.b;
+   if(range.date!==r.date||range.url!==r.url||range.source!==r.source||
+      r.display!==range.low+'~'+range.high+' USD/Gb'||r.kind!=='보고/추정'||
+      !stack||stack.date!==p.date||stack.value!==p.value||stack.url!==p.url||unit!=='USD/스택')fail();
+   return check(row,'스택당 보도 추정과 Gb당 범위 별도 대조');
+  }
+  if(id==='gpu_price'){
+   const pair=d.changeAudit;
+   if(p.date!==r.date||p.value!==pair.after||pair.before!==points.at(-2)?.value||
+      pair.old!==points.at(-2)?.date||r.source!==source||r.kind!=='호가 추정'||
+      r.url.split('?')[0]!==p.url||r.display!=='H100 PCIe 80GB · '+p.value.toLocaleString('en-US')+' USD/card')fail();
+   if(!r.url.startsWith('https://')||unit!=='USD/카드')fail();
+   return check(row,'호가 일치 · 체결가 제외');
+  }
+  if(id==='dram_price'&&sessions.some(s=>s.asOf===r.date)){
+   const s=sessions.find(s=>s.asOf===r.date);
+   if(s.url!==r.url||s.value!==parseFloat(r.display)||s.kind!==r.kind||s.source!==r.source||
+      !points.some(point=>point.date===s.date&&point.value===s.value))fail();
+   return check(row,'동일 규격 세션 대조 · 게시 시점 구분');
+  }
+  const sku=id==='dram_price'?'DDR5 16Gb (2Gx8) 4800/5600':'512Gb TLC wafer';
+  const session=spot.groups.find(g=>g.id===id&&g.asOf===r.date&&g.rows.some(x=>x[0]===sku));
+  const value=session?.rows.find(x=>x[0]===sku)?.[1];
+  const day=points.find(x=>x.date===r.date.slice(0,10));
+  if(!day||day.value!==value||r.display!==value+' '+spot.unit||r.kind!==spot.kind||
+     r.url!==spot.url||r.source!==spot.source||!r.note.includes(sku))fail();
+  if(p.date>asOf&&!r.comparisons.some(c=>c.url===p.url&&c.detail.includes(p.date)&&c.detail.includes(p.value+' '+unit)))fail();
+  return check(row,'동일 규격 세션 대조 · 게시 시점 구분');
+ }
+ if(id==='btc_etf'){
+  if(r.date!==etf.checkedOn||r.url!==etf.sourceUrl||!r.conflict||!d.comparison.hold||
+     !r.note.includes(etf.differentDisplayedTotals+'일 합계 차이'))fail();
+  return check({date:etf.checkedOn,source:r.source,url:etf.sourceUrl,kind:'대조 기록',value:etf.differentDisplayedTotals,
+   unit:'일 합계 불일치'},'출처 충돌 확인 · 순유입액 제외');
+ }
+ const mood=follow.SENTIMENT_PUBLIC[id];
+ if(mood)return match({...mood,unit:'점'},mood.value+' 점',mood.kind.replace('마감 미확정','종가 미확정'));
+ if(id==='institutional_buying'){
+  const q=gap.ICI_DOMESTIC;
+  if(q.published!==r.published)fail();
+  return match({...q,...q.points.at(-1),unit:'십억 USD',kind:'추정'},q.points.at(-1).value+' 십억 USD');
+ }
+ if(id==='pension_buying'&&asOf>=follow.PENSION_REVISION_REFERENCE.published){
+  const q=follow.PENSION_REVISION_REFERENCE;
+  if(q.published!==r.published)fail();
+  return match({...q,unit:'십억 USD'},q.value+' 십억 USD');
+ }
+ const field={algo_buying:'ctaWeek',retail_buying:'retail',pension_buying:'pension'}[id];
+ if(field){
+  const q=gap.GS_FLOW;
+  const model=id==='algo_buying'?follow.CTA_CORROBORATED_REFERENCE:follow.PENSION_MID_REVISION;
+  const date=id==='retail_buying'||model.modelDateSource.published>asOf?q.date:model.modelAsOf??model.date;
+  if(r.published!==q.date)fail();
+  return match({source:q.source,url:q.url,date,value:q[field],unit:'십억 USD',kind:'추정'},q[field]+' 십억 USD');
+ }
+ const q=dashboard.dashboardReference({id},'1Y');
+ if(!q)fail();
+ if(id==='nasdaq100_forward_pe'){
+  const n=follow.NASDAQ_NTM.at(-1);
+  if(r.kind!=='보고/선행 추정'||r.date!==n.date||r.published!==n.published||r.url!==n.url||r.display!==n.value+' 배'||
+     r.comparisonUrl!==q.url||!r.note.includes(q.source+' '+xtb.publishedOn+' 보고/추정 '+q.value+'배'))fail();
+  return check({...q,date:xtb.publishedOn+' 보도'},'Nasdaq 평가일과 XTB 보도일 별도 대조');
+ }
+ const inflation=/^(cpi|ppi|pce)_/.test(id);
+ const monthly=inflation||id==='m2';
+ const date=monthly?q.asOf.slice(0,7):q.asOf??q.note.match(/^\d{4}-\d{2}-\d{2} (발표|보도)/)?.[0];
+ const value=q.display??(inflation?q.value.toFixed(1):q.value);
+ return match({...q,date,value,unit:q.display?'':q.unit},q.display??value+' '+q.unit,
+  id==='sp500_forward_pe'?'보고/선행 추정':q.kind);
+}

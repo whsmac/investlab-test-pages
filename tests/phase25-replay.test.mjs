@@ -332,3 +332,23 @@ test('major card reconciliation rejects future inputs and mismatched close prove
  assert.match(compareCard(dow,asOf,next),/참고 전용/);
  assert.throws(()=>compareCard(dow,asOf,{...next,url:'https://example.org/other'}),/확인 필요/);
 });
+
+test('1.5 public reference matching checks precision, provenance and forecast boundaries',async()=>{
+ const {compareReference}=await import('../scripts/phase25-reference-match.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const dashboard=await import('../src/market/phase15-dashboard-reference.mjs');
+ const follow=await import('../src/market/phase15-use-followup.mjs');
+ const gap=await import('../src/market/phase15-public-gap-followup.mjs');
+ const check=(id,changes={},day='2026-12-29')=>compareReference(
+  {id,reference:{...trackerReference(id,null,null,day),...changes}},day,{dashboard,follow,gap});
+ assert.equal(check('pce_headline').value,'3.8');
+ assert.equal(check('srf').value,0);
+ assert.match(check('vix').status,/기준일 이후/);
+ assert.equal(check('pension_buying').value,32);
+ assert.equal(check('pension_buying',{},'2026-12-30').value,12);
+ assert.throws(()=>check('pce_headline',{display:'3.7 %'}),/참고값/);
+ assert.throws(()=>check('sofr',{url:'https://example.org/'}),/참고값/);
+ assert.throws(()=>check('cdx_hy',{display:'105.94 bp'}),/참고값/);
+ assert.throws(()=>check('retail_buying',{kind:'보고'}),/참고값/);
+ assert.throws(()=>check('institutional_buying',{published:'2026-12-28'}),/참고값/);
+});

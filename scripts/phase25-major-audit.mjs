@@ -8,18 +8,22 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
+import {publicValue} from '../src/phase25/public-inputs.mjs';
 import {routeDisplay} from '../src/phase25/input-routes.mjs';
+import {compareReference} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='36bf3a1ced035999944e17f14598b39aef5c9bc1';
+const release='1fb03ef9ebb87bfe7d9670b8a53560f2176ce52b';
 async function sourceModules(){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
- const archive=execFileSync('git',['archive',release,'src/market'],{cwd,maxBuffer:16*1024*1024});
+ const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs'],{cwd,maxBuffer:16*1024*1024});
  const dir=await mkdtemp(join(tmpdir(),'phase25-compare-'));
  try{
   execFileSync('tar',['-xf','-','-C',dir],{input:archive});
   const load=name=>import(pathToFileURL(join(dir,'src/market/phase15-'+name+'.mjs')).href);
-  return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry')]);
+  return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
+   load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
+   load('btc-farside-audit'),load('ndx-valuation-report'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href)]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -53,7 +57,10 @@ export function compareCard(d,asOf,card){
 }
 
 export async function majorCsv(items,results){
- const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS}]=await sourceModules();
+ const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
+  dashboard,follow,gap,{MEMORY_SPOT:spot},{FARSIDE_B174:etf},{NDX_XTB_REPORT:xtb},{chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC}]=await sourceModules();
+ const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
+ const chips=new Map(chipPriceViews('3y').map(c=>[c.id,c]));
  const groups=TRACKER_LAYOUT.flatMap(g=>g.ids.map(id=>[id,g.title]));
  const buying=TRACKER_LAYOUT.find(g=>g.key==='buying');
  groups.push(...BUYING_SUPPLEMENT_IDS.map(id=>[id,buying.title]));
@@ -73,15 +80,18 @@ export async function majorCsv(items,results){
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
-  '1.5 주요 지수 카드 대조(6개 기간)','관측일','관측값','단위','관측 구분','관측 출처','관측 링크']];
+  '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
-   const {id,observation:o,reference:r}=d,card=cards.get(id);
+   const {id,observation:o,reference:r}=d;
+   const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
-    card?compareCard(d,asOf,card):'주요 지수 외 · 분류 대조',card?.date,card?.value,card?.unit,card?.kind,card?.source,card?.url]);
+    card.status??compareCard(d,asOf,card),card.date,
+    o?publicValue({id,fields:o.values,unit:''}).trim():card.value,card.unit,card.kind,card.source,card.url,
+    d.connection.release?.published,d.connection.release?.timing,o?.values[0]]);
   }
  }
  return encodeCsv(rows);
