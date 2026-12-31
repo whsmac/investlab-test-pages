@@ -372,10 +372,17 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
 }
 
 function renderRoutes(box,rows,symbol,asOf,model,market,state){
- const openOverview=routeOverview(box,rows,asOf,symbol,state,({role,route})=>{
-  filter.value=role;
-  draw(route.id);
-  const picker=detail.querySelector('select');
+ // Cache only this index and publication snapshot. Never reuse across switches.
+ const plots=new Map();
+ function chartFor(row){
+  const id=row.route.id;
+  if(!plots.has(id))plots.set(id,row.input?
+   directPlot(row.input,market?.items?.get(id),asOf,market?.fx):referencePlot(id,asOf));
+  return plots.get(id);
+ }
+ const byId=new Map(rows.map(row=>[row.route.id,row]));
+ const openOverview=routeOverview(box,rows,asOf,symbol,state,row=>{
+  selectRow(row);
   picker.focus({preventScroll:true});
   back.scrollIntoView({block:'start'});
  });
@@ -436,7 +443,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model,market)],{type:'text/csv;charset=utf-8'}));
+  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model,market,chartFor)],{type:'text/csv;charset=utf-8'}));
   a.download=asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
@@ -453,24 +460,40 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
  const next=el(steps,'button','다음 지표 ›');
  previous.type=next.type='button';
  const grid=box.querySelector('.route-overview');
+ let matches=[];
+ function selectRow(row){
+  if(!row)return;
+  if(filter.value!==row.role){
+   filter.value=row.role;
+   draw(row.route.id);
+  }else if(state.id!==row.route.id){
+   picker.value=row.route.id;
+   picker.onchange();
+  }
+ }
  function updateSteps(){
-  const matches=[...grid.children].filter(card=>!card.hidden);
-  const i=matches.findIndex(card=>card.dataset.id===state.id);
+  const i=matches.findIndex(row=>row.route.id===state.id);
   steps.hidden=i<0||matches.length<2;
   previous.disabled=i<=0;
   next.disabled=i<0||i===matches.length-1;
   counter.textContent=i<0?'':(i+1)+' / '+matches.length;
-  previous.onclick=()=>matches[i-1]?.click();
-  next.onclick=()=>matches[i+1]?.click();
+  previous.onclick=()=>selectRow(matches[i-1]);
+  next.onclick=()=>selectRow(matches[i+1]);
  }
- grid.addEventListener('resultschange',updateSteps);
+ function readMatches(){
+  matches=[...grid.children].filter(card=>!card.hidden).map(card=>byId.get(card.dataset.id));
+  updateSteps();
+ }
+ grid.addEventListener('resultschange',readMatches);
+ readMatches();
  const audit=routeChecks(box,rows);
+ const picker=select(detail,'지표 선택',{});
+ const section=el(detail,'article');
  function draw(selectedId){
-  detail.replaceChildren(steps);
+  picker.replaceChildren();
   const list=groups.find(([role])=>role===filter.value)[1];
-  const picker=select(detail,'지표 선택',Object.fromEntries(list.map(({route:r})=>[r.id,r.label])));
+  for(const {route} of list)picker.add(new Option(route.label,route.id));
   if(selectedId)picker.value=selectedId;
-  const section=el(detail,'article');
   function show(){
    section.replaceChildren();
    const selected=list.find(v=>v.route.id===picker.value);
@@ -486,7 +509,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
    const date=input?input.date:reference?.date;
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
    el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
-   const chart=input?directPlot(input,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
+   const chart=chartFor(selected);
    if(chart){
     const figure=el(section,'div');
     figure.className='reference-plot';
@@ -495,11 +518,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      chart.samples?v=>referenceValue(r.id,v):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
-    const dates=citation&&select(citation,'관측일 선택',chart.labels.map((label,i)=>
-     label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
-    if(dates)dates.selectedIndex=chart.labels.length-1;
-    if(citation&&chart.notice)el(citation,'div',chart.notice);
+    let dates,observed=chart.labels.length-1;
     const onRead=citation?i=>{
+     observed=i;
+     if(!citation.open||!dates)return;
      dates.selectedIndex=i;
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
      const {detail,priorUrl}=pointEvidence(chart,i,asOf);
@@ -541,7 +563,16 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
     }:undefined;
     const selectPoint=plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
      readingNote:i=>observationReading(chart.samples?.[i],asOf)});
-    if(dates&&selectPoint)dates.onchange=()=>selectPoint(dates.selectedIndex);
+    if(citation&&selectPoint)citation.ontoggle=()=>{
+     if(!citation.open)return;
+     if(!dates){
+      dates=select(citation,'관측일 선택',chart.labels.map((label,i)=>
+       label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
+      dates.onchange=()=>selectPoint(dates.selectedIndex);
+      if(chart.notice)el(citation,'div',chart.notice);
+     }
+     onRead(observed);
+    };
    }
    const hosted=!input&&hostedPlot(r.id,asOf);
    if(hosted){
@@ -608,11 +639,15 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
     const event=!input&&releaseCitation(r.id,reference,asOf);
     if(event)comparisons.unshift(event);
     const sources=comparisons.length?fold(section,'출처별 상세 대조 · '+comparisons.length+'건'):section;
-    for(const {source,url,detail} of comparisons){
-     const link=el(el(sources,'p'),'a',source);
-     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     el(sources,'small',detail);
-    }
+    if(comparisons.length)sources.ontoggle=()=>{
+     if(!sources.open)return;
+     sources.ontoggle=null;
+     for(const {source,url,detail} of comparisons){
+      const link=el(el(sources,'p'),'a',source);
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      el(sources,'small',detail);
+     }
+    };
     if(reference.comparisonUrl)el(el(section,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
    }
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
@@ -689,7 +724,7 @@ function referenceText(note,comparisons,urls){
 
 // Export public evidence only. Keep columns explicit so later internal
 // metadata or raw observations cannot accidentally appear in a download.
-export function routeCsv(rows,symbol,asOf,model,market){
+export function routeCsv(rows,symbol,asOf,model,market,chartFor){
  const escape=v=>{
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
@@ -708,8 +743,8 @@ export function routeCsv(rows,symbol,asOf,model,market){
   }
   const event=!v&&releaseCitation(r.id,ref,asOf);
   if(event)comparisons.push(event);
-  const chart=v&&r.id==='usdkrw'?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):
-   !v&&referencePlot(r.id,asOf);
+  const chart=v&&r.id!=='usdkrw'?null:chartFor?chartFor(row):
+   v?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
   const evidence=v?undefined:comparisonEvidence(r.id,ref,asOf,chart);
   if(evidence){
    const {type,basis,change,timing,points}=evidence;

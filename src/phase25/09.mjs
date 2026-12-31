@@ -62,7 +62,9 @@ export function render(root,market){
    const paths={'현재':current,'과거 사례와 이후 실제':past};
    if(coverage?.hold)el(detail,'p',coverage.hold);
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
-   plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1});
+   // Link by trading-session offset only when the historical anchor aligns.
+   let selectCase;
+   const selectPattern=plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1,onRead:i=>selectCase?.(i)});
    const basis=fold(graph,last.date+' · 사례 출처와 모델 기준');
    el(basis,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
    if(summary)el(graph,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
@@ -76,7 +78,10 @@ export function render(root,market){
    const first=rows.findIndex(r=>r.date===m.start),sample=rows.slice(first,end+1);
    el(detail,'h2',m.start+' ~ '+m.outcomeEnd);
    const avg=k=>sample.map((_,i)=>movingAverage(rows,first+i,k));
-   plot(detail,{'실제 종가':sample.map(r=>r.close),'5일 이동평균':avg(5),'20일 이동평균':avg(20)},sample.map(r=>r.date),[[n-1,'사례 기준']]);
+   const aligned=sample.length===past.length&&sample[n-1]?.date===m.end;
+   const selectSample=plot(detail,{'실제 종가':sample.map(r=>r.close),'5일 이동평균':avg(5),'20일 이동평균':avg(20)},sample.map(r=>r.date),[[n-1,'사례 기준']],
+    aligned?{reference:n-1,onRead:selectPattern}:{});
+   if(aligned)selectCase=selectSample;
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
   choice.onchange=()=>{sessionStorage.setItem(caseKey,choice.value);draw();};

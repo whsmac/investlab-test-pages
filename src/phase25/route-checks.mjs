@@ -226,8 +226,8 @@ export function routeChecks(box,rows){
  }
  drawQueue();
  const sections=el(panel,'div');
- let selected;
- const reader=createIntakeAuditPreview({onChange:draw,parse:parseReviewFile});
+ let selected,queueDay;
+ const reader=createIntakeAuditPreview({onChange:()=>draw(true),parse:parseReviewFile});
  function historyPanel(history){
    if(history){
     status.textContent+=' · 중복 제외 근거 '+history.uniqueReferences+'건 · 새 관측 0건';
@@ -240,10 +240,15 @@ export function routeChecks(box,rows){
     }
    }
  }
- function draw(){
+ function draw(changed=false){
   const {data,status:state}=reader.view();
-  const snapshot=reader.exportHistory();
-  drawQueue(data?.researchHistory??(snapshot?JSON.parse(snapshot.text):null),data);
+  // The daily source queue depends on the file and KST day, not the selected row.
+  const day=Math.floor((Date.now()+9*3600000)/86400000);
+  if(changed||queueDay!==day){
+   const snapshot=reader.exportHistory();
+   drawQueue(data?.researchHistory??(snapshot?JSON.parse(snapshot.text):null),data);
+   queueDay=day;
+  }
   line.textContent='';sections.replaceChildren();
   if(!data){
    status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';
