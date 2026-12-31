@@ -850,7 +850,8 @@ export function trackerReference(id,input,fx,asOf){
     const current=input.fields[0];
     const compare=(q,h10)=>q.date+' 같은 날짜 보고값 · 연준 H.10 '+h10.toFixed(2)+' / Yahoo Finance KRW=X '+q.value.toFixed(2)+' KRW/USD';
     const prior=byDate.get(input.previousDate);
-    const paired=prior&&prior.date<same.date&&input.publicSourceUrl&&Number.isFinite(input.previousValue);
+    const paired=prior&&prior.date<same.date&&input.publicSourceUrl&&Number.isFinite(input.previousValue)&&
+     !quotes.some(q=>q.source===source&&q.date>prior.date&&q.date<=same.date&&q.breakBefore);
     if(paired)note.push(compare(prior,input.previousValue));
     note.push(compare(same,current)+' · 관측 시각·기준 별도');
     if(paired){

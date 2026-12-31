@@ -1,3 +1,4 @@
+import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {checkChange} from './phase25-change-audit.mjs';
 import {releaseLookup,referenceCoverage,previousSessions,coverageCsv,heldCsv} from './phase25-reference-coverage.mjs';
@@ -63,7 +64,8 @@ function publishedRows(id,data){
  return data.observations??data.rows??[];
 }
 function interrupted(id,a,b){
- return (id==='nasdaq100'||id==='sp500')&&(b.breakBefore===true||indexGap(a.date,b.date));
+ if(id==='nasdaq100'||id==='sp500')return b.breakBefore===true||indexGap(a.date,b.date);
+ return quoteBreak(a,b);
 }
 function eligibleClose(id,r){
  return id==='usdkrw'?reportedClose(r)&&fxSourceMatches(r):reportedMarketClose(r);
@@ -78,10 +80,12 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
   const raw=closeNumber(matches[0]);
   if(matches.length!==1||!Number.isFinite(raw))
    throw Error(row.id+' 게시 원행 확인 필요 '+date);
-  if(!eligibleClose(row.id,matches[0])||date===row.date&&interrupted(row.id,{date:row.previousDate},matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
-  return raw;
+  if(!eligibleClose(row.id,matches[0]))throw Error(row.id+' 게시 종가 입력 제한 '+date);
+  return matches[0];
  };
- const prior=close(row.previousDate),current=close(row.date);
+ const a=close(row.previousDate),b=close(row.date);
+ if(interrupted(row.id,a,b))throw Error(row.id+' 게시 종가 입력 제한 '+row.date);
+ const prior=closeNumber(a),current=closeNumber(b);
  // A consecutive pair can still be obsolete. Ignore later sessions
  // outside the forecast and unconfirmed futures on the publication day.
  const skipped=values.some(r=>{
@@ -112,7 +116,7 @@ export function verifyConsensusWindows({cases,coverage},files){
   const [file,ticker]=publicSeries[input.id];
   const data=files.get(file);
   const rows=publishedRows(input.id,data).filter(r=>r.ticker===ticker)
-   .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),breakBefore:r.breakBefore,eligible:eligibleClose(input.id,r)}))
+   .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),breakBefore:r.breakBefore,expiration:r.expiration,basis:r.basis,quoteModel:r.quoteModel,eligible:eligibleClose(input.id,r)}))
    .filter(r=>input.id!=='wti'||r.date<data.generated_on)
    .sort((a,b)=>a.date.localeCompare(b.date));
   let count=0;

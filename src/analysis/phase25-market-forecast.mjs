@@ -1,3 +1,4 @@
+import {publicBreaks} from '../phase25/public-breaks.mjs';
 import {markIndexGaps} from '../phase25/index-sessions.mjs';
 import {reportedClose,reportedMarketClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
 import {yearStability} from '../phase25/year-stability.mjs';
@@ -224,9 +225,10 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
     origin:phase15PublishedReadOrigin(trends.href), today, fetcher
   });
   markIndexGaps(indices,declared);
-  const opts={acceptClose:reportedClose,origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
+  const breaks=publicBreaks();
+  const opts={acceptClose:breaks.accept(reportedClose),origin:phase15PublishedReadOrigin(trends.href),today,fetcher};
   const [quotes,fx]=context?await Promise.all([
-    loadPublishedMarketTrends({...opts,acceptClose:reportedMarketClose}).catch(()=>null),loadExistingFx(opts).catch(()=>null)
+    loadPublishedMarketTrends({...opts,acceptClose:breaks.accept(reportedMarketClose)}).catch(()=>null),loadExistingFx(opts).catch(()=>null)
   ]):[];
   // As in 1.5 B220, exclude every unconfirmed futures session, even
   // when more than one trailing session was included by the publisher.
@@ -243,10 +245,16 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
       if(series)quotes.series.set(key,quotes.generatedOn?series.filter(r=>r.date<quotes.generatedOn):[]);
     }
   }
+  for(const [symbol,rows] of quotes?.series??[])breaks.apply(symbol,rows);
+  breaks.apply('USDKRW',fx?.rows);
+  breaks.apply('USDKRW',fx?.yahooEvidence);
   const modelFx=forecastFx(fx,today.toISOString().slice(0,10));
   const items=adaptPhase1({indices,today,trends:quotes,fx:modelFx});
   for(const item of items.values()){
-    if(item.binding?.route!=='market-indices')continue;
+    if(item.binding?.route!=='market-indices'){
+      breaks.apply(item.binding?.symbol,item.rows);
+      continue;
+    }
     const series=indices.get(item.binding.symbol);
     for(const [i,row] of item.rows.entries())if(series[i].breakBefore)row.breakBefore=true;
   }
