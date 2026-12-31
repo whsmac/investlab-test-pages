@@ -1,4 +1,5 @@
 // Offline comparison of public observations to 1.5 normalized rows, not source bytes.
+import {nyFedReceipt,scalarSources} from '../src/phase25/scalar-reference.mjs';
 import {createHash} from 'node:crypto';
 import {h41BasisReference} from '../src/market/phase15-h41-basis-reference.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -50,6 +51,27 @@ export function rateRows(asOf,refs,yields,receipts,release){
   // Only these public windows have matching normalized 1.5 receipts.
   const required=treasury?points.filter(p=>p.date>='2024-01-02'&&(p.date<'2026-01-01'||p.date>='2026-12-15')):points;
   if(required.some(p=>!seen.has(id+' '+p.date)))throw Error(label+' 수집 구간 누락');
+ }
+ return rows;
+}
+
+// Single-day receipt metadata is not a verified copy of a private row.
+// In particular the public NY Fed repo series and FRED RPONTSYD differ.
+export function nyFedRows(asOf,receipts,release){
+ const rows=[];
+ for(const [id,label] of [['sofr','SOFR'],['on_rrp','ON RRP'],['srf','전체 담보 레포']]){
+  const spec=scalarSources.get(id);
+  const files=receipts.filter(r=>r.id===id&&r.recurring===true&&r.variant==='primary'&&r.first===r.last);
+  for(const file of files){
+   const date=file.first;
+   const receipt=nyFedReceipt(id,date,asOf,receipts);
+   const points=spec.rows.filter(p=>p.date===date);
+   if(!receipt||points.length!==1||!Number.isFinite(points[0].value)||points[0].estimated!==false)
+    throw Error(label+' 단일 관측일 수집 기록 확인 필요 '+date);
+   rows.push([release,label,date,date,1,points[0].value,spec.unit,'공개 보고값',spec.basis,spec.url,
+    receipt.url,file.publishedOn??'미기록',receipt.collectedAt,asOf,
+    receipt.late?'기준 종가 이후 수집':'기준 종가 이내 수집','수집 시각 대조만 · 보관 원값 미검증 · 모델 제외']);
+  }
  }
  return rows;
 }

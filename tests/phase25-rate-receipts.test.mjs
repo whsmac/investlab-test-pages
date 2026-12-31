@@ -21,3 +21,29 @@ test('reject missing partitions, duplicated observations, altered yields and wee
  assert.throws(()=>run(receipts,yields.map(p=>p.date==='2024-01-02'?{...p,value:0}:p)),/관측값 불일치/);
  assert.throws(()=>run(receipts,yields,{...refs,tga:{...refs.tga,value:900374}}),/수요일 잔액/);
 });
+
+test('뉴욕연준 단일 관측일 기록은 공개값 대조와 실제 수집 시각을 분리한다',async()=>{
+ const {nyFedRows}=await import('../scripts/phase25-rate-receipts.mjs');
+ const {nyFedReceipt}=await import('../src/phase25/scalar-reference.mjs');
+ const day='2026-12-29',rows=nyFedRows(day,RECURRING_RECEIPTS,'local');
+ assert.equal(rows.length,9);
+ assert.equal(rows.filter(r=>r[14]==='기준 종가 이후 수집').length,6);
+ assert.ok(rows.every(r=>r[11]==='미기록'&&r[15].includes('원값 미검증')));
+ const file=RECURRING_RECEIPTS.find(r=>r.id==='srf'&&r.first===day);
+ const lookup=files=>nyFedReceipt('srf',day,day,files);
+ assert.equal(lookup([file]).late,true);
+ assert.equal(lookup([file,file]),undefined);
+ for(const patch of [{series:'RPONTSYD'},{count:2},{url:'other'},{retrievedOn:day},{collectedAt:'invalid'}])
+  assert.equal(lookup([{...file,...patch}]),undefined);
+});
+
+test('국채 담보와 전체 담보 레포의 값이 같아도 같은 기준으로 판정하지 않는다',async()=>{
+ const {scalarReview}=await import('../scripts/phase25-major-audit.mjs');
+ const {scalarReferences}=await import('../src/phase25/scalar-reference.mjs');
+ const day='2026-12-29',id='srf';
+ const d={id,reference:{comparisons:scalarReferences(id,day)},changeAudit:{
+  old:'2026-12-28',before:0,period:day,after:0,valueUnit:'USD 백만'}};
+ const detail=scalarReview(d,day,{PUBLIC_GAP_REFS:refs}).at(-1);
+ assert.match(detail,/공통 4일 · 동일 기준 일치 집계 제외/);
+ assert.doesNotMatch(detail,/4건 일치/);
+});

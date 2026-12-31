@@ -3,7 +3,8 @@
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
-import {scalarSources,datedSpread} from '../src/phase25/scalar-reference.mjs';
+import {operationBasis} from '../src/phase25/rate-editions.mjs';
+import {scalarSources,datedSpread,nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {historySeries,indexComparison} from '../src/phase25/public-history-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -31,7 +32,7 @@ async function sourceModules(ratesOnly=false){
   if(ratesOnly)return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -91,8 +92,6 @@ export function compareCard(d,asOf,card){
  return id==='nasdaq100_futures'?'마감 보도 일치 · 정산가 미확인':'참고값 일치';
 }
 
-// A hosted risk chart supplies only one dated close. Its undated prior
-// cannot serve as a second observation, even if its value matches.
 export function overlapCount(spec,base){
  const unit=spec.unit==='USD 십억'?'십억 USD':spec.unit;
  if(!base?.points?.length||base.unit!==unit)throw Error('보관 이력 단위·관측 확인 필요');
@@ -106,7 +105,8 @@ export function overlapCount(spec,base){
  return seen.size;
 }
 
-export function scalarReview(d,asOf,gap){
+// An undated prior on a hosted chart cannot serve as a second observation.
+export function scalarReview(d,asOf,gap,receipts){
  const s=scalarSources.get(d.id);
  if(!s)return Array(7).fill('');
  const rows=s.rows??[s],last=rows.at(-1),a=d.changeAudit;
@@ -114,11 +114,19 @@ export function scalarReview(d,asOf,gap){
  const pairs=[[a.old,a.before],[a.period,a.after]];
  const matches=pairs.filter(([day,value])=>rows.some(p=>
   (d.id==='m2'?p.date.slice(0,7):p.date)===day&&p.value===value));
- if(unit!==a.valueUnit||matches.length!==(s.rows?2:pairs.filter(([day])=>day===last.date).length)||
+ const scope=operationBasis[d.id];
+ if(unit!==a.valueUnit||(!scope&&matches.length!==(s.rows?2:pairs.filter(([day])=>day===last.date).length))||
     !d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(last.date.slice(0,d.id==='m2'?7:10))))
   throw Error(d.id+' 공개 이력과 동일 기간 관측값 확인 필요');
  let detail=matches.length?matches.length+'개 관측 일치 · ':'동일 관측일 없음 · 직전값 날짜 미표기 · ';
- if(gap&&s.rows&&d.id!=='fear_greed'){
+ if(scope){
+  const base=gap.PUBLIC_GAP_REFS[d.id];
+  const common=base.points.filter(p=>rows.some(q=>q.date===p.date));
+  if(!common.length||common.length!==base.points.length||new Set(common.map(p=>p.date)).size!==common.length||
+     base.unit!==s.unit||!d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(scope)))
+   throw Error(d.id+' 담보·거래 범위 확인 필요');
+  detail=scope+' · 공통 '+common.length+'일 · 동일 기준 일치 집계 제외 · ';
+ }else if(gap&&s.rows&&d.id!=='fear_greed'){
   detail='보관 이력 '+overlapCount(s,gap.PUBLIC_GAP_REFS[d.id])+'건 일치 (기본 대조 포함) · ';
  }
  if(gap&&d.id==='hy_spread'){
@@ -126,6 +134,15 @@ export function scalarReview(d,asOf,gap){
   if(!pair||!d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(pair)))
    throw Error('HY 날짜별 보고값 대조 필요');
   detail=pair+' · 기존 비교 기간과 별도 · ';
+ }
+ if(scope||d.id==='sofr'){
+  const current=rows.findLast(p=>p.date<=asOf);
+  const receipt=current&&nyFedReceipt(d.id,current.date,asOf,receipts);
+  if(receipt){
+   if(!d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(receipt.note)))
+    throw Error(d.id+' 수집 시각 불일치');
+   detail+=receipt.note+' · '+receipt.url+' · ';
+  }
  }
  return [s.source,s.url,last.date,last.value,s.unit,last.kind,detail+
   (last.date>asOf?'최신값은 기준일 이후 · ':'')+'모델 제외'];
@@ -163,7 +180,7 @@ export async function majorCsv(items,results,report='major'){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts]=await sourceModules();
  verifyHistory(history);
  for(const [id,s] of scalarSources){
   const risk=scalars.PUBLIC_HOSTED_RISK[id];
@@ -234,14 +251,17 @@ export async function majorCsv(items,results,report='major'){
    for(const row of flowReview(d,asOf,follow,gap))review.push([release,symbol,asOf,...row]);
    const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,cnn,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
+   const basis=id==='srf'?'RPONTSYD 국채 담보만 · ':id==='on_rrp'?'RRPONTSYD 국채 역레포만 · ':'';
+   const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf);
+   if(basis&&change[0])change[0]=basis+change[0];
    rows.push([release,layout.get(id),symbol,asOf,id,d.label,d.role,
     routeDisplay(o&&{id,fields:o.values,unit:o.unit},r),o?.date??r?.date,o?.classification??r?.kind,o?.source??r?.source,o?.url??r?.url,
-    card.status??compareCard(d,asOf,card),card.date,
+    basis+(card.status??compareCard(d,asOf,card)),card.date,
     o?publicValue({id,fields:o.values,unit:''}).trim():card.value,card.unit,card.kind,card.source,card.url,
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
-    ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
-    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap),...periodReview(d,history,PERIODS)]);
+    ...change,
+    ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap,receipts.RECURRING_RECEIPTS),...periodReview(d,history,PERIODS)]);
   }
  }
  if(report==='pairs'){
@@ -253,7 +273,8 @@ export async function majorCsv(items,results,report='major'){
 }
 
 export async function rateReceiptCsv(asOf){
- const {rateRows}=await import('./phase25-rate-receipts.mjs');
+ const {rateRows,nyFedRows}=await import('./phase25-rate-receipts.mjs');
  const [{PUBLIC_GAP_REFS},{US2Y_PUBLIC_ROWS},{OFFICIAL_GAP_KEYS},{RECURRING_RECEIPTS}]=await sourceModules(true);
- return encodeCsv(rateRows(asOf,PUBLIC_GAP_REFS,US2Y_PUBLIC_ROWS,[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS],release));
+ const rows=rateRows(asOf,PUBLIC_GAP_REFS,US2Y_PUBLIC_ROWS,[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS],release);
+ return encodeCsv([...rows,...nyFedRows(asOf,RECURRING_RECEIPTS,release)]);
 }
