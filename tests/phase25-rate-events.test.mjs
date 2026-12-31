@@ -611,7 +611,7 @@ test('public comparisons keep spot quotes, ETF issuance and revised forecasts on
  assert.match(breakdown(30),/12-15 전망 추정 내역 .*12-30 후속 보도/);
  assert.equal(after.get('pension_buying').changeLabel,'연말 전망 수정 -20 십억 USD');
  assert.equal(after.get('pension_buying').comparisonHold,undefined);
- for(const id of ['btc','hy_spread','nasdaq100_futures','cnn_fear_greed','retail_buying','algo_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hbm_price','gpu_price']){
+ for(const id of ['btc','hy_spread','nasdaq100_futures','cnn_fear_greed','retail_buying','algo_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','hbm_price']){
   const ref=before.get(id);
   assert.equal(ref.changeLabel,undefined);
   assert.ok(ref.comparisonHold&&ref.note.includes(ref.comparisonHold),id);

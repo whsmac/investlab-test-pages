@@ -25,10 +25,22 @@ const NAND_REPORTS=[
  ['2026-12-14',9.375,'https://www.trendforce.com/news/2026/12/16/insights-memory-spot-price-update-ddr5-prices-fall-5-28-nand-price-declines-expected-to-moderate/']
 ];
 const GPU_REPORT='https://aliteq.com/h100-price';
+// Same three-listing average as 1.5 d946d67c chipPriceViews. The Dec 30
+// article repeats the second sample, not a third observation.
+export const gpuOfferPair=Object.freeze({
+ published:'2026-12-29',sku:'H100 PCIe 80GB',priorDate:'2026-12-22',prior:39247,date:'2026-12-25',value:47811
+});
 
 const p=(date,value,url)=>({date,value,url});
 const dram=[p('2026-10-30',61.5,DRAM_HISTORY),p('2026-12-01',59.433,DRAM_HISTORY),p('2026-12-16',52.5,DRAM_CHECK),p('2026-12-21',50.833,DRAM_HISTORY),p('2026-12-22',50.167,DRAM_CHECK),p('2026-12-23',49.5,DRAM_CHECK),p('2026-12-24',49.167,DRAM_HISTORY),p('2026-12-28',49.167,DRAM_HISTORY)];
 const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
+// Only compare the two latest reports in the same stack series. These
+// points are neither USD/Gb prices nor dates of executed contracts.
+function stackReportChange(){
+ const [prev,last]=hbm.slice(-2);
+ const delta=last.value-prev.value;
+ return '직전 보도 추정치 대비 '+(delta>0?'+':'')+delta+' USD/스택 · 실제 계약가 증감 아님';
+}
 const format=rows=>rows.map(r=>r.date+' '+r.value).join(' / ');
 // Keep intraday sessions distinct even when the provider reuses its URL.
 const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
@@ -131,9 +143,9 @@ export const chipReferences={
   date,published:url.split('/news/')[1].slice(0,10).replaceAll('/','-'),source:'TrendForce · 주간 현물 호가',url,
   detail:date+' 기준 · 512Gb TLC 웨이퍼 현물 평균 '+value+' USD/wafer 보고 · 주간 표본 · 체결가 미확인'
  }))],
- hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,
+ hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,changeNote:stackReportChange(),
   detail:'HBM3E 36GB 12-Hi 장기 계약가 추정 (USD/스택) · 보도일 기준 · '+format(hbm)+
    ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'},...hbm4Reports,...annualReferences],
- gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:'2026-12-29',
-  detail:'2026-12-22 참고 · H100 PCIe 80GB 호가 추정 39,247 USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
+ gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:gpuOfferPair.published,
+  detail:gpuOfferPair.priorDate+' 참고 · '+gpuOfferPair.sku+' 호가 추정 '+gpuOfferPair.prior.toLocaleString('en-US')+' USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
 };

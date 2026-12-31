@@ -129,7 +129,12 @@ test('관측일이 기준일 이내인 후속 수집 기록을 미래 관측과 
  const rows=inputRoutes({used:[],excluded:[]},true,{},day,at);
  const label='보관본은 기준일 이후 수집';
  assert.deepEqual(rows.filter(r=>r.reason.includes(label)).map(r=>r.route.id),ids);
- assert.equal(routeCsv(rows,'NDX',day,'v3').split(label).length-1,ids.length);
+ const extra=audit.rows.find(r=>r.id==='nasdaq').extra;
+ assert.deepEqual(extra.map(r=>[r.date,r.later,r.collectedLater]),[['2026-12-28',false,true]]);
+ assert.equal(routeCsv(rows,'NDX',day,'v3').split(label).length-1,ids.length+1);
+ const earlier=intakeStatus('2026-12-27',at).rows.find(r=>r.id==='nasdaq').extra[0];
+ assert.ok(earlier.later&&!earlier.collectedLater);
+ assert.ok(!intakeStatus('2026-12-30',at).rows.find(r=>r.id==='nasdaq').extra[0].collectedLater);
 });
 
 test('정기 점검과 추가 대조 원문은 CSV에서 같은 주소를 재사용하고 수치 입력과 분리한다',()=>{

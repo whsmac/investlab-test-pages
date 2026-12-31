@@ -15,6 +15,17 @@ function receiptTiming(record,item,completedAt){
  return '보관본 수집 '+record.collectedAt+' · '+release;
 }
 
+// Apply the cutoff to each receipt separately, including a second source
+// for the same indicator with an earlier observation and a later collection.
+function receiptDates(record,item,completedAt,asOf){
+ const timing=receiptTiming(record,item,completedAt);
+ const dated=validDay(item.observedOn);
+ const later=dated&&item.observedOn>asOf;
+ // A same-day receipt does not establish availability at the market close.
+ const collectedLater=!!timing&&dated&&!later&&new Date(record.collectedAt).toISOString().slice(0,10)>asOf;
+ return {timing,later,collectedLater};
+}
+
 // Receipt-only join. Never infer a market value or eligibility from a receipt.
 export function intakeStatus(asOf,now=new Date()){
  if(!validDay(asOf))return null;
@@ -29,18 +40,13 @@ export function intakeStatus(asOf,now=new Date()){
   const receipt=CURATED_REPORT_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey);
   const primary=fresh&&receipts.find(c=>c.id===id&&c.key===r.receiptKey&&c.last===r.observedOn);
   const extra=primary?receipts.filter(c=>c.id===id&&c.last!==primary.last&&c.end===primary.end)
-   .map(c=>({date:c.last,url:c.url,kind:c.kind,later:c.last>asOf,
-    timing:receiptTiming(c,{observedOn:c.last,sourceUrl:c.url},view.completedAt)})):[];
+   .map(c=>({date:c.last,url:c.url,kind:c.kind,
+    ...receiptDates(c,{observedOn:c.last,sourceUrl:c.url},view.completedAt,asOf)})):[];
   const kind=receipt?.series==='IRATES_DTCC_CDX_NA_HY_5Y_EQUIVALENT_SPREAD_BP'?'등가 스프레드 환산 추정':
    receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
    primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
-  const later=validDay(r.observedOn)&&r.observedOn>asOf;
   const record=fresh&&(primary||receipt||RECURRING_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey));
-  const timing=receiptTiming(record,r,view.completedAt);
-  // A later UTC day is certainly past the US close. Same-day collection
-  // alone cannot establish availability at the close or a publication time.
-  const collectedLater=!!timing&&!later&&validDay(r.observedOn)&&
-   new Date(record.collectedAt).toISOString().slice(0,10)>asOf;
+  const {timing,later,collectedLater}=receiptDates(record,r,view.completedAt,asOf);
   return {id,label,extra,timing,collectedLater,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,

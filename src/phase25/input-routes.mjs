@@ -16,7 +16,7 @@ function reviewLinks(receipt){
  // Only the public source metadata of reviewed receipts, never account rows.
  return [receipt,...receipt.extra].filter(r=>r.timing&&r.url?.startsWith('https://')).map(r=>({
   url:r.url,label:[r===receipt?'정기 점검':'추가 대조',r.date,r.kind,new URL(r.url).hostname].join(' · '),
-  timing:r.timing
+  timing:[r.timing,r!==receipt&&receiptStatus(r)].filter(Boolean).join(' · ')
  }));
 }
 

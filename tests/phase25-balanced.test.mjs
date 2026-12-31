@@ -866,7 +866,7 @@ test('publication diff matches by ticker and date and reports revisions independ
 
 test('supplemental evidence does not lift holds, interpolate CPI, or use a later report',()=>{
  const read=(id,day='2026-12-29')=>trackerReference(id,null,null,day);
- for(const id of ['cpi_headline','cpi_core','gpu_price','sox_forward_pe','hbm_price','retail_buying']){
+ for(const id of ['cpi_headline','cpi_core','sox_forward_pe','hbm_price','retail_buying']){
   assert.ok(read(id).comparisonHold);
   assert.match(read(id).note,/별도 참고 · /);
  }
@@ -1091,4 +1091,33 @@ test('게시 행의 날짜·종가·출처가 충돌하면 화면과 v3 원행 �
   assert.throws(()=>verify([bad,observations[1]]),/입력 제한|원행 확인/);
  }
  assert.ok(reportedClose({date:date(1),close:1300,source:'Federal Reserve H.10 DEXKOUS'}));
+});
+
+test('H100 offer comparison uses only the dated Aliteq sample, never the repeat or executions',()=>{
+ const read=day=>trackerReference('gpu_price',null,null,day);
+ for(const day of [undefined,'2026-12-28']){
+  assert.ok(read(day).comparisonHold);
+  assert.equal(read(day).changeLabel,undefined);
+ }
+ assert.ok(read('2026-12-28').lateRelease);
+ for(const day of ['2026-12-29','2026-12-30']){
+  const r=read(day);
+  assert.equal(r.date,'2026-12-25');
+  assert.equal(r.published,'2026-12-29');
+  assert.equal(r.publicationKind,'보도');
+  assert.equal(r.changeLabel,'직전 보도 호가 대비 +21.82%');
+  assert.equal(r.comparisonHold,undefined);
+  assert.match(r.note,/매물 3건 평균 추정.*12-22 참고 39,247 → 2026-12-25 47,811.*체결가 아님/);
+  assert.match(r.note,/CCIR 중고 체결 중앙값.*호가와 별도/);
+ }
+});
+
+test('HBM stack estimates stay in their dated source note and do not lift the USD/Gb hold',()=>{
+ const read=day=>trackerReference('hbm_price',null,null,day);
+ const stack=ref=>ref.comparisons.find(c=>c.detail.includes('12-Hi 장기 계약가 추정')).detail;
+ assert.doesNotMatch(stack(read('2026-10-01')),/직전 보도 추정치 대비/);
+ const ref=read('2026-12-29');
+ assert.match(stack(ref),/11-05 370 .*10-02 432.*직전 보도 추정치 대비 \+62 USD\/스택 · 실제 계약가 증감 아님/);
+ assert.match(ref.display,/USD\/Gb/);
+ assert.ok(ref.comparisonHold&&!ref.changeLabel);
 });

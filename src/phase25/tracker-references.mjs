@@ -8,7 +8,7 @@ import {annual} from './earnings.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
 import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-import {chipReferences,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
+import {chipReferences,DRAM_LATEST_PUBLIC,gpuOfferPair} from './chip-references.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
@@ -134,8 +134,8 @@ function cnnReports(asOf){
 }
 
 function referenceComparisons(id,asOf){
- const chip=(chipReferences[id]??[]).map(({source,url,date,published,detail})=>({
-  source,url,detail:detail+(published?' · '+published+' 발표'+publicationNote(published,asOf):
+ const chip=(chipReferences[id]??[]).map(({source,url,date,published,detail,changeNote})=>({
+  source,url,detail:detail+(changeNote&&validDay(asOf)&&date<=asOf?' · '+changeNote:'')+(published?' · '+published+' 발표'+publicationNote(published,asOf):
    date&&asOf&&date>asOf?' · 전망 기준일 이후 자료':'')
  }));
  if(id==='dram_price'||id==='nand_price')return chip;
@@ -473,7 +473,7 @@ const comparisonLimits={
  sp500_growth_margin:'같은 전망 연도의 직전 추정 미확인',
  nasdaq100_growth_margin:'EPS 성장률과 순이익률은 다른 지표',
  hbm_price:'동일 규격·계약조건의 가격 쌍 미확인',
- gpu_price:'매물 호가와 중고 체결가의 기준 차이'
+ gpu_price:'같은 매물 호가의 비교 보도일 미도래 또는 기준일 미확인'
 };
 
 // Separate evidence never substitutes for a held observation. The cited
@@ -573,7 +573,14 @@ function supplementalBasis(id,r,asOf,gap){
  }
 }
 
-function publicChange(id,r){
+function publicChange(id,r,asOf){
+ if(id==='gpu_price'){
+  if(!validDay(asOf)||asOf<r.published||r.priorDate>=r.date||!(r.prior>0&&r.value>0))return;
+  const delta=(r.value/r.prior-1)*100;
+  const label='직전 보도 호가 대비 '+(delta>0?'+':'')+delta.toFixed(2)+'%';
+  return {label,note:r.published+' 보도 · eBay 매물 3건 평균 추정 · '+r.priorDate+' 참고 '+
+   r.prior.toLocaleString('en-US')+' → '+r.date+' '+r.value.toLocaleString('en-US')+' USD/카드 · '+label+' · 체결가 아님'};
+ }
  if(id==='fed_target_range'&&r.asOf==='2026-12-10'&&r.note?.includes('+25bp 인상'))
   return {label:'직전 결정 대비 +25 bp',note:'목표 범위 변경 · 실효금리와 별도'};
  if((id==='dram_price'||id==='nand_price')&&Number.isFinite(r.change)){
@@ -712,7 +719,8 @@ function snapshot(id,asOf){
  }
  if(id==='gpu_price'){
   const r=DEFINITION_NOTES.find(x=>x.key==='gpu_price@value_source'&&x.corroboration);
-  return {source:chipSourceLabels.gpuOffer,url:r.corroboration,asOf:'2026-12-25',display:'H100 PCIe 80GB · 47,811 USD/card',kind:'호가 추정',note:r.verdict};
+  return {...gpuOfferPair,source:chipSourceLabels.gpuOffer,url:r.corroboration,asOf:gpuOfferPair.date,
+   display:gpuOfferPair.sku+' · '+gpuOfferPair.value.toLocaleString('en-US')+' USD/card',kind:'호가 추정',note:r.verdict};
  }
  const flow={algo_buying:['ctaWeek','CTA 1주 횡보 가정'],retail_buying:['retail','연간 누적 · 종료일 미확인'],pension_buying:['pension','연말 매수 전망']}[id];
  if(flow&&id!=='retail_buying'){
@@ -795,7 +803,7 @@ export function trackerReference(id,input,fx,asOf){
  const datedReport=r.asOf==null?r.note?.match(/^(\d{4}-\d{2}-\d{2}) (발표|보도)/):null;
  const date=monthly?r.asOf.slice(0,7):r.asOf??datedReport?.[0]??'관측일 미확인';
  const published=r.published??datedReport?.[1];
- const publicationKind=datedReport?.[2]??(['retail_buying','algo_buying','pension_buying','hbm_price','sox_forward_pe'].includes(id)?'보도':'발표');
+ const publicationKind=datedReport?.[2]??(['retail_buying','algo_buying','pension_buying','hbm_price','gpu_price','sox_forward_pe'].includes(id)?'보도':'발표');
  const value=inflation.test(id)?r.value.toFixed(1):id==='sox'?r.value.toFixed(2):r.value;
  const display=r.display??[value,r.unit].join(' ');
  const indexMismatch=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
@@ -806,12 +814,12 @@ export function trackerReference(id,input,fx,asOf){
  const nq=id==='nasdaq100_futures'?NQ_RTH_REFERENCE:null;
  const other=nq?.points.find(p=>p.date===date);
  const conflict=!!(indexMismatch||conflictingMood||r.conflict||(other&&other.value!==r.value));
- const closePair=closeComparison(id,r),periodChange=publicChange(id,r);
+ const closePair=closeComparison(id,r),periodChange=publicChange(id,r,asOf);
  const release=releaseNote(id,r,asOf);
  const comparisonHold=periodChange?.gap?periodChange.label:
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
  const session=comparisonHold&&sessionEvidence(id,asOf);
- const supplement=comparisonHold&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
+ const supplement=(comparisonHold||id==='gpu_price')&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
  const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
