@@ -19,3 +19,12 @@ Baseline release `a8884e64df760fc57ebb10f68562fb3a7c965494`. Existing 13 section
 - Retail/institution/pension/CTA: VandaTrack https://vanda.com/solutions/data/vandatrack gated daily series; example explicitly synthetic. Existing Lipper through 12/23, BofA client sample, Goldman projections/scenarios remain; no new matching actual whole-market per-actor daily flow. No synthetic/illustrative data. 
 - NQ long history: one additional independent publicly dated 15-point reference does not certify CME/Yahoo continuous or official settlement. Prior accounting history restoration is not tested with a real account.
 - Real account automatic restoration, actual device verification, original tracker parity and whole 354-cell acceptance remain owner-environment items. No main code merge, actual notifications, paid data or new permission.
+
+## Hansuk 직접 확인 후 CNN 표시 교정 (2026-12-31 KST)
+
+- 직전 TEST 소스 `7e6158316b77cab1971bea93deab20201469c5a8`. 사용자가 지정한 트래커 화면 2026-12-30 값은 49(중립), 전일 마감 49, 1주 전 51, 1개월 전 30, 1년 전 46. 화면 확인값이며 CNN 공식 확정 마감으로 승격하지 않는다. 44점 장후 및 52점 1주 전 2차 표시값을 기본 화면에서 제거하되 원기록은 그대로 보존한다.
+- 기본 카드: 대표값 하나, 게이지 하나, 비교값 2×2, 그래프 하나(0–100, 기준선 25/75). 기존 Benzinga 날짜별 마감 보도 중 최근 120일을 참고 이력으로 재사용하며 12/29 49점은 트래커 전일 비교값과 교차 일치, 12/30 트래커 확인 49점은 끝점으로 별도 표지. 미확인 거래일 보간 금지, 4일 초과 공백은 연결하지 않는다. 원본 트래커 일별 파일/자동 입수 경로 미대조이므로 과거 전체를 트래커 이력으로 표기하지 않고 비교값을 신규 날짜별 과거 관측으로 만들지 않는다. 다른 데이터의 임의 승격 금지. 트래커 최신 원본 확인 없이는 대표값 날짜를 소급/갱신하지 않는다.
+- 모든 출처·충돌·공개 보고 이력 및 기존 자동수집/복원 카드 자료는 기본 닫힘 상세로 이동. 원자료·자동수집·1단계 메뉴·13영역/47지표/354칸·PC/모바일 분리 유지. 데이터 재수집/유료 구매/main 병합/실제 발송 없음. 정확한 트래커 이력 동기화는 기존 기록의 실제 원본 경로 확인 필요; 사용자 화면 확인값만 확정. 
+- 코드 및 합성 DOM 검증은 기존 두 테스트 파일로 수행. 실제 스마트폰/PC 화면 확인은 Hansuk 직접 확인으로 구분한다. TEST 배포는 기존 고정 커밋 오버레이만 변경.
+
+- 변경분 코드·통합 테스트 56/56 통과, 실패 0건. 합성 DOM에서 단일 기본 그래프, 49점 및 비교값, 충돌/출처 기본 닫힘을 확인.
