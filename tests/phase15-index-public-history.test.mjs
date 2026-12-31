@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DGS2_ROWS,publicIndexReference} from '../src/market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,US2Y_PUBLIC_ROWS,publicIndexReference} from '../src/market/phase15-index-public-history.mjs';
 import {dashboardReference} from '../src/market/phase15-dashboard-reference.mjs';
 import {byId,PERIODS} from '../src/market/phase15-registry.mjs';
 import {overviewModel} from '../src/market/phase15-overview-model.mjs';
@@ -11,15 +11,18 @@ test('DGS2 public H.15 daily observations have unique actual dates, no interpola
  assert.deepEqual(DGS2_ROWS.at(-1),{date:'2026-12-29',value:4.85});
  assert.ok(DGS2_ROWS.every((r,i)=>Number.isFinite(r.value)&&(!i||r.date>DGS2_ROWS[i-1].date)));
  assert.ok(DGS2_ROWS.every((r,i)=>!i||Date.parse(r.date)-Date.parse(DGS2_ROWS[i-1].date)<=7*86400000));
- for(const {id} of PERIODS){const r=publicIndexReference('us2y',id);assert.ok(r.points.length>=2);assert.equal(r.asOf,'2026-12-29');assert.equal(r.changeUnit,'bp');assert.ok(Number.isFinite(r.change));}
- assert.equal(publicIndexReference('us2y','3y').change,62);
- assert.equal(publicIndexReference('us2y','1d').change,0);
+ assert.equal(US2Y_PUBLIC_ROWS.length,749);
+ assert.equal(US2Y_PUBLIC_ROWS.at(-1).value,4.83);
+ assert.match(US2Y_PUBLIC_ROWS.at(-1).sourceUrl,/home.treasury.gov/);
+ for(const {id} of PERIODS){const r=publicIndexReference('us2y',id);assert.ok(r.points.length>=2);assert.equal(r.asOf,'2026-12-30');assert.equal(r.changeUnit,'bp');assert.ok(Number.isFinite(r.change));}
+ assert.equal(publicIndexReference('us2y','3y').change,60);
+ assert.equal(publicIndexReference('us2y','1d').change,-2);
 });
 test('public close snapshots remain sparse, separate and source-linked, no long period returns',()=>{
- for(const [id,count] of [['dow',8],['nasdaq',8],['sox',11],['btc',11],['nasdaq100_futures',4]]){
+ for(const [id,count] of [['dow',12],['nasdaq',12],['sox',12],['btc',14],['nasdaq100_futures',4]]){
   const r=dashboardReference(make(id),'3y');assert.equal(r.points.length,count);assert.ok(r.sparse);assert.equal(r.change,undefined);
   assert.ok(r.points.every((p,i)=>p.sourceUrl.startsWith('https://')&&(!i||p.date>r.points[i-1].date)));
-  assert.equal(r.asOf,'2026-12-29');
+  assert.equal(r.asOf,['btc','nasdaq100_futures'].includes(id)?'2026-12-29':'2026-12-30');
  }
  assert.equal(publicIndexReference('nasdaq100_futures','1d').change,undefined);
  assert.equal(publicIndexReference('nasdaq100_futures','3y').points[0].date,'2026-11-30');
@@ -28,8 +31,10 @@ test('public close snapshots remain sparse, separate and source-linked, no long 
 test('public reference fills short restored coverage without changing primary rows',()=>{
  const rows=[{date:'2026-12-28',value:25090.63},{date:'2026-12-29',value:24936.33}];
  const r=dashboardReference(make('nasdaq',rows),'3y');
- assert.equal(r.points.length,8);
- assert.equal(dashboardReference(make('nasdaq',rows),'1d'),null);
+ assert.equal(r.points.length,12);
+ assert.equal(dashboardReference(make('nasdaq',rows),'1d').asOf,'2026-12-30');
+ const current=[...rows,{date:'2026-12-30',value:24729.82}];
+ assert.equal(dashboardReference(make('nasdaq',current),'1d'),null);
  assert.equal(rows.length,2);
 });
 test('short private primary does not hide longer independent restored history',()=>{
@@ -41,4 +46,23 @@ test('short private primary does not hide longer independent restored history',(
  assert.equal(overviewModel(make('nasdaq',primary),'1d',chunks).reference,false);
  const nq=overviewModel(make('nasdaq100_futures',primary),'1m',[{key:'nq-b160',proof:'exact-receipt',rows}]);
  assert.equal(nq.reference,true);assert.equal(nq.view.change,null);assert.equal(nq.separatePrimary.value,25100);
+});
+
+test('same-basis completed weekly coverage gives exact change; partial or long observations do not',()=>{
+ for(const [id,n,from,to] of [['dow',5,50106.46,49962.51],['nasdaq',5,25028.96,24729.82],['btc',8,47983.52,48033.08]]){
+  const x=publicIndexReference(id,'1w');assert.equal(x.points.length,n);assert.ok(Math.abs(x.change-(to/from-1)*100)<1e-9);
+  assert.ok(!x.periodNote.includes('연속 시계열 아님'));assert.equal(publicIndexReference(id,'1m').change,undefined);
+ }
+ assert.equal(publicIndexReference('sox','1w').change,undefined);
+ assert.equal(publicIndexReference('nasdaq100_futures','1w').change,undefined);
+});
+test('calendar-edge observations are retained; partial reference never replaces primary or treats intraday BTC as close',()=>{
+ for(const id of ['dow','nasdaq','sox','us2y'])assert.equal(publicIndexReference(id,'3y').points[0].date,'2023-12-29');
+ for(const id of ['sox','us2y']){
+  const primary=[{date:'2026-12-28',value:12},{date:'2026-12-29',value:13}];
+  assert.equal(dashboardReference(make(id,primary),'1d').asOf,'2026-12-30');
+  assert.deepEqual(primary,[{date:'2026-12-28',value:12},{date:'2026-12-29',value:13}]);
+  assert.equal(dashboardReference(make(id,[...primary,{date:'2026-12-30',value:14}]),'1d'),null);
+ }
+ assert.equal(publicIndexReference('btc','1d').asOf,'2026-12-29');
 });
