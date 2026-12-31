@@ -1,3 +1,4 @@
+import {timestampDay} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {GIW_B195_RECEIPTS} from '../market/phase15-giw-local-history.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
@@ -39,22 +40,34 @@ export function fileReceipt(key,rows){
  return r.retrievedAt??r.retrievedOn;
 }
 
-function utcDay(at){
- if(typeof at!=='string')return null;
+// Raw 1.5 receipts include UTC offsets, while projected rows use ISO Z.
+// Compare instants after normalization. A day-only record has no clock.
+export function receiptTime(at){
  if(validDay(at))return at;
- if(!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at)return null;
- return at.slice(0,10);
+ return timestampDay(at)?new Date(at).toISOString():null;
+}
+
+function latestReceipt(previous,at,date){
+ const next=receiptTime(at);
+ if(!next||next.slice(0,10)<date)return null;
+ if(!previous)return next;
+ // A date without a time must not move to the previous NY day because
+ // another record on that UTC date happened before New York midnight.
+ if(previous.slice(0,10)===next.slice(0,10)&&previous.length!==next.length)
+  return next.slice(0,10);
+ return previous>next?previous:next;
 }
 
 // A change needs both observations. The later receipt is the earliest
 // supported availability of the pair, never a source publication date.
 export function pairReceipt(a,b){
  if(!validDay(a?.date)||!validDay(b?.date)||a.date>=b.date)return null;
+ let last;
  for(const r of [a,b]){
-  const day=utcDay(r.collectedAt);
-  if(!day||day<r.date||r.state==='revision'||r.provisional)return null;
+  last=latestReceipt(last,r.collectedAt,r.date);
+  if(!last||r.state==='revision'||r.provisional)return null;
  }
- return [a.collectedAt,b.collectedAt].sort().at(-1);
+ return last;
 }
 
 // The range vote covers every calendar day, including both endpoints.
@@ -63,17 +76,16 @@ export function policyReceipt(history,end){
  let last='';
  for(let i=0;i<=28;i++){
   const date=new Date(Date.parse(end)-i*86400000).toISOString().slice(0,10);
-  const at=history.receipts.get(date);
-  if(!utcDay(at)||utcDay(at)<date)return null;
-  if(at>last)last=at;
+  last=latestReceipt(last,history.receipts.get(date),date);
+  if(!last)return null;
  }
  return last;
 }
 
 const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
 export function marketDay(at){
- const day=utcDay(at);
- return !day||day===at?day:ny.format(new Date(at));
+ const time=receiptTime(at);
+ return !time||validDay(time)?time:ny.format(new Date(time));
 }
 
 export function priorReceipt(row,origin){

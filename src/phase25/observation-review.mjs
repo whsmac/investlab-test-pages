@@ -1,20 +1,13 @@
 import {alternativeEditions} from './alternative-editions.mjs';
 import {endpointReview,rateEditions} from './rate-editions.mjs';
 import {inflationEditions} from './inflation-editions.mjs';
-import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay} from './observation-status.mjs';
+import {reportedObservation,isBoardBalance,matchesWeeklyAverage,announcedPolicy,creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,collectionDayKst} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {policyStress,closingIntervals,heldAlignments,policyAlignment,valuationDates} from './held-alignment.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
 import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-
-// The archive records the retrieval day in Korea. Keep the UTC day for
-// reconciliation, and use the instant (not either day label) at NY close.
-export function collectionDayKst(at){
- if(!timestampDay(at))return null;
- return new Date(Date.parse(at)+9*3600000).toISOString().slice(0,10);
-}
 
 export function collectionLabel(last){
  if(!last?.collectedUtc)return '';

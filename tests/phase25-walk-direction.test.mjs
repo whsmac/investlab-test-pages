@@ -166,3 +166,17 @@ test('twenty-session comparisons split at missing dates and inconsistent closes'
  rows.splice(25,1);
  assert.equal(definitionBlocks(rows).length,0);
 });
+
+test('offset and projected receipts agree, mixed precision cannot backdate a pair or policy window',async()=>{
+ const {pairReceipt,marketDay,policyReceipt}=await import('../src/phase25/walk-receipts.mjs');
+ const a={date:'2026-12-23',collectedAt:'2026-12-27T00:28:35+00:00'};
+ const b={date:'2026-12-24',collectedAt:'2026-12-27T09:28:34+09:00'};
+ assert.equal(pairReceipt(a,b),'2026-12-27T00:28:35.000Z');
+ assert.equal(marketDay(a.collectedAt),'2026-12-26');
+ assert.equal(marketDay('2026-12-27T00:28:35'),null);
+ b.collectedAt='2026-12-27';
+ assert.equal(pairReceipt(a,b),b.collectedAt);
+ const receipts=new Map(Array.from({length:29},(_,i)=>[new Date(Date.UTC(2026,11,24-i)).toISOString().slice(0,10),a.collectedAt]));
+ receipts.set(a.date,b.collectedAt);
+ assert.equal(policyReceipt({receipts},b.date),b.collectedAt);
+});

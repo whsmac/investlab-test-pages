@@ -1,4 +1,4 @@
-import {pendingReason,publicationDay} from './observation-status.mjs';
+import {pendingReason,publicationDay,closeReleaseDatesMatch} from './observation-status.mjs';
 import {pairReceipt} from './walk-receipts.mjs';
 import {lagComparison,lagPanel} from './walk-lag.mjs';
 import {observationPanel} from './walk-observations.mjs';
@@ -13,7 +13,7 @@ import {validDay} from '../market/phase15-model.mjs';
 import {closingIntervals} from './held-alignment.mjs';
 import {series as creditSeries} from './weekly-credit.mjs';
 import {heldScenario} from './held-scenario.mjs';
-import {trackerDefinitions} from './tracker-model.mjs';
+import {trackerDefinitions,trackerAges} from './tracker-model.mjs';
 import {el,fold} from './ui.mjs';
 
 const ny='Federal Reserve Bank of New York';
@@ -41,12 +41,20 @@ function pairIssue(map,start,end,origin,credit){
  const a=map?.get(start),b=map?.get(end);
  if(credit&&(a===null||b===null))return [a===null&&start,b===null&&end].filter(Boolean).join(' · ')+' irates.today 보관판 · 연속 비교용 CDX 계약·호가 정보 검증 미충족';
  if(!a||!b)return [!a&&start,!b&&end].filter(Boolean).join(' · ')+' 관측값 미확인';
- if(b.breakBefore||!(start<end&&end<origin))return '연속 관측 구간 미확인';
- for(const r of [a,b]){
+ if(![start,end,origin].every(validDay)||b.breakBefore||!(start<end&&end<origin)||
+    Date.parse(end)-Date.parse(start)>trackerAges['일간']*86400000)return '연속 관측 구간 미확인';
+ if(a.source!==b.source||a.unit!==b.unit||a.basis!==b.basis||a.quoteModel!==b.quoteModel)
+  return '출처·단위·산출 기준 불일치';
+ const cutoff=new Date(Date.parse(origin)-86400000).toISOString().slice(0,10);
+ for(const [r,date] of [[a,start],[b,end]]){
+  if(r.date!=null&&r.date!==date)return '관측일 불일치';
   if(!Number.isFinite(r.value)||pendingReason(r)||r.historicalPointInTimeEligible===false||
      (!credit&&r.estimated))return '확정 관측값 또는 당시 사용 가능 판본 미확인';
-  const published=publicationDay(r);
-  if(published===null||published>=origin)return '시작일 이전 발표 조건 미충족';
+  // Undated archive pairs remain descriptive. An explicit later release
+  // or availability date cannot be bypassed through the receipt fallback.
+  const available=r.availableOn??cutoff;
+  if(!validDay(available)||available<date||available>cutoff||!closeReleaseDatesMatch(r,date,available))
+   return '시작일 이전 발표 조건 미충족';
  }
  if(credit&&a.expiration!==b.expiration)return 'CDX 계약 만기 전환';
  return null;

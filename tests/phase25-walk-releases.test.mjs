@@ -75,3 +75,12 @@ test('stored vintages are matched in pairs and never backdated to release day',a
  });
  assert.deepEqual(range,{low:99,high:102,combinations:4});
 });
+
+test('monthly receipt must agree on the instant and the recorded Korean day',async()=>{
+ const {monthlyWitness}=await import('../src/phase25/walk-snapshots.mjs');
+ const a={date:'2026-10-01',version:'v',retrievedOn:'2026-12-28',collectedAt:'2026-12-27T15:00:00Z'};
+ const b={...a,date:'2026-11-01',collectedAt:'2026-12-28T00:00:00+09:00'};
+ assert.equal(monthlyWitness(a,b).at,'2026-12-27T15:00:00.000Z');
+ for(const retrievedOn of ['2026-12-26','2026-12-27'])
+  assert.equal(monthlyWitness({...a,retrievedOn},{...b,retrievedOn}),null);
+});

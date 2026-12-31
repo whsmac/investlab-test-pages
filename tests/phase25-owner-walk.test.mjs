@@ -139,3 +139,19 @@ test('coverage selection ignores unverified additions and abstains across mixed 
  run.results[1].daily.actual=null;
  assert.deepEqual(matchedRuns([run]),[]);
 });
+
+test('archive receipts cannot override a delayed release, verification, or changed pair definition',()=>{
+ const a='2026-12-21',b='2026-12-22',origin='2026-12-24';
+ const row={date:b,value:2,source:'report',unit:'%',collectedAt:'2026-12-22T20:00:00Z'};
+ const check=patch=>laggedPair(new Map([[a,{...row,date:a,value:1}],[b,{...row,...patch}]]),a,b,origin);
+ assert.equal(check({}),1);
+ assert.equal(check({availableOn:'2026-12-23',publishedOn:b}),1);
+ for(const patch of [{date:a},{availableOn:origin},{availableOn:a},{publishedOn:origin},{published:origin},
+  {verifiedAvailableAt:'2026-12-24T05:00:00Z'},{releaseDate:a,sourcePublishedOn:b},
+  {source:'other'},{unit:'bp'},{basis:'new'},{quoteModel:'other'}])assert.equal(check(patch),null);
+});
+
+test('missing Treasury editions cannot bridge the daily comparison limit',()=>{
+ const a='2025-12-31',b='2026-12-15';
+ assert.equal(laggedPair(new Map([[a,{value:1}],[b,{value:2}]]),a,b,'2026-12-16'),null);
+});

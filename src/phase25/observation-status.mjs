@@ -16,6 +16,13 @@ export function timestampDay(at){
  return Number.isFinite(ms)?new Date(ms).toISOString().slice(0,10):null;
 }
 
+// The archive records the retrieval day in Korea. Keep the UTC day for
+// reconciliation, and use the instant (not either day label) at NY close.
+export function collectionDayKst(at){
+ if(!timestampDay(at))return null;
+ return new Date(Date.parse(at)+9*3600000).toISOString().slice(0,10);
+}
+
 // XNYS equities calendar, exchange_calendars 4.13.4, checked 2026-12-31.
 // https://pypi.org/project/exchange-calendars/4.13.4/
 // Calendar-derived schedule, not measured trade times. Refresh before 2030.

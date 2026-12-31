@@ -1,5 +1,5 @@
-import {preliminary} from './observation-status.mjs';
-import {marketDay,pairReceipt} from './walk-receipts.mjs';
+import {preliminary,collectionDayKst} from './observation-status.mjs';
+import {marketDay,pairReceipt,receiptTime} from './walk-receipts.mjs';
 import {NQ_YAHOO_SOURCE} from '../market/phase15-nq-yahoo-local-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {el,fold} from './ui.mjs';
@@ -17,9 +17,9 @@ export function archiveWitness(received){
 // across the two series. Preliminary PPI is explicitly identified.
 export function monthlyWitness(a,b){
  const at=pairReceipt(a,b);
- if(!at||a.collectedAt!==b.collectedAt||!a.version||a.version!==b.version||
+ if(!at||receiptTime(a.collectedAt)!==receiptTime(b.collectedAt)||!a.version||a.version!==b.version||
     a.retrievedOn!==b.retrievedOn||!validDay(a.retrievedOn))return null;
- if(Math.abs(Date.parse(at.slice(0,10))-Date.parse(a.retrievedOn))>86400000)return null;
+ if(collectionDayKst(at)!==a.retrievedOn)return null;
  return {at,preliminary:[a,b].some(preliminary)};
 }
 
