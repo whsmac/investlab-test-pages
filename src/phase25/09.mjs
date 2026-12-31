@@ -60,7 +60,8 @@ export function render(root,market){
    if(coverage?.hold)el(detail,'p',coverage.hold);
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1});
-   el(graph,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
+   const basis=fold(graph,last.date+' · 사례 출처와 모델 기준');
+   el(basis,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
    if(summary)el(graph,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
    if(exact&&future.length){
     const weights=coverage?.weights??matches.map(()=>1);

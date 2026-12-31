@@ -105,7 +105,8 @@ export async function render(root,market){
    el(row,'button','삭제').onclick=()=>{if(editing===rule)endEdit();rules.splice(rules.indexOf(rule),1);persist();};
   }
   if(!last)return el(graph,'p','나스닥100 종가 확인 대기');
-  el(info,'small',last.date+' · Yahoo Finance 보고 · '+(ready?ticker+' $'+fmt(quote.close)+' · ':'')+'NDX '+fmt(last.close));
+  const levels=(ready?ticker+' $'+fmt(quote.close)+' · ':'')+'NDX '+fmt(last.close);
+  el(fold(info,levels+' · 보고'), 'small',last.date+' · Yahoo Finance 보고 · '+levels);
   if(!ready)el(info,'p',ticker+' · 나스닥100과 같은 날의 종가 확인 대기');
   // Editing position sizes does not change the public index inputs.
   if(!projection||model!==focusModel)projection=forecast(ndx,model,market.items);
@@ -125,7 +126,7 @@ export async function render(root,market){
    for(const line of replayText(replay))el(panel,'p',line);
   }
   if(!Number.isFinite(fx?.close)||fx.close<=0||!Number.isFinite(Date.parse(fx.date))||fx.date>last.date||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
-  el(info,'p',fx.date+' '+fx.source+' 보고 · 원화 환산 USD/KRW '+fmt(fx.close));
+  el(fold(info,'원화 환산 USD/KRW '+fmt(fx.close)+' · 보고'),'p',fx.date+' '+fx.source+' 보고 · 원화 환산 USD/KRW '+fmt(fx.close));
   const rate=coverage?.used.find(r=>r.id==='usdkrw');
   if(Number.isFinite(rate?.fields?.[0])&&(rate.date!==fx.date||rate.source!==fx.source))
    el(info,'small','모델 입력 환율 · '+rate.date+' '+rate.source+' '+(rate.estimated?'추정':'보고')+' · '+fmt(rate.fields[0]));

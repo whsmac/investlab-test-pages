@@ -44,7 +44,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
  names.forEach((name,i)=>el(legend,'span',(i===dash?'┄ ':'━ ')+name).style.color=colors[i]);
  const ratios=positions(labels,calendar);
  const sameDate=calendar&&new Set(labels).size!==labels.length;
- let selected=reference>=0?reference:labels.length-1,pixels=[];
+ let selected=reference>0?reference:labels.length-1,pixels=[];
  canvas.tabIndex=0;
  canvas.setAttribute('role','slider');
  canvas.setAttribute('aria-label',names.join(' · '));
@@ -98,6 +98,8 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
    c.stroke();c.setLineDash([]);
    line.forEach((v,i)=>{
     if(!Number.isFinite(v))return;
+    // The projection starts on the observed close for line continuity only.
+    if(j===forecast&&i===reference&&data[0][i]===v)return;
     const active=calendar?labels[i]===labels[selected]:i===selected;
     if(!active&&!calendar&&line.length>14&&Number.isFinite(line[i+1])&&Number.isFinite(line[i-1]))return;
     c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),active?4.5:2.9,0,Math.PI*2);c.fill();

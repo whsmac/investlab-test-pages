@@ -49,10 +49,6 @@ main select,main input,main textarea{max-width:100%}
  .forecast-side #news{margin-top:0}
  .forecast-side details[open]{max-height:clamp(340px,60vh,700px);overflow:auto}
  .forecast-side details[open] summary{position:sticky;top:0;background:#131f33}
- .forecast-layout #panel:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px}
- .forecast-layout #panel>:not(select,label){grid-column:1/-1}
- .forecast-layout #panel label{margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
- #algorithm{flex:1;min-width:0}
  #chart{height:clamp(320px,45vh,540px)}
 }
 #historyPeriod{display:flex;align-items:center;gap:4px;margin:6px 0 8px;font-size:13px;color:#c6d4e6}
@@ -63,3 +59,43 @@ main select,main input,main textarea{max-width:100%}
 #chart{cursor:crosshair}
 #reading{font-variant-numeric:tabular-nums;font-weight:650}
 @media(max-width:370px){#historyPeriod button{padding-inline:6px}}
+
+/* Keep the price, time horizon and plotted line in one viewport. */
+.forecast-layout #panel:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 clamp(8px,1vw,16px)}
+.forecast-layout #panel>:not(select,label){grid-column:1/-1}
+.forecast-layout #panel label{margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap}
+#algorithm{flex:1;min-width:0}
+#asOf{color:#c5d9f2;font-size:14px}
+@media(min-width:720px){
+ .forecast-layout #panel :is(#level,#asOf){grid-column:1}
+ .forecast-layout #panel .legend{grid-column:2;grid-row:2/4;align-self:center;justify-content:flex-end;gap:18px}
+}
+#level{line-height:1.2;color:var(--blue)}
+.legend{justify-content:space-between;align-items:start;margin:8px 0 0;font-size:14px;color:#eef5ff;gap:4px}
+#model{text-align:right}
+#forecastEnd{display:block;color:var(--gold);font-size:clamp(16px,2vw,21px)}
+.plot{position:relative}
+#pointLabel{position:absolute;pointer-events:none;background:#081525;color:white;border:1px solid;border-radius:8px;padding:5px 8px;max-width:100%;font-weight:700;box-shadow:0 3px 10px #0005}
+#reading{font-size:16px}
+#source,.forecast-side details{font-size:15px}
+@media(max-width:600px){
+ main{padding-top:6px}
+ h1{font-size:22px;margin:4px 0 10px}
+ #panel select{padding-inline:4px}
+ #historyPeriod{flex-wrap:wrap}
+ #chart{height:clamp(210px,33svh,320px)}
+ header{letter-spacing:0}
+}
+.feedback-open,.feedback button{cursor:pointer;font:inherit;letter-spacing:normal;border:1px solid #49607f;border-radius:9px;color:#dceaff;background:#192e49;min-height:40px;padding:6px 12px}
+.feedback-open{font-size:14px}
+.feedback{color:#eef5ff;background:#131f33;padding:18px;border:1px solid #49607f;border-radius:16px;width:min(470px,94vw);max-height:90dvh;overflow:auto}
+.feedback::backdrop{background:#040915bf}
+.feedback-title{display:flex;align-items:center;justify-content:space-between}
+.feedback-title h2{margin:0;font-size:20px}
+.feedback-title button{font-size:20px;line-height:1}
+.feedback-context,.feedback small{display:block;color:#c5d9f2;font-size:14px}
+.feedback label{display:block;margin:12px 0;font-size:16px;color:inherit}
+.feedback textarea{display:block;width:100%;border:1px solid #536886;border-radius:9px;background:#091426;color:inherit;font:16px/1.5 system-ui;padding:10px;margin-top:6px;resize:vertical}
+.feedback [hidden]{display:none!important}
+.feedback .feedback-copy{background:var(--blue);color:#081525;font-weight:700;margin-top:16px;width:100%}
+.feedback-message{margin:6px 0 0;color:var(--blue)}

@@ -82,8 +82,8 @@ export async function render(root,market){
   if(path.length){
 
   const chart=el(area,'div');chart.className='risk-chart';
-  plot(chart,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
-  el(chart,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  plot(chart,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')],[],{reference:0});
+  el(fold(chart,last.date+' · 보고값 출처와 전망 기준'),'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
   if(coverage?.publicationDay)el(area,'small','제안 v'+currentVersions[market.model]+' · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){
@@ -116,9 +116,10 @@ export async function render(root,market){
     for(const line of publicPairText(shared))el(panel,'p',line);
    });
   }
+  const sourceGroup=fold(area,'제안 · 선행 P/E, 반도체, CDX 출처 대조');
   const history=valuationHistory(Date.now());
   if(history){
-   const view=fold(area,'제안 v142 · 나스닥100과 S&P 500 선행 P/E 과거 자료');
+   const view=fold(sourceGroup,'제안 v142 · 나스닥100과 S&P 500 선행 P/E 과거 자료');
    el(view,'small','1.5 B567 · 출처마다 산식이 달라 합산하거나 일별 입력으로 연결하지 않습니다.');
    for(const r of history.rows){
     el(view,'p',r.text);
@@ -128,7 +129,7 @@ export async function render(root,market){
   }
   const references=valuationReferences(Date.now());
   if(references.length){
-   const panel=fold(area,'제안 v146 · SOX·S&P 500 선행 P/E 출처 비교');
+   const panel=fold(sourceGroup,'제안 v146 · SOX·S&P 500 선행 P/E 출처 비교');
    el(panel,'small','1.5 B573 · 기준일과 발행일, 집계 방식이 달라 일별 전망에 합산하지 않습니다.');
    for(const r of references){
     el(panel,'p',r.text);
@@ -143,7 +144,7 @@ export async function render(root,market){
   }
   const filing=inventoryFiling(Date.now());
   if(filing){
-   const panel=fold(area,'제안 v156 · SK하이닉스 재고 공시 대조');
+   const panel=fold(sourceGroup,'제안 v156 · SK하이닉스 재고 공시 대조');
    el(panel,'p',filing.text);
    el(panel,'p',filing.amounts);
    el(panel,'small',filing.limit);
@@ -153,7 +154,7 @@ export async function render(root,market){
   }
   const ndxScope=ndxReportScope(Date.now());
   if(ndxScope){
-   const panel=fold(area,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
+   const panel=fold(sourceGroup,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
    el(panel,'a',ndxScope.source).href=ndxScope.url;
    el(panel,'p',ndxScope.text);
    for(const excluded of [ndxExclusion(),ndxConstituents(),ndxLevelOutlook()]){
@@ -164,13 +165,13 @@ export async function render(root,market){
   }
   const stack=hbmStackReference(Date.now());
   if(stack){
-   const panel=fold(area,"제안 v192 · HBM 규격별 모델 추정과 계약가격");
+   const panel=fold(sourceGroup,"제안 v192 · HBM 규격별 모델 추정과 계약가격");
    el(panel,"a",stack.source).href=stack.url;
    el(panel,"p",stack.text);
   }
   const disclosure=hbmDisclosure(Date.now());
   if(disclosure){
-   const panel=fold(area,'제안 v173 · HBM 개별 계약가격 공개 범위');
+   const panel=fold(sourceGroup,'제안 v173 · HBM 개별 계약가격 공개 범위');
    for(const r of disclosure){
     el(panel,'a','SK하이닉스 실적 통화 전사 · '+r.date+' 보고').href=r.url;
     el(panel,'p',r.text);
@@ -179,20 +180,20 @@ export async function render(root,market){
   }
   const clearingNote=settlementReference(Date.now());
   if(clearingNote){
-   const panel=fold(area,"제안 v188 · CDX 청산가격과 거래 스프레드 구분");
+   const panel=fold(sourceGroup,"제안 v188 · CDX 청산가격과 거래 스프레드 구분");
    el(panel,"a",clearingNote.source).href=clearingNote.url;
    el(panel,"p",clearingNote.ig);
    el(panel,"p",clearingNote.hy);
   }
   const creditWeek=weeklyCreditReference(Date.now());
   if(creditWeek){
-   const panel=fold(area,'제안 v168 · CDX IG 주간 보고 대조');
+   const panel=fold(sourceGroup,'제안 v168 · CDX IG 주간 보고 대조');
    el(panel,'a',creditWeek.source).href=creditWeek.url;
    el(panel,'p',creditWeek.text);
   }
   const suppliers=supplierEvidence(Date.now());
   if(suppliers.length){
-   const panel=fold(area,'제안 v167 · Micron 재고와 NAND 자료 이용 조건');
+   const panel=fold(sourceGroup,'제안 v167 · Micron 재고와 NAND 자료 이용 조건');
    for(const item of suppliers){
     el(panel,'a',item.source).href=item.url;
     el(panel,'p',item.text);
@@ -200,7 +201,7 @@ export async function render(root,market){
   }
   const ds=samsungInventory(Date.now());
   if(ds){
-   const panel=fold(area,'제안 v160 · 삼성전자 DS 재고 공시 대조');
+   const panel=fold(sourceGroup,'제안 v160 · 삼성전자 DS 재고 공시 대조');
    el(panel,'p',ds.text);
    el(panel,'p',ds.amounts);
    el(panel,'small',ds.limit);
@@ -210,13 +211,14 @@ export async function render(root,market){
   }
   const refs=memoryReferences(Date.now());
   if(refs){
-   const panel=fold(area,'제안 v136 · 메모리 고정거래가와 현물 방향 대조');
+   const panel=fold(sourceGroup,'제안 v136 · 메모리 고정거래가와 현물 방향 대조');
    for(const r of refs){
     el(panel,'p',r.text);
     el(panel,'a','보고 원문').href=r.url;
    }
    for(const line of contractComparison(coverage,path,Date.now())??[])el(panel,'p',line);
   }
+  if(sourceGroup.childElementCount===1)sourceGroup.remove();
   if(coverage?.soxStudy){
    const panel=fold(area,'제안 v110 · SOX 선행 배수 방향 가정');
    for(const line of soxText(coverage.soxStudy,path))el(panel,'p',line);

@@ -40,8 +40,9 @@ export function render(root,market){
     if(!comparable(base,r))el(row,'p','비교 불가 · 목표일·시점 구분 또는 지수 다름');
     else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
     if(r.published){
-     el(row,'p','공개 기사 '+r.published+' · 기관 공개 요약 보관판 · 원 보고서와 최신 여부 미확인');
-     const link=el(row,'a','발행기관 공개 기사 →');
+     const citation=fold(row,'공개 기사 · 최신 여부 미확인');
+     el(citation,'p','공개 기사 '+r.published+' · 기관 공개 요약 보관판 · 원 보고서와 최신 여부 미확인');
+     const link=el(citation,'a','발행기관 공개 기사 →');
      link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
     }else{
      const text=fold(row,'사용자 자료 원문 · '+r.title);

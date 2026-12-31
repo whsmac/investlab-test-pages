@@ -14,7 +14,7 @@ const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
 const format = value => value.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const label = point => point.date ?? '+'+point.session+'거래일';
 const kind = point => point.date ? '보고' : '추정';
-let points, boundary, step, marker, cursor, left;
+let points, boundary, step, marker, cursor, guide, left;
 let period=20;
 const buttons=[...document.querySelectorAll('#historyPeriod button')];
 
@@ -26,7 +26,7 @@ function svg(tag,attrs,text='') {
   return node;
 }
 
-function inspect(index) {
+function inspect(index,highlight=false) {
   probe.value = index;
   const point = points[index];
   const reading = label(point)+' · '+kind(point)+' · '+format(point.close);
@@ -36,7 +36,19 @@ function inspect(index) {
   cursor.setAttribute('x2',point.x);
   marker.setAttribute('cx',points[index].x);
   marker.setAttribute('cy',points[index].y);
-  marker.setAttribute('fill',index>boundary?'var(--gold)':'var(--blue)');
+  const color=index>boundary?'var(--gold)':'var(--blue)';
+  marker.setAttribute('fill',color);
+  guide.setAttribute('y1',point.y);
+  guide.setAttribute('y2',point.y);
+  guide.setAttribute('visibility',highlight?'visible':'hidden');
+  const tip=$('#pointLabel');
+  tip.hidden=!highlight;
+  if(highlight){
+    tip.textContent=reading;
+    tip.style.borderColor=color;
+    tip.style.left=Math.max(0,Math.min(chart.clientWidth-tip.offsetWidth,point.x-tip.offsetWidth/2))+'px';
+    tip.style.top=(point.y<tip.offsetHeight+14?point.y+12:point.y-tip.offsetHeight-12)+'px';
+  }
 }
 
 const ruler=document.createElement('canvas').getContext('2d');
@@ -47,6 +59,8 @@ function draw() {
   const right = chart.clientWidth-7, bottom = chart.clientHeight-32;
   const scale=levelScale(points.map(p=>p.close),bottom-12);
   left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10);
+  probe.style.marginLeft=(left-8)+'px';
+  probe.style.width=(right-left+15)+'px';
   step=(right-left)/Math.max(1,points.length-1);
   const y=value=>12+(bottom-12)*scale.ratio(value);
   points.forEach((p,i)=>{p.x=left+i*step; p.y=y(p.close);});
@@ -69,12 +83,26 @@ function draw() {
     svg('polyline',{points:path.map(p=>[p.x,p.y].join(',')).join(' '),
       stroke:color,'stroke-width':2.6,'stroke-linejoin':'round','stroke-dasharray':dash,fill:'none'});
   }
-  line(points.slice(0,boundary+1),'var(--blue)','none');
+  const actual=points.slice(0,boundary+1);
+  const gradient=svg('linearGradient',{id:'historyFill',x2:0,y2:1});
+  for(const [offset,opacity] of [[0,.19],[1,.01]]){
+    const stop=document.createElementNS(chart.namespaceURI,'stop');
+    stop.setAttribute('offset',offset);
+    stop.setAttribute('stop-color','var(--blue)');
+    stop.setAttribute('stop-opacity',opacity);
+    gradient.append(stop);
+  }
+  svg('polygon',{fill:'url(#historyFill)',points:[left+','+bottom,...actual.map(p=>p.x+','+p.y),base.x+','+bottom].join(' ')});
+  line(actual,'var(--blue)','none');
+  if(step>=9)for(const p of actual.slice(0,-1)){
+    svg('circle',{cx:p.x,cy:p.y,r:2.5,fill:'var(--blue)'});
+  }
   if(boundary<points.length-1){
     line(points.slice(boundary),'var(--gold)','6 4');
     const end=points.at(-1);
     svg('circle',{cx:end.x,cy:end.y,r:4,fill:'var(--gold)'});
   }
+  guide=svg('line',{x1:left,x2:right,stroke:'#deecff88','stroke-dasharray':'3 4'});
   cursor=svg('line',{y1:12,y2:bottom,stroke:'#deecffa8','stroke-width':1});
   svg('circle',{cx:base.x,cy:base.y,r:4,fill:'var(--blue)'});
   marker = svg('circle',{r:5,stroke:'#fff','stroke-width':2});
@@ -95,6 +123,8 @@ function show(rows,items,inputIssues,expired=false) {
   function display(){
    const visible=available.slice(-period);
    boundary=visible.length-1;
+   const end=estimates.at(-1);
+   $('#forecastEnd').textContent=end?label(end)+' · '+format(end.close):'';
    points=[...visible,...estimates].map(p=>({...p}));
    for(const button of buttons){
     button.disabled=Number(button.value)>available.length;
@@ -112,6 +142,7 @@ function show(rows,items,inputIssues,expired=false) {
   for(const button of buttons)button.onclick=()=>{period=Number(button.value);display();};
   if(period>available.length)period=Number(buttons.filter(b=>Number(b.value)<=available.length).at(-1)?.value??20);
   $('#level').textContent = format(latest.close);
+  $('#asOf').textContent = latest.date+' 기준 · 보고';
   $('#source').textContent = latest.date+' 기준 · Yahoo Finance · 종가(보고)';
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
@@ -176,13 +207,20 @@ function show(rows,items,inputIssues,expired=false) {
   } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
-probe.oninput = () => points && inspect(probe.valueAsNumber);
+probe.oninput = () => points && inspect(probe.valueAsNumber,true);
 function pick(event) {
   if(!points||!step||!marker)return;
   const index = Math.round((event.clientX-chart.getBoundingClientRect().left-left)/step);
-  inspect(Math.max(0,Math.min(points.length-1,index)));
+  inspect(Math.max(0,Math.min(points.length-1,index)),true);
 }
-chart.onpointerdown = pick;
+chart.onpointerdown = event=>{
+  if(points&&step)chart.setPointerCapture(event.pointerId);
+  pick(event);
+};
+chart.onpointerleave = event=>{
+  if(event.pointerType==='mouse'&&points&&marker)inspect(probe.valueAsNumber);
+};
+probe.onblur=()=>{if(points&&marker)inspect(probe.valueAsNumber);};
 chart.onpointermove = event => {if(event.pointerType==='mouse'||event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
