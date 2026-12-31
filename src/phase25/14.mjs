@@ -74,7 +74,10 @@ export function render(root,market){
   const days=releaseSessions(rows,20,reportingCalendar);
   if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
  }
- const day=input(root,'뉴스 기준일','date',focus?.kind==='news'?focus.date:news[0]?.date||researchDay());
+ const dayKey=libraryKey()+'.newsDay';
+ const savedDay=sessionStorage.getItem(dayKey);
+ const initialDay=news.some(r=>r.date===savedDay)?savedDay:news[0]?.date||researchDay();
+ const day=input(root,'뉴스 기준일','date',focus?.kind==='news'?focus.date:initialDay);
  const daily=el(root,'div');daily.className='briefing-grid';
  function showDay(){
   daily.replaceChildren();
@@ -97,8 +100,14 @@ export function render(root,market){
  }
  const dates=select(root,'자료가 있는 날',Object.fromEntries([...new Set(news.map(r=>r.date))].map(date=>[date,date])));
  root.insertBefore(dates.parentElement,daily);
- dates.onchange=()=>{day.value=dates.value;showDay();};
- day.onchange=()=>{dates.value=day.value;showDay();};day.onchange();
+ dates.onchange=()=>{day.value=dates.value;day.onchange();};
+ day.onchange=()=>{
+  dates.value=day.value;
+  if(dates.value)sessionStorage.setItem(dayKey,dates.value);
+  showDay();
+ };
+ dates.value=day.value;
+ showDay();
  const fed=fold(root,'1.5 연준 브리핑 · 보관본');
  const panel=el(fed,'div');
  function redraw(){panel.replaceChildren();renderBoardBriefing(panel,reader);}

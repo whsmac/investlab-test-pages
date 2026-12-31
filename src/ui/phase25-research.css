@@ -130,3 +130,13 @@
 .route-finder input{flex:1;max-width:480px;font-size:16px}
 .route-finder output{color:var(--blue);white-space:nowrap;font-size:15px}
 .route-overview button:is(:hover,:focus-visible){border-color:var(--blue);background:#192f49}
+
+.route-indices{display:inline-flex;gap:4px;margin:6px 0;vertical-align:middle}
+.route-indices button{font-weight:650;font-size:15px;min-width:60px}
+.route-indices [aria-pressed=true]{color:#081525;background:var(--blue)}
+button+.route-indices{margin-left:8px}
+@media(max-width:620px){
+ .route-finder{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+ .route-finder input{grid-row:2;grid-column:1/-1;max-width:none}
+ .route-finder output{grid-row:1;grid-column:2}
+}

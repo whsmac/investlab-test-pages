@@ -76,6 +76,12 @@ export async function render(root,market){
  shortcut.type='button';
  const items=market.items;
  const area=el(root,'section');area.className='risk-grid';
+ // Keep the search only in this screen. Switching indices reuses the loaded market.
+ const routeView={switchTo(symbol,position){
+  routeView.position=position;
+  ticker.value=symbol;
+  ticker.dispatchEvent(new Event('change'));
+ }};
  let disposeRoutes,disposeStudy;
  function show(){
   disposeRoutes?.();disposeStudy?.();
@@ -282,7 +288,7 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut);
+  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut,routeView);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);

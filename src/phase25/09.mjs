@@ -49,6 +49,9 @@ export function render(root,market){
   if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
   const graph=el(area,'div');graph.className='pattern-chart';
   const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
+  const caseKey=['phase25.case',ticker.value,period.value].join('.');
+  const savedCase=sessionStorage.getItem(caseKey);
+  if(matches.some(m=>m.end===savedCase))choice.value=savedCase;
   const detail=el(area,'div');detail.className='pattern-case';
 
   function draw(){
@@ -76,7 +79,8 @@ export function render(root,market){
    plot(detail,{'실제 종가':sample.map(r=>r.close),'5일 이동평균':avg(5),'20일 이동평균':avg(20)},sample.map(r=>r.date),[[n-1,'사례 기준']]);
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
-  choice.onchange=draw;draw();
+  choice.onchange=()=>{sessionStorage.setItem(caseKey,choice.value);draw();};
+  draw();
   if(exact&&future.length&&coverage?.agreement){
    const review=caseReview(cases,coverage.weights);
    if(review){

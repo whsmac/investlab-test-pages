@@ -248,13 +248,29 @@ export function routeConflict(reference){
  return {summary,periods};
 }
 
-function routeOverview(box,rows,asOf,selectRow){
+function indexButtons(parent,symbol,state,position){
+ if(!state.switchTo)return;
+ const group=el(parent,'div');
+ group.className='route-indices';
+ group.setAttribute('role','group');
+ group.setAttribute('aria-label','지표 대조 지수');
+ for(const id of ['NDX','SPX']){
+  const button=el(group,'button',id);
+  button.type='button';
+  button.setAttribute('aria-pressed',String(symbol===id));
+  button.onclick=()=>{if(symbol!==id)state.switchTo(id,position);};
+ }
+}
+
+function routeOverview(box,rows,asOf,symbol,state,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
  const finder=el(overview,'div');
  finder.className='route-finder';
+ indexButtons(finder,symbol,state,'list');
  const search=el(finder,'input');
  search.type='search';
+ search.value=state.query??'';
  search.placeholder='지표명 · 코드 · 출처 검색';
  search.setAttribute('aria-label',search.placeholder);
  const total=el(finder,'output');
@@ -276,7 +292,7 @@ function routeOverview(box,rows,asOf,selectRow){
   });
   total.textContent=count?count+' / '+rows.length+'개':'검색 결과 없음';
  }
- search.oninput=refresh;
+ search.oninput=()=>{state.query=search.value;refresh();};
  for(const row of rows){
   const {route,input,reference,role}=row;
   const card=el(grid,'button');
@@ -321,8 +337,9 @@ function routeOverview(box,rows,asOf,selectRow){
   button.setAttribute('aria-pressed',String(name==='전체'));
   button.onclick=()=>{
    for(const item of controls.children)item.setAttribute('aria-pressed',String(item===button));
-   active=match;refresh();
+   state.filter=name;active=match;refresh();
   };
+  if(state.filter===name)button.click();
  }
  controls.hidden=controls.childElementCount<2;
  refresh();
@@ -335,12 +352,11 @@ function routeOverview(box,rows,asOf,selectRow){
  };
 }
 
-export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut){
+export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut,state={}){
  const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
- let lastCard;
- const openOverview=routeOverview(box,rows,asOf,({role,route},card)=>{
-  lastCard=card;
+
+ const openOverview=routeOverview(box,rows,asOf,symbol,state,({role,route})=>{
   filter.value=role;
   draw(route.id);
   const picker=detail.querySelector('select');
@@ -415,7 +431,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  };
  const back=el(box,'button','↑ 지표 목록으로');
  back.type='button';
- back.onclick=()=>openOverview(lastCard);
+ back.onclick=()=>openOverview([...box.querySelectorAll('.route-overview button')].find(b=>b.dataset.id===state.id));
+ indexButtons(box,symbol,state,'detail');
  const detail=el(box,'div');
  const audit=routeChecks(box,rows);
  function draw(selectedId){
@@ -428,6 +445,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
    section.replaceChildren();
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
+   state.id=r.id;
    audit.select(r);
    const chart=input?directPlot(input,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
    if(chart){
@@ -592,7 +610,23 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
   }
   picker.onchange=show;show();
  }
- filter.onchange=()=>draw();draw();
+ filter.onchange=()=>draw();
+ const restored=rows.find(row=>row.route.id===state.id);
+ if(restored)filter.value=restored.role;
+ draw(restored?.route.id);
+ const position=state.position;
+ delete state.position;
+ if(position){
+  box.open=true;
+  const inList=position==='list';
+  box.querySelector('.route-overview').closest('details').open=inList;
+  const button=box.querySelectorAll('.route-indices')[inList?0:1].querySelector('[aria-pressed=true]');
+  requestAnimationFrame(()=>{
+   if(!button.isConnected)return;
+   button.focus({preventScroll:true});
+   button.scrollIntoView({block:'center'});
+  });
+ }
  return audit.dispose;
 }
 

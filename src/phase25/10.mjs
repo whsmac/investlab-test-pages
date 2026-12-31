@@ -37,7 +37,7 @@ export async function render(root,market){
  const model=market?.model||focusModel;
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
  if(sessionStorage.getItem('phase25.tradeSymbol')==='QLD')symbol.value='QLD';
- sessionStorage.removeItem('phase25.tradeSymbol');
+ symbol.addEventListener('change',()=>sessionStorage.setItem('phase25.tradeSymbol',symbol.value));
  const graph=el(root,'section'),info=el(root,'div');
  graph.className='strategy-chart';info.className='strategy-result';
  const form=el(fold(root,'포트폴리오 입력 및 비용 가정 · 제안'),'form');
