@@ -131,3 +131,25 @@ test('관측일이 기준일 이내인 후속 수집 기록을 미래 관측과 
  assert.deepEqual(rows.filter(r=>r.reason.includes(label)).map(r=>r.route.id),ids);
  assert.equal(routeCsv(rows,'NDX',day,'v3').split(label).length-1,ids.length);
 });
+
+test('정기 점검과 추가 대조 원문은 CSV에서 같은 주소를 재사용하고 수치 입력과 분리한다',()=>{
+ const day='2026-12-29',at=new Date('2026-12-30T22:34:11.398Z');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,at);
+ const linked=rows.filter(r=>r.reviewLinks.length);
+ assert.equal(linked.length,12);
+ assert.equal(linked.flatMap(r=>r.reviewLinks).length,13);
+ const csv=routeCsv(rows,'SPX',day,'v3');
+ const lines=csv.split('\r\n').slice(1);
+ for(const row of linked){
+  const cells=lines[rows.indexOf(row)].slice(1,-1).split('","');
+  const urls=cells[14].split(' ');
+  assert.equal(cells[18],'');
+  for(const {url,label,timing} of row.reviewLinks){
+   assert.equal(urls.filter(u=>u===url).length,1);
+   assert.ok(cells[17].includes(label+' · '+timing+' · 참고 링크 '+(urls.indexOf(url)+1)+'번'));
+  }
+ }
+ const nasdaq=linked.find(r=>r.route.id==='nasdaq');
+ assert.match(nasdaq.reviewLinks[1].label,/추가 대조 · 2026-12-28/);
+ assert.ok(!csv.includes('phase15_rec_'));
+});

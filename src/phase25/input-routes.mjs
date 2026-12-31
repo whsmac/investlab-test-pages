@@ -11,6 +11,15 @@ import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
 import {el,fold,select} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
+function reviewLinks(receipt){
+ if(!receipt)return [];
+ // Only the public source metadata of reviewed receipts, never account rows.
+ return [receipt,...receipt.extra].filter(r=>r.timing&&r.url?.startsWith('https://')).map(r=>({
+  url:r.url,label:[r===receipt?'정기 점검':'추가 대조',r.date,r.kind,new URL(r.url).hostname].join(' · '),
+  timing:r.timing
+ }));
+}
+
 export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Date()){
  const review=intakeStatus(asOf,now);
  const fresh=new Map(review?.rows.filter(r=>r.outcome==='new-observation'&&r.date&&r.url?.startsWith('https://'))
@@ -56,7 +65,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
-  return {route,input,window,sessions,role,reason:input?null:reason,reference};
+  return {route,input,window,sessions,role,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
  });
 }
 
@@ -245,6 +254,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    const originInfo=fold(section,'1.5 수집 경로와 트래커 대조');
    el(originInfo,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(originInfo,'small',r.scope);
+   for(const {url,label,timing} of selected.reviewLinks){
+    const a=el(el(originInfo,'p'),'a',label);
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+    el(originInfo,'small',timing);
+   }
    const gap=sourceGap(r.id);
    if(gap)el(originInfo,'p','1.5 B320 · '+gap.label);
    const review=checks[r.id];
@@ -300,11 +314,15 @@ export function routeCsv(rows,symbol,asOf,model){
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const comparisons=ref?.comparisons??[];
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
-  const urls=[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links].filter(Boolean))];
+  const receipts=row.reviewLinks??[];
+  const urls=[...new Set([v?.url,v?.secondUrl,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
   if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
+  for(const {url,label,timing} of receipts){
+   check[2]=[check[2],label,timing,'참고 링크 '+(urls.indexOf(url)+1)+'번'].filter(Boolean).join(' · ');
+  }
   const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?comparisonText(row,basis):basis,

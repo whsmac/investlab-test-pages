@@ -29,7 +29,8 @@ export function intakeStatus(asOf,now=new Date()){
   const receipt=CURATED_REPORT_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey);
   const primary=fresh&&receipts.find(c=>c.id===id&&c.key===r.receiptKey&&c.last===r.observedOn);
   const extra=primary?receipts.filter(c=>c.id===id&&c.last!==primary.last&&c.end===primary.end)
-   .map(c=>({date:c.last,url:c.url,kind:c.kind,later:c.last>asOf})):[];
+   .map(c=>({date:c.last,url:c.url,kind:c.kind,later:c.last>asOf,
+    timing:receiptTiming(c,{observedOn:c.last,sourceUrl:c.url},view.completedAt)})):[];
   const kind=receipt?.series==='IRATES_DTCC_CDX_NA_HY_5Y_EQUIVALENT_SPREAD_BP'?'등가 스프레드 환산 추정':
    receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
    primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
