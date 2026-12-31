@@ -7,7 +7,7 @@ import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
-import {forecast,chosenModel,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,focusModel,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
 const $ = selector => document.querySelector(selector);
 const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
@@ -114,8 +114,8 @@ function draw() {
 let stopWindow;
 function show(rows,items,inputIssues,expired=false) {
   stopWindow?.();
-  stopWindow=watchModel(picker.value,()=>show(rows,items,inputIssues,true));
-  const result=forecast(rows,$("#algorithm").value,items);
+  stopWindow=watchModel(focusModel,()=>show(rows,items,inputIssues,true));
+  const result=forecast(rows,focusModel,items);
   const {actual,estimates,matches,coverage} = result;
   const latest = actual.at(-1);
   // Only the displayed history changes. Keep the forecast, evidence and issue date fixed.
@@ -230,9 +230,8 @@ new ResizeObserver(draw).observe(chart);
 
 linkIndex(ticker);
 const picker=$('#algorithm');
-for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
-picker.value=chosenModel(sessionStorage.getItem('phase25.model'));
-picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange?.();};
+picker.add(new Option(models[focusModel],focusModel));
+picker.disabled=true;
 function marketAlerts(market){
  try{
   const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
@@ -270,7 +269,7 @@ async function refresh(){
       const reached=rules.filter(rule=>checkTrade(rule,data,last));
       if(reached.length){
         $('#tradeAlert').hidden=false;
-        const hit=reached.find(r=>r.model===picker.value)??reached[0];
+        const hit=reached.find(r=>r.model===focusModel)??reached[0];
         $('#tradeAlert').href='./phase25.html?'+new URLSearchParams({model:hit.model,symbol:hit.symbol})+'#10';
         $('#tradeAlert').textContent=[...new Set(reached.map(r=>r.symbol))].join(' · ')+' 조건 도달 '+reached.length+'건 · 10 전략 확인 →';
       }

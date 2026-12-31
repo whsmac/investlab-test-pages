@@ -149,12 +149,12 @@ export function render(root,market){
   peer.onchange=trend.onchange=scope.onchange=summarize;
   summarize();
  }
- const preferred=models[chosenModel(sessionStorage.getItem('phase25.model'))];
+ const preferred=models[chosenModel(sessionStorage.getItem('phase25.archiveModel'))];
  if(archive.some(r=>r.model===preferred))model.value=preferred;
  if(!archive.some(r=>r.model===model.value&&r.symbol===ticker.value))ticker.value=archive.find(r=>r.model===model.value).symbol;
  function remember(){
   const id=Object.keys(models).find(k=>models[k]===model.value);
-  if(id)sessionStorage.setItem('phase25.model',id);
+  if(id)sessionStorage.setItem('phase25.archiveModel',id);
  }
  model.onchange=()=>{
   remember();

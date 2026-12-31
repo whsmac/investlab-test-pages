@@ -34,7 +34,7 @@ export function simulate(prices,cash,shares,fee,fx,endFx,actions){
 const types={drop:'등록 종가 대비 하락률(%)',price:'지정가(USD)',index:'나스닥100 수준'};
 
 export async function render(root,market){
- const model=market?.model||focusModel;
+ const model=focusModel;
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
  if(sessionStorage.getItem('phase25.tradeSymbol')==='QLD')symbol.value='QLD';
  symbol.addEventListener('change',()=>sessionStorage.setItem('phase25.tradeSymbol',symbol.value));
@@ -84,14 +84,15 @@ export async function render(root,market){
   const ready=!!last&&quote?.date===last.date;
   save.disabled=!ready;
   hits.replaceChildren();
-  const other=rules.filter(r=>(r.symbol!==ticker||r.model!==model)&&checkTrade(r,data,last));
+  const other=rules.filter(r=>r.symbol!==ticker&&checkTrade(r,data,last));
   for(const r of other){
    const link=el(el(hits,'p'),'a',r.symbol+' · '+models[r.model]+' 조건 도달 →');
    link.href='phase25.html?'+new URLSearchParams({model:r.model,symbol:r.symbol})+'#10';
   }
   const selected=rules.filter(r=>r.symbol===ticker&&r.model===model);
-  for(const [i,rule] of selected.entries()){
-   const row=el(list,'article');
+  // Archived rules keep their original model and never enter the v3 plan.
+  function renderRule(parent,rule,i){
+   const row=el(parent,'article');
    const hit=checkTrade(rule,data,last),valid=hit!==null;
    const badge=el(row,'b',(i+1)+'단계 · '+(rule.paused?'일시정지':valid?(hit?'조건 도달 · '+last.date:'대기'):'시세·분할 확인 필요'));
    if(hit)badge.setAttribute('role','alert');
@@ -104,12 +105,24 @@ export async function render(root,market){
    };
    el(row,'button','삭제').onclick=()=>{if(editing===rule)endEdit();rules.splice(rules.indexOf(rule),1);persist();};
   }
+  selected.forEach((rule,i)=>renderRule(list,rule,i));
+  const archived=new Map();
+  for(const rule of rules){
+   if(rule.symbol!==ticker||rule.model===model)continue;
+   if(!archived.has(rule.model))archived.set(rule.model,[]);
+   archived.get(rule.model).push(rule);
+  }
+  for(const [id,group] of archived){
+   const panel=fold(list,models[id]+' · 기존 규칙 '+group.length+'개');
+   panel.open=group.some(rule=>checkTrade(rule,data,last));
+   group.forEach((rule,i)=>renderRule(panel,rule,i));
+  }
   if(!last)return el(graph,'p','나스닥100 종가 확인 대기');
   const levels=(ready?ticker+' $'+fmt(quote.close)+' · ':'')+'NDX '+fmt(last.close);
   el(fold(info,levels+' · 보고'), 'small',last.date+' · Yahoo Finance 보고 · '+levels);
   if(!ready)el(info,'p',ticker+' · 나스닥100과 같은 날의 종가 확인 대기');
   // Editing position sizes does not change the public index inputs.
-  if(!projection||model!==focusModel)projection=forecast(ndx,model,market.items);
+  if(!projection)projection=forecast(ndx,model,market.items);
   const {actual,estimates,coverage}=projection;
   const summary=inputSummary(market,projection);
   if(summary)el(info,'small',summary);

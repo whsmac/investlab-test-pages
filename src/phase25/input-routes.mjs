@@ -518,9 +518,16 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      chart.samples?v=>referenceValue(r.id,v):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
-    let dates,observed=chart.labels.length-1;
+    // Only reuse a point if both its observation date and source still match.
+    const readings=state.readings??=new Map();
+    const saved=readings.get(r.id);
+    const restored=saved&&chart.samples?chart.samples.findIndex((p,i)=>
+     chart.labels[i]===saved.date&&p.url===saved.url&&p.source===saved.source):-1;
+    let dates,observed=restored>=0?restored:chart.labels.length-1;
     const onRead=citation?i=>{
      observed=i;
+     const sample=chart.samples[i];
+     readings.set(r.id,{date:chart.labels[i],url:sample.url,source:sample.source});
      if(!citation.open||!dates)return;
      dates.selectedIndex=i;
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
@@ -563,12 +570,20 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
     }:undefined;
     const selectPoint=plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
      readingNote:i=>observationReading(chart.samples?.[i],asOf)});
+    if(restored>=0)selectPoint?.(restored);
     if(citation&&selectPoint)citation.ontoggle=()=>{
      if(!citation.open)return;
      if(!dates){
       dates=select(citation,'관측일 선택',chart.labels.map((label,i)=>
        label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
       dates.onchange=()=>selectPoint(dates.selectedIndex);
+      const jump=el(citation,'button','↑ 선택한 지점으로');
+      jump.type='button';
+      jump.onclick=()=>{
+       const canvas=canvasBox.querySelector('canvas');
+       canvas.focus({preventScroll:true});
+       canvas.scrollIntoView({block:'center'});
+      };
       if(chart.notice)el(citation,'div',chart.notice);
      }
      onRead(observed);

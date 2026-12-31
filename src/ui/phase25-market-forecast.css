@@ -124,3 +124,5 @@ header:has(.forecast-picker) span{white-space:nowrap}
 .point-controls button:disabled{opacity:.55;cursor:default}
 .point-controls button:enabled:is(:hover,:focus-visible){border-color:var(--blue);color:var(--blue)}
 .forecast-layout #panel .point-controls{order:1}
+
+#algorithm:disabled,main>label>select:disabled{opacity:1;appearance:none;color:#d4e8ff;-webkit-text-fill-color:currentColor;cursor:default}

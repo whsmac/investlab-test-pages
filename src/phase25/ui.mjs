@@ -75,7 +75,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
  const ratios=positions(labels,calendar);
  const sameDate=calendar&&new Set(labels).size!==labels.length;
  const sync=pointControls(reading,selectPoint);
- let selected=reference>0?reference:labels.length-1,pixels=[];
+ let selected=reference>0?reference:labels.length-1,pixels=[],axes;
  canvas.tabIndex=0;
  canvas.setAttribute('role','slider');
  canvas.setAttribute('aria-label',names.join(' · '));
@@ -92,20 +92,27 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   c.font=w>=540?'14px system-ui':'12px system-ui';c.lineJoin='round';
   const measure=text=>c.measureText(text).width;
   const top=marks.length?30:12,bottom=h-30;
-  const scale=levelScale(values,bottom-top);
-  const left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10),right=w-8;
-  pixels=ratios.map(t=>left+(right-left)*t);
+  // Pointer movement changes the reading, not the chart geometry.
+  if(!axes||axes.w!==w||axes.h!==h||axes.top!==top||axes.d!==d){
+   const scale=levelScale(values,bottom-top);
+   const levels=scale.ticks.map(v=>({v,text:scale.format(v)}));
+   const left=Math.ceil(Math.max(...levels.map(t=>measure(t.text)))+10),right=w-8;
+   pixels=ratios.map(t=>left+(right-left)*t);
+   const ticks=axisTicks(labels,i=>pixels[i],left,right,measure,reference>=0?reference:marks[0]?.[0]);
+   axes={w,h,top,d,scale,levels,left,right,ticks};
+  }
+  const {scale,levels,left,right,ticks}=axes;
   const x=i=>pixels[i],y=v=>top+(bottom-top)*scale.ratio(v);
   if(reference>=0&&reference<labels.length-1){
    c.fillStyle='#ffcb7410';c.fillRect(x(reference),top,right-x(reference),bottom-top);
   }
   c.textAlign='right';c.fillStyle='#c2d5eb';
-  for(const v of scale.ticks){
-   c.fillText(scale.format(v),left-7,y(v)+4);
+  for(const {v,text} of levels){
+   c.fillText(text,left-7,y(v)+4);
    c.strokeStyle='#354862';c.lineWidth=1;c.beginPath();c.moveTo(left,y(v));c.lineTo(right,y(v));c.stroke();
   }
   c.textAlign='left';
-  for(const tick of axisTicks(labels,x,left,right,measure,reference>=0?reference:marks[0]?.[0])){
+  for(const tick of ticks){
    c.fillStyle='#c2d5eb';c.fillText(tick.text,tick.start,h-8);
    c.fillStyle='#94a9ca26';c.fillRect(x(tick.i),top,1,bottom-top);
   }
