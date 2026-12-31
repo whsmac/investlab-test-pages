@@ -1,6 +1,6 @@
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
-import {scalarNumber,moneySpec,moneyNumber,moneyLabel} from './phase15-scalar-chart.mjs';
+import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,majorIndexModel,MAJOR_INDEX_IDS,atObservation} from '../market/phase15-overview-model.mjs';
 import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
@@ -14,15 +14,15 @@ const priority=[...Object.keys(names),'usdkrw','wti','gold'];
 const day=d=>Date.parse(d)/86400000;
 const date=(d,y=false)=>d.slice(y?0:5).replaceAll('-','.');
 const fmt=(v,dp=2)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
-const moneyFor=m=>moneySpec(m.unit,m.kind==='flow');
+export const moneyFor=m=>moneySpec(m.unit,m.kind==='flow',{id:m.item.id,value:m.view?.latest?.value??m.points?.at(-1)?.value});
 const shownUnit=m=>moneyFor(m)?.unit||m.unit;
 const number=(v,m)=>moneyFor(m)?moneyNumber(v,moneyFor(m)):m.item.id==='us10y'?scalarNumber(m.item,v):fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
 const one=(s,n=document)=>n.querySelector(s);
 const make=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n};
-function sign(change,m){
+export function sign(change,m){
  if(!change||!Number.isFinite(change.value))return '';
  const {value:v,unit}=change;
- const money=moneyFor(m);if(money&&(unit==='금액'||moneySpec(unit,m.kind==='flow')))return moneyLabel(v,money,{signed:true,digits:m.kind==='flow'?0:2});
+ const money=moneyFor(m);if(money&&(unit==='금액'||moneySpec(unit,m.kind==='flow')))return moneyChangeLabel(v,money);
  return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),unit==='%'||Math.abs(v-Math.round(v))>1e-8?2:0)+(unit==='금액'?'':unit==='%'?'%':' '+unit);
 }
 const resizeSet=new Map();
@@ -181,8 +181,8 @@ function attachProbe(c){
  probe.onpointercancel=()=>{pointer=null;update(c)};
  probe.oninput=()=>{if(pointer===null)changeDate(pts[Number(probe.value)].date);else update(c)};
 }
-function appendReferencePlot(box,r,flow=false){
- const money=moneySpec(r.unit,flow);
+function appendReferencePlot(box,r,flow=false,id=''){
+ const money=moneySpec(r.unit,flow,{id,value:r.value??r.points?.at(-1)?.value});
  if(r.points?.length>=2){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 300 90');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.periodNote+(money?' · '+money.unit:''));
   const vals=r.points.map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals),pad=r.unit==='%'?Math.max(0,(.15-(max-min))/2):0,lo=min-pad,hi=max+pad,from=day(r.points[0].date),to=day(r.points.at(-1).date);
@@ -198,18 +198,18 @@ function appendReferencePlot(box,r,flow=false){
   if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2,...(r.sparse||coords.length<=3?{'stroke-dasharray':'5 3'}:{})});}
   coords.forEach(([cx,cy],i)=>{if(r.discrete||r.sparse||coords.length<=3||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
   add('text',{x:left,y:80,fill:'#bccbe0','font-size':11},r.points[0].date);add('text',{x:right,y:80,'text-anchor':'end',fill:'#bccbe0','font-size':11},r.points.at(-1).date);
-  box.append(svg,make('small',r.periodNote));
+  box.append(svg,make('small',r.periodNote+(money?' · 단위: '+money.unit:'')));
  }
 }
-function referenceBlock(r,flow=false){
- const money=moneySpec(r.unit,flow);
+export function referenceBlock(r,flow=false,id=''){
+ const money=moneySpec(r.unit,flow,{id,value:r.value??r.points?.at(-1)?.value});
  const box=make('div','');box.className='tracker-public-reference';
  const value=make('strong',money&&Number.isFinite(r.value)?moneyLabel(r.value,money):r.display||(r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit));value.className='tracker-ref-value';
  const meta=make('p',[r.asOf?'기준 '+r.asOf:'기준일 미확인',r.kind,r.note].join(' · '));
  const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
  box.append(value,make('small',(r.asOf?'기준 '+r.asOf:'관측일 미확인')+' · '+r.kind+' · 공개 참고'));
- if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(moneySpec(r.changeUnit?.trim(),flow)?moneyLabel(r.change,moneySpec(r.changeUnit.trim(),flow),{digits:flow?0:2}):r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className='tracker-ref-change '+(r.change>0?'positive':r.change<0?'negative':'muted');box.append(change);}
- appendReferencePlot(box,r,flow);
+ if(Number.isFinite(r.change)){const change=make('span',(r.change>0?'▲ +':r.change<0?'▼ ':'— ')+(moneySpec(r.changeUnit?.trim(),flow,{id,value:r.value})?moneyChangeLabel(r.change,moneySpec(r.changeUnit.trim(),flow,{id,value:r.value}),{signed:false}):r.change.toFixed(2)+(r.changeUnit||'%'))+' · '+r.changeBasis);change.className='tracker-ref-change '+(r.change>0?'positive':r.change<0?'negative':'muted');box.append(change);}
+ appendReferencePlot(box,r,flow,id);
  const d=make('details','');d.className='tracker-details';d.append(make('summary','출처·관측 기준'),meta,a);for(const point of r.points||[]){if(point.sourceUrl&&point.sourceUrl!==r.url){const link=make('a',point.date+' 관측 출처');link.href=point.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';d.append(link);}}box.append(d);return box;
 }
 function build(card,m){
@@ -246,9 +246,9 @@ function build(card,m){
  if(m.major){
   if(publicRef){
    if(m.publicPrimary){const note=make('p',publicRef.note);const link=make('a',publicRef.source);link.href=publicRef.url;link.target='_blank';link.rel='noopener noreferrer';info.append(note,link);for(const point of publicRef.points||[]){if(point.sourceUrl&&point.sourceUrl!==publicRef.url){const a=make('a',point.date+' 관측 출처');a.href=point.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';const p=make('p','');p.append(a);info.append(p);}}}
-   else {const detail=make('details','');detail.className='tracker-details';detail.append(make('summary','별도 공개 관측 · 원자료'),referenceBlock(publicRef,m.kind==='flow'));info.append(detail);}
+   else {const detail=make('details','');detail.className='tracker-details';detail.append(make('summary','별도 공개 관측 · 원자료'),referenceBlock(publicRef,m.kind==='flow',id));info.append(detail);}
   }
- }else if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef,m.kind==='flow'));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
+ }else if(publicRef&&(!m.view.latest||id==='margin_debt'||longPublic||dowMonthPublic||(['dow','nasdaq','sox','us2y'].includes(id)&&publicRef.asOf>m.view.latest.date))){dateLabel.after(referenceBlock(publicRef,m.kind==='flow',id));if(!m.view.latest){q('.il-numbers').classList.add('tracker-public-only');dateLabel.hidden=true;}}
  const btcClose=newerBtcUtcClose(id,m.view.latest?.date,publicRef?.asOf);
  if(btcClose){
   const line=make('small','');line.className='tracker-date-label';
@@ -278,7 +278,7 @@ function build(card,m){
   const history=m.history?.points?.length>=2?m.history.points:m.item.rows||[];const recent=history.slice(-12);
   if(!m.major&&!['range','multi','flow'].includes(m.kind)&&m.view.latest&&recent.length>=2&&recent.every((p,i)=>Number.isFinite(p.value)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(!i||p.date>recent[i-1].date))){
    const chart=make('div','');chart.className='tracker-recent-plot';
-   appendReferencePlot(chart,{points:recent,unit:m.unit,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'});empty.append(chart);
+   appendReferencePlot(chart,{points:recent,unit:m.unit,discrete:m.item.cadence==='비정기',gapDays:m.item.cadence==='일간'?7:m.item.cadence==='월간'?45:undefined,periodNote:'최근 확인 관측 '+recent.length+'개 · 선택 기간 변화 아님'},m.kind==='flow',id);empty.append(chart);
   }
   if(m.item.id==='fed_target_range'&&!m.view.points?.length&&publicRef){
    empty.hidden=false;empty.textContent='';
@@ -297,7 +297,7 @@ function build(card,m){
   const reference=make('div','');reference.className='il-flow-reference';
   reference.append(make('small','기존 공개 참고 · 동일 트래커 원행 미대조'));
   for(const r of refs){
-   const line=make('p','');line.append(make('strong',(moneySpec(r.unit,m.kind==='flow')?moneyLabel(r.value,moneySpec(r.unit,m.kind==='flow')):r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit)),document.createTextNode(r.label+' · '+r.kind+' · '+r.basis+' · '));
+   const line=make('p','');line.append(make('strong',(moneySpec(r.unit,m.kind==='flow',{id,value:r.value})?moneyLabel(r.value,moneySpec(r.unit,m.kind==='flow',{id,value:r.value})):r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit)),document.createTextNode(r.label+' · '+r.kind+' · '+r.basis+' · '));
    const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a,document.createTextNode(' · '+r.note));reference.append(line);
   }
   if(flowIssue)reference.append(make('p',flowIssue));
