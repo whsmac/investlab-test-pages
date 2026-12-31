@@ -1,6 +1,6 @@
 import {appendFngDisplayPoints} from '../market/phase15-fng-public-reference.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
-import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,BNP_FORWARD_PE_REFERENCE,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,HBM_SPOT_REPORT,MEMORY_WIP_REPORT,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,ctaComparablePoints,ctaForecastSeries,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_PRESEASON,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_KRUNGSRI_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_DIRECT_OFFER,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
@@ -229,6 +229,20 @@ function flowComparison(card,id){
   d.append(el('small','muted','BofA 별도 모델: 12/17 종가 기준 연말 +'+num(mid.alternate.value)+'십억 USD · 12/20 보도 · 추정 · Goldman과 합산/연결 안 함'));addSource(d,mid.alternate.source,mid.alternate.url);card.append(d);
  }
 }
+function bnpPeReference(card,id){
+ const b=BNP_FORWARD_PE_REFERENCE,n=b.ntm,ndx=id==='nasdaq100_forward_pe',v=ndx?n.ndx:n.sox,d=details('BNP Paribas · 별도 선행 P/E 보고');
+ d.append(el('p','tracker-insight',num(v.value)+'배 · 15년 평균 '+num(v.average)+'배'),
+  el('small','muted',n.edition+' 보고판 · 기준일 미확인 · '+b.kind+' · 10년 평균·기존 그래프와 별도'));
+ addSource(d,b.source+' · NTM P/E 표',n.url);
+ if(ndx){
+  d.append(pointLine([{label:'공개 선행 P/E 표',points:b.tablePoints}],{label:'확인된 평가일별 공개 Forward P/E',unit:'배',connect:false,reported:true,compact:true}),
+   el('small','muted',b.note),
+   el('p','tracker-insight',b.monthOnly.month+' 보고판 '+num(b.monthOnly.value)+'배 · 정확한 평가일 미확인 (그래프 제외)'));
+  for(const r of b.tablePoints)addSource(d,b.source+' · '+r.date+' 기준 · '+(r.published||r.publishedMonth)+' 공개',r.url);
+  addSource(d,b.source+' · '+b.monthOnly.month+' 보고판',b.monthOnly.url);
+ }
+ card.append(d);
+}
 function soxComparison(card){
  const n=SOX_NTM.at(-1);
  card.append(el('h4','','Nasdaq 공식 공개 보고서 · NTM P/E'),
@@ -383,9 +397,9 @@ function longCard(c,key,releases=[]){
   dHist.append(el('p','tracker-insight','2031년 12월 만기 · '+num(latest.points[0].value)+' → '+num(latest.points.at(-1).value)+' '+m.unit+' · '+(ig?'스프레드 확대':'거래가격 하락')));
   dHist.append(pointLine(m.series.map((s,i)=>({label:s.maturity+' 만기',color:['#87aeff','#c2a0f4','#44d5ba'][i],points:s.points})),{label:'CDX 만기별 거래 중앙값',unit:m.unit,gapDays:14,compact:true,reported:true}),el('small','muted',h.published+' 공개 · '+h.kind+' · '+h.basis+' · 최신 12/29 집계와 병합하지 않음'));
   dHist.append(el('small','muted','2025년 11월 이후 만기별 공개 예시 중 2031년 6월·12월 만기는 정확한 날짜/값이 제공된 점만 표시하며 중간 관측을 생성하지 않음'));addSource(dHist,h.source,h.url);card.append(dHist);
-  const l=CDX_LCH_REFERENCE,d=details('청산기관 정산가격 참고');d.append(el('p','muted',l.date+' 평가 · '+l.published+' 공개 · S47 V1 5Y · '+(ig?l.ig:l.hy)+' · '+l.kind+' · 원표 표시값, 시장 스프레드(bp)와 별도'));addSource(d,l.source,l.url);card.append(d);
+  const l=CDX_LCH_REFERENCE,d=details('청산기관 정산가격 참고');d.append(el('p','muted',l.date+' 평가 · '+l.published+' 공개 · S47 V1 5Y · '+(ig?l.ig:l.hy)+' · '+l.kind+' · 원표 표시값, 시장 스프레드(bp)와 별도'));addSource(d,l.source,l.url);if(!ig){const next=CDX_LCH_HY_FOLLOWUP;d.append(el('p','muted',next.date+' 평가 · '+next.published+' 공개 · S47 V1 5Y · '+next.value+' · '+next.kind),el('small','muted',next.note));addSource(d,next.source,next.url);}card.append(d);
  }
- addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);if(item.id==='sox_forward_pe')soxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
+ addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);if(item.id==='sox_forward_pe')soxComparison(card);if(['nasdaq100_forward_pe','sox_forward_pe'].includes(item.id))bnpPeReference(card,item.id);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
 }
 function earningsCard(c,releases){
  const card=el('article','il-panel tracker-compact-card'),m=c.model;card.append(el('h3','',m.item.label));
