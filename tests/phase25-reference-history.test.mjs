@@ -351,6 +351,9 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
   assert.equal(evidence.points.length,2);
   assert.equal(evidence.change,undefined);
  }
+ assert.match(at('nasdaq100_futures').basis,/보도값 차이 180.25 pt · 등락폭 아님/);
+ assert.match(at('cnn_fear_greed').basis,/보도값 차이 1 점 · 등락폭 아님/);
+ assert.match(at('btc_etf').basis,/백만 USD.*-16.026/);
  assert.match(at('cnn_fear_greed').timing,/사후 참고/);
  assert.match(at('retail_buying').timing,/종가 전 공개 미확인/);
  assert.equal(at('pension_buying').points[0].value,32);

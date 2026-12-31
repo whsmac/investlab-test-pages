@@ -1,3 +1,4 @@
+import {etfTotals} from '../src/phase25/comparison-evidence.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {pairedReports} from '../src/phase25/paired-reports.mjs';
@@ -33,6 +34,9 @@ export function conflictEvidence(d,asOf,modules){
  const {FARSIDE_B174:f,FARSIDE_B174_BLANK_DATES:blank,FARSIDE_B186:review}=modules.flows;
  const {BTC_ETF_HISTORY_RECEIPT:receipt,BTC_ETF_HISTORY_URL:url}=modules.coin;
  const n=f.commonDateRows-blank.length;
+ const totals=etfTotals(f);
+ if(!totals||receipt.zeroRows!==blank.length||f.checkedOn!==review.reviewedOn||
+    review.lastValidDate!==f.last||review.coinBossRows!==receipt.count||review.coinBossBytes!==receipt.bytes)fail();
  if(receipt.sha!==f.coinBossSha||receipt.sha!==review.coinBossSha||!review.exactReceiptUnchanged||
     receipt.first!==f.first||receipt.last!==f.last||receipt.count!==f.commonDateRows||
     review.pendingDate!==f.latestAllBlankNotInCoinBoss||review.reviewedOn>asOf||
@@ -43,7 +47,7 @@ export function conflictEvidence(d,asOf,modules){
     n-a.value!==f.differentDisplayedTotals||n-b.value!==f.differentAfterRounding||
     r.display!=='일별 순유입 미확정'||r.kind!=='대조 기록 · 수치 제외')fail();
  return [f.first+' ~ '+f.last+' Farside / CoinBoss 대조 기록 · 공란 '+blank.length+'일 제외 '+n+
-  '일 중 표시 합계 '+(n-a.value)+'일 불일치 · 소수 첫째 자리 반올림 후 '+(n-b.value)+'일 불일치 · '+review.pendingDate+' 공란 별도',url];
+  '일 중 표시 합계 '+(n-a.value)+'일 불일치 · 소수 첫째 자리 반올림 후 '+(n-b.value)+'일 불일치 · '+review.pendingDate+' 공란 별도 · '+totals,url];
 }
 
 // This ledger lists shared observations only. The dates of publication and
