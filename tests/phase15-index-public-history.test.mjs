@@ -122,3 +122,50 @@ test('CME public access change stays in collapsed detail and does not replace re
  const ui=readFileSync('src/ui/phase15-overview.mjs','utf8');
  assert.match(ui,/info\.append\(p,cme\)/);assert.match(ui,/info\.hidden=!expanded\.has\(id\)/);
 });
+
+test('major cards use one invariant source and closing observation across all six periods (11 indicators × 6)',async()=>{
+ const {majorIndexModel,MAJOR_INDEX_IDS,atObservation}=await import('../src/market/phase15-overview-model.mjs');
+ const calendar=Array.from({length:1140},(_,i)=>new Date(Date.UTC(2023,11,1+i)).toISOString().slice(0,10)).filter(d=>d<='2026-12-28'&&![0,6].includes(new Date(d).getUTCDay()));
+ const long=(id,end='2026-12-28')=>calendar.filter(d=>d<=end).map((date,i)=>({date,value:id.startsWith('us')&&!['usdkrw'].includes(id)?4+i/1000:1000+i,source:id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'verified fixture',estimated:false}));
+ const keys={dow:'fred-dow-b194',nasdaq:'giw-nasdaq-b195',sox:'giw-sox-b195',nasdaq100_futures:'nq-b160'};
+ for(const id of MAJOR_INDEX_IDS){
+  const full=long(id),hasAlt=id in keys;
+  const rows=hasAlt?[{date:'2026-12-29',value:3000},{date:'2026-12-30',value:3001}]:id==='usdkrw'?[...full,{date:'2026-12-29',value:1400,source:'Yahoo Finance KRW=X'}]:id==='us2y'?[]:full;
+  const item=make(id,rows);const chunks=hasAlt?[{key:keys[id],proof:'exact-receipt',rows:full}]:[];const snapshot=structuredClone({item,chunks});
+  const models=PERIODS.map(({id:p})=>majorIndexModel(item,p,chunks));
+  const first=models[0];
+  for(const [i,m] of models.entries()){
+   const p=PERIODS[i].id;assert.equal(m.view.latest.date,first.view.latest.date,id+' '+p+' date');assert.equal(m.view.latest.value,first.view.latest.value,id+' '+p+' quote');assert.equal(m.source,first.source,id+' '+p+' source');
+   assert.equal(m.points.at(-1).date,m.view.latest.date);assert.equal(m.points.at(-1).value,m.view.latest.value);assert.ok(m.points.length>=2,id+' '+p);
+   if(m.view.change){const baseline=m.points.find(r=>r.date===m.view.baseline);assert.ok(baseline);const expect=m.kind==='rate'?(m.view.latest.value-baseline.value)*100:(m.view.latest.value-baseline.value)/baseline.value*100;assert.ok(Math.abs(m.view.change.value-expect)<1e-8);assert.equal(atObservation(m,m.view.latest.date).row.value,m.view.latest.value);}
+   if(id==='nasdaq100_futures')assert.equal(m.view.change,null);
+  }
+  if(hasAlt){assert.equal(first.view.latest.date,'2026-12-28');assert.equal(first.separatePrimary.date,'2026-12-30');assert.notEqual(first.view.latest.value,first.separatePrimary.value);}
+  if(id==='usdkrw')assert.equal(first.source,'Federal Reserve H.10 DEXKOUS');
+  if(id==='us2y')assert.equal(first.view.latest.value,4.83);
+  assert.deepEqual({item,chunks},snapshot);
+ }
+});
+
+test('public-only index fallback remains one source and same end date; missing sessions are not fabricated',async()=>{
+ const {majorIndexModel}=await import('../src/market/phase15-overview-model.mjs');
+ for(const id of ['dow','nasdaq','sox','btc','nasdaq100_futures','us2y','nasdaq100']){
+  const item=make(id);const models=PERIODS.map(({id:p})=>majorIndexModel(item,p));
+  assert.ok(models.every(m=>m.publicPrimary&&m.view.latest.date===models[0].view.latest.date&&m.view.latest.value===models[0].view.latest.value));
+  for(const m of models)assert.equal(m.points.at(-1).value,m.view.latest.value);
+  if(['dow','nasdaq','sox','btc','nasdaq100_futures'].includes(id)){assert.ok(models.every(m=>m.sparse));assert.equal(models.at(-1).view.change,null);}
+ }
+ const rows=[{date:'2026-11-30',value:100},{date:'2026-12-21',value:110},{date:'2026-12-30',value:120}];
+ const m=majorIndexModel(make('sp500',rows),'1m');assert.equal(m.points.length,3);assert.equal(m.view.change,null);assert.ok(m.points[1].breakBefore&&m.points[2].breakBefore);
+});
+
+test('major index card keeps alternate references collapsed and labels the actual endpoint',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const ui=readFileSync('src/ui/phase15-overview.mjs','utf8');
+ const css=readFileSync('src/ui/phase15-mobile.css','utf8');
+ assert.match(ui,/if\(m\.major\)info\.append\(line\);else dateLabel\.after\(line\)/);
+ assert.match(ui,/detail\.append\(make\('summary','별도 공개 관측 · 원자료'\),referenceBlock\(publicRef\)\);info\.append\(detail\)/);
+ assert.match(ui,/info\.hidden=!expanded\.has\(id\)/);
+ assert.match(ui,/il-last-axis/);
+ assert.match(css,/#tracker-grid-indices\{align-items:stretch\}/);
+});
