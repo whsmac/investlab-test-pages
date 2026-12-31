@@ -66,8 +66,11 @@ export function priceEdition(id,url,asOf,date){
  const first=id==='ppi_core'&&ref.note.includes('4~6월 최초 발표')&&
   {'2026-04-01':'2026-05-13','2026-05-01':'2026-06-11','2026-06-01':'2026-07-15'}[date]===day&&validDay(day);
  const label=first?'BLS '+day+' 최초 발표판':bea&&validDay(day)?'BEA '+day+' 발표판 · FRED 지수로 계산':referenceLabel(url);
- const later=day?day>asOf:label.includes('2026-03판')&&asOf.slice(0,7)<'2026-03';
- return {edition:label+(later?' · 기준일 이후 판본 · 사후 참고':''),firstRelease:first?day:undefined};
+ // A dated archive identifies the cited edition, not necessarily the vintage
+ // that was available on the observation date. A month is not a day.
+ const editionDate=validDay(day)?day:url.startsWith('https://www.bls.gov/web/ppi/fdidperch.pdf#')?'2026-03':undefined;
+ const later=editionDate>asOf;
+ return {editionDate,edition:label+(later?' · 기준일 이후 판본 · 사후 참고':''),firstRelease:first?day:undefined};
 }
 
 // Split on missing months even when the next point uses the same document.

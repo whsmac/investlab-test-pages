@@ -511,3 +511,27 @@ test('사례 당일 대조와 선행 두 거래일의 공개 범위는 서로 �
  assert.match(reviewColumns('vix')[2],/원자료 미보존/);
  assert.match(reviewColumns('hy_spread')[1],/BAMLH0A0HYM2/);
 });
+
+test('사례별 물가 인용판의 날짜를 관측월이나 최초 발표일로 대체하지 않는다',async()=>{
+ const {caseTiming}=await import('../scripts/phase25-case-reports.mjs');
+ const {monthlyCaseEvidence}=await import('../src/phase25/reference-history.mjs');
+ const end='2026-06-24',previous=new Map([[end,'2026-06-23']]);
+ const pair=id=>monthlyCaseEvidence(id,[{start:'2026-05-27',end}],previous,end).windows[0];
+ const core=pair('ppi_core'),pce=pair('pce_headline');
+ assert.deepEqual([core.fromFirst,core.toFirst],['2026-05-13','2026-06-11']);
+ assert.match(caseTiming('ppi_core',core,end),/종료일 전 최초 발표판/);
+ assert.equal(pce.toVintage,'2026-12-23');
+ assert.equal(pce.toFirst,undefined);
+ assert.match(caseTiming('pce_headline',pce,end),/종료일 이후 인용판/);
+ assert.match(caseTiming('ppi_core',{fromVintage:'2026-03',toVintage:'2026-03'},end),/일자 미확인/);
+});
+
+test('사례 내 별도 보도 표본은 확인된 거래일만 남기고 종료일 대조를 계속 보류한다',async()=>{
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const start='2026-10-16',end='2026-11-12';
+ const previous=new Map([[end,'2026-11-11'],['2026-10-30','2026-10-29']]);
+ const [w]=referenceCoverage('nasdaq100_futures',previous,[{start,end}],end).daily;
+ assert.deepEqual(w.samples.map(p=>p.date),['2026-10-30']);
+ assert.ok(w.reason);
+ assert.equal(w.toValue,undefined);
+});

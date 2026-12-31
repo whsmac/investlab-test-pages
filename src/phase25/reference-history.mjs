@@ -350,9 +350,12 @@ export function monthlyCaseEvidence(id,cases,previous,asOf){
    missing.push({end,from,to,reason:[...excluded.values()].join(' · ')});
    continue;
   }
-  const edition=p=>prices?priceEdition(id,p.url,end,p.date)?.edition:'H.6 사후 관측판';
+  const edition=p=>prices?priceEdition(id,p.url,end,p.date):{edition:'H.6 사후 관측판'};
+  const left=edition(a),right=edition(b);
   windows.push({prior,end,from,to,fromValue:a.value,toValue:b.value,fromUrl:a.url,toUrl:b.url,
-   fromEdition:edition(a),toEdition:edition(b)});
+   fromEdition:left.edition,toEdition:right.edition,
+   fromVintage:left.editionDate,toVintage:right.editionDate,
+   fromFirst:left.firstRelease,toFirst:right.firstRelease});
  }
  const basis=prices?'전년 동월비':'잔액(십억 달러)';
  const detail=source+' · '+kind+' · 사례 종료월 전 두 달 '+basis+' 대조 '+windows.length+'/'+cases.length+

@@ -76,6 +76,16 @@ export function caseReports(d,asOf){
 export function caseTiming(id,w,end){
  if(w.reason)return '비교 보류';
  if(id==='sofr'&&w.to===end)return '종료일 이후 공표 · 다음 영업일';
+ if(w.fromVintage||w.toVintage){
+  const editions=[w.fromVintage,w.toVintage];
+  if(editions.some(date=>date>end))return '종료일 이후 인용판 포함 · 최초 발표와 별도';
+  if(editions.includes(end))return '종료일 인용판 · 마감 전 여부 미확인';
+  if(editions.every(validDay)){
+   if([w.fromFirst,w.toFirst].every(day=>validDay(day)&&day<end))return '종료일 전 최초 발표판 두 건 확인';
+   return '종료일 전 인용판 · 최초 발표일 별도';
+  }
+  return '인용판 일자 미확인 · 사후 참고';
+ }
  const dates=[w.fromEdition,w.toEdition].filter(validDay);
  if(dates.some(day=>day>end))return '종료일 이후 발표·보도';
  if(dates.includes(end))return '종료일 발표·보도 · 마감 전 여부 미확인';

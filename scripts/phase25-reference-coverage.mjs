@@ -170,6 +170,15 @@ export function referenceCoverage(id,previous,cases,asOf){
   w.earlier=earlierCase(id,eligible[i],previous,indexed);
   if(w.earlier.from)w.unit=cnn?'점':ref.unit;
  });
+ // Preserve isolated close reports on verified trading dates, without
+ // promoting them to a matching pair or inferring their release dates.
+ if(['dow','nasdaq','sox','nasdaq100_futures'].includes(id))daily.forEach((w,i)=>{
+  if(!w.reason)return;
+  const {start,end}=eligible[i];
+  w.samples=records.filter(r=>start<=r.date&&r.date<end&&previous.has(r.date)&&r.sourceUrl?.startsWith('https://'))
+   .map(r=>({date:r.date,value:r.value,url:r.sourceUrl}));
+  if(w.samples.length)w.unit=ref.unit;
+ });
  const alignment=[first?first+' ~ '+last:'기준일까지 관측 없음',
   '사례 '+eligible.length+'건 중 직전 거래일 미확인·구간 밖 '+gaps.session+'건',
   '관측 기간 밖 '+gaps.outside+'건','기간 내 관측 누락 '+gaps.missing+'건',
@@ -361,10 +370,10 @@ function caseRecord(d,session,inputs,reports){
   status:'참고 단일값',note:'12개월 선행 추정 · 일간 변화 아님'+(w.repeated?' · 직전 판과 동일':'')};
 }
 
-function caseMatrixRows(results){
+function caseMatrixRows(results,visit){
  const rows=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B',
   '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일','사례 종료일 기준 공개 구분',
-  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)']];
+  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)']];
  for(const [symbol,{asOf,definitions,sessionMap,verifiedWindows,caseInputs}] of Object.entries(results)){
   if(!verifiedWindows||verifiedWindows!==sessionMap.length||new Set(sessionMap.map(s=>s.end)).size!==verifiedWindows||
    definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 대조 범위 확인 필요');
@@ -375,11 +384,14 @@ function caseMatrixRows(results){
   for(const session of sessionMap)for(const d of definitions){
    const {start,end,prior}=session;
    const w=caseRecord(d,session,inputs,reports),p=w.earlier;
+   visit?.(symbol,asOf,end,d,w);
    const value=v=>v==null?'':typeof v==='number'?v:v.lower+'~'+v.upper;
    rows.push([symbol,asOf,start,end,d.id,d.label,w.status??(w.reason?'참고 보류':'참고 대조'),
     w.from,value(w.fromValue),w.to,value(w.toValue),w.unit,w.kind,w.source,w.fromUrl,w.fromEdition,
     w.toUrl,w.toEdition,w.upperUrl,w.reason,w.note,prior,caseTiming(d.id,w,end),
-    p?.note,p?.from,p?.fromValue,p?.fromEdition,p?.fromUrl,p?.to,p?.toValue,p?.toEdition,p?.toUrl]);
+    p?.note,p?.from,p?.fromValue,p?.fromEdition,p?.fromUrl,p?.to,p?.toValue,p?.toEdition,p?.toUrl,
+    w.fromVintage,w.toVintage,w.fromFirst,w.toFirst,
+    w.samples?.map(p=>p.date+' '+p.value+' '+w.unit+' '+p.url).join(' · ')]);
   }
  }
  return rows;
@@ -396,18 +408,50 @@ export function caseSummaryCsv(results){
  for(const row of caseMatrixRows(results).slice(1)){
   const [symbol,asOf,,end,id,label,status]=row;
   const key=symbol+'|'+id;
-  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),timings:new Map(),earlier:0});
+  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),timings:new Map(),earlier:0,sampled:0});
   const {counts,holds}=summary.get(key),i=states.indexOf(status);
   if(i<0)throw Error(id+' 분류 확인 필요 '+end);
   counts[i]++;
   const entry=summary.get(key),timing=row[22];
   entry.timings.set(timing,(entry.timings.get(timing)??0)+1);
   if(row[24]&&row[28])entry.earlier++;
+  if(row[36])entry.sampled++;
   const reason=row[19];
   if(reason)holds.set(reason,(holds.get(reason)??0)+1);
  }
- return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약'],
-  ...Array.from(summary.values(),({base,counts,holds,timings,earlier})=>[...base,...counts,
+ return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수'],
+  ...Array.from(summary.values(),({base,counts,holds,timings,earlier,sampled})=>[...base,...counts,
    Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · '),
-   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2])])]);
+   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled])]);
+}
+
+// Distinct public observations, not votes. Keep versions and publication dates
+// separate. The same observation can appear on either side of multiple pairs.
+export function caseObservationsCsv(results){
+ const unique=new Map();
+ caseMatrixRows(results,(symbol,asOf,end,d,w)=>{
+  function add(pair,side,role){
+   const date=pair[side],v=pair[side+'Value'];
+   if(v==null)return;
+   const value=typeof v==='number'?v:v.lower+'~'+v.upper;
+   const origin=pair[side+'Url']??(w.file&&w.file+' · '+w.ticker);
+   const edition=pair[side+'Edition'],vintage=pair[side+'Vintage'],first=pair[side+'First'];
+   const published=validDay(edition)?edition:undefined;
+   if(!date||!origin||!w.unit||!w.kind||!w.source)throw Error(d.id+' 관측 근거 누락 '+end);
+   const key=JSON.stringify([d.id,date,w.unit,w.kind,w.source,origin,w.upperUrl,published,vintage,first]);
+   if(!unique.has(key))unique.set(key,{value,fields:[d.id,d.label,date,value,w.unit,w.kind,w.source,
+    origin,w.upperUrl,published,vintage,first],uses:new Set()});
+   const item=unique.get(key);
+   if(item.value!==value)throw Error(d.id+' 같은 원문·판본 관측값 충돌 '+date);
+   item.uses.add(symbol+' '+asOf+' / '+end+' '+role);
+  }
+  for(const p of w.samples??[])add({to:p.date,toValue:p.value,toUrl:p.url},'to','구간 표본 · 공개일 미확인 · 모델 제외');
+  for(const side of ['from','to']){
+   if(!w.reason)add(w,side,w.status??'참고 대조');
+   if(w.earlier?.from)add(w.earlier,side,'선행 참고');
+  }
+ });
+ return encodeCsv([['지표 ID','지표','관측일 또는 월','값','단위','보고·추정','출처','원문 또는 게시 파일·코드',
+  '상한 원문','발표·보도일','물가 인용판','확인된 최초 발표일','참조 횟수','지수·전망 기준일 / 사례 종료일·활용'],
+  ...Array.from(unique.values(),({fields,uses})=>[...fields,uses.size,[...uses].join(' · ')])]);
 }
