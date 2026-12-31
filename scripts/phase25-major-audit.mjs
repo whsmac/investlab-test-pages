@@ -3,7 +3,7 @@
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
-import {historySeries} from '../src/phase25/public-history-reference.mjs';
+import {historySeries,indexComparison} from '../src/phase25/public-history-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -18,7 +18,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='b1a9d67e1d0c2e4802d40b79d74a64afcc007c8c';
+const release='10254223d4d6e8f75c2a06fd69e26267d3c6b332';
 async function sourceModules(ratesOnly=false){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -109,6 +109,7 @@ export async function majorCsv(items,results,report='major'){
     !MAJOR_INDEX_IDS.includes('gold')||MAJOR_INDEX_IDS.length!==12)throw Error('1.5 금 선물 배치 확인 필요');
  const layout=new Map(groups.filter(([id])=>id!=='gold'));
  if(layout.size!==47||new Set(majorIds).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
+ const periods=[['1.5 배포 기준','지표','기간','시작일','시작 종가(pt)','종료일','종료 종가(pt)','구분','FRED 출처','기존 시작일','기존 시작 종가(pt)','기존 자료','대조','일치 시 등락률(%)','활용']];
  const cards=new Map(majorIds.map(id=>{
   const item=items.get(id);
   const views=PERIODS.map(period=>majorIndexModel(item,period.id));
@@ -118,6 +119,25 @@ export async function majorCsv(items,results,report='major'){
    if(!p||!q||!last||p.date!==q.date||p.value!==q.value||last.date!==q.date||last.value!==q.value||
       daily.unit!==m.unit||daily.source!==m.source||p.sourceUrl!==q.sourceUrl)
     throw Error(id+' 1.5 기간별 최신 관측·그래프 끝점 불일치');
+  }
+  // The hosted graph includes boundary facts only. Check both dates,
+  // and keep the saved daily observations for the forecast's own pair.
+  if(['dow','nasdaq','sox'].includes(id)){
+   for(const [i,m] of views.entries()){
+    const period=PERIODS[i].id;
+    const {hosted,first,last,prior,status}=indexComparison(id,period);
+    assert.deepStrictEqual(m.points,hosted.points,id+' '+period+' 종가 판본 불일치');
+    const delta=(last.value/first.value-1)*100;
+    if(m.view.baseline!==first.date||m.view.change.value!==delta||m.view.change.unit!=='%'||
+       m.source!==hosted.source||m.unit!=='pt'||m.hostedChart.url!==hosted.url||
+       m.hostedChart.start!==first.date||m.hostedChart.end!==last.date||status==='종료 종가 불일치')
+     throw Error(id+' '+period+' 1.5 종가와 표시 기간 확인 필요');
+    periods.push([release,id,period,first.date,first.value,last.date,last.value,last.kind,hosted.url,
+     prior.date,prior.value,prior.sourceUrl,status,status==='일치'?delta.toFixed(2):'','모델 제외']);
+   }
+   const points=history.publicIndexReference(id,'3y').points;
+   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
+    url:p.sourceUrl,kind:p.kind,hosted:true}];
   }
   const points=views.reduce((a,m)=>m.points.length>a.length?m.points:a,[]);
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
@@ -145,7 +165,7 @@ export async function majorCsv(items,results,report='major'){
     ...settlementReview(d,asOf,gap)]);
   }
  }
- return encodeCsv(report==='funds'?funds:report==='flows'||report===true?review:rows);
+ return encodeCsv(report==='periods'?periods:report==='funds'?funds:report==='flows'||report===true?review:rows);
 }
 
 export async function rateReceiptCsv(asOf){

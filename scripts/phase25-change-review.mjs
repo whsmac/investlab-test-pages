@@ -65,6 +65,7 @@ export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip},as
  for(const [day,value] of [[a.old,a.before],[date,a.after]]){
   const found=points.filter(p=>(monthly?p.date.slice(0,7):p.date)===day);
   if(found.length!==1||!Number.isFinite(found[0].value))fail();
+  if(card.hosted&&day===a.old&&found[0].sourceUrl!==a.priorUrl)fail();
   const raw=found[0].value;
   if(day===a.old&&['nasdaq100_forward_pe','algo_buying','nand_price'].includes(id)&&found[0].url!==a.priorUrl)fail();
   if((inflation?Number(raw.toFixed(1)):raw)!==value)fail();

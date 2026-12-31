@@ -1,6 +1,7 @@
 // The saved 1.5 edition is evidence, not a point-in-time model input.
 // Do not equate effective dates, UTC end-of-day prices and release times.
-import {PUBLIC_BTC_ROWS,PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_NOTICE} from '../market/phase15-index-public-history.mjs';
+import {hostedIndexReference,publicIndexReference,PUBLIC_BTC_ROWS,PUBLIC_TGA_ROWS,PUBLIC_RATE_ROWS,PUBLIC_BTC_NOTICE} from '../market/phase15-index-public-history.mjs';
+import {PERIODS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 export const historySeries=new Map([
@@ -29,4 +30,31 @@ export function historyReferences(id,asOf){
  if(end>=0)append(rows[end],false);
  if(end<rows.length-1)append(rows.at(-1),true);
  return result;
+}
+
+
+export function indexComparison(id,period){
+ const hosted=hostedIndexReference(id,period),saved=publicIndexReference(id,period);
+ const first=hosted.points[0],last=hosted.points.at(-1);
+ const prior=saved.points[0],end=saved.points.at(-1);
+ const status=last.date!==end.date||last.value!==end.value?'종료 종가 불일치':
+  first.date!==prior.date?'시작일 다름':first.value!==prior.value?'시작 종가 불일치':'일치';
+ return {hosted,first,last,prior,end,status};
+}
+
+export function indexReferences(id,asOf){
+ if(!validDay(asOf)||!['dow','nasdaq','sox'].includes(id))return [];
+ const {hosted,last,status}=indexComparison(id,'1d');
+ const timing=last.date>asOf?' · 전망 기준일 이후':'';
+ const refs=[{source:hosted.source,url:hosted.url,detail:last.date+' '+last.value.toFixed(2)+
+  ' pt 종가 보고 · '+(status==='일치'?'기존 종가 대조 · 중복 집계 제외':status)+timing+' · 모델 입력 제외'}];
+ for(const {id:period,label} of PERIODS){
+  if(period==='1d')continue;
+  const {first,prior,status}=indexComparison(id,period);
+  if(status==='일치'||status==='종료 종가 불일치')continue;
+  const quote=p=>p.date+' '+p.value.toFixed(2)+' pt';
+  refs.push({source:'기존 자료 · '+label+' 비교 보류',url:prior.sourceUrl,
+   detail:'FRED '+quote(first)+' / 기존 자료 '+quote(prior)+' · 보고 · '+status+' · 변화량 및 모델 입력 제외'});
+ }
+ return refs;
 }

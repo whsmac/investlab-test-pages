@@ -889,3 +889,34 @@ export const PUBLIC_RATE_SOURCE='Federal Reserve / FRED DFEDTARL·DFEDTARU · �
 const RATE_CHANGES=[["2023-12-30",5.25,5.5],["2024-09-19",4.75,5.0],["2024-11-08",4.5,4.75],["2024-12-19",4.25,4.5],["2025-09-18",4.0,4.25],["2025-10-30",3.75,4.0],["2025-12-11",3.5,3.75],["2026-09-17",3.75,4.0],["2026-12-10",4.0,4.25]];
 // Verified 1097 paired published calendar-day rows; compress identical successive reported pairs, not estimates or event-only extrapolation.
 export const PUBLIC_RATE_ROWS=Object.freeze(Array.from({length:1097},(_,i)=>{const date=new Date(Date.UTC(2023,11,30+i)).toISOString().slice(0,10),[,lower,upper]=RATE_CHANGES.findLast(r=>r[0]<=date);return Object.freeze({date,value:Object.freeze({lower,upper}),source:PUBLIC_RATE_SOURCE,sourceUrl:'https://fred.stlouisfed.org/data/DFEDTARL',upperUrl:'https://fred.stlouisfed.org/data/DFEDTARU',estimated:false});}));
+
+// Official hosted FRED graph, NOT a redistributable raw history. The few
+// factual boundary closes below are independently checked against FRED's
+// 2026-12-30 publication; keep the provider's graph and logo intact.
+const HOSTED_INDEX_END='2026-12-30';
+const HOSTED_INDEX_BOUNDARIES=Object.freeze({'1d':'2026-12-29','1w':'2026-12-23','1m':'2026-11-30','6m':'2026-06-30','1y':'2025-12-30','3y':'2023-12-29'});
+const HOSTED_INDEX_COUNTS=Object.freeze({'1d':2,'1w':5,'1m':22,'6m':128,'1y':252,'3y':753});
+const HOSTED_INDEX_FACTS=Object.freeze([
+ ['2023-12-29',37689.54,15011.35,4175.47],
+ ['2025-12-30',48367.06,23419.08,7169.10],
+ ['2026-06-30',52319.20,26213.72,14246.96],
+ ['2026-10-30',51770.31,25437.00,10688.80],
+ ['2026-11-30',50823.73,24479.21,9438.71],
+ ['2026-12-23',50106.46,25028.96,9831.26],
+ ['2026-12-29',50455.94,24936.33,9634.80],
+ ['2026-12-30',49962.51,24729.82,9491.35]
+]);
+const HOSTED_INDEX_SERIES=Object.freeze({dow:['DJIA',1,'S&P Dow Jones Indices'],nasdaq:['NASDAQCOM',2,'Nasdaq'],sox:['NASDAQSOX',3,'Nasdaq']});
+export function hostedIndexReference(id,period){
+ const spec=HOSTED_INDEX_SERIES[id],start=HOSTED_INDEX_BOUNDARIES[period];
+ if(!spec||!start)return null;
+ const [series,column,publisher]=spec,url='https://fred.stlouisfed.org/series/'+series;
+ const source=publisher+' · FRED '+series;
+ const points=HOSTED_INDEX_FACTS.filter(([date])=>date>=start).map(r=>({date:r[0],value:r[column],source,sourceUrl:url,kind:'보고/관측'}));
+ const latest=points.at(-1),first=points[0];
+ const image='https://fred.stlouisfed.org/graph/fredgraph.png?'+new URLSearchParams({id:series,cosd:start,coed:HOSTED_INDEX_END,width:'640',height:'360'}).toString();
+ return {source,url,unit:'pt',kind:'보고/관측',asOf:latest.date,value:latest.value,points,
+  change:(latest.value/first.value-1)*100,changeUnit:'%',baseline:first.date,
+  chart:{image,url,label:'FRED '+series+' 일별 종가',start,end:HOSTED_INDEX_END,count:HOSTED_INDEX_COUNTS[period]},
+  note:'FRED 원출처 그래프 · 확인된 시작·종료 종가로 변화율 계산 · 계정 이력은 별도 상세 · 원전체 데이터 복제 없음'};
+}

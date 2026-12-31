@@ -7,7 +7,7 @@ import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mj
 import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
-import {publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
+import {hostedIndexReference,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {chipReferences,waferReport} from './chip-references.mjs';
 import {Z1_MARGIN_ALTERNATIVE,Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
@@ -156,7 +156,8 @@ const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
 // CSV imports can lose the reference-only flag. Preserve both endpoints
 // of the dashboard pair and its successor, including the previous article.
 function closeLinks(id){
- const pairs=[dashboardReference({id},'1Y'),publicIndexReference(id,'1d')];
+ const pairs=[dashboardReference({id},'1Y'),publicIndexReference(id,'1d'),
+  hostedIndexReference(id,'1d'),publicIndexReference(id,'3y')];
  return referenceSet([...(closePages[id]??[]),...pairs.flatMap(r=>[r?.url,...(r?.points??[]).map(p=>p.sourceUrl)]),
   publicIndexReference(id,'1w').points[0]?.sourceUrl,
   id==='dow'?publicIndexReference(id,'1m').points[0]?.sourceUrl:null]);

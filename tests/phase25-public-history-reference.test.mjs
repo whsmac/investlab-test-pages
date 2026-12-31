@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as history from '../src/market/phase15-index-public-history.mjs';
-import {historyReferences,historySeries} from '../src/phase25/public-history-reference.mjs';
+import {historyReferences,historySeries,indexComparison,indexReferences} from '../src/phase25/public-history-reference.mjs';
 import {alternativeInput} from '../src/phase25/alternative-editions.mjs';
 import {verifyHistory} from '../scripts/phase25-major-audit.mjs';
 
@@ -30,4 +30,18 @@ test('중간 관측 누락도 판본 차이로 감지한다',()=>{
  verifyHistory(history);
  const rows=history.PUBLIC_TGA_ROWS.filter((_,i)=>i!==40);
  assert.throws(()=>verifyHistory({...history,PUBLIC_TGA_ROWS:rows}),/tga 1.5/);
+});
+
+test('지수 종가 대조에서 기준일 이후 관측과 기간별 충돌을 분리한다',()=>{
+ for(const id of ['dow','nasdaq','sox']){
+  const [late,...holds]=indexReferences(id,'2026-12-29');
+  assert.match(late.detail,/2026-12-30 .*전망 기준일 이후.*모델 입력 제외/);
+  assert.equal(holds.length,id==='sox'?2:0);
+  assert.equal(indexComparison(id,'1d').status,'일치');
+  assert.ok(alternativeInput({id,url:late.url}));
+ }
+ const [,six,year]=indexReferences('sox','2026-12-29');
+ assert.match(six.detail,/2026-06-30 14246\.96 .*2026-06-30 14026\.18 .*시작 종가 불일치/);
+ assert.match(year.detail,/2025-12-30 .*2025-12-31 .*시작일 다름/);
+ assert.equal(indexComparison('sox','3y').status,'일치');
 });
