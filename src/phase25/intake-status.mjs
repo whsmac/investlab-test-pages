@@ -36,11 +36,21 @@ export function intakeStatus(asOf,now=new Date()){
   const later=validDay(r.observedOn)&&r.observedOn>asOf;
   const record=fresh&&(primary||receipt||RECURRING_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey));
   const timing=receiptTiming(record,r,view.completedAt);
-  return {id,label,extra,timing,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
+  // A later UTC day is certainly past the US close. Same-day collection
+  // alone cannot establish availability at the close or a publication time.
+  const collectedLater=!!timing&&!later&&validDay(r.observedOn)&&
+   new Date(record.collectedAt).toISOString().slice(0,10)>asOf;
+  return {id,label,extra,timing,collectedLater,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,
   fresh:rows.filter(r=>r.outcome==='new-observation').length,
+  collectedLater:rows.filter(r=>r.collectedLater).length,
   later:rows.filter(r=>r.outcome==='new-observation'&&r.later).length};
+}
+
+export function receiptStatus(r){
+ if(r.later)return '전망 기준일 이후 관측 · 소급 제외';
+ return r.collectedLater?'관측일은 기준일 이내 · 보관본은 기준일 이후 수집':'';
 }
 
 export function intakePanel(parent,asOf,coverage,ready){
@@ -48,6 +58,7 @@ export function intakePanel(parent,asOf,coverage,ready){
  if(!audit)return;
  const panel=fold(parent,'제안 v178 · 1.5 정기 점검과 47개 공개 모델 입력 대조');
  el(panel,'p',audit.checkedOn+' KST 점검 · 신규·보강 '+audit.fresh+'개 중 게시 종가 기준일('+asOf+') 이후 '+audit.later+'개');
+ if(audit.collectedLater)el(panel,'small','관측일은 기준일 이내이나 보관본은 이후 수집한 자료 '+audit.collectedLater+'개 · 수집 시각은 최초 발표 시각과 구분합니다.');
  el(panel,'small','점검 결과와 선택한 공개 모델의 입력 기준일을 따로 표시합니다. 보관 자료가 더 최신이어도 과거 종가에 소급하지 않습니다. 점검 실패는 확보 불가 판정이 아닙니다.');
  const count=audit.rows.reduce((n,r)=>n+r.extra.length,0);
  if(count){
@@ -68,7 +79,7 @@ export function intakePanel(parent,asOf,coverage,ready){
   const group=fold(panel,status+' · '+rows.length+'개');
   for(const r of rows){
    const item=used.get(r.id);
-   el(group,'p',r.label+' · '+(r.date??'관측일 미확인')+' · '+r.kind+(r.later?' · 게시 기준일 이후':''));
+   el(group,'p',r.label+' · '+(r.date??'관측일 미확인')+' · '+r.kind+(receiptStatus(r)?' · '+receiptStatus(r):''));
    if(r.timing)el(group,'small',r.timing);
    if(r.url?.startsWith('https://')){
     const a=el(group,'a',new URL(r.url).hostname+' 원천');
@@ -87,7 +98,7 @@ export function restoredIntake(audit,items,releases){
   const direct=archive.some(x=>x.date===r.date&&x.sourceUrl===r.url&&
    (r.id!=='cdx_ig'||x.kind==='보고')&&(r.id!=='cdx_hy'||x.kind==='추정'));
   const daily=!r.id.startsWith('cdx_')&&releases.some(x=>x.id===r.id&&x.asOf===r.date&&x.url===r.url&&x.state==='observation');
-  return {label:r.label,date:r.date,kind:r.kind,matched:direct||daily,later:r.later};
+  return {label:r.label,date:r.date,kind:r.kind,matched:direct||daily,later:r.later,collectedLater:r.collectedLater};
  });
  return {rows,matched:rows.filter(r=>r.matched).length};
 }

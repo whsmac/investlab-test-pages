@@ -5,7 +5,7 @@ import {walkPanel} from './owner-walk.mjs';
 import {ownerOutcomePanel} from './owner-outcomes.mjs';
 import {reportPanel} from './owner-reports.mjs';
 import {earningsReturns} from './earnings-returns.mjs';
-import {intakePanel} from './intake-status.mjs';
+import {intakePanel,receiptStatus} from './intake-status.mjs';
 import {hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxLevelOutlook,ndxConstituents} from './source-gaps.mjs';
 import {weeklyCreditReference,settlementReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
@@ -429,7 +429,7 @@ function archivePanel(root,market){
    if(intake){
     const detail=fold(output,'제안 v183 · 본인 보관 자료 대조 '+intake.matched+'/'+intake.rows.length+'개');
     el(detail,'small','신규·보강 기록과 본인 자료의 지표·기준일·출처가 일치하는지 확인합니다. 일치해도 전체 이력의 완전성이나 모델 사용을 보장하지 않습니다.');
-    for(const r of intake.rows)el(detail,'p',r.label+' · '+r.date+' · '+r.kind+' · '+(r.matched?'일치':'미확인')+(r.later?' · 게시 기준일 이후':''));
+    for(const r of intake.rows)el(detail,'p',r.label+' · '+r.date+' · '+r.kind+' · '+(r.matched?'일치':'미확인')+(receiptStatus(r)?' · '+receiptStatus(r):''));
    }
    for(const r of coverage){
     const matched=session.find(v=>v.symbol===r.symbol);

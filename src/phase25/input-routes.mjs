@@ -2,7 +2,7 @@ import {publicComparison,publicValue} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
-import {intakeStatus} from './intake-status.mjs';
+import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -43,7 +43,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Dat
   const update=receipt&&[
    review.checkedOn+' KST 점검',new URL(receipt.url).hostname,
    receipt.date+' 관측',receipt.kind,
-   receipt.later?'전망 기준일 이후 관측 · 소급 제외':'점검 기록만 사용 · 수치 입력 제외',receipt.timing
+   !receipt.later&&'점검 기록만 사용 · 수치 입력 제외',receiptStatus(receipt),receipt.timing
   ].filter(Boolean).join(' · ');
   const issue=inputIssues?.[id];
   const why=id==='usdkrw'&&fx?.fallbackFailed&&issue&&excluded.has(id)?

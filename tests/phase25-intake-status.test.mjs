@@ -114,3 +114,20 @@ test('1.5 수집 시각을 관측일이나 발표일로 대체하지 않는다',
  assert.ok(row.reason.includes(rate.timing));
  assert.ok(routeCsv(routes,'NDX',asOf,'v3').includes(rate.timing));
 });
+
+test('관측일이 기준일 이내인 후속 수집 기록을 미래 관측과 중복 집계하지 않는다',()=>{
+ const at=new Date('2026-12-30T22:34:11.398Z'),day='2026-12-29';
+ const audit=intakeStatus(day,at);
+ const ids=['sofr','btc','cdx_ig','cdx_hy','btc_etf'];
+ assert.deepEqual(audit.rows.filter(r=>r.collectedLater).map(r=>r.id),ids);
+ assert.equal(audit.collectedLater,ids.length);
+ assert.equal(audit.later,7);
+ assert.ok(audit.rows.every(r=>!r.collectedLater||(!r.later&&r.timing)));
+ assert.equal(intakeStatus('2026-12-30',at).collectedLater,0);
+ const restored=restoredIntake(audit,new Map(),[]);
+ assert.equal(restored.rows.filter(r=>r.collectedLater).length,ids.length);
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,at);
+ const label='보관본은 기준일 이후 수집';
+ assert.deepEqual(rows.filter(r=>r.reason.includes(label)).map(r=>r.route.id),ids);
+ assert.equal(routeCsv(rows,'NDX',day,'v3').split(label).length-1,ids.length);
+});
