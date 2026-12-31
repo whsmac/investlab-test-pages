@@ -19,8 +19,8 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
-import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_SOLD_SAMPLE_MONTHS,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl,chipSourceLabels} from './alternative-editions.mjs';
+import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_BUYSELLRAM_SAMPLE,GPU_SOLD_SAMPLE_MONTHS,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -196,16 +196,21 @@ function referenceComparisons(id,asOf){
    source,url:c.url,detail:c.published+' 보도 · '+c.through+'까지 · '+c.basis+publicationNote(c.published,asOf)
   }));
   const ask=trade.askComparison,later=ask.later,seller=GPU_DIRECT_OFFER;
+  const checkedAfter=date=>asOf&&date>asOf?' · 전망 기준일 이후 확인':'';
+  const survey=GPU_BUYSELLRAM_SAMPLE;
+  const aggregate={source:survey.source,url:survey.url,detail:survey.asOf+' 기준 · '+survey.first+' ~ '+survey.last+
+   ' · '+survey.sku+' · '+survey.kind+' '+usd(survey.value)+' '+survey.unit+' ('+survey.sample+'건) · '+
+   survey.note+' · '+survey.checked+' 확인 · 최초 공개일 미확인 · 모델 입력 제외'+checkedAfter(survey.checked)};
   const sample=GPU_SOLD_SAMPLE_MONTHS;
   const monthly={source:sample.source,url:sample.url,detail:sample.first+' ~ '+sample.last+' · '+sample.sku+
    ' · '+sample.kind+' · 월별 중앙값 ('+sample.unit+') · '+
    sample.points.map(p=>p.month+' '+usd(p.value)+' ('+p.sample+'건)').join(' / ')+
    ' · 마지막 거래 '+sample.latest.condition+' · '+sample.note+' · '+sample.checked+' 확인 · 최초 공개일 미확인 · 호가 변화 및 모델 입력 제외'+
-   (asOf&&sample.checked>asOf?' · 전망 기준일 이후 확인':'')};
-  return [...executions,...citations,...chip,monthly,
+   checkedAfter(sample.checked)};
+  return [...executions,...citations,...chip,monthly,aggregate,
    {source:seller.source,url:seller.url,detail:seller.checked+' 판매 페이지 확인 · '+seller.sku+' · '+seller.mpn+
     ' · '+usd(seller.value)+' USD · '+seller.kind+' · 제품 상태·주문·체결 미확인 · 이동 중앙값 제외'+
-    (asOf&&seller.checked>asOf?' · 전망 기준일 이후 확인':'')},
+    checkedAfter(seller.checked)},
    {source:seller.source,url:seller.datedSource,detail:seller.asOf+' 가격 안내 검색 요약 · 같은 호가의 날짜 참고 · 별도 관측 제외'+
     (asOf&&seller.asOf>asOf?' · 전망 기준일 이후 자료':'')},
    {source:ask.source,url:ask.url,detail:ask.asOf+' 기준 · '+ask.published+' 보도 · 호가 '+usd(ask.value)+
@@ -216,10 +221,10 @@ function referenceComparisons(id,asOf){
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
      ' · 배송·세금 제외 · 일별 체결가로 사용하지 않음'+(asOf&&offer.asOf>asOf?' · 전망 기준일 이후 조회':'')},
-   {source:'GPU Ledger · H100 PCIe',url:gpuRentalUrl,
-    detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'},
-   {source:'GPU Poet · H100 PCIe',url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
-    usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'}];
+   {source:chipSourceLabels.gpuRental,url:gpuRentalUrl,
+    detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'+checkedAfter('2026-12-30')},
+   {source:chipSourceLabels.gpuMonth,url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
+    usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'+checkedAfter(m.checked)}];
  }
  if(id==='hbm_price'){
   const h=HBM_LTA_RANGE_REFERENCE,spot=HBM_SPOT_REPORT,c=spot.corroboration;
@@ -233,7 +238,7 @@ function referenceComparisons(id,asOf){
    source:h.originalSource,url:h.originalURL,detail:h.published+' 원보도 · 장기 계약가 약 '+
     h.originalKRW.map(v=>v.toLocaleString('ko-KR')).join('~')+'원 · 계약일 미확인'+publicationNote(h.published,asOf)
   },{
-   source:'VLSI Korea Market · 개별 범위 페이지',url:hbmRangeSeries,
+   source:chipSourceLabels.hbmRange,url:hbmRangeSeries,
    detail:'2026-10-02 표기 · 일일 보드와 날짜 불일치 · 동일 범위의 중복 관측 제외'
   },{
    source:spot.source,url:spot.url,detail:spot.published+' 보도 · '+spot.sku+' '+spot.value.toLocaleString('en-US')+' '+spot.unit+
@@ -241,7 +246,7 @@ function referenceComparisons(id,asOf){
   },{
    source:c.source,url:c.url,detail:c.published+' 보도 · 동일 현물 보도 재인용 · 추가 관측 제외'+publicationNote(c.published,asOf)
   },...chip,hbmEstimate,{
-   source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
+   source:chipSourceLabels.hbmChart,url:HBM_PUBLIC_METHOD.excludedURL,
    detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
   },...HBM_GB_REPORTS.slice(0,-1).map(p=>({source:p.source,url:p.url,
    detail:p.date+' 보도 · HBM3E '+p.low+'~'+p.high+' USD/Gb 추정 · 규격·계약조건 미확인 · 변동률 제외'+publicationNote(p.date,asOf)}))];
@@ -701,7 +706,7 @@ function snapshot(id,asOf){
  }
  if(id==='gpu_price'){
   const r=DEFINITION_NOTES.find(x=>x.key==='gpu_price@value_source'&&x.corroboration);
-  return {source:'Aliteq / GPU Poet',url:r.corroboration,asOf:'2026-12-25',display:'H100 PCIe 80GB · 47,811 USD/card',kind:'호가 추정',note:r.verdict};
+  return {source:chipSourceLabels.gpuOffer,url:r.corroboration,asOf:'2026-12-25',display:'H100 PCIe 80GB · 47,811 USD/card',kind:'호가 추정',note:r.verdict};
  }
  const flow={algo_buying:['ctaWeek','CTA 1주 횡보 가정'],retail_buying:['retail','연간 누적 · 종료일 미확인'],pension_buying:['pension','연말 매수 전망']}[id];
  if(flow&&id!=='retail_buying'){

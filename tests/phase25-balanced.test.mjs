@@ -1028,3 +1028,19 @@ test('Micron 전사 장부금액과 재고회전일수의 발표일과 제품별
  assert.equal(history.at(-1).dioPublished,'2026-12-17');
  assert.equal(history.at(-1).filed,'2026-12-18');
 });
+
+test('GPU 표본 기간과 확인일을 분리하고 GPU·HBM 참고 자료는 출처명만 남아도 재입력에서 제외한다',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ for(const id of ['gpu_price','hbm_price']){
+  const ref=trackerReference(id,null,null,'2026-12-29');
+  for(const row of [ref,...ref.comparisons]){
+   assert.ok(alternativeInput({id,rows:[{source:row.source}]}),row.source);
+   assert.ok(alternativeInput({id,rows:[{sourceUrl:row.url}]}),row.url);
+  }
+ }
+ const survey=day=>trackerReference('gpu_price',null,null,day).comparisons.filter(r=>r.source.startsWith('BuySellRam'));
+ const rows=survey('2026-12-29');
+ assert.equal(rows.length,1);
+ assert.match(rows[0].detail,/11-26 기준.*08-27 ~ 2026-11-25.*용량 명시 없음.*29,275 USD\/카드 \(6건\).*합산 금지.*최초 공개일 미확인.*전망 기준일 이후 확인/);
+ assert.doesNotMatch(survey('2026-12-31')[0].detail,/전망 기준일 이후 확인/);
+});
