@@ -11,7 +11,7 @@ test('Hansuk correction defines 13 sections in the exact order and keeps every o
  assert.deepEqual(all.sort(),INDICATORS.map(x=>x.id).sort());
  assert.equal(all.length,48);assert.equal(INDICATORS.filter(x=>x.tracker).length,47);assert.equal(SECTIONS.length,12);
  const count=key=>TRACKER_LAYOUT.find(x=>x.key===key).ids.length;
- assert.equal(count('fed'),8);assert.equal(count('indices'),11);assert.equal(count('chip-prices'),4);assert.equal(count('sentiment'),3);assert.equal(count('pe'),3);assert.equal(count('earnings'),2);assert.equal(count('credit'),5);assert.equal(count('buying'),4);
+ assert.equal(count('fed'),8);assert.equal(count('indices'),12);assert.equal(count('chip-prices'),4);assert.equal(count('sentiment'),3);assert.equal(count('pe'),3);assert.equal(count('earnings'),2);assert.equal(count('credit'),5);assert.equal(count('buying'),4);
  assert.equal(INFLATION_PAIRS.length,3);assert.deepEqual(INFLATION_PAIRS.flatMap(x=>x.slice(1)),TRACKER_LAYOUT.find(x=>x.key==='inflation').ids);
 });
 test('the new continuous dashboard is mounted; private data controls remain original, no separate primary nav',()=>{
@@ -682,7 +682,7 @@ test('Micron four fiscal quarter inventory extends existing carrying amounts and
  assert.ok(m.rows.every(r=>r.total===r.finished+r.wip+r.raw&&r.filed>=r.date&&r.dioPublished>=r.date&&r.url.startsWith('https://')&&r.dioUrl.startsWith('https://')));
  assert.match(m.note,/제품별 실물 수량/);assert.match(m.rows.at(-1).productDirection,/DRAM·NAND DIO 모두 전분기 대비 감소/);
  const ui=readFileSync('src/ui/phase15-mobile.mjs','utf8');
- assert.match(ui,/micronDetails='<details/);assert.match(ui,/graphInventory\('Micron 연결 재고금액',mu.rows,'USD 백만',0,1/);
+ assert.match(ui,/micronDetails='<details/);assert.match(ui,/graphInventory\('Micron 연결 재고금액',mu.rows,'조달러',4,1e6/);
  assert.match(ui,/Number.isFinite\(r.dramDioUpperExclusive\)/);assert.match(ui,/r.dramDioUpperExclusive\+'일 미만'/);
 });
 
@@ -772,7 +772,7 @@ test('graph-first contract presentation uses the same six quarter keys and expli
 test('supplier inventory cards show all four amounts directly, retain units, and use balanced responsive grid',async()=>{
  const {MICRON_INVENTORY,SUPPLIER_INVENTORY,SAMSUNG_DS_INVENTORY}=await import('../src/market/phase15-public-gap-followup.mjs');
  const {inventoryAmountBars}=await import('../src/ui/phase15-mobile-charts.mjs');
- for(const [c,unit,digits,divisor] of [[MICRON_INVENTORY,'USD 백만',0,1],...SUPPLIER_INVENTORY.map(s=>[s,'조원',2,1e6]),[SAMSUNG_DS_INVENTORY,'조원',2,1e6]]){
+ for(const [c,unit,digits,divisor] of [[MICRON_INVENTORY,'조달러',4,1e6],...SUPPLIER_INVENTORY.map(s=>[s,'조원',2,1e6]),[SAMSUNG_DS_INVENTORY,'조원',2,1e6]]){
   const chart=inventoryAmountBars(c.rows.map(r=>({date:r.date,value:r.total/divisor})),unit,digits);
   assert.equal((chart.match(/class="tracker-inventory-value"/g)||[]).length,4);
   for(const r of c.rows){
@@ -841,5 +841,57 @@ test('CNN tracker screenshot wins current and comparison display; one visible ch
   const graph=shown.find(n=>n.tag==='svg');
   assert.ok(descendants(graph).some(n=>n.tag==='title'&&n.textContent.includes('2026-12-30 · 49 점 · 형님 트래커')));
   assert.match(readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),/if\(key==='sentiment'&&c.model.item.id==='cnn_fear_greed'\)return cnnTrackerCard\(c\)/);
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
+
+test('USD balance and flow presentation keeps exact raw amounts and dimensional units',async()=>{
+ const {moneySpec,moneyNumber,moneyLabel}=await import('../src/ui/phase15-scalar-chart.mjs');
+ const balance=moneySpec('USD 십억'),finra=moneySpec('USD 백만'),flow=moneySpec('USD 백만·분기(계절조정)',true);
+ assert.equal(moneyLabel(23623.4,balance),'23.6 조달러');
+ assert.equal(moneyLabel(91.3,balance,{signed:true,digits:2}),'+0.09 조달러');
+ assert.equal(moneyLabel(1360714,finra),'1.4 조달러');
+ assert.equal(moneyLabel(-87646,finra,{signed:true,digits:2}),'-0.09 조달러');
+ assert.deepEqual([68381.25,58568.75,-16288].map(v=>moneyLabel(v,flow)),['684억 달러','586억 달러','-163억 달러']);
+ assert.equal(flow.basis,'분기(계절조정)');assert.equal(moneyLabel(7.5,moneySpec('십억 USD',true)),'75억 달러');
+ assert.notEqual(moneyNumber(60,finra),'0.0');
+ for(const unit of ['%','bp','USD/트로이온스','USD','KRW/USD','배','조원'])assert.equal(moneySpec(unit),null);
+ assert.equal(TRACKER_LAYOUT.find(r=>r.key==='indices').ids.filter(id=>id==='gold').length,1);
+ assert.ok(!AUXILIARY_IDS.includes('gold'));
+});
+test('P/E has exactly one visible representative chart and one-decimal headline; balances and flows use their own units',async()=>{
+ const {longCard}=await import('../src/ui/phase15-tracker-layout.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)},configurable:true});
+ try{
+  const mount=(id,values,unit,key)=>{
+   const points=values.map((value,i)=>({date:'2026-0'+(i+1)+'-01',value}));
+   const panel=new Node('article');panel.append(new Node('svg'));
+   const item={id,label:id,unit,cadence:'월간',rows:points,references:[]};
+   return longCard({model:{item,history:{points,unit,view:{latest:points.at(-1)},tag:'보고'}},panel},key);
+  };
+  const visible=n=>n.children.flatMap(c=>c.tag==='details'&&!c.open?[c.children[0]]:[c,...visible(c)]);
+  for(const [id,v,label] of [['sp500_forward_pe',18.976,'19.0배'],['nasdaq100_forward_pe',19.29,'19.3배'],['sox_forward_pe',13.2,'13.2배']]){
+   const card=mount(id,id==='sp500_forward_pe'?[19,19.2,19.3,19.4,19.5,19.6,19.7,19.8,18.976]:[20,v],'배','pe');
+   const shown=visible(card);
+   assert.equal(shown.filter(n=>n.tag==='svg').length,1,id);
+   assert.ok(shown.some(n=>n.tag==='strong'&&n.textContent===label),id);
+   assert.ok(descendants(card).filter(n=>n.tag==='details').every(n=>!n.open),id);
+   assert.ok(descendants(card).filter(n=>n.tag==='svg').length>1,id);
+  }
+  for(const [id,vs,unit,key,headline,change] of [
+   ['m2',[23532.1,23623.4],'USD 십억','credit','23.6 조달러','+0.09 조달러'],
+   ['margin_debt',[1448360,1360714],'USD 백만','credit','1.4 조달러','-0.09 조달러'],
+   ['retail_buying',[166629.75,68381.25],'USD 백만·분기(계절조정)','buying','684억 달러','-982억 달러'],
+   ['institutional_buying',[73410,58568.75],'USD 백만·분기(계절조정)','buying','586억 달러','-148억 달러'],
+   ['pension_buying',[6395,-16288],'USD 백만·분기(계절조정)','buying','-163억 달러','-227억 달러']
+  ]){
+   const card=mount(id,vs,unit,key),shown=visible(card),svg=shown.find(n=>n.tag==='svg');
+   assert.ok(shown.some(n=>n.tag==='strong'&&n.textContent===headline),id);
+   assert.ok(shown.some(n=>n.tag==='small'&&n.textContent.includes(change)),id);
+   assert.match(svg.attrs['aria-label'],key==='buying'?/억 달러/:/조달러/);
+   assert.ok(descendants(svg).some(n=>n.tag==='title'&&n.textContent.includes(headline)),id);
+   assert.ok(shown.some(n=>n.tag==='small'&&n.textContent==='단위: '+(key==='buying'?'억 달러':'조달러')),id);
+  }
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
