@@ -127,3 +127,22 @@ test('BTC ETF 대조는 양일의 공란과 불일치 구간을 분리하며 일
  assert.deepEqual(audit.windows.map(w=>w.status),['원표 공란','합계 불일치 구간','기록상 경고 없음 · 개별 값 미검증',
   'Farside 공란 · CoinBoss 미수록','Farside 공란 · CoinBoss 미수록']);
 });
+
+test('Lipper 주간 보고는 보도 당일과 후속 불일치를 분리하고 오래된 쌍을 재사용하지 않는다',async()=>{
+ const {fundFlowAt}=await import('../src/phase25/fund-flow-reference.mjs');
+ const {referenceCoverage}=await import('../scripts/phase25-reference-coverage.mjs');
+ const before=fundFlowAt('2026-06-26'),after=fundFlowAt('2026-06-29');
+ assert.equal(before.latest.date,'2026-06-17');
+ assert.equal(before.change,50.94);
+ assert.equal(after.change,null);
+ assert.equal(after.prior.value,38.37);
+ assert.equal(after.conflicts[0].value,37.63);
+ assert.equal(fundFlowAt('2026-12-28').latest.date,'2026-12-16');
+ assert.equal(fundFlowAt('2026-12-29').change,42.55);
+ assert.equal(fundFlowAt('2027-01-07'),null);
+ const cases=['2026-06-26','2026-06-29','2026-12-29'].map(end=>({start:'2026-06-01',end}));
+ cases.push({start:'2026-06-18',end:'2026-06-29'});
+ const audit=referenceCoverage('institutional_buying',new Map(),cases,'2026-06-29');
+ assert.deepEqual(audit.windows.map(w=>w.change),[50.94,null]);
+ assert.equal(audit.currentPair,undefined);
+});

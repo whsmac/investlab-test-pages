@@ -1,3 +1,4 @@
+import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
@@ -632,10 +633,10 @@ function publicChange(id,r){
  return {label:basis+' 대비 '+amount,note:prior+' '+prev.value+' '+r.unit+' · '+r.changeBasis+' '+amount};
 }
 
-function comparison(id,r){
+function comparison(id,r,asOf){
  if(Object.hasOwn(operationBasis,id))return operationBasis[id];
  if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 1주 전망과 합산하지 않음';
- if(id==='institutional_buying')return 'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외';
+ if(id==='institutional_buying')return [fundFlowAt(asOf)?.detail,'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외'].filter(Boolean).join(' · ');
  const basis=h41BasisReference(id,r.asOf);
  if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';
  if(id==='nasdaq100_growth_margin'){
@@ -765,7 +766,7 @@ export function trackerReference(id,input,fx,asOf){
   !periodChange&&!closePair&&comparisonLimits[id]?'비교 보류 · '+comparisonLimits[id]:undefined;
  const session=comparisonHold&&sessionEvidence(id,asOf);
  const supplement=comparisonHold&&(session?.note??supplementalBasis(id,r,asOf,periodChange?.gap));
- const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ const note=[closePair?.note,conflictingMood&&'2차 자료 조회별 불일치',afterClose&&'참고 표기일이 전망 기준일보다 늦음',release.note,periodChange?.note,!periodChange&&comparisonHold,supplement&&'별도 참고 · '+supplement,comparison(id,r,asOf),publicationNote(r.published,asOf,''),indexMatch&&'같은 날짜 모델 입력과 소수 둘째 자리 일치',indexMismatch&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;

@@ -1,3 +1,4 @@
+import {fundFlowAt} from '../src/phase25/fund-flow-reference.mjs';
 // Read-only date alignment, not a second forecasting or ingestion path.
 // A match is not proof that the report was available on that trading day.
 import {publicIndexReference,DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
@@ -72,7 +73,24 @@ function fundWindowReview(previous,cases,asOf){
    [...counts].map(([status,n])=>status+' '+n+'건').join(' / ')};
 }
 
+function weeklyFundCoverage(cases,asOf){
+ const current=fundFlowAt(asOf);
+ const windows=cases.flatMap(({start,end})=>{
+  if(!validDay(start)||!validDay(end)||start>=end||end>asOf)return [];
+  const pair=fundFlowAt(end);
+  if(!pair||pair.prior.date<start)return [];
+  return [{end,prior:pair.prior,latest:pair.latest,change:pair.change,conflicts:pair.conflicts}];
+ });
+ if(!current&&!windows.length)return null;
+ const source=current??fundFlowAt(windows.at(-1).end);
+ const disputed=windows.filter(w=>w.conflicts.length).length;
+ return {source:source.source,url:source.latest.url,kind:source.kind,asOf,observations:current?.observations,
+  cases:cases.length,windows,weeklyPair:current,limitation:'사례 종료일 전 보도 · 연속 두 주 '+windows.length+'건 중 후속 보도 불일치 '+
+   disputed+'건 · 증감 비교 '+(windows.length-disputed)+'건 · 기관 실거래 및 모델 입력 제외'};
+}
+
 export function referenceCoverage(id,previous,cases,asOf){
+ if(id==='institutional_buying')return weeklyFundCoverage(cases,asOf);
  if(id==='btc_etf')return fundWindowReview(previous,cases,asOf);
  const cnn=id==='cnn_fear_greed';
  if(!cnn&&!['us2y','btc','nasdaq100_futures','dow','nasdaq','sox'].includes(id))return null;
@@ -125,7 +143,7 @@ export function coverageCsv(results){
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
     o?.source??r?.source,o?.url??r?.url,p.change??p.hold,h?.source,h?.url,h?.kind,h?.observations,
-    h?.currentPair==null?'':h.currentPair?'예':'아니오',h?.matchedPairs,h?.cases,h?.current?'현재 '+h.current+' · '+h.limitation:h?.limitation,
+    h?.currentPair==null?'':h.currentPair?'예':'아니오',h?.matchedPairs,h?.cases,[h?.current&&'현재 '+h.current,h?.limitation,h?.weeklyPair?.detail,h?.weeklyPair?.prior.url].filter(Boolean).join(' · '),
     e?.published,e?.timing,e?.session,e?.source,e?.url,
     h?.reports?.published,h?.reports?.beforeDay,h?.reports?.lagged,
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),
