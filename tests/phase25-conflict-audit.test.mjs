@@ -35,3 +35,30 @@ test('older sparse references remain excluded when only the URL survives import'
   assert.equal(alternativeInput({id,rows:[{sourceUrl:'https://example.org/other'}]}),false);
  }
 });
+
+import {heldReview} from '../scripts/phase25-held-review.mjs';
+import * as follow from '../src/market/phase15-use-followup.mjs';
+import {preview2027} from '../src/market/phase15-annual-preview.mjs';
+
+test('CNN correction describes the prior close but was published after the forecast date',()=>{
+ const c=follow.CNN_CLOSE_CORROBORATION;
+ const prior=follow.CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<c.asOf);
+ const d=held('cnn_fear_greed',{}, {...prior,unit:'점'},
+  {date:prior.date,published:c.published,url:c.url,value:c.prior,unit:'점'});
+ assert.throws(()=>heldReview(d,day,{follow}),/확인 필요/);
+ d.changeAudit.context.afterCutoff=true;
+ assert.match(heldReview(d,day,{follow}).at(-1),/사후 확인/);
+ d.changeAudit.context.b.published=day;
+ d.changeAudit.context.afterCutoff=false;
+ assert.throws(()=>heldReview(d,day,{follow}),/확인 필요/);
+});
+
+test('equal FactSet estimates are distinct metrics, not an unchanged time series',()=>{
+ const {published,url,earningsGrowth,netMargin}=preview2027;
+ const p={date:published,published,url,unit:'%'};
+ const d=held('sp500_growth_margin',{}, {...p,label:'이익 성장률',value:earningsGrowth},
+  {...p,label:'순이익률',value:netMargin});
+ assert.match(heldReview(d,day,{preview2027})[4],/순이익률/);
+ d.changeAudit.context.b.label='이익 성장률';
+ assert.throws(()=>heldReview(d,day,{preview2027}),/확인 필요/);
+});

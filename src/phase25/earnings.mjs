@@ -1,12 +1,12 @@
+import {preview2027} from '../market/phase15-annual-preview.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 
 // Public B207 report, independent of account previews. Three fields, one vote.
 // Compare growth rates to infer margin direction, never subtract a margin
 // level from a growth rate or annualize quarterly EPS.
 export const annual=Object.freeze({
- published:'2026-12-18',target:'CY2027',source:'FactSet',
- url:'https://insight.factset.com/sp-500-cy-2027-earnings-preview-analysts-expect-earnings-growth-of-16.4',
- earnings:16.4,revenue:9.9,margin:16.4
+ published:preview2027.published,target:preview2027.target,source:preview2027.source,url:preview2027.url,
+ earnings:preview2027.earningsGrowth,revenue:preview2027.revenueGrowth,margin:preview2027.netMargin
 });
 export function earningsSignal(r,reviewed){
  if(reviewed!=='2026-12-29'||r.published!==annual.published||r.target!=='CY2027'||
