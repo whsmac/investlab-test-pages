@@ -5,6 +5,7 @@ Read-only. Never infer the identity of a later deployment from an older archive.
 import argparse
 import hashlib
 import json
+import posixpath
 import re
 import subprocess
 import tarfile
@@ -15,7 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ('market-index-benchmarks', 'market-trends-public-review', 'portfolio-etf-quotes',
         'portfolio-public-history', 'recent-usdkrw-history', 'yahoo-public-review')
-MODULES = ('src/market/phase15-use-followup.mjs', 'src/market/phase15-public-gap-followup.mjs')
+# Entry points used by phase25-major-audit.mjs, including the rate checks.
+MARKET = ('tracker-layout', 'overview-model', 'registry', 'dashboard-reference', 'use-followup',
+          'public-gap-followup', 'memory-spot-reference', 'btc-farside-audit', 'ndx-valuation-report',
+          'index-public-history', 'btc-etf-local-history', 'annual-preview', 'official-gap-keys',
+          'recurring-receipts')
+MODULES = ('src/ui/phase15-tracker-layout.mjs', *(f'src/market/phase15-{key}.mjs' for key in MARKET))
+IMPORT = re.compile(rb"""(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+\.(?:mjs|js))(['"])""")
 MARKER = 'phase15-release.json'
 
 
@@ -61,11 +68,24 @@ def audit(path, revision, data, expected_digest=None):
     pin = subprocess.check_output(['git', 'rev-parse', '--verify', revision+'^{commit}'],
                                   cwd=ROOT, text=True).strip()
     expected = {f'data/{name}.json': (data / (name+'.json')).read_bytes() for name in DATA}
-    for name in MODULES:
+    # Mirror Pages import versioning. Resolve only dependencies of the pinned
+    # source, never paths supplied by the downloaded archive.
+    pending = list(MODULES)
+    while pending:
+        name = pending.pop()
+        if name in expected:
+            continue
         raw = subprocess.check_output(['git', 'show', pin+':'+name], cwd=ROOT)
-        # The Pages workflow versions relative Phase 1.5 module imports.
-        expected[name] = re.sub(rb"""((?:\bfrom\s*|\bimport\s*\(?\s*)['"]\./phase15-[\w-]+\.mjs)(['"])""",
-                                lambda m: m[1]+b'?v='+pin.encode()+m[2], raw)
+
+        def version(match):
+            dep = posixpath.normpath(posixpath.join(posixpath.dirname(name), match[1].decode()))
+            if dep.startswith(('src/market/phase15-', 'src/ui/phase15-')):
+                pending.append(dep)
+            elif dep != 'src/market/load-published-market-indices.mjs':
+                return match[0]
+            return match[0][:-1] + b'?v=' + pin.encode() + match[2]
+
+        expected[name] = IMPORT.sub(version, raw)
     files = archive_files(path, set(expected) | {MARKER})
     marker = json.loads(files[MARKER])
     if marker != {'commit': pin, 'entry': 'market-trends.html'}:

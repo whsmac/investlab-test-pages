@@ -12,7 +12,7 @@ import {publicValue} from '../src/phase25/public-inputs.mjs';
 import {routeDisplay} from '../src/phase25/input-routes.mjs';
 import {changeReview} from './phase25-change-review.mjs';
 import {heldReview} from './phase25-held-review.mjs';
-import {compareReference} from './phase25-reference-match.mjs';
+import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
 const release='b0ed126f99e0ec19c947e2bcd8f1517816b49d6c';
@@ -87,7 +87,8 @@ export async function majorCsv(items,results){
  }));
  const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
-  '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점']];
+  '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
+  'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -100,7 +101,8 @@ export async function majorCsv(items,results){
     o?publicValue({id,fields:o.values,unit:''}).trim():card.value,card.unit,card.kind,card.source,card.url,
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
     ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
-    ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf)]);
+    ...changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip:chips.get(id)},asOf),
+    ...settlementReview(d,asOf,gap)]);
   }
  }
  return encodeCsv(rows);

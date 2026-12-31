@@ -1,3 +1,4 @@
+import {validDay} from '../src/market/phase15-model.mjs';
 // Compare only the published 1.5 edition. No account restoration or collection.
 export function compareReference(d,asOf,modules){
  const {id,reference:r}=d;
@@ -117,4 +118,28 @@ export function compareReference(d,asOf,modules){
  const value=q.display??(inflation?q.value.toFixed(1):q.value);
  return match({...q,date,value,unit:q.display?'':q.unit},q.display??value+' '+q.unit,
   id==='sp500_forward_pe'?'보고/선행 추정':q.kind);
+}
+
+// Clearing prices are a separate series, never substitute them for market
+// spreads, traded prices or model inputs. Compare only identical contracts.
+export function settlementReview({id,reference},asOf,gap){
+ if(id!=='cdx_ig'&&id!=='cdx_hy')return Array(9).fill('');
+ const ig=id==='cdx_ig';
+ const a=gap.CDX_LCH_REFERENCE,b=ig?gap.CDX_LCH_IG_FOLLOWUP:gap.CDX_LCH_HY_FOLLOWUP;
+ const before=ig?a.ig:a.hy;
+ const contract='S'+a.series+' V'+a.version+' '+a.tenor+' · '+a.maturity+' 만기';
+ if(!['series','version','tenor','maturity'].every(k=>a[k]!=null&&a[k]===b[k])||
+    ![before,b.value].every(v=>Number.isFinite(v)&&v>0)||a.date>=b.date||
+    a.published<a.date||b.published<b.date||a.published>b.published||
+    ![a.date,b.date,a.published,b.published,asOf].every(validDay))
+  throw Error(id+' 청산가격 규격·날짜 확인 필요');
+ for(const [p,value] of [[a,before],[b,b.value]]){
+  const prefix=p.date+' 평가 · '+p.published+(p.publishedAt?' '+p.publishedAt:'')+
+   ' 공개 · '+contract+' · 정산가격 '+value+' · '+p.kind+' · ';
+  if(!reference.comparisons.some(c=>c.source===p.source&&c.url===p.url&&c.detail.startsWith(prefix)))
+   throw Error(id+' 청산가격 출처·수치 확인 필요');
+ }
+ return [contract,a.date+' 평가 · '+a.published+' 공개',before,b.date+' 평가 · '+b.published+' '+b.publishedAt+' 공개',
+  b.value,Number((b.value-before).toFixed(6)),a.source+' · '+a.kind+' · '+a.url,b.source+' · '+b.kind+' · '+b.url,
+  (b.published>asOf?'전망 기준일 이후 공개 · ':'')+b.note+' · 시장 호가와 별도 · 모델 제외'];
 }
