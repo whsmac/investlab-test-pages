@@ -65,3 +65,29 @@ test('reference charts retain gaps, ranges and report cutoff without changing so
  assert.equal(sofr.breaks[sofr.labels.indexOf('2026-11-12')],true);
  assert.equal(at('vix'),null);
 });
+
+test('direct chart pins both H.10 endpoints, ignores fallback and rejects estimates',async()=>{
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const input={id:'usdkrw',date:'2026-12-24',previousDate:'2026-12-23',previousValue:1339.2,
+  fields:[1333.06],unit:'KRW/USD',estimated:false,publicSourceUrl:'https://www.federalreserve.gov/releases/h10/'};
+ const source='Federal Reserve H.10 DEXKOUS';
+ const rows=[{date:input.previousDate,value:input.previousValue,source},{date:input.date,value:1333.06,source},
+  {date:'2026-12-29',value:1337,source:'Yahoo Finance KRW=X'}];
+ const plot=()=>directPlot(input,{id:input.id,unit:input.unit,rows},'2026-12-29');
+ assert.deepEqual(plot().labels,['2026-12-23','2026-12-24']);
+ rows[0].value++;
+ assert.equal(plot(),null);
+ rows[0].value--;
+ rows[1].estimated=true;
+ assert.equal(plot(),null);
+});
+
+test('sparse index reports stay within a month and never bridge long gaps',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ for(const id of ['dow','nasdaq','sox','nasdaq100_futures']){
+  const plot=referencePlot(id,'2026-12-29');
+  assert.equal(plot.labels.at(-1),'2026-12-29');
+  assert.ok(plot.labels[0]>='2026-11-29');
+  assert.ok(plot.breaks.some(Boolean));
+ }
+});

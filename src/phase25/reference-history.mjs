@@ -2,7 +2,8 @@
 import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {CNN_BENZINGA_HISTORY} from '../market/phase15-use-followup.mjs';
-import {DGS2_ROWS} from '../market/phase15-index-public-history.mjs';
+import {issuedValue,reportedClose} from './public-inputs.mjs';
+import {DGS2_ROWS,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {scalarSources} from './scalar-reference.mjs';
 
@@ -51,9 +52,40 @@ export function referenceHistory(id,asOf){
 
 // Read the same edition as the audit. Keep each release cadence and leave
 // missing observations disconnected instead of drawing through the gap.
+function dailyBreak(p,i,rows){
+ if(!i)return false;
+ const days=(Date.parse(p.date)-Date.parse(rows[i-1].date))/86400000;
+ return !!p.breakBefore||days>1&&!(days===3&&new Date(p.date).getUTCDay()===1);
+}
+
+// The model uses the direct pair, not every point visible on the chart.
+// Pin both endpoints and keep H.10 separate from the later Yahoo fallback.
+export function directPlot(input,item,asOf){
+ if(!input||!issuedValue(input)||!input.publicSourceUrl||!validDay(asOf)||
+    item?.private||item?.id!==input.id||item.unit!==input.unit||!Array.isArray(item.rows)||
+    !validDay(input.date)||input.date>asOf)return null;
+ const rows=item.rows.filter(p=>p.date<=input.date&&
+  (input.id!=='usdkrw'||p.source==='Federal Reserve H.10 DEXKOUS')).slice(-60);
+ if(rows.length<2||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
+    rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
+    rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
+     i&&p.date<=rows[i-1].date))return null;
+ return {labels:rows.map(p=>p.date),lines:{[input.unit]:rows.map(p=>p.value)},
+  breaks:rows.map(dailyBreak),kind:'보고',basis:input.id==='usdkrw'?'연준 H.10':'Yahoo Finance'};
+}
+
+function sampledIndex(id,asOf){
+ if(!validDay(asOf)||!['dow','nasdaq','sox','nasdaq100_futures'].includes(id))return null;
+ const ref=publicIndexReference(id,'3y');
+ const rows=ref.points.filter(p=>p.date<=asOf&&Date.parse(asOf)-Date.parse(p.date)<=30*86400000);
+ if(rows.length<2)return null;
+ return {labels:rows.map(p=>p.date),lines:{[ref.unit]:rows.map(p=>p.value)},breaks:rows.map(dailyBreak),
+  kind:'보고',basis:id==='nasdaq100_futures'?'정규장 마감 표본 · 정산가 미확인':'종가 표본 · 관측일만 표시'};
+}
+
 export function referencePlot(id,asOf){
  const h=referenceHistory(id,asOf);
- if(!h?.count)return null;
+ if(!h?.count)return sampledIndex(id,asOf);
  const monthly=priceIds.includes(id)||id==='m2';
  const weekly=['tga','fed_assets','fed_treasuries','bank_reserves'].includes(id);
  const cnn=id==='cnn_fear_greed';
@@ -68,7 +100,7 @@ export function referencePlot(id,asOf){
   if(monthly||weekly)return days>(monthly?31:7);
   if(['btc','fear_greed','fed_target_range'].includes(id))return days>1;
   // Bridge only a normal Friday-to-Monday weekend, never a missing weekday.
-  return days>1&&!(days===3&&new Date(p.date).getUTCDay()===1);
+  return dailyBreak(p,i,rows);
  });
  const unit=scalarSources.get(id)?.unit??({btc:'USD/BTC',tga:'USD 백만',cnn_fear_greed:'점'})[id]??'%';
  const lines=id==='fed_target_range'?{'하한 %':rows.map(p=>p.value.lower),'상한 %':rows.map(p=>p.value.upper)}:

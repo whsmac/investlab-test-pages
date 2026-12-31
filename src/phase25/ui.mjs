@@ -30,7 +30,7 @@ export function linkIndex(picker){
 }
 export const indices={NDX:'나스닥100',SPX:'S&P 500'};
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,formatValue=fmt}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
@@ -105,7 +105,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
     c.fillStyle=color;c.beginPath();c.arc(x(i),y(v),active?4.5:2.9,0,Math.PI*2);c.fill();
     if(active){
      c.strokeStyle='#101b2d';c.lineWidth=1.5;c.stroke();
-     details.push((sources[i]||names[j])+' '+fmt(v));
+     details.push((sources[i]||names[j])+' '+formatValue(v));
     }
    });
   });

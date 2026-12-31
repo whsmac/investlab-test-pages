@@ -3,7 +3,7 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
-import {referenceHistory,referencePlot} from './reference-history.mjs';
+import {referenceHistory,referencePlot,directPlot} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -247,12 +247,13 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market)
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
    audit.select(r);
-   const chart=!input&&referencePlot(r.id,asOf);
+   const chart=input?directPlot(input,market?.items?.get(r.id),asOf):referencePlot(r.id,asOf);
    if(chart){
     const figure=el(section,'div');
     figure.className='reference-plot';
-    el(figure,'b',[r.label,chart.basis,chart.kind,'참고 전용'].filter(Boolean).join(' · '));
-    plot(figure,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true});
+    el(figure,'b',[r.label,chart.basis,chart.kind,input?'입력값 이력':'참고 전용'].filter(Boolean).join(' · '));
+    const formatValue=input?v=>publicValue({...input,fields:[v],unit:''}).trim():undefined;
+    plot(figure,chart.lines,chart.labels,[],{calendar:true,breaks:chart.breaks,solid:true,formatValue});
    }
    if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
