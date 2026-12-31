@@ -1,5 +1,6 @@
+import {appendFngDisplayPoints} from '../market/phase15-fng-public-reference.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
-import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
 import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,HBM_SPOT_REPORT,MEMORY_WIP_REPORT,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,ctaComparablePoints,ctaForecastSeries,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_PRESEASON,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_KRUNGSRI_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_DIRECT_OFFER,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
@@ -166,6 +167,8 @@ function flowComparison(card,id){
   addSource(d,r.direction.source,r.direction.url);card.append(d);
  }
  if(id==='institutional_buying'){card.append(el('h4','','미국 주식 ETF 순발행 · ICI 추정'),pointLine([{label:'미국 주식 ETF 순발행',points:ICI_DOMESTIC.points}],{label:'주별 순발행 추정',unit:'십억 USD',bar:true,compact:true}),el('small','muted','12/23 +50.501 · 전주 +28.192십억 USD · 12/29 발표 · 전체 ETF 참고, 기관 직접 거래 또는 S&P500 4개 ETF와 별도'));addSource(card,ICI_DOMESTIC.source,ICI_DOMESTIC.url);
+  const ici=ICI_COMBINED_DOMESTIC,iciLast=ici.points.at(-1),iciPrior=ici.points.at(-2),iciDetail=details('ICI 미국 주식형 펀드 순유입 전환 · '+signed(iciLast.value,2)+'십억 USD');
+  iciDetail.append(el('p','tracker-insight',signed(iciPrior.value,2)+' → '+signed(iciLast.value,2)+'십억 USD · '+iciLast.date+' 종료 주'),pointLine([{label:'미국 주식형 펀드 순유출입',points:ici.points}],{label:'ICI 주간 국내 주식형 펀드 합산 순유출입',unit:ici.unit,bar:true,compact:true}),el('small','muted',ici.published+' 발표 · '+ici.kind+' · '+ici.note));addSource(iciDetail,ici.source,ici.url);card.append(iciDetail);
   const rows=LIPPER_US_EQUITY.points,latest=rows.at(-1),prior=rows.at(-2),d=details('미국 주식형 펀드 순유입 · '+signed(latest.value,2)+'십억 USD · '+latest.date);
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
@@ -315,7 +318,7 @@ function longCard(c,key,releases=[]){
  const sentiment=key==='sentiment'?SENTIMENT_PUBLIC[item.id]:null;let separateSentiment=null;
  if(sentiment&&(!latest?.date||latest.date<sentiment.date)&&!releases.some(r=>r.id===item.id&&r.asOf===sentiment.date&&r.state==='revision')){
   const same=item.id==='vix'&&item.binding?.route==='yvix'||item.id==='fear_greed'&&/alternative\.me/i.test(source||'');
-  if(same&&(!rows.some(r=>r.date===sentiment.date))){rows=[...rows,{date:sentiment.date,value:sentiment.value}].sort((a,b)=>a.date.localeCompare(b.date));latest=rows.at(-1);source=sentiment.source;url=sentiment.url;}
+  if(same&&(!rows.some(r=>r.date===sentiment.date))){rows=(item.id==='fear_greed'?appendFngDisplayPoints(rows,releases):[...rows,{date:sentiment.date,value:sentiment.value}]).sort((a,b)=>a.date.localeCompare(b.date));latest=rows.at(-1);source=sentiment.source;url=sentiment.url;}
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
   addSource(card,sentiment.source,sentiment.url);
   if(item.id==='cnn_fear_greed'){addSource(card,'Finhacker · 12/30 03:40 ET 동일 49 (2차 표시, 종가 아님)','https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/');}
@@ -327,6 +330,10 @@ function longCard(c,key,releases=[]){
  if(key==='sentiment'){
   if(item.id==='vix'){if(separateSentiment===sentiment&&Number.isFinite(sentiment?.prior))card.append(el('small','muted','전일 종가 대비 '+signed(sentiment.value-sentiment.prior,2)+' pt · 동일 Yahoo 공개값'));opts.references=[{value:20,label:'주의선 20',color:'#fac47d'},{value:30,label:'위험선 30',color:'#ff899a'}];card.append(el('p','tracker-insight',last?(last.value<20?'안정 구간':last.value<30?'주의 구간':'위험 구간')+' · 참고 기준':'심리 판단 대기'));}
   else{opts.domain=[0,100];opts.references=[{value:25,label:'극단 공포 25',color:'#ff899a'},{value:75,label:'극단 탐욕 75',color:'#fac47d'}];if(last){const gauge=el('div','tracker-gauge'),marker=el('span');marker.style.left=Math.min(100,Math.max(0,last.value))+'%';gauge.append(marker);card.append(el('p','tracker-insight',last.value<25?'극단적 공포':last.value<45?'공포':last.value<=55?'중립':last.value<75?'탐욕':'극단적 탐욕'),gauge);}}
+  if(item.id==='fear_greed'&&separateSentiment===sentiment){
+   card.append(el('small','muted','전일 공개값 대비 '+signed(sentiment.value-sentiment.prior,0)+'점 · 동일 Alternative.me'));
+  }
+  if(item.id==='fear_greed'&&last?.date===sentiment?.date&&last.value===sentiment.value){addSource(card,'Alternative.me 동일 일별 공개값 날짜 대조',sentiment.crosscheck);}
   if(item.id==='cnn_fear_greed'&&separateSentiment===sentiment){
    const comp=el('div','tracker-flow-periods');
    for(const [label,value] of [['전일',sentiment.prior],['1주 전',sentiment.week],['1개월 전',sentiment.month],['1년 전',sentiment.year]]){
