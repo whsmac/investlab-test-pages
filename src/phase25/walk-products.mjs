@@ -1,5 +1,5 @@
 import {TF_SERVER_CONTRACT_SECONDARY as tf} from '../market/phase15-public-gap-followup.mjs';
-import {serverOutlook,serverRange} from './chip-references.mjs';
+import {serverOutlook,serverRange,serverRevisionNote} from './chip-references.mjs';
 import {DDR5_SOURCE} from '../market/phase15-server-ddr5-contract-local-report.mjs';
 import {el,fold,plot} from './ui.mjs';
 
@@ -46,6 +46,8 @@ export function productPanel(parent,{ddr,ssd,bands}){
   el(line,'a',tf.source).href=tf.url;
   el(line,'span',' / ');
   el(line,'a',tf.corroboration.source+' ('+tf.corroboration.published+')').href=tf.corroboration.url;
+  const revision=serverRevisionNote(fallback);
+  if(revision)el(releases,'small',revision);
   el(releases,'small',tf.note);
  }
  for(const r of productBands(bands??[])){

@@ -98,20 +98,48 @@ function serverForecast(product,points){
 // take precedence over the display-only fallback. An SSD row cannot fill this slot.
 export function serverOutlook(bands=[]){
  return ['2027-Q1','2027-Q2'].flatMap(quarter=>{
-  const primary=bands.find(r=>r.product==='DRAM'&&r.quarter===quarter);
-  const row=serverContractSecondaryFor(quarter,primary);
+  if(bands.some(r=>r.product==='DRAM'&&r.quarter===quarter&&
+    (r.conflict||Number.isFinite(r.hi)||!serverContractSecondaryFor(quarter,r))))return [];
+  const row=serverContractSecondaryFor(quarter);
   return row?[row]:[];
  });
 }
 export function serverRange(r){
  return r.quarter+' +'+r.lo+'~'+r.hi+'%';
 }
+// Only match the same product and target quarter. The prior bands are
+// quoted in the follow-up, not separate observations on its release date.
+export function serverRevisionNote(points,edition=tf){
+ const other=edition.corroboration;
+ if(edition.product!=='서버 DRAM 고정가'||edition.unit!=='% QoQ'||!validDay(edition.published)||
+    !validDay(other?.published)||other.published<edition.published||!other.url?.startsWith('https://')||
+    !edition.url?.startsWith('https://')||other.url===edition.url)return;
+ const unique=(rows,q)=>{
+  const matches=rows?.filter(p=>p.quarter===q)??[];
+  const [p]=matches;
+  return matches.length===1&&Number.isFinite(p.lo)&&Number.isFinite(p.hi)&&p.lo<=p.hi?p:null;
+ };
+ const notes=[];
+ for(const {quarter} of points){
+  if(!serverContractSecondaryFor(quarter))return;
+  const row=unique(points,quarter),current=unique(edition.rows,quarter),prior=unique(other.prior,quarter);
+  if(!row||row.conflict||!current||!prior||row.lo!==current.lo||row.hi!==current.hi)return;
+  const diff=(a,b)=>Number((a-b).toFixed(2))+'%p';
+  notes.push(quarter+' 하한 '+diff(row.lo,prior.lo)+' · 상한 '+diff(row.hi,prior.hi));
+ }
+ if(notes.length)return '종전 전망 대비 (계산) · '+notes.join(' / ')+' · 종전 발표일 미확인 · 실제 가격 변동 아님';
+}
+function serverRevisionCheck(asOf){
+ if(!validDay(asOf)||asOf<=tf.corroboration.published)return;
+ const note=serverRevisionNote(serverOutlook());
+ if(note)return {note,comparisonSource:tf.published+' 전망판 인용 · '+tf.source,comparisonUrl:tf.url};
+}
 const corroboration=tf.corroboration;
 const serverCitations=[
  {source:tf.source,url:tf.url,published:tf.published,
   detail:'TrendForce '+tf.published+' 전망판 · '+tf.product+' 전분기 대비 '+serverOutlook().map(serverRange).join(' / ')+
    ' · '+tf.kind+' · 실제 관측일 미확인 · '+tf.note},
- {source:corroboration.source,url:corroboration.url,published:corroboration.published,
+ {source:corroboration.source,url:corroboration.url,published:corroboration.published,check:serverRevisionCheck,
   detail:tf.published+' 동일 전망판 2차 인용 · 추가 관측 제외 · 종전 전망 대비 하향 · 종전 판본 '+
    corroboration.prior.filter(r=>serverContractSecondaryFor(r.quarter)).map(serverRange).join(' / ')}
 ];

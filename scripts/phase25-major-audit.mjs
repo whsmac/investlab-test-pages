@@ -16,7 +16,7 @@ import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
 import {FARSIDE_B174} from '../src/market/phase15-btc-farside-audit.mjs';
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
-import {PUBLIC_GAP_REFS,ICI_DOMESTIC} from '../src/market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,ICI_DOMESTIC,TF_SERVER_CONTRACT_SECONDARY,CFM_SERVER_CONTRACT_FORECAST} from '../src/market/phase15-public-gap-followup.mjs';
 import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
 import * as localFollow from '../src/market/phase15-use-followup.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
@@ -361,6 +361,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   assert.deepStrictEqual(CURATED_REPORT_RECEIPTS.filter(belongs),curated.CURATED_REPORT_RECEIPTS.filter(belongs),
    id+' 1.5 수집 기록 불일치');
  }
+ assert.deepStrictEqual(TF_SERVER_CONTRACT_SECONDARY,gap.TF_SERVER_CONTRACT_SECONDARY,'1.5 서버 DRAM 전망판 불일치');
+ assert.deepStrictEqual(CFM_SERVER_CONTRACT_FORECAST,gap.CFM_SERVER_CONTRACT_FORECAST,'1.5 CFM 별도 전망 불일치');
  for(const key of ['HBM4_CUSTOMER_PRICE_REFERENCE','HBM_TF_ROADSHOW_REFERENCE','HBM4_ANNUAL_PRICE_REFERENCE',
   'GPU_PUBLIC_MONTHS','GPU_PUBLIC_MTD','GPU_SOLD_SAMPLE_MONTHS','BOFA_CLIENT_FLOW','SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','NDX_KRUNGSRI_EPS','NDX_STERLING_EPS','NDX_Q3_OFFICIAL_REPORTS','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])

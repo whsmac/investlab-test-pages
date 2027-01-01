@@ -53,3 +53,24 @@ test('서버 DRAM 11월 전망판은 복원된 분기를 덮지 않고 두 인�
  for(const source of [tf.url,tf.source,tf.corroboration.url,tf.corroboration.source,tf.channelUrl,tf.primaryUrl])
   assert.ok(alternativeInput({id:'dram_price',rows:[{source}]}));
 });
+
+test('서버 DRAM 전망 범위 변동은 같은 분기만 계산하고 후속 보도 공개일과 복원 자료를 우선한다',async()=>{
+ const {serverOutlook,serverRevisionNote}=await import('../src/phase25/chip-references.mjs');
+ const {TF_SERVER_CONTRACT_SECONDARY:tf}=await import('../src/market/phase15-public-gap-followup.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const second=day=>trackerReference('dram_price',null,null,day).comparisons.find(c=>c.url===tf.corroboration.url);
+ assert.doesNotMatch(second(tf.corroboration.published).detail,/하한 -2%p/);
+ const checked=second('2026-12-02');
+ assert.equal(checked.comparisonUrl,tf.url);
+ assert.match(checked.detail,/2027-Q1 하한 -2%p · 상한 -2%p .*2027-Q2 하한 -3%p · 상한 -3%p.*실제 가격 변동 아님/);
+ const partial=serverOutlook([{quarter:'2027-Q1',product:'DRAM',conflict:true}]);
+ assert.doesNotMatch(serverRevisionNote(partial),/Q1/);
+ assert.match(serverRevisionNote(partial),/Q2 하한 -3%p/);
+ const rows=serverOutlook(),prior=tf.corroboration.prior;
+ const edition=list=>({...tf,corroboration:{...tf.corroboration,prior:list}});
+ assert.equal(serverRevisionNote(rows,edition([...prior].reverse())),serverRevisionNote(rows));
+ assert.equal(serverRevisionNote(rows,edition([...prior,prior[0]])),undefined);
+ assert.equal(serverRevisionNote(rows,edition(prior.slice(1))),undefined);
+ assert.equal(serverRevisionNote(rows,{...tf,unit:'USD'}),undefined);
+ assert.equal(serverRevisionNote(rows,{...tf,product:'SSD'}),undefined);
+});
