@@ -1,5 +1,6 @@
 // A known late publication on one side must not mask a missing date on
 // the other. Review primary reference observations, including singletons.
+import {validDay} from '../market/phase15-model.mjs';
 import {observationTiming} from './case-reports.mjs';
 
 export function pendingTiming(id,r,end){
@@ -12,21 +13,51 @@ export function pendingTiming(id,r,end){
  return pending;
 }
 
+const balance='H.4.1 수요일 잔액만 확인 · 해당 주 발표판과 수치 대조 필요';
+const limits={
+ bank_reserves:balance,fed_assets:balance,fed_treasuries:balance,tga:balance,
+ btc:'UTC 일말 가격 · 미국 장 마감 시점의 게시 이력 미확인',
+ cpi_headline:'BLS 갱신형 월별 역사표 · 당시 발표판 미확인',
+ dram_price:'현물 평균 호가 관측일만 확인 · 최초 게시일 미확인',
+ fear_greed:'Alternative.me 일별 대안 지수 · 최초 게시 시각 미확인',
+ fed_target_range:'목표 범위 효력일 · 해당 결정 발표일과 별도',
+ m2:'H.6 사후 관측값 · 해당 월 최초 발표판과 수치 대조 필요',
+ margin_debt:'FINRA 집계월만 확인 · 월별 최초 게시일 미확인',
+ on_rrp:'뉴욕 연준 거래일 · 결과 공개 시각 미확인',
+ sofr:'유효일 다음 영업일 공표 · 해당 회차 게시 시각 미확인',
+ srf:'뉴욕 연준 레포 운용일 · 결과 공개 시각 미확인',
+ us2y:'H.15 수익률 관측일 · 해당 일자 게시 시각 미확인'
+};
+
+function timingReason(id,timing){
+ if(timing.invalid)return timing.label;
+ if(timing.key==='same')return '종료일 당일 발표·보도 · 미국 장 마감 전 공개 여부 미확인';
+ if(timing.label.includes('일자 미확인'))return '인용판의 월만 확인 · 정확한 공개일 미확인';
+ return limits[id]??timing.label;
+}
+
 export function addTimingReview(index,symbol,asOf,end,{id,label},r){
  for(const {side,timing} of pendingTiming(id,r,end)){
-  const v=r[side+'Value'];
-  const fields=[asOf,id,label,r[side],typeof v==='number'?v:v.lower+'~'+v.upper,
-   r.unit,r.kind,r.source,r[side+'Url'],r.upperUrl,r[side+'Edition'],r[side+'Vintage'],r[side+'First']];
+  const v=r[side+'Value'],edition=r[side+'Edition'];
+  const published=validDay(edition)?edition:undefined;
+  const note=published?undefined:edition;
+  const date=r[side],url=r[side+'Url'],vintage=r[side+'Vintage'],first=r[side+'First'];
+  const fields=[asOf,id,label,date,typeof v==='number'?v:v.lower+'~'+v.upper,
+   r.unit,r.kind,r.source,url,r.upperUrl,published,vintage,first,note];
   const key=JSON.stringify(fields);
-  if(!index.has(key))index.set(key,{fields,uses:new Set()});
+  if(!index.has(key))index.set(key,{fields,id,label,uses:new Map(),point:{
+   date,value:v,unit:r.unit,kind:r.kind,source:r.source,url,upperUrl:r.upperUrl,published,vintage,first,note
+  }});
   const role=r.status==='참고 단일값'?'단일값':side==='from'?'A':'B';
-  index.get(key).uses.add(symbol+' '+end+' '+role+' · '+timing.label);
+  const text=symbol+' '+end+' '+role+' · '+timing.label;
+  index.get(key).uses.set(text,{end,timing:role+' · '+timing.label,scope:timingReason(id,timing)});
  }
 }
 
 export function timingReviewRows(index){
  return [['전망 기준일','지표 ID','지표','관측 기준','값','단위','보고·추정','출처','원문','상한 원문',
-  '발표·보도일','인용판','확인된 최초 발표일','참조 횟수','지수·사례 종료일·관측 위치·공개 시점(모델 제외)'],
+  '발표·보도일','인용판','확인된 최초 발표일','판본 설명','확인 필요 사유','참조 횟수','지수·사례 종료일·관측 위치·공개 시점(모델 제외)'],
   ...[...index.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,r])=>[
-   ...r.fields,r.uses.size,[...r.uses].sort().join(' | ')])];
+   ...r.fields,[...new Set([...r.uses.values()].map(u=>u.scope))].sort().join(' / '),
+   r.uses.size,[...r.uses.keys()].sort().join(' | ')])];
 }

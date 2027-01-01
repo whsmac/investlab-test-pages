@@ -745,7 +745,7 @@ test('선택 사례 CSV는 음수와 0을 수치로 보존하고 보류값과 �
  assert.match(held,/"'=VIX","참고 보류","2026-11-10","","2026-11-11",""/);
  assert.match(held,/사례 종가 미확인.*15 · 추정 · 별도 자료 · 당시 공개 미확인.*원자료 미보존/);
  assert.ok(!held.includes('-300'));
- assert.match(held,/,0,0,0,1,0$/);
+ assert.match(held,/,0,0,0,1,0,"","","",""$/);
 });
 
 test('사례 별도 근거 CSV는 문서·범위·0을 구분하고 모든 항목을 모델에서 제외한다',async()=>{
@@ -827,4 +827,20 @@ test('공개 확인 목록은 사후 공개와 짝을 이룬 미확인 값과 �
  add('NDX',{status:'참고 단일값',to:'2026-01-01',toValue:1});
  assert.equal(index.size,3);
  assert.ok(timingReviewRows(index).some(r=>r.at(-1).includes('단일값')));
+});
+
+test('발표일과 갱신형 판본 설명은 별도 열에 보존한다',async()=>{
+ const {addTimingReview,timingReviewRows}=await import('../src/phase25/timing-review.mjs');
+ const {selectedCaseCsv}=await import('../src/phase25/case-date.mjs');
+ const r={from:'2026-01',fromValue:1,fromEdition:'H.6 사후 관측판',to:'2026-02',toValue:2,toEdition:'2026-03-24',role:'참고 대조'};
+ const d={id:'m2',label:'M2'},index=new Map();
+ addTimingReview(index,'NDX','2026-12-29','2026-03-24',d,r);
+ const [,old,current]=timingReviewRows(index);
+ assert.equal(old[10],undefined);
+ assert.equal(old[13],r.fromEdition);
+ assert.match(old[14],/최초 발표판/);
+ assert.equal(current[10],r.toEdition);
+ assert.match(current[14],/당일/);
+ const line=selectedCaseCsv('NDX','2026-12-29',{end:'2026-03-24'},[{...d,record:r}]).split('\r\n')[1];
+ assert.match(line,/,"H.6 사후 관측판","","",""$/);
 });

@@ -129,7 +129,7 @@ function comparisonRows(symbol,asOf,session,entries){
  const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B','단위',
   '보고·추정','출처','원문 A','발표·보도일 A','원문 B','발표·보도일 B','상한 원문','보류 사유','당시 공개 구분','대조 결과',
   '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로','거래일별 대조 기록(수치 아님)','관측 A 공개 시점','관측 B 공개 시점',
-  ...Object.values(timingNames).map(label=>'별도 수치 · '+label+'(건)'),'문서 위치만(건)']];
+  ...Object.values(timingNames).map(label=>'별도 수치 · '+label+'(건)'),'문서 위치만(건)','판본 설명 A','판본 설명 B','확인된 최초 발표일 A','확인된 최초 발표일 B']];
  const raw=v=>Number.isFinite(v)?v:v==null?'':v.lower+'~'+v.upper;
  for(const {id,label,record:r} of entries){
   const delta=caseDifference(id,r);
@@ -137,11 +137,12 @@ function comparisonRows(symbol,asOf,session,entries){
   const evidence=evidenceText(r.points);
   data.push([symbol,asOf,session.start,session.end,id,label,r.role,
    r.from,r.reason?'':raw(r.fromValue),r.to,r.reason?'':raw(r.toValue),r.unit,r.kind,r.source,
-   r.fromUrl,r.fromEdition,r.toUrl,r.toEdition,r.upperUrl,r.reason,
+   r.fromUrl,validDay(r.fromEdition)?r.fromEdition:null,r.toUrl,validDay(r.toEdition)?r.toEdition:null,r.upperUrl,r.reason,
    caseTiming(id,r.direct?{...r,status:r.role}:r,session.end),r.timing,delta?.value,delta?.upper,delta?.unit,
    r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','','']),r.checks,
    ...['from','to'].map(side=>observationTiming(id,r,session.end,side)?.label),
-   ...Object.keys(timingNames).map(k=>counts[k]),r.points?.filter(p=>p.value===null).length??0]);
+   ...Object.keys(timingNames).map(k=>counts[k]),r.points?.filter(p=>p.value===null).length??0,
+   validDay(r.fromEdition)?null:r.fromEdition,validDay(r.toEdition)?null:r.toEdition,r.fromFirst,r.toFirst]);
  }
  return data;
 }
@@ -177,7 +178,7 @@ export function historyEvidence(symbol,asOf,sessions,readers){
 
 // Keep every citation's own end date. The current date filter only determines
 // which indicators are visible, never when a report was available.
-function evidenceBrowser(parent,openCase){
+function evidenceBrowser(parent,openCase,review=false){
  const chooser=select(parent,'근거 지표',{});
  const list=el(parent,'ul');
  list.className='case-evidence case-library';
@@ -200,9 +201,11 @@ function evidenceBrowser(parent,openCase){
    const items=groups.get(chooser.value)??[];
    for(const {point:p,uses,id} of items.sort((a,b)=>b.point.date.localeCompare(a.point.date))){
     const cell=el(list,'li');
-    el(cell,'span',p.metric);
+    if(p.metric)el(cell,'span',p.metric);
+    const scopes=new Set([...uses.values()].map(u=>u.scope).filter(Boolean));
     el(cell,'b',p.value==null?'문서 위치만 확인':(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
     el(cell,'span',p.date+' 기준 · '+p.kind);
+    if(review)for(const scope of scopes)el(cell,'span',scope).className='route-hold';
     if([...uses.values()].some(use=>use.conflict)){
      cell.classList.add('case-unconfirmed');
      el(cell,'span',p.published+' 보도 · 수치 불일치로 증감 제외').className='route-hold';
@@ -218,8 +221,14 @@ function evidenceBrowser(parent,openCase){
      link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
     }else el(source,'span',p.source);
     el(source,'div',p.published?'발표·보도 '+p.published:'발표일 미확인');
+    if(p.upperUrl?.startsWith('https://')){
+     const upper=el(source,'a','상한 원문 ↗');
+     upper.href=p.upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
+    }
     if(p.vintage)el(source,'div','인용판 '+p.vintage);
-    for(const scope of new Set([...uses.values()].map(u=>u.scope).filter(Boolean)))el(source,'div',scope);
+    if(p.note)el(source,'div',p.note);
+    if(p.first)el(source,'div','최초 발표 '+p.first);
+    if(!review)for(const scope of scopes)el(source,'div',scope);
    }
   };
   chooser.onchange();
@@ -272,7 +281,7 @@ export function dateBreakdown(readers,session){
  return {all:caseTotals(records),timing,support,mixed};
 }
 
-function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
+function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  const panel=fold(parent,readers.length+'개 지표 · 사례별 대조 현황');
  panel.className='case-bars';
  const tools=el(panel,'div');
@@ -284,6 +293,14 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
  review.type='button';
  let pending;
  review.onclick=()=>saveCsv(publicCsv(timingReviewRows(pending),true),'InvestLab-'+symbol+'-timing-'+asOf+'.csv');
+ const lookup=fold(panel,'공개 시점 확인 · 지표별 사유와 원문');
+ lookup.className='case-library-wrap timing-review';
+ let built=false;
+ lookup.ontoggle=()=>{
+  if(!lookup.open||!pending||built)return;
+  evidenceBrowser(lookup,openCase,true)(pending);
+  built=true;
+ };
  const legend=el(panel,'div');
  legend.className='case-bar-key';
  const list=el(panel,'div');
@@ -307,6 +324,7 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
    review.disabled=!pending.size;
    review.textContent='공개 확인 필요 · 단일값 포함 '+pending.size+'건 CSV';
   }
+  lookup.hidden=review.hidden||!pending?.size;
   legend.replaceChildren();
   list.replaceChildren();
   buttons.clear();
@@ -422,7 +440,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    return cache.get(session.end);
   }};
  });
- const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf);
+ const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf,openCase);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
  const updateCount=count=>{
