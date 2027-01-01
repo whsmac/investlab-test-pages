@@ -1,3 +1,4 @@
+import {btcReview} from '../src/phase25/btc-daily.mjs';
 import {annual} from '../src/phase25/earnings.mjs';
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,PENSION_MID_REVISION} from '../src/market/phase15-use-followup.mjs';
 import {dashboardEditions} from '../src/phase25/dashboard-valuation.mjs';
@@ -10,6 +11,27 @@ import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES} from '../src/market/phase15-btc-f
 import {etfTotals,verifiedEtfWindow} from '../src/phase25/etf-reconciliation.mjs';
 import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
+
+// A forecast edition may predate the intraday quote. Reconcile its
+// day-end reports independently, without treating either as a live price.
+export function btcPeriodChecks(plot,asOf){
+ const review=btcReview(asOf);
+ return [review?.dayPair,review?.weekPair].filter(Boolean).map(({stat,utc,opposite})=>{
+  const samples=plot?.samples??[];
+  const from=stat.points[0].date;
+  const start=samples.findIndex(p=>p.date===from);
+  const rows=samples.filter(p=>p.date>=from&&p.date<=asOf);
+  if(rows.length!==stat.points.length||!rows.every((p,i)=>{
+   const a=utc.points[i],b=stat.points[i],q=p.crossCheck;
+   return samples[start+i]===p&&plot.lines?.[stat.unit]?.[start+i]===a.value&&
+    p.date===a.date&&p.value===a.value&&p.url===a.sourceUrl&&p.source===a.source&&
+    q?.value===b.value&&q.url===b.sourceUrl&&q.source===stat.source&&q.unit===stat.unit&&
+    q.difference===Math.abs(a.value-b.value);
+  }))throw Error('btc 일말 보고 기간·출처·관측값 불일치');
+  return {from,through:asOf,days:rows.length-1,unit:'%',kind:'보고값 계산 · 사후 참고 · 모델 제외',
+   statMuse:stat.change,coinMetrics:utc.change,opposite};
+ });
+}
 
 export function heldCheck(id,ref,plot,asOf){
  if(!ref||!validDay(asOf))return;

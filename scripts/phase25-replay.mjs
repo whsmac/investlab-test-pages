@@ -2,7 +2,7 @@ import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {yahooBase,yahooHistory} from '../src/market/phase15-yahoo-vix.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {readFile,stat} from 'node:fs/promises';
-import {heldCheck,supplementalSeries} from './phase25-held-check.mjs';
+import {btcPeriodChecks,heldCheck,supplementalSeries} from './phase25-held-check.mjs';
 import {reportCheck} from './phase25-report-check.mjs';
 import {HY_BOUNDARY_SOURCES} from '../src/market/phase15-hy-boundary-local-report.mjs';
 import {WTS_SOX_REPORT} from '../src/market/phase15-sox-wts-public-reference.mjs';
@@ -465,7 +465,7 @@ export function currentBindings(rows,items,files,fx,plots){
   const held=heldCheck(id,ref,plot,asOf);
   if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
   const chart=checkReferencePoint(id,ref,plot);
-  references[id]={ref,held,reportCheck:reportCheck(id,ref),
+  references[id]={ref,held,...(id==='btc'?{periodChecks:btcPeriodChecks(plot,asOf)}:{}),reportCheck:reportCheck(id,ref),
    supplemental:chart.value===undefined?supplementalCheck(id,ref,inputs,files,asOf):undefined,chart:{...chart,comparison:chartComparison(id,chart,plot)}};
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};

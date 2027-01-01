@@ -1,7 +1,7 @@
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
-import {btcDaily} from './btc-daily.mjs';
+import {btcReview} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
@@ -578,18 +578,35 @@ const comparisonLimits={
 
 // Separate evidence never substitutes for a held observation. The cited
 // editions remain linked in the source list and in the same CSV row.
+function btcMoves(pair){
+ const pct=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+ return 'StatMuse 일말 '+pct(pair.stat.change)+' / Coin Metrics UTC 기준가격 '+pct(pair.utc.change)+
+  (pair.opposite?' · 방향 불일치':'');
+}
+function btcCitation(pair,asOf){
+ const {stat,utc}=pair;
+ const a=stat.points[0],b=utc.points[0];
+ const range=span=>span.points[0].value.toFixed(2)+' → '+span.points.at(-1).value.toFixed(2);
+ return {source:stat.source,url:a.sourceUrl,comparisonSource:b.source,comparisonUrl:b.sourceUrl,
+  detail:a.date+' ~ '+asOf+' · '+(stat.points.length===8?'7일':'1일')+' 변동률 계산 · '+btcMoves(pair)+
+   ' · 보고값 (USD/BTC) · StatMuse '+range(stat)+' / Coin Metrics '+range(utc)+
+   ' · 각 출처 원값으로 계산 · UTC 일말은 미국 장 마감 후 · 장중가와 분리 · 모델 제외 · '+reviewEdition+reviewNote(reviewDay,asOf)};
+}
 function sessionEvidence(id,asOf){
  if(!['btc','nasdaq100_futures'].includes(id)||!validDay(asOf))return;
- const daily=id==='btc'?btcDaily(asOf):publicIndexReference(id,'1d');
+ const btc=id==='btc'?btcReview(asOf):null;
+ const daily=id==='btc'?btc?.daily:publicIndexReference(id,'1d');
  if(!daily)return;
  const {points,source,unit,asOf:day,change}=daily;
  if(day>asOf||points.length!==2||points[0].date>=day)return;
  const basis=id==='btc'?'일말 종가':'정규장 마감';
  const rows=points.map(p=>({source,url:p.sourceUrl,
   detail:p.date+' '+basis+' '+p.value.toFixed(2)+' '+unit+' 보고 · '+reviewDay+' 대조 · 모델 입력 제외'+reviewNote(reviewDay,asOf)}));
- const week=publicIndexReference(id,'1w');
- const weekly=week.asOf===day&&Number.isFinite(week.change)?
-  ' · '+week.points[0].date+' 대비 '+(week.change>0?'+':'')+week.change.toFixed(2)+'% ('+week.points.length+'개 일말 종가)':'';
+ for(const pair of [btc?.dayPair,btc?.weekPair])if(pair)rows.push(btcCitation(pair,asOf));
+ const week=btc?.weekPair;
+ const weekly=week?' · '+week.stat.points[0].date+' 대비 '+(week.stat.change>0?'+':'')+
+  week.stat.change.toFixed(2)+'% (8개 일말 종가)'+(week.opposite?
+   ' · Coin Metrics UTC 기준가격은 '+(week.utc.change>0?'+':'')+week.utc.change.toFixed(2)+'%로 방향 불일치':''):'';
  const note=source+' · '+points.map(p=>p.date+' '+p.value.toFixed(2)).join(' / ')+' '+unit+
   (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'%'+weekly+' · 장중가와 별도 · 미국 증시 종가 전 공개 미확인':' · 월물·정산 기준 미확인으로 등락률 제외')+reviewNote(reviewDay,asOf);
  return {rows,note};

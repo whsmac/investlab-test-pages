@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {heldCheck,supplementalSeries} from '../scripts/phase25-held-check.mjs';
+import {btcPeriodChecks,heldCheck,supplementalSeries} from '../scripts/phase25-held-check.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {publicReference} from '../scripts/phase25-input-transition.mjs';
@@ -98,4 +98,31 @@ test('SRF comparison retains the 1.5 receipt for the precise operation day',()=>
   row.receipt=receipt;
   assert.throws(()=>evidence('srf',plot),/불일치/);
  }
+});
+
+test('BTC daily and weekly rates use separate continuous source windows including weekends',async()=>{
+ const {btcReview}=await import('../src/phase25/btc-daily.mjs');
+ const {publicIndexReference,PUBLIC_BTC_ROWS}=await import('../src/market/phase15-index-public-history.mjs');
+ const data=publicIndexReference('btc','3y');
+ const periods=btcPeriodChecks(referencePlot('btc',day),day);
+ const earlier='2026-12-28';
+ assert.deepEqual(btcPeriodChecks(referencePlot('btc',earlier),earlier).map(p=>p.days),[1]);
+ assert.deepEqual(periods.map(p=>[p.days,p.statMuse.toFixed(2),p.coinMetrics.toFixed(2),p.opposite]),
+  [[1,'-1.90','-1.81',false],[7,'0.10','-0.08',true]]);
+ const prior=trackerReference('btc',null,null,'2026-12-28');
+ assert.ok(!prior.comparisons.some(c=>c.detail.includes('7일 변동률 계산')));
+ const missing='2026-12-26';
+ const skip=rows=>rows.filter(p=>p.date!==missing);
+ assert.equal(btcReview(day,{...data,points:skip(data.points)}).weekPair,undefined);
+ const utc=PUBLIC_BTC_ROWS.filter(p=>p.date>='2026-12-22');
+ for(const rows of [skip(utc),[...utc,utc[0]],utc.map(p=>p.date===missing?{...p,estimated:true}:p)]){
+  const review=btcReview(day,data,rows);
+  assert.ok(review.dayPair);
+  assert.equal(review.weekPair,undefined);
+ }
+ const plot=structuredClone(referencePlot('btc',day));
+ const point=plot.samples.find(p=>p.date===missing);
+ point.crossCheck.value++;
+ point.crossCheck.difference=Math.abs(point.value-point.crossCheck.value);
+ assert.throws(()=>btcPeriodChecks(plot,day),/불일치/);
 });
