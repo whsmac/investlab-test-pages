@@ -1,5 +1,6 @@
 // Public 1.5 excerpts only. A report can describe a different maturity,
 // forecast horizon or measure. Never substitute these for v3 observations.
+import {roundedFlow} from './fund-flow-reference.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -163,7 +164,7 @@ export function relatedEvidence(r,extras,end){
     point('주간 보도',r,side,scope);
     for(const p of r.conflicts.filter(p=>p.date===r[side])){
      points.push({metric:'후속 보도',date:p.date,value:p.value,unit:r.unit,source:r.source,
-      published:p.published,url:p.url,kind:r.kind,scope});
+      published:p.published,url:p.url,approximate:roundedFlow(p),kind:r.kind+(roundedFlow(p)?' · 근삿값':''),scope});
     }
    }
   }

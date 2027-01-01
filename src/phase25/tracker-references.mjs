@@ -1,3 +1,4 @@
+import {roundedFlow} from './fund-flow-reference.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
@@ -454,7 +455,7 @@ function referenceComparisons(id,asOf){
   for(const r of [...l.otherVintages,l.priorVintage]){
    const earlier=l.points.find(p=>p.date===r.date&&p.published<r.published);
    reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
-    ' · 미국 주식형 펀드 순유입 '+(r.date==='2026-09-09'?'약 ':'')+r.value+' 십억 USD'+
+    ' · 미국 주식형 펀드 순유입 '+(roundedFlow(r)?'약 ':'')+r.value+' 십억 USD'+
     (earlier?' · '+earlier.published+' 보도 '+earlier.value+' 십억 USD와 차이':'')+
     (r.basis?' · '+r.basis:'')+' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
   }

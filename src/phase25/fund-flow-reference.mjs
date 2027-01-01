@@ -3,6 +3,9 @@ import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods} from './observation-status.mjs';
 import {trackerAges} from './tracker-model.mjs';
 
+// Reuters rounded its later account of the week ended September 9.
+export const roundedFlow=p=>p.date==='2026-09-09'&&p.published==='2026-09-18'&&p.value===-32;
+
 // A dated news report does not establish that it was available at that
 // day's close. Never overwrite the original or look past a disputed week.
 export function fundFlowAt(asOf){

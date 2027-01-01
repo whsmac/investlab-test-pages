@@ -72,7 +72,13 @@ function render(host,id,r,counts){
   const panel=el(host,'div');
   panel.className='case-support';
   // Never choose a winner between multiple reports or different bases.
-  if(samples.length===1){
+  if(r.conflicts?.length){
+   for(const p of samples.filter(p=>r.conflicts.some(c=>c.date===p.date))){
+    el(panel,'span',p.date+' 종료 · '+p.published+' '+p.metric);
+    el(panel,'b',(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
+   }
+   el(panel,'span','미국 주식형 펀드 순유입 · 모델 제외');
+  }else if(samples.length===1){
    const [p]=samples;
    el(panel,'span',p.metric+' · 모델 제외');
    el(panel,'b',[value(p.value),p.unit].filter(Boolean).join(' '));

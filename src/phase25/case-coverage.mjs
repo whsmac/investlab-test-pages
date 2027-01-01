@@ -2,7 +2,7 @@ import {caseReports,earlierCase,caseTiming,pairTiming} from './case-reports.mjs'
 import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
-import {fundFlowAt} from './fund-flow-reference.mjs';
+import {fundFlowAt,roundedFlow} from './fund-flow-reference.mjs';
 // Read-only date alignment, not a second forecasting or ingestion path.
 // A match is not proof that the report was available on that trading day.
 import {publicIndexReference,DGS2_ROWS} from '../market/phase15-index-public-history.mjs';
@@ -247,7 +247,7 @@ export function referenceCase(id,session,e,h,readReport){
   return {...base,from:a.date,to:b.date,fromValue:a.value,toValue:b.value,unit:'십억 USD',
    fromUrl:a.url,toUrl:b.url,fromEdition:a.published,toEdition:b.published,
    conflicts,reason:conflicts.length?'후속 보도 불일치 · 증감 보류':'',
-   note:'미국 주식형 펀드 순유입 · 기관 실거래와 구분 '+conflicts.map(p=>p.date+' '+p.value+' ('+p.published+' 보도) '+p.url).join(' · ')};
+   note:'미국 주식형 펀드 순유입 · 기관 실거래와 구분 '+conflicts.map(p=>p.date+' '+(roundedFlow(p)?'약 ':'')+p.value+' ('+p.published+' 보도) '+p.url).join(' · ')};
  }
  if(!w)return {...base,reason:'구간 내 평가 및 종료일 전 발표판 미확인'};
  return {...base,to:w.date,toValue:w.value,toUrl:w.url,toEdition:w.published,unit:'배',

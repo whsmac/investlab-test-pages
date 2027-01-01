@@ -723,3 +723,16 @@ test('같은 자료의 공개 시점은 각 사례 종료일 기준이며 문서
  assert.deepEqual(evidenceTiming([{value:null},{value:0,published:'2026-11'},{value:{lower:1,upper:3},published:'2026-12'}],'2026-11-05'),
   {before:0,same:0,after:1,unknown:1});
 });
+
+test('펀드 수급 후속 보도의 근삿값은 기존 보고값과 구분하고 증감을 계산하지 않는다',async()=>{
+ const {referenceCoverage,referenceCase}=await import('../src/phase25/case-coverage.mjs');
+ const {relatedEvidence}=await import('../src/phase25/case-supplements.mjs');
+ const {caseDifference}=await import('../src/phase25/case-reports.mjs');
+ const id='institutional_buying',session={start:'2026-08-26',end:'2026-09-24'};
+ const h=referenceCoverage(id,new Map(),[session],'2026-12-29');
+ const record=referenceCase(id,session,null,h);
+ const points=relatedEvidence(record,[],session.end).filter(p=>p.date==='2026-09-09');
+ assert.deepEqual(points.map(p=>[p.published,p.value,!!p.approximate]),[['2026-09-11',-32.27,false],['2026-09-18',-32,true]]);
+ assert.match(points[1].kind,/근삿값/);
+ assert.equal(caseDifference(id,record),undefined);
+});
