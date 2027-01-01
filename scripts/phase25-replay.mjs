@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {heldCheck} from './phase25-held-check.mjs';
 import {reportCheck} from './phase25-report-check.mjs';
 import {HY_BOUNDARY_SOURCES} from '../src/market/phase15-hy-boundary-local-report.mjs';
 import {WTS_SOX_REPORT} from '../src/market/phase15-sox-wts-public-reference.mjs';
@@ -331,7 +332,11 @@ export function currentBindings(rows,items,files,fx){
  for(const {id} of trackerDefinitions){
   const input=selected.coverage.used.find(r=>r.id===id);
   const ref=publicReference(id,trackerReference(id,input,fx,asOf),asOf);
-  references[id]={ref,reportCheck:reportCheck(id,ref),supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
+  const plot=referencePlot(id,asOf);
+  const held=heldCheck(id,ref,plot,asOf);
+  if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
+  references[id]={ref,held,reportCheck:reportCheck(id,ref),
+   supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,plot)};
  }
  return {asOf,model:selected.model,inputs,references};
 }

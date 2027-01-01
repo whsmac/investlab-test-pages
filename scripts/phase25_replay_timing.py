@@ -234,6 +234,17 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                             or (earlier.get('disagreement') and earlier.get('display') is not None)):
                 raise ValueError('Invalid earlier reference: ' + key)
             editions = first_windows((reports or {}).get(key, []), cutoffs, snapshot, key)
+            held = checks[key].get('held') if checks is not None else None
+            if held:
+                if (row['pair'] or key in inputs or day(held['date']) > snapshot
+                        or len(held['sources']) < 2 or not held['reason']
+                        or any(not s['url'].startswith('https://') or not s['source'] for s in held['sources'])):
+                    raise ValueError('Invalid held evidence: ' + key)
+                if key == 'btc_etf':
+                    if sum(held[k] for k in ('blank', 'exact', 'roundedOnly', 'unresolved')) != held['common']:
+                        raise ValueError('ETF date counts do not reconcile')
+                elif held['date'] != (earlier or ref)['date']:
+                    raise ValueError('Held observation date mismatch: ' + key)
             checked = checks[key].get('reportCheck') if checks is not None else None
             if checked:
                 if (ref.get('afterCutoff') or ref.get('conflict') or checked['path'] != ref['url']
@@ -247,6 +258,7 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                'replayInputWindows': counts[key]['v3 직접 입력'],
                                'replayExclusions': exclusions[key],
                                'collectionReceipts': rates.get(key, []),
+                               'heldEvidence': held,
                                'verifiedInput': inputs.get(key),
                                'publicationGap': None if (reports or {}).get(key) else
                                    publication_gap(key, ref, inputs.get(key), rates.get(key)),
