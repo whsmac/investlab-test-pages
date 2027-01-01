@@ -19,7 +19,7 @@ import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {comparisonEvidence,separateReference} from './comparison-evidence.mjs';
-import {reportFacts} from './report-samples.mjs';
+import {hostedCloseFacts,reportFacts} from './report-samples.mjs';
 import {contextAnchor,comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
@@ -1429,12 +1429,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      onRead(observed);
     };
    }
-   if(hosted){
-    const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.detail+' 그래프 ↗');
-    link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
-   }
-
-   const summary=!input&&!chart&&!hosted&&reportFacts(r.id,asOf);
+   const summary=!input&&!chart&&(hosted?hostedCloseFacts(r.id,asOf,reference,hosted):reportFacts(r.id,asOf));
    if(summary){
     el(section,'b',summary.basis+' · '+summary.kind);
     const facts=el(section,'dl');facts.className='reference-facts';
@@ -1443,11 +1438,21 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      el(cell,'dt',name);el(cell,'dd',number);
     }
     const details=fold(section,'핵심 수치 출처');
+    if(summary.timing&&!hosted)el(details,'p',summary.timing);
+    if(summary.exclusions){
+     const dates=fold(details,'Farside 공통 기간 공란 · 일별 순유입 계산 제외');
+     for(const group of summary.exclusions)el(dates,'p',group);
+    }
     for(const {label,url} of summary.citations){
      const link=el(el(details,'p'),'a',label+' ↗');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
+   if(hosted){
+    const link=el(el(section,'p'),'a',hosted.source+' · '+hosted.detail+' 그래프 ↗');
+    link.href=hosted.image;link.target='_blank';link.rel='noopener noreferrer';
+   }
+
    if(evidence){
     const title=[evidence.type,evidence.change,evidence.timing].filter(Boolean).join(' · ');
     const drawer=sourceBox||fold(section,title);
@@ -1670,7 +1675,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   if(hosted)comparisons.push({source:hosted.source,detail:hosted.detail+' · 외부 그래프',url:hosted.image});
   if(!v)comparisons.push(...chartCitations(r.id,chart,asOf));
   if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
-  const summary=!v&&reportFacts(r.id,asOf);
+  const summary=!v&&(hosted?hostedCloseFacts(r.id,asOf,ref,hosted):reportFacts(r.id,asOf));
   const useNote=!v&&referenceUseNote(chart,hosted,summary,asOf);
   if(summary){
    const text=[summary.basis,summary.kind,...(summary.perSource?[]:summary.facts.map(pair=>pair.join(' ')))].join(' · ');

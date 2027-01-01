@@ -8,13 +8,15 @@ import {adjacentPeriods} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
+import {spreadPair,scalarSources} from './scalar-reference.mjs';
 import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC,BTC_ETF_HISTORY_SAMPLE} from '../market/phase15-btc-etf-local-history.mjs';
-import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
+import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES} from '../market/phase15-btc-farside-audit.mjs';
 import {GPU_EXECUTED_ROLLING,RETAIL_REPORT,ctaComparablePoints} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {gpuOfferPair,spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
+import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {PUBLIC_HOSTED_RISK} from '../market/phase15-public-scalar-history.mjs';
 import {trackerReference,hyPrior,hyPriorPct,publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
@@ -156,6 +158,39 @@ function executionFacts(asOf){
    label:[p.source,p.published+' 보도',facts[i].join(' · '),p.basis,g.method].filter(Boolean).join(' · ')}))};
 }
 
+// Supplement an external graph with dated saved observations only. The
+// undated prior value in the hosted snapshot is never a comparison input.
+export function hostedCloseFacts(id,asOf,ref,hosted){
+ const last=scalarSources.get(id);
+ if(!validDay(asOf)||!ref||ref.conflict||!hosted||hosted.date!==asOf||
+    last?.date!==asOf||last.url!==hosted.url||last.kind!=='보고/종가')return null;
+ const timing=hosted.timing+' · 모델 제외';
+ const close={url:last.url,label:last.source+' · '+last.date+' '+last.value+' '+last.unit+' · '+timing};
+ if(id==='vix'){
+  const p=ref.cutoff,a=p?.prior;
+  const saved=yahooBase.findLast(([day])=>day<asOf);
+  if(!a||!saved||a.date!==saved[0]||a.value!==saved[1]||a.url!==yahooHistory||
+     p.date!==asOf||p.value!==last.value||p.url!==yahooHistory+'?frequency=1d'||
+     p.url!==ref.url||!Number.isFinite(p.delta)||Math.round(p.value*100)-Math.round(a.value*100)!==Math.round(p.delta*100))return null;
+  return {basis:'VIX 종가 · 후속 자료 대조',kind:'보고 · 모델 제외',timing,
+   facts:[[a.date,a.value.toFixed(2)+'점'],[p.date,p.value.toFixed(2)+'점'],
+    ['두 종가 차이 (계산)',(p.delta>0?'+':'')+p.delta.toFixed(2)+'점']],
+   citations:[{url:a.url,label:p.source+' · '+a.date+' '+a.value.toFixed(2)+'점 · 1.5 보관 종가'},
+    {url:p.url,label:p.source+' · '+p.detail},close]};
+ }
+ if(id==='hy_spread'){
+  const pair=spreadPair();
+  if(!pair)return null;
+  const {base,bp,detail}=pair;
+  if(ref.date!==base.asOf||ref.url!==base.url||ref.display!==base.value.toFixed(2)+' %')return null;
+  return {basis:'ICE BofA US HY OAS · 두 종가',kind:'보고 · 모델 제외',timing,
+   facts:[[base.asOf,ref.display],[last.date,last.value.toFixed(2)+' %'],
+    ['두 종가 차이 (계산)',(bp>0?'+':'')+bp+' bp']],
+   citations:[{url:base.url,label:ref.source+' · '+detail+' · '+timing}]};
+ }
+ return null;
+}
+
 // The hosted charts include a later close. Use only the dated pair
 // already checked for this observation, never an undated graph endpoint.
 function riskFacts(id,asOf){
@@ -207,8 +242,14 @@ export function reportFacts(id,asOf){
   const a=FARSIDE_B174,receipt=BTC_ETF_HISTORY_RECEIPT;
   if(a.checkedOn>asOf)return etfSampleFacts(asOf);
   if(!verifiedEtfTotals)return null;
+  const blanks=FARSIDE_B174_BLANK_DATES;
+  const years=[...new Set(blanks.map(day=>day.slice(0,4)))];
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
    timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · '+a.latestAllBlankNotInCoinBoss+' 공란은 공통 기간 밖 · CoinBoss 미수록 · 순유입 0이 아님',
+   exclusions:years.map(year=>{
+    const days=blanks.filter(day=>day.startsWith(year+'-'));
+    return year+'년 ('+days.length+'일) · '+days.map(day=>day.slice(5)).join(', ');
+   }),
    citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl},
     {label:'CoinBoss · '+receipt.retrievedAt.slice(0,10)+' UTC 보관본 · 소수 첫째 자리 반올림 후에도 '+a.differentAfterRounding+
      '일 불일치 · 공란은 0으로 처리하지 않음 · API 설명',url:BTC_ETF_HISTORY_DOC}],

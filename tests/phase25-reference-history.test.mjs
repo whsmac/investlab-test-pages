@@ -1185,3 +1185,24 @@ test('별도 근거 이동은 전월 공백·동일 추정치·금리 적용일�
   }
  }
 });
+
+test('외부 그래프의 날짜 없는 직전값 대신 보관 종가 두 건만 연결한다',async()=>{
+ const {hostedCloseFacts,reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const {hostedPlot}=await import('../src/phase25/reference-history.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const day='2026-12-29';
+ for(const [id,values] of [['vix',['15.43점','15.55점','+0.12점']],['hy_spread',['3.52 %','3.51 %','-1 bp']]]){
+  const ref=trackerReference(id,null,{},day),graph=hostedPlot(id,day);
+  const read=()=>hostedCloseFacts(id,day,ref,graph);
+  assert.deepEqual(read().facts.map(f=>f[1]),values);
+  assert.match(read().timing,/전망 기준일 이후 확인/);
+  assert.equal(hostedCloseFacts(id,'2026-12-28',ref,graph),null);
+  if(id==='vix')ref.cutoff.prior.date='2026-12-24';
+  else ref.display='3.51 %';
+  assert.equal(read(),null);
+ }
+ const etf=reportFacts('btc_etf',day);
+ assert.equal(etf.exclusions.join(' ').match(/\d\d-\d\d/g).length,16);
+ assert.ok(!etf.exclusions.join(' ').includes('12-28'));
+ assert.equal(reportFacts('btc_etf','2026-12-28').exclusions,undefined);
+});

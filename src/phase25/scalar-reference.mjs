@@ -17,14 +17,19 @@ export const scalarSources=new Map([
 ]);
 
 // Use two separately dated reports. The hosted card's prior field is undated.
-export function datedSpread(base=PUBLIC_GAP_REFS.hy_spread,last=scalarSources.get('hy_spread')){
+export function spreadPair(base=PUBLIC_GAP_REFS.hy_spread,last=scalarSources.get('hy_spread')){
  if(!validDay(base?.asOf)||!validDay(last?.date)||base.asOf>=last.date||
     base.kind!=='보고'||last.kind!=='보고/종가'||base.unit!=='%'||last.unit!=='%'||
     !Number.isFinite(base.value)||!Number.isFinite(last.value)||
     base.url!==last.url||last.url!=='https://fred.stlouisfed.org/series/BAMLH0A0HYM2')return;
  const bp=Math.round(last.value*100)-Math.round(base.value*100);
- return base.asOf+' '+base.value.toFixed(2)+'% → '+last.date+' '+last.value.toFixed(2)+
+ const detail=base.asOf+' '+base.value.toFixed(2)+'% → '+last.date+' '+last.value.toFixed(2)+
   '% · 두 관측일 차이 '+(bp>0?'+':'')+bp+' bp · 날짜 없는 직전값 제외';
+ return {bp,detail,base,last};
+}
+
+export function datedSpread(base,last){
+ return spreadPair(base,last)?.detail;
 }
 
 // Metadata only. Never infer the release time or validate a FRED value
