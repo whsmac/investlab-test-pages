@@ -96,6 +96,7 @@ export function dailyComparisons(id,plot,asOf){
    prior.source===p.source;
   if(id==='dram_price'&&(!sameSource||!sameSeries||p.session!==prior.session)){
    sameSourceInterval(id,plot.samples,i,valid,unit);
+   p.quoteHold=!sameSource||!sameSeries?'호가 출처 다름':'호가 시각 다름';
    p.comparisonHold='출처 또는 호가 시각이 달라 증감 비교 보류';
    continue;
   }

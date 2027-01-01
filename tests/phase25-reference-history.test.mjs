@@ -722,7 +722,9 @@ test('selected chart readings follow the saved observation and its comparison bo
  const {observationReading}=await import('../src/phase25/input-routes.mjs');
  const day='2026-12-29';
  const notes=id=>referencePlot(id,day).samples.map(p=>observationReading(p,day));
- assert.match(notes('cnn_fear_greed').at(-1),/마감값 불일치 · 증감 비교 보류 · 기준일 이후 대조/);
+ assert.match(notes('nasdaq100_futures').at(-1),/출처 간 차이 180[.]25 pt · 마감값 불일치 · 증감 비교 보류/);
+ assert.match(notes('dram_price').at(-1),/호가 출처 다름 · 증감 비교 보류/);
+ assert.match(notes('cnn_fear_greed').at(-1),/출처 간 차이 2 점 · 마감값 불일치 · 증감 비교 보류 · 기준일 이후 대조/);
  assert.match(notes('sofr').at(-1),/기준 종가 후 수집/);
  assert.doesNotMatch(notes('sofr').at(-2),/기준 종가 후 수집/);
  const edition=' · 인용판 2026-12-29 · 종가 전 공개 미확인';
@@ -1158,4 +1160,28 @@ test('관측값 이동은 실제 비교 기준만 연결하고 공표 공백과 
  assert.equal(comparisonIndex(fed,i),i-1);
  fed.samples[i].bounds[1].value+=1;
  assert.equal(comparisonIndex(fed,i),-1);
+});
+
+test('별도 근거 이동은 전월 공백·동일 추정치·금리 적용일을 직전 증감과 구분한다',async()=>{
+ const {referencePlot,comparisonIndex,contextAnchor}=await import('../src/phase25/reference-history.mjs');
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ for(const day of ['2026-12-28','2026-12-29']){
+  for(const [id,date] of [['cpi_headline','2025-11'],['cpi_core','2025-11'],
+     ['sox_forward_pe','2026-12-02'],['fed_target_range','2026-12-10']]){
+   const chart=referencePlot(id,day);
+   const evidence=comparisonEvidence(id,trackerReference(id,null,{},day),day,chart);
+   const anchor=contextAnchor(id,chart,evidence);
+   assert.equal(chart.labels[anchor.index],date);
+   assert.equal(comparisonIndex(chart,chart.labels.length-1),-1);
+   if(id==='fed_target_range'){
+    assert.equal(chart.labels[comparisonIndex(chart,anchor.index)],'2026-12-09');
+    chart.samples.at(-1).decision.effective='2026-12-11';
+   }else{
+    assert.equal(contextAnchor(id,chart),undefined);
+    evidence.points[0].url+='?other-edition';
+   }
+   assert.equal(contextAnchor(id,chart,evidence),undefined);
+  }
+ }
 });

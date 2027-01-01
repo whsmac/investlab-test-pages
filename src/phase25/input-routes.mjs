@@ -20,7 +20,7 @@ import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {comparisonEvidence,separateReference} from './comparison-evidence.mjs';
 import {reportFacts} from './report-samples.mjs';
-import {comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
+import {contextAnchor,comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -184,10 +184,16 @@ export function observationReading(p,asOf){
 }
 
 function pointChange(p){
+ // A same-day difference between reports is never a time-series change.
+ const check=p.crossCheck;
+ if(check?.difference>0&&(check.unit==='pt'||check.unit==='점')&&
+    (p.comparisonHold||p.closeConflict)&&!p.closeConflict?.previous)
+  return '출처 간 차이 '+check.difference.toLocaleString('ko-KR')+' '+check.unit+' · 마감값 불일치 · 증감 비교 보류';
  if(p.closeConflict)
   return (p.closeConflict.previous?'직전 마감값 불일치':'마감값 불일치')+' · 증감 비교 보류';
  if(p.sameSource)return '직전 비교 보류 · 동일 출처 '+p.sameSource.prior+' 대비 '+p.sameSource.amount+
   (p.sameSource.unit==='USD/칩'&&!p.session?' · 호가 시각 미확인':'');
+ if(p.quoteHold)return p.quoteHold+' · 증감 비교 보류';
  if(p.excludeChange||p.comparisonHold)return '증감 비교 보류';
  if(p.monthly)return p.monthly.label;
  const change=p.estimateChange??p.daily??p.bounds?.[0]??p.balance;
@@ -1320,7 +1326,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      chart.labels[i]===key.date&&p.url===key.url&&p.source===key.source):-1;
     const pointKey=i=>({date:chart.labels[i],url:chart.samples[i].url,source:chart.samples[i].source});
     const restored=locate(saved);
-    let dates,compare,returnTo=-1,observed=restored>=0?restored:chart.labels.length-1;
+    const anchor=contextAnchor(r.id,chart,evidence);
+    let dates,compare,contextJump,returnTo=-1,observed=restored>=0?restored:chart.labels.length-1;
     const onRead=citation?i=>{
      observed=i;
      const sample=chart.samples[i];
@@ -1339,6 +1346,14 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
       returnTo=returnTo>=0?-1:i;
       selectPoint(target);
      };
+     if(contextJump){
+      const latest=chart.samples.length-1;
+      const back=i===anchor.index;
+      contextJump.hidden=i!==latest&&!back;
+      const destination=back?latest:anchor.index;
+      contextJump.textContent=(back?'마지막 관측':anchor.label)+' · '+chart.labels[destination];
+      contextJump.onclick=()=>selectPoint(destination);
+     }
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
      const {detail,priorUrl}=pointEvidence(chart,i,asOf);
      citation.querySelectorAll('a').forEach(a=>a.remove());
@@ -1398,6 +1413,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
       dates.onchange=()=>selectPoint(dates.selectedIndex);
       compare=el(citation,'button');
       compare.type='button';
+      if(anchor){
+       contextJump=el(citation,'button');
+       contextJump.type='button';
+      }
       const jump=el(citation,'button','↑ 선택한 지점으로');
       jump.type='button';
       jump.onclick=()=>{

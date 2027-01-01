@@ -162,7 +162,7 @@ function attachComparisons(samples,other,asOf,unit,limit){
  for(const {first,second,difference} of pairedReports(samples,other.points,asOf)){
   const timing=other.checked?(other.checked>asOf?'전망일 이후 대조 ':'대조 ')+other.checked:'공개 시각 미확인';
   first.crossCheck={source:other.source,url:second.sourceUrl??other.url,value:second.value,
-   checked:other.checked,difference,detail:[first.date+(unit==='KRW/USD'?' 환율 보고':' 마감 보고'),second.value.toLocaleString('ko-KR')+' '+unit,
+   checked:other.checked,difference,unit,detail:[first.date+(unit==='KRW/USD'?' 환율 보고':' 마감 보고'),second.value.toLocaleString('ko-KR')+' '+unit,
     difference?'출처 간 절대 차이 '+difference.toLocaleString('ko-KR')+' '+unit:'보고값 일치',
     timing,limit,unit==='USD/BTC'&&first.date===asOf?'기준일 미국 장 마감 후 · 사후 참고':'','모델 제외'].filter(Boolean).join(' · ')};
  }
@@ -209,7 +209,7 @@ function attachPolicyDecision(samples,asOf){
   const p=samples[i];
   if(p.value.lower!==b.value.lower||p.value.upper!==b.value.upper||
    i>start&&(p.release||Date.parse(p.date)-Date.parse(samples[i-1].date)!==86400000))break;
-  p.decision={url:ref.url,detail:'FOMC '+day+' 결정 · '+b.date+' 효력 발생'};
+  p.decision={effective:b.date,url:ref.url,detail:'FOMC '+day+' 결정 · '+b.date+' 효력 발생'};
   if(i!==start||samples[i-1]?.date!==a.date)continue;
   const detail=a.date+' '+before+'% → '+after+'% · 상·하한 각각 '+(amount>0?'+':'')+amount+' bp (계산)';
   p.bounds=['lower','upper'].map(key=>({prior:a.date,value:a.value[key],delta:amount,
@@ -232,6 +232,32 @@ export function comparisonIndex(chart,i){
  }
  if(change.url&&change.url!==a.url)return -1;
  return change.value===a.value||change===p.balance?j:-1;
+}
+
+// These anchors explain the latest observation without replacing its normal
+// comparison. In particular a missing CPI month must remain a chart break.
+export function contextAnchor(id,chart,evidence){
+ const last=chart?.samples?.at(-1);
+ if(!last)return;
+ if(id==='fed_target_range'&&last.decision){
+  const index=chart.labels.indexOf(last.decision.effective);
+  const start=chart.samples[index];
+  if(index>0&&index<chart.samples.length-1&&start.decision?.url===last.decision.url&&
+     comparisonIndex(chart,index)>=0&&start.bounds&&start.value.lower===last.value.lower&&
+     start.value.upper===last.value.upper)return {index,label:'효력 발생일'};
+ }
+ if(evidence?.points?.length!==2)return;
+ const [a,b]=evidence.points;
+ const index=chart.labels.indexOf(a.date),prior=chart.samples[index];
+ if(!prior||index>=chart.samples.length-1||b.date!==chart.labels.at(-1)||
+    a.url!==prior.url||b.url!==last.url||a.value!==prior.value||b.value!==last.value)return;
+ if((id==='cpi_headline'||id==='cpi_core')&&last.monthly?.gap&&evidence.change&&
+    a.date===String(Number(b.date.slice(0,4))-1)+b.date.slice(4))
+  return {index,label:'1년 전 같은 달'};
+ if(id==='sox_forward_pe'&&last.benchmark?.repeated&&!evidence.change&&
+    index===chart.samples.length-2&&prior.value===last.value&&a.url!==b.url&&
+    a.published===prior.published&&b.published===last.published&&a.published<b.published)
+  return {index,label:'동일 추정치 직전판'};
 }
 
 export function referencePlot(id,asOf){
