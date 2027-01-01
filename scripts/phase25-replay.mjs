@@ -404,6 +404,63 @@ export function currentBindings(rows,items,files,fx){
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }
+// Join the existing audited tracker comparison to the same replay snapshot.
+// Chart and tracker changes can use different units, periods or providers.
+export function trackerComparison({id,comparison,changeAudit:a},bindings){
+ const {ref,chart}=bindings.references[id];
+ const input=bindings.inputs[id];
+ const check=ok=>{if(!ok)throw Error(id+' 트래커 비교 근거 불일치');};
+ check((input||ref)&&!!comparison.change!==!!comparison.hold);
+ if(comparison.hold){
+  check(!input&&a.basis==='비교 보류'&&!(a.supplement&&a.context));
+  const extra=a.supplement??a.context;
+  if(!extra)return {hold:comparison.hold};
+  const {basis,amount,unit}=extra;
+  const points=[extra.a,extra.b].map(({date,published,url,value,label,unit})=>{
+   check(validDay(date.length===7?date+'-01':date)&&Number.isFinite(value)&&url?.startsWith('https://')&&
+    (!published||validDay(published)));
+   return {date,published,url,value,label,unit};
+  });
+  const afterCutoff=points.some(p=>p.date>bindings.asOf||p.published>bindings.asOf);
+  if(a.supplement)check(points[0].date<points[1].date&&Number.isFinite(amount)&&unit);
+  else check(amount===undefined&&afterCutoff===extra.afterCutoff);
+  return {hold:comparison.hold,extra:{basis,points,afterCutoff,amount,unit}};
+ }
+ const {basis,old,period,before,after,valueUnit,priorUrl,amount,unit}=a;
+ const date=input?.date??(id==='algo_buying'?ref.release?.published:ref.date.slice(0,10));
+ const afterCutoff=!input&&ref.afterCutoff;
+ check(date&&Number.isFinite(amount)&&unit&&(date<=bindings.asOf||afterCutoff));
+ let alignment=id==='srf'?'국채 담보만 · 전체 담보 및 정규 SRF와 별도':'별도 근거';
+ const c=chart.comparison;
+ if(input){
+  check(old===input.previousDate&&before===input.pair.previous&&after===input.pair.current&&
+   amount===(input.change.delta??0)&&unit===input.change.unit);
+  alignment='직접 입력 일치';
+ }else if(afterCutoff){
+  alignment='사후 참고';
+ }else if(c?.prior){
+  if(id==='fed_target_range'){
+   check(c.date===date&&c.delta.every(d=>d===amount)&&unit===c.changeUnit);
+   alignment='결정문과 상하한 일치';
+  }else{
+   check(c.date===date&&c.to===after);
+   if(old!==c.prior){
+    check(id==='sox'&&c.prior<old);
+    alignment='종료값 일치 · 직전 거래일과 동일 출처 비교일 다름';
+   }else{
+    check(c.from===before);
+    if(unit===c.changeUnit)check(c.delta===amount);
+    else check(unit==='%'||id==='m2');
+    alignment=unit===c.changeUnit?'두 관측값·증감 일치':'두 관측값 일치 · 단위 별도';
+   }
+  }
+ }
+ if(old)check(period===date&&old<period&&Number.isFinite(before)&&Number.isFinite(after)&&
+  priorUrl?.startsWith('https://'));
+ else check(id==='dram_price'||id==='fed_target_range');
+ return {display:comparison.change,basis,old,date,before,after,valueUnit,priorUrl,afterCutoff,alignment};
+}
+
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
@@ -442,7 +499,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   output.roles=publicRoles(review);
   for(const symbol of indices.keys()){
    const [model]=review.results[symbol].models;
-   const {path}=output.currentBindings[symbol];
+   const bindings=output.currentBindings[symbol];
+   const {path}=bindings;
+   for(const d of review.results[symbol].definitions){
+    bindings.references[d.id].tracker=trackerComparison(d,bindings);
+   }
    if(review.results[symbol].models.length!==1||model.name!==models[focusModel]||
       path.length!==proposal.horizon||model.path.length!==path.length||path.some((v,i)=>!Number.isFinite(v)||model.path[i]!==v))
     throw Error(symbol+' v3 전망 경로 불일치');

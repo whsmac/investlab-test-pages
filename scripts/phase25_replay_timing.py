@@ -284,6 +284,7 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                'replayInputWindows': counts[key]['v3 직접 입력'],
                                'replayExclusions': exclusions[key],
                                'collectionReceipts': rates.get(key, []),
+                               'trackerComparison': checks[key].get('tracker') if checks is not None else None,
                                'heldEvidence': held,
                                'verifiedInput': inputs.get(key),
                                'publicationGap': None if (reports or {}).get(key) else
@@ -490,6 +491,42 @@ def comparison_columns(item):
             f"{show(comparison['delta'])} {comparison['changeUnit']}", comparison['source'], ' | '.join(links)]
 
 
+def tracker_columns(item, cutoff):
+    # Older bundles do not carry the tracker proof. Do not infer one from a chart.
+    audit = item.get('trackerComparison')
+    if not audit:
+        return [None] * 15
+    if bool(audit.get('hold')) == bool(audit.get('display')):
+        raise ValueError('Invalid tracker status')
+    if 'display' in audit:
+        late = audit['afterCutoff']
+        if (audit['date'] > cutoff and not late) or (late and item['verifiedInput']):
+            raise ValueError('Invalid tracker cutoff')
+        return [audit['alignment'], audit['basis'], audit.get('old'), audit.get('before'),
+                audit['date'], audit.get('after'), audit.get('valueUnit'),
+                None if late else audit['display'], audit['display'] if late else None,
+                audit.get('priorUrl')] + [None] * 5
+    extra = audit.get('extra')
+    held = ['비교 보류', audit['hold']] + [None] * 8
+    if not extra:
+        return held + [None] * 5
+    a, b = extra['points']
+    late = any(max(p['date'], p.get('published') or '') > cutoff for p in (a, b))
+    if late != extra['afterCutoff']:
+        raise ValueError('Invalid supplemental cutoff')
+    def describe(p):
+        unit = p.get('unit') or ('%' if item['id'].startswith('cpi_') else extra.get('unit'))
+        title = p.get('label', '')
+        publication = ' · 발표/보도 ' + p['published'] if p.get('published') else ''
+        return f"{p['date']} {title} {p['value']} {unit}{publication}".replace('  ', ' ')
+    delta = None
+    if 'amount' in extra:
+        delta = f"{extra['amount']} {extra['unit']}"
+    scope = '사후 자료 포함' if late else '별도 참고'
+    return held + [scope + ' · ' + extra['basis'], describe(a), describe(b), delta,
+                   ' | '.join(dict.fromkeys([a['url'], b['url']]))]
+
+
 def write_snapshot(results, stream):
     """Export common public fields only. Never flatten later observations into the review date."""
     def rows(result):
@@ -511,7 +548,8 @@ def write_snapshot(results, stream):
                    (release or {}).get('url'), held.get('reason') or ' · '.join(item['referenceLimits']),
                    late.get('referenceDate'), late.get('referenceDisplay'), late.get('source'),
                    late.get('referenceKind'), late.get('referenceUrl'),
-                   *evidence_columns(item, result['referenceAsOf']), *comparison_columns(item)]
+                   *evidence_columns(item, result['referenceAsOf']), *comparison_columns(item),
+                   *tracker_columns(item, result['referenceAsOf'])]
     common = list(rows(results['NDX']))
     if (len(common) != 47 or len({r[0] for r in common}) != 47
             or common != list(rows(results['SPX']))):
@@ -525,7 +563,11 @@ def write_snapshot(results, stream):
                      '사후 관측일', '사후 참고값', '사후 출처', '사후 구분', '사후 링크',
                      '대조 기준일·기간', '기준 구분', '대조 자료 구분', '대조 출처', '대조 원문·파일', '대조 결과',
                      '증감 기준·제외 사유', '이전 기간', '이전 값', '비교 기간', '비교 값', '값 단위',
-                     '증감(계산)', '이전 출처', '이전 원문·파일'])
+                     '증감(계산)', '이전 출처', '이전 원문·파일',
+                     '트래커 대조 결과', '트래커 기준·보류 사유', '트래커 이전 기간', '트래커 이전 값',
+                     '트래커 비교 기간', '트래커 비교 값', '트래커 단위', '트래커 증감(기준일 이내 관측)',
+                     '트래커 사후 증감', '트래커 이전 출처', '별도 근거(모델 제외)', '별도 자료 A',
+                     '별도 자료 B', '별도 증감(계산)', '별도 원문'])
     writer.writerows(common)
 
 

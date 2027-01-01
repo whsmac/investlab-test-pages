@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1245,4 +1245,27 @@ test('stored reference comparisons use the selected date and distinguish missing
  assert.match(rate.check().basis,/전일 대비 아님/);
  rate.point.daily.unit='%';
  assert.throws(rate.check,/불일치/);
+});
+
+test('tracker changes distinguish a provider interval from a different trading day and reject wrong endpoints',()=>{
+ const prior='2026-12-24',date='2026-12-29';
+ const chart={comparison:{prior,date,from:9743.25,to:9634.8,delta:-108.45,changeUnit:'pt'}};
+ const bindings={asOf:date,inputs:{},references:{sox:{chart,ref:{date,afterCutoff:false}}}};
+ const changeAudit={basis:'변동률',old:'2026-12-28',period:date,before:9825.07,after:9634.8,
+  priorUrl:'https://fred.stlouisfed.org/',amount:-1.94,unit:'%'};
+ const run=()=>trackerComparison({id:'sox',comparison:{change:'직전 거래일 대비 -1.94%'},changeAudit},bindings);
+ assert.match(run().alignment,/비교일 다름/);
+ chart.comparison.to++;
+ assert.throws(run,/불일치/);
+});
+
+test('a post-cutoff tracker change cannot stand in for the earlier chart comparison',()=>{
+ const date='2026-12-31',ref={date,afterCutoff:true};
+ const bindings={asOf:'2026-12-29',inputs:{},references:{fear_greed:{chart:{},ref}}};
+ const changeAudit={basis:'관측값 차이',old:'2026-12-30',period:date,before:10,after:19,
+  priorUrl:'https://alternative.me/',amount:9,unit:'점'};
+ const run=()=>trackerComparison({id:'fear_greed',comparison:{change:'+9점'},changeAudit},bindings);
+ assert.equal(run().alignment,'사후 참고');
+ ref.afterCutoff=false;
+ assert.throws(run,/불일치/);
 });
