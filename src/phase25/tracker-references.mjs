@@ -70,6 +70,19 @@ function publicationNote(published,asOf,prefix=' · '){
 function reviewNote(checked,asOf){
  return validDay(asOf)&&validDay(checked)&&checked>asOf?' · 전망 기준일 이후 확인':'';
 }
+// Month-only citations cannot establish availability by a particular close.
+function monthTiming(month,asOf){
+ if(!validDay(asOf)||!month)return '';
+ const cutoff=asOf.slice(0,7);
+ if(month>cutoff)return ' · 전망 기준일 이후 발간';
+ return month===cutoff?' · 기준일 종가 전 공개 미확인':'';
+}
+function observationTiming(date,asOf){
+ return validDay(asOf)&&validDay(date)&&date>asOf?' · 전망 기준일 이후 관측':'';
+}
+function earningsTiming(row,asOf){
+ return ' · 발표일 미확인'+monthTiming(row.publishedMonth,asOf);
+}
 function ntmPublication(r){
  if(!r.published)return (r.publishedMonth?r.publishedMonth+' 발간 · ':'')+'발표일 미확인';
  if(r.basis?.includes('연결 기사'))return r.published+' 기사 공개 · PDF 발표시각 미확인';
@@ -79,7 +92,8 @@ function ntmEditions(rows,index,asOf){
  return rows.slice().reverse().map(r=>({
   source:(r.url===NDX_Q2_OFFICIAL.url?NDX_Q2_OFFICIAL.source:r.url===NDX_NTM_EARNINGS_FORECAST.url?'Nasdaq 시장 분석':r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
   detail:r.date+' 기준 · '+ntmPublication(r)+
-   publicationNote(r.published,asOf)+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+
+   (r.published?publicationNote(r.published,asOf):r.publishedMonth?monthTiming(r.publishedMonth,asOf):
+    observationTiming(r.date,asOf))+(r.basis?' · '+r.basis:'')+' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+
    (dashboardNote(r,index)||(index==='SOX'?'5년':'10년')+' 평균 미확인')+' · 일별 이력 제외'
  }));
 }
@@ -88,7 +102,7 @@ function ntmEditions(rows,index,asOf){
 function bnpValuations(index,asOf){
  const b=BNP_FORWARD_PE_REFERENCE,n=b.ntm,quote=n[index];
  const edition=month=>month+' 보고판 · 발표일 미확인'+
-  (validDay(asOf)&&month>asOf.slice(0,7)?' · 전망 기준일 이후 공개':'');
+  monthTiming(month,asOf);
  const record=(row,text)=>({source:b.source,url:row.url,
   detail:text+' · '+b.kind+' · '+b.checkedOn+' 대조 · 모델 입력 제외'+reviewNote(b.checkedOn,asOf)});
  const ntm=record(n,edition(n.edition)+' · 평가일 미확인 · 12개월 선행 P/E 추정 '+quote.value+
@@ -304,7 +318,7 @@ function referenceComparisons(id,asOf){
     h.originalKRW.map(v=>v.toLocaleString('ko-KR')).join('~')+'원 · 계약일 미확인'+publicationNote(h.published,asOf)
   },{
    source:chipSourceLabels.hbmRange,url:hbmRangeSeries,
-   detail:'2026-10-02 표기 · 일일 보드와 날짜 불일치 · 동일 범위의 중복 관측 제외'
+   detail:'2026-10-02 표기 · 일일 보드와 날짜 불일치 · 동일 범위의 중복 관측 제외'+(validDay(asOf)&&asOf<'2026-10-02'?' · 전망 기준일 이후 표기':'')
   },{
    source:spot.source,url:spot.url,detail:spot.published+' 보도 · '+spot.sku+' '+spot.value.toLocaleString('en-US')+' '+spot.unit+
     ' · '+spot.kind+' · '+spot.basis+publicationNote(spot.published,asOf)
@@ -326,7 +340,7 @@ function referenceComparisons(id,asOf){
   return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
    ' · '+past.points.map(p=>p.year+'년 EPS 성장률 '+p.value.toFixed(2)+'%').join(' / ')+
    ' · '+past.basis+' · 연간 매출·순이익률과 구분'+
-   (asOf&&past.publishedMonth>asOf.slice(0,7)?' · 전망 기준일 이후 발간':'')},{source:ntm.source,url:ntm.url,
+   earningsTiming(past,asOf)},{source:ntm.source,url:ntm.url,
    detail:ntm.published+' 공개 · 기준일 미확인 · '+ntm.kind+' '+ntm.value+'% · 직전 10년 평균 '+ntm.priorTenYearAverage+
     '% · 연간 매출 성장률·순이익률과 구분'+publicationNote(ntm.published,asOf)},{source:consensus.source,url:consensus.url,
    detail:consensus.asOf+' 기준 · '+consensus.published+' 보고 · 연간 EPS 성장률 · '+
@@ -334,10 +348,10 @@ function referenceComparisons(id,asOf){
     ' · 매출·순이익률과 구분'+publicationNote(consensus.published,asOf)},{source:q.source,url:q.url,detail:q.publishedMonth+' 발간 · '+q.quarter+
    ' 보고 · 매출 성장률 '+q.salesGrowth+'% · EPS 성장률 '+q.epsGrowth+'% · '+q.ltmAsOf+
    ' 기준 직전 12개월 주당 매출 성장률 '+q.ltmSalesPerShareGrowth+'% · EPS 성장률 '+q.ltmEpsGrowth+
-   '% · 이익률 '+q.profitMarginReported+'%는 기준일 미확인 · 연간 전망 입력 제외'},
+   '% · 이익률 '+q.profitMarginReported+'%는 기준일 미확인 · 연간 전망 입력 제외'+earningsTiming(q,asOf)},
    {source:h.source,url:h.url,detail:h.publishedMonth+' 발간 · '+h.quarter+' 보고 · 주당 매출 전년비 '+h.salesPerShareGrowth+
     '% · EPS 전년비 '+h.epsGrowth+'% · '+h.asOf+' 기준 주당 매출 전년비 '+h.salesPerShareYoY+'% · EPS 전년비 '+h.epsYoY+
-    '% · 순이익률 '+h.profitMargin+'% (직전 '+h.priorQuarterEnd+' 약 '+h.priorMarginApprox+'%) · 연간 전망과 구분'},
+    '% · 순이익률 '+h.profitMargin+'% (직전 '+h.priorQuarterEnd+' 약 '+h.priorMarginApprox+'%) · 연간 전망과 구분'+earningsTiming(h,asOf)},
    ...NDX_Q2_EARNINGS_RELEASES.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+(r.asOf?r.asOf+' 기준':'기준일 미확인')+
     ' · '+r.published+' 공개 · '+r.kind+' · 이익 성장률 '+r.growth+'%'+(Number.isFinite(r.consensus)?' (예상 '+r.consensus+'%)':'')+
     ' · '+r.basis+' · 연간 순이익률 전망과 구분'+publicationNote(r.published,asOf)})),
@@ -351,7 +365,7 @@ function referenceComparisons(id,asOf){
      ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'+publicationNote(r.published,asOf)})),
    {source:income.source,url:income.url,detail:income.asOf+' 기준 · '+income.publishedMonth+' 발간 · 분기 순이익 전년비 · '+
     income.points.map(p=>p.date+' '+p.value+'% '+(p.forecast?'당시 추정':'보고')).join(' / ')+
-    ' · 발표 '+income.reportingCompanies+'개사 (비중 '+income.reportedWeight+'%) · EPS·연간 순이익률 전망과 구분'}];
+    ' · 발표 '+income.reportingCompanies+'개사 (비중 '+income.reportedWeight+'%) · EPS·연간 순이익률 전망과 구분'+earningsTiming(income,asOf)}];
  }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const l=CDX_LCH_REFERENCE,t=CDX_TERMINALFIN;
@@ -388,9 +402,10 @@ function referenceComparisons(id,asOf){
   const current=ndxEdition(asOf);
   const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT,b=NDX_BOYCE_PE,f=NDX_SIGNAL_FRESCO_PE;
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
-   ' · 선행 추정 · 정확한 발표일과 산식 미확인 · Nasdaq 시계열과 별도'},
+   ' · 선행 추정 · 정확한 발표일과 산식 미확인 · Nasdaq 시계열과 별도'+
+   (validDay(asOf)&&s.month>asOf.slice(0,7)?' · 전망 기준일 이후 관측월':'')},
    {source:sept.source,url:sept.url,detail:sept.date+' 기준 · '+sept.value+'배 · '+sept.kind+
-    ' · 발표일 미확인 · 10월 미확보 · 보간 제외'},
+    ' · 발표일 미확인 · 10월 미확보 · 보간 제외'+observationTiming(sept.date,asOf)},
    {source:f.source,url:f.url,detail:f.asOf+' 기준 · '+f.published+' 공개 · '+f.kind+' · 선행 P/E 추정 '+
     f.value.toFixed(1)+'배 · '+f.averageYears+'년 평균 '+f.average+'배 · '+f.peakMonth+' 고점 '+f.peak+
     '배 · '+f.basis+' · 10년 평균·공식 이력과 분리'+publicationNote(f.published,asOf)},
@@ -1017,7 +1032,7 @@ export function trackerReference(id,input,fx,asOf){
  const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
  if(closePair&&r.points[0].sourceUrl&&r.points[0].sourceUrl!==close?.fredUrl){
   const prev=r.points[0];
-  comparisons.push({source:r.source,url:prev.sourceUrl,detail:prev.date+' 보고 종가 '+prev.value.toFixed(2)+' pt · '+r.changeBasis+' 비교 기준'});
+  comparisons.push({source:r.source,url:prev.sourceUrl,detail:prev.date+' 보고 종가 '+prev.value.toFixed(2)+' pt · '+r.changeBasis+' 비교 기준'+observationTiming(prev.date,asOf)});
  }
  if(nq&&other){
   const sameDay=date+' 정규장 마감 보고 '+other.value.toFixed(2)+' pt · '+r.source+' '+r.value.toFixed(2)+' pt';

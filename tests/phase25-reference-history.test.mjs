@@ -1068,3 +1068,23 @@ test('FINRA 월말 차변잔고의 조회일은 발표일로 쓰지 않는다',a
   assert.equal(prior.includes('기준일 이후 확인 2026-12-29'),day<reference.finraReview);
  }
 });
+
+test('발간 월과 관측일을 따로 대조하며 연말 전망 대상일은 사후 보도로 보지 않는다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const notes=(id,day)=>trackerReference(id,null,{},day).comparisons.map(c=>c.detail);
+ const quarter=day=>notes('nasdaq100_growth_margin',day).find(s=>s.startsWith('2026-07 발간'));
+ assert.match(quarter('2026-06-30'),/발표일 미확인 · 전망 기준일 이후 발간/);
+ assert.match(quarter('2026-07-31'),/발표일 미확인 · 기준일 종가 전 공개 미확인/);
+ assert.match(quarter('2026-08-01'),/발표일 미확인$/);
+ const pe=notes('nasdaq100_forward_pe','2026-06-20');
+ assert.match(pe.find(s=>s.startsWith('2026-06-30 기준 · 2026-07')),/이후 발간/);
+ assert.match(pe.find(s=>s.includes('23.26배')),/이후 관측/);
+ assert.match(pe.find(s=>s.startsWith('2026-11 월간')),/이후 관측월/);
+ assert.match(notes('hbm_price','2026-06-20').find(s=>s.includes('일일 보드와')),/이후 표기/);
+ for(const id of ['dow','nasdaq']){
+  const prior=d=>notes(id,d).find(s=>s.includes('직전 거래일 대비 비교 기준'));
+  assert.match(prior('2026-12-27'),/이후 관측/);
+  assert.doesNotMatch(prior('2026-12-28'),/이후 관측/);
+ }
+ assert.doesNotMatch(notes('pension_buying','2026-12-29').find(s=>s.includes('83 십억 USD')),/기준일 이후/);
+});
