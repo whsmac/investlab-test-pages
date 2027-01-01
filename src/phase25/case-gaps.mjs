@@ -62,13 +62,40 @@ export function caseGaps(reader,sessions,windows){
  return [...targets.values()].sort((a,b)=>b.date.localeCompare(a.date));
 }
 
+// Monthly targets can occur on either side of overlapping case windows.
+// Keep the original case-to-source mapping, even for different editions.
+function groupedTargets(targets){
+ const result=[],months=new Map();
+ for(const t of targets){
+  if(!t.kind||!validDay(t.date+'-01')){
+   result.push([t]);
+   continue;
+  }
+  if(!months.has(t.date)){
+   const group=[];
+   months.set(t.date,group);
+   result.push(group);
+  }
+  months.get(t.date).push(t);
+ }
+ return result;
+}
+
 export function gapRows(symbol,asOf,groups){
- const rows=[['지수','검토 기준일','코드','지표','확인 대상일 또는 구간','구분','상태','출처','출처 확인일','문서 발표일','URL','대조 범위','관련 사례 시작 → 종료 (용도)']];
- for(const [reader,targets] of groups)for(const t of targets){
-  const estimate=reader.id==='sp500_growth_margin';
-  rows.push([symbol,asOf,reader.id,reader.label,t.date,t.missingBoth?'보관 표본 · '+t.kind:t.kind?'확인된 쪽 · '+t.kind:estimate?'추정 대상':'보고 대상',t.status,
-   estimate?(t.url?'FactSet Earnings Insight':'출처 미확인'):t.source,estimate?'':t.checked,t.published,t.url,
-   estimate?'동일 연도 전망판':t.note,t.uses.map(u=>u.start+' → '+u.end+' ('+u.position+')').join(' / ')]);
+ const rows=[['지수','검토 기준일','코드','지표','확인 대상일 또는 구간','구분','상태','출처','출처 확인일','문서 발표일','URL','대조 범위','관련 사례 시작 → 종료 (용도)','추가 출처 URL','관련 사례 수','사례별 출처 구분']];
+ const distinct=values=>[...new Set(values.filter(Boolean))].join(' / ');
+ const kind=t=>t.missingBoth?'보관 표본 · '+t.kind:'확인된 쪽 · '+t.kind;
+ for(const [reader,targets] of groups)for(const group of groupedTargets(targets)){
+  const [t]=group,estimate=reader.id==='sp500_growth_margin';
+  const uses=group.flatMap(item=>item.uses);
+  const urls=[...new Set(group.map(item=>item.url).filter(Boolean))];
+  const mapping=group.length>1?distinct(group.flatMap(item=>item.uses.map(u=>
+   u.start+' → '+u.end+' · '+kind(item)+' · '+item.source+' · '+item.url))):'';
+  rows.push([symbol,asOf,reader.id,reader.label,t.date,t.kind?distinct(group.map(kind)):estimate?'추정 대상':'보고 대상',
+   distinct(group.map(item=>item.status)),estimate?(t.url?'FactSet Earnings Insight':'출처 미확인'):distinct(group.map(item=>item.source)),
+   estimate?'':t.checked,t.published,urls[0],estimate?'동일 연도 전망판':distinct(group.map(item=>item.note)),
+   distinct(uses.map(u=>u.start+' → '+u.end+' ('+u.position+')')),urls.slice(1).join(' '),
+   new Set(uses.map(u=>u.start+'|'+u.end)).size,mapping]);
  }
  return rows;
 }

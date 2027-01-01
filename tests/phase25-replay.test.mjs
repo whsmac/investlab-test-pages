@@ -1017,3 +1017,19 @@ test('두 월말 모두 없으면 날짜별로 사례를 묶고 보관 표본을
  assert.match(rows[1][12],/2025-09-15.*2025-10-15/);
  assert.ok(rows.every(r=>r[6]==='보관 시작일 이전'&&!r[9]&&r[10].includes('finra.org')));
 });
+
+test('월별 미확인 대상은 지표·월 기준으로 합치고 각 사례의 판본과 원문을 유지한다',async()=>{
+ const {gapRows}=await import('../src/phase25/case-gaps.mjs');
+ const a={date:'2024-11',kind:'보고',source:'BLS',url:'https://example.org/a',
+  uses:[{start:'2024-12-26',end:'2025-01-27',position:'A'}]};
+ const b={...a,missingBoth:true,url:'https://example.org/b',
+  uses:[{start:'2024-11-11',end:'2024-12-09',position:'B'}]};
+ const rows=gapRows('NDX','2026-12-29',new Map([[{id:'ppi_core'},[a,b]],[{id:'ppi_headline'},[a]]]));
+ assert.equal(rows.length,3);
+ const row=rows[1];
+ assert.equal(row[10],a.url);
+ assert.equal(row[13],b.url);
+ assert.equal(row[14],2);
+ assert.match(row[15],/2025-01-27.*확인된 쪽.*org\/a.*2024-12-09.*보관 표본.*org\/b/);
+ assert.equal(rows[2][14],1);
+});

@@ -919,7 +919,9 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
    missingObservation(absentList,reader,sessions,targets,openCase);
   }
   gaps.hidden=!groups.size;
-  gaps.onclick=()=>saveCsv(publicCsv(gapRows(symbol,asOf,groups)),'InvestLab-'+symbol+'-gaps-'+asOf+'.csv');
+  const exportRows=gapRows(symbol,asOf,groups);
+  gaps.textContent='미확인 근거 CSV · '+(exportRows.length-1)+'건';
+  gaps.onclick=()=>saveCsv(publicCsv(exportRows),'InvestLab-'+symbol+'-gaps-'+asOf+'.csv');
   download.disabled=!unique.size;
   download.onclick=()=>saveCsv(publicCsv(observationRows(unique),true),
    'InvestLab-'+symbol+'-observations-'+asOf+'-'+ids.size+'.csv');
