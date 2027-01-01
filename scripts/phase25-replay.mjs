@@ -31,7 +31,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {forecast,models,proposal,focusModel} from '../src/analysis/phase25-market-forecast.mjs';
-import {audit,publishedSnapshot,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
+import {audit,publishedSnapshot,compareReplayCloses,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
 
 // Use the same market close boundaries as the tracker. Keep malformed timing
 // fields for the model's rejection checks instead of falling back silently.
@@ -516,13 +516,15 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const args=process.argv.slice(3);
  const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';
  const bundle=period==='--bundle';
- if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both|--bundle] [--saved-trends 보관본.json]');
+ const edition=bundle&&args[0]==='--saved-edition';
+ if(args.length&&(args.length!==2||(!edition&&args[0]!=='--saved-trends')))throw Error('[--previous|--both|--bundle] [--saved-trends 보관본.json | --bundle 사용 시 --saved-edition 보관폴더]');
  let saved=null;
  if(args.length){
   const active=resolve(process.argv[2],'market-trends-public-review.json');
-  const [a,b]=await Promise.all([stat(active),stat(args[1])]);
+  const path=edition?resolve(args[1],'market-trends-public-review.json'):args[1];
+  const [a,b]=await Promise.all([stat(active),stat(path)]);
   if(a.dev===b.dev&&a.ino===b.ino)throw Error('게시 파일과 동일한 보관본은 별도 대조에서 제외');
-  saved=JSON.parse(await readFile(args[1],'utf8'));
+  saved=JSON.parse(await readFile(path,'utf8'));
   if(!saved)throw Error('시장 동향 보관본 확인 필요');
   if(isDeepStrictEqual(saved,files.get('market-trends-public-review')))throw Error('게시본 복사본은 별도 대조에서 제외');
  }
@@ -561,6 +563,12 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       path.length!==proposal.horizon||model.path.length!==path.length||path.some((v,i)=>!Number.isFinite(v)||model.path[i]!==v))
     throw Error(symbol+' v3 전망 경로 불일치');
   }
+ }
+ if(edition){
+  const archived=new Map([['market-trends-public-review',saved]]);
+  for(const file of ['market-index-benchmarks','portfolio-public-history'])
+   archived.set(file,JSON.parse(await readFile(resolve(args[1],file+'.json'),'utf8')));
+  output.editionCheck=compareReplayCloses(output,files,archived);
  }
  if(saved)output.savedTrends=savedTrendGaps(periods?Object.values(periods):[results],saved);
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',

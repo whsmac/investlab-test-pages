@@ -70,6 +70,68 @@ function interrupted(id,a,b){
 function eligibleClose(id,r){
  return id==='usdkrw'?reportedClose(r)&&fxSourceMatches(r):reportedMarketClose(r);
 }
+// Compare only the observations actually used, once per series and day.
+// A retained copy is not independent evidence of when a quote became public.
+export function compareReplayCloses({periods,currentBindings},files,saved){
+ const points=new Map(),series=new Map();
+ function load(id){
+  const [file,ticker]=publicSeries[id];
+  function index(data){
+   const rows=new Map();
+   for(const row of publishedRows(id,data)){
+    if(row.ticker!==ticker)continue;
+    const date=row.trading_date??row.date;
+    if(rows.has(date))throw Error(id+' 중복 관측일 '+date);
+    rows.set(date,row);
+   }
+   return {rows,day:data.generated_on??null};
+  }
+  const active=index(files.get(file)),older=index(saved.get(file));
+  if(id!=='usdkrw'&&(!validDay(older.day)||!marketPublicationDay(active.day,new Date())||older.day>=active.day))
+   throw Error(id+' 판본 생성일 순서 확인 필요');
+  return {file:file+'.json',ticker,active,older,unit:trackerDefinitions.find(d=>d.id===id).unit};
+ }
+ function record(id,date,symbol,role,expected){
+  if(!series.has(id))series.set(id,load(id));
+  const {file,ticker,active,older,unit}=series.get(id);
+  const row=active.rows.get(date),prior=older.rows.get(date);
+  const value=closeNumber(row),oldValue=closeNumber(prior);
+  if(!validDay(date)||!Number.isFinite(value)||!eligibleClose(id,row)||
+     (id==='wti'&&date>=active.day)||(expected!==undefined&&value!==expected))
+   throw Error(id+' 현 판본 관측값 불일치 '+date);
+  const usable=Number.isFinite(oldValue)&&eligibleClose(id,prior);
+  const status=!prior?'보관본에 없음':!usable?'보관본 보고값 확인 필요':
+   id==='wti'&&date>=older.day?'선물 종가 확정 전':
+   oldValue===value?'일치':'보고값 차이';
+  const key=id+'@'+date;
+  if(!points.has(key))points.set(key,{id,file,ticker,date,unit,kind:'보고',
+   source:id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'Yahoo Finance',
+   generatedOn:active.day,olderGeneratedOn:older.day,value,olderValue:usable?oldValue:null,
+   status,uses:{}});
+  const {uses}=points.get(key);
+  const usage=symbol+' '+role;
+  uses[usage]=(uses[usage]??0)+1;
+ }
+ for(const [symbol,binding] of Object.entries(currentBindings)){
+  for(const [id,input] of Object.entries(binding.inputs)){
+   record(id,input.previousDate,symbol,'현재 직전',input.pair.previous);
+   record(id,input.date,symbol,'현재 입력',input.pair.current);
+  }
+  const indexId=symbol==='NDX'?'nasdaq100':'sp500';
+  for(const results of Object.values(periods))for(const w of results[symbol].windows){
+   for(const {id,date,previousDate} of w.predictions[0].evidence){
+    const d=w.decisions[id];
+    record(id,previousDate,symbol,'모의 직전',d.previousValue);
+    record(id,date,symbol,'모의 입력',d.value);
+   }
+   record(indexId,w.asOf,symbol,'기준 종가',w.base);
+   for(const date of w.sessions)
+    record(indexId,date,symbol,'평가 종가',date===w.through?w.reported:undefined);
+  }
+ }
+ return [...points.values()].sort((a,b)=>a.id.localeCompare(b.id)||a.date.localeCompare(b.date));
+}
+
 export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const [file,ticker]=publicSeries[row.id]??[];
  const data=files.get(file);
