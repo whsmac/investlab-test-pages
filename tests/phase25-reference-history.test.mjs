@@ -1118,3 +1118,21 @@ test('H100 호가 비교판 이전에는 보도일이 확인된 중고 이동 �
  assert.match(f.kind,/호가와 별도/);
  assert.equal(read('2026-12-29'),null);
 });
+
+test('12월 28일 위험 지표에는 날짜가 있는 종가만, ETF에는 당시 표본 대조만 표시한다',async()=>{
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const at=id=>reportFacts(id,'2026-12-28');
+ for(const id of ['vix','hy_spread','btc_etf']){
+  assert.equal(reportFacts(id,'2026-12-27'),null);
+  assert.doesNotMatch(JSON.stringify(at(id)),/2026-12-29|742일|717일|fredgraph/);
+ }
+ assert.deepEqual(at('vix').facts,[['2026-12-24','14.82점'],['2026-12-28','15.43점']]);
+ assert.deepEqual(at('hy_spread').facts,[['2026-12-24','3.53 %'],['2026-12-28','3.52 %']]);
+ assert.match(at('hy_spread').citations[0].label,/2026-12-25 발표판/);
+ for(const id of ['vix','hy_spread']){
+  assert.match(at(id).timing,/최초 공개 시각 미확인/);
+  assert.equal(reportFacts(id,'2026-12-29'),null);
+ }
+ assert.deepEqual(at('btc_etf').facts,[['표본 일치','15건'],['누계','불일치'],['일별 순유입','미확정']]);
+ assert.match(at('btc_etf').timing,/종가 전 대조 여부 미확인/);
+});

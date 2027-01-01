@@ -10,12 +10,13 @@ import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
-import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
+import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC,BTC_ETF_HISTORY_SAMPLE} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {GPU_EXECUTED_ROLLING,RETAIL_REPORT,ctaComparablePoints} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {gpuOfferPair,spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
-import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
+import {PUBLIC_HOSTED_RISK} from '../market/phase15-public-scalar-history.mjs';
+import {trackerReference,hyPrior,hyPriorPct,publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
 // These are differences between published estimates, never daily returns.
 // The chart may contain more history than the pair used by the summary.
@@ -155,16 +156,57 @@ function executionFacts(asOf){
    label:[p.source,p.published+' 보도',facts[i].join(' · '),p.basis,g.method].filter(Boolean).join(' · ')}))};
 }
 
+// The hosted charts include a later close. Use only the dated pair
+// already checked for this observation, never an undated graph endpoint.
+function riskFacts(id,asOf){
+ if(asOf>=PUBLIC_HOSTED_RISK[id].date)return null;
+ const ref=trackerReference(id,null,{},asOf);
+ if(!ref||ref.conflict)return null;
+ if(id==='vix'){
+  const p=ref.cutoff,a=p?.prior;
+  if(!a||p.date!==asOf||p.url!==a.url||!Number.isFinite(p.delta))return null;
+  const timing='1.5 보관 종가 · 최초 공개 시각 미확인 · 모델 제외';
+  return {basis:p.source,kind:'보고 · 두 거래일',timing,links:[p.url],
+   citations:[{url:p.url,label:p.source+' · '+p.detail}],
+   facts:[a,p].map(q=>[q.date,q.value.toFixed(2)+'점'])};
+ }
+ const edge=ref.priorEvidence;
+ if(!edge||edge.end!==asOf||edge.date!==hyPrior?.asOf||edge.url!==hyPrior.url)return null;
+ const timing=hyPrior.publicationDate+' ALFRED 발표판 · '+edge.end+' 종가 최초 공개 시각 미확인 · 모델 제외';
+ const facts=[[edge.date,hyPriorPct+' %'],[edge.end,ref.display]];
+ return {basis:'ICE BofA US HY OAS · BAMLH0A0HYM2',kind:'보고 · 두 거래일',timing,
+  links:[edge.url,ref.url],facts,perSource:true,citations:[
+   {url:edge.url,label:facts[0].join(' · ')+' · '+hyPrior.source+' · '+hyPrior.publicationDate+' 발표판'},
+   {url:ref.url,label:facts[1].join(' · ')+' · '+ref.source+' · 최초 공개 시각 미확인'}]};
+}
+
+// B147 records a sample check, not a verified daily flow or the later
+// full-table reconciliation. No private API rows enter the display.
+function etfSampleFacts(asOf){
+ const s=BTC_ETF_HISTORY_SAMPLE,r=BTC_ETF_HISTORY_RECEIPT;
+ if(asOf!==s.checkedOn||r.retrievedAt.slice(0,10)!==asOf||r.first!==s.first||r.last!==s.last||
+    s.last>asOf||s.fullSeriesEqual!==false||s.aggregateMismatch!==true||
+    !Number.isInteger(s.matched)||s.matched<=0||s.different!==0||s.matched>r.count)return null;
+ const timing=asOf+' 표본 대조 · 종가 전 대조 여부 미확인 · 누계 불일치 · 일별 순유입 미확정';
+ return {basis:'Farside / CoinBoss · '+s.first+'~'+s.last,kind:'표본 대조 · 누계 불일치',
+  timing,links:[FARSIDE_B174.sourceUrl,BTC_ETF_HISTORY_DOC],
+  citations:[{url:FARSIDE_B174.sourceUrl,label:'Farside · '+timing},
+   {url:BTC_ETF_HISTORY_DOC,label:'CoinBoss · '+r.retrievedAt+' 보관 · API 설명 · 원자료 제외'}],
+  facts:[['표본 일치',s.matched+'건'],['누계','불일치'],['일별 순유입','미확정']]};
+}
+
 // Different metrics, providers and coverage counts are not time series.
 export function reportFacts(id,asOf){
  if(!validDay(asOf))return null;
+ if(id==='hy_spread'||id==='vix')return riskFacts(id,asOf);
  if(id==='gpu_price'&&asOf<gpuOfferPair.published)return executionFacts(asOf);
  if(id==='retail_buying'&&asOf<RETAIL_REPORT.published)return retailClientFacts(asOf);
  // Never use the later ICI edition to fill an earlier weekly chart.
  if(id==='institutional_buying'&&asOf<ICI_DOMESTIC.published)return fundFlowFacts(asOf);
  if(id==='btc_etf'){
   const a=FARSIDE_B174,receipt=BTC_ETF_HISTORY_RECEIPT;
-  if(a.checkedOn>asOf||!verifiedEtfTotals)return null;
+  if(a.checkedOn>asOf)return etfSampleFacts(asOf);
+  if(!verifiedEtfTotals)return null;
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
    timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · '+a.latestAllBlankNotInCoinBoss+' 공란은 공통 기간 밖 · CoinBoss 미수록 · 순유입 0이 아님',
    citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl},

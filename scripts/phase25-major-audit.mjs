@@ -50,7 +50,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts'),load('hy-boundary-local-report')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -255,7 +255,7 @@ export function periodReview(d,history,periods){
 
 // Reconcile the non-series cards with the archived 1.5 modules. A FRED
 // chart URL verifies parameters only, never the remote image contents.
-function verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027:annual,etf,coin}){
+function verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars,follow,preview2027:annual,etf,coin}){
  const risk=scalars.PUBLIC_HOSTED_RISK[id];
  if(risk&&risk.date<=asOf){
   const chart=scalars.hostedRiskChart(risk);
@@ -271,6 +271,26 @@ function verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027:ann
   assert.deepEqual(facts.citations.map(c=>c.url),urls,id+' 요약 출처 불일치');
   assert.deepEqual(facts.facts.map(([,v])=>v),values,id+' 요약 수치 불일치');
  };
+ if(id==='vix'&&asOf===yahooVix.yahooBase.at(-1)[0]){
+  const pair=yahooVix.yahooBase.slice(-2);
+  verify([yahooVix.yahooHistory],pair.map(([,v])=>v.toFixed(2)+'점'));
+  assert.deepEqual(facts.facts.map(([date])=>date),pair.map(([date])=>date));
+ }
+ if(id==='hy_spread'&&asOf===gap.PUBLIC_GAP_REFS.hy_spread.asOf){
+  const latest=gap.PUBLIC_GAP_REFS.hy_spread;
+  const prior=hyArchive.HY_BOUNDARY_SOURCES.find(p=>p.proof==='public-release-observation');
+  assert.ok(prior.publicationDate<=asOf&&facts?.timing.includes(prior.publicationDate));
+  // B168 stores the citation only. Check the previous quote against the
+  // reviewed comparison, without treating it as an archived raw series.
+  verify([prior.url,latest.url],['3.53 %',latest.value+' '+latest.unit]);
+  assert.deepEqual(facts.facts.map(([date])=>date),[prior.asOf,latest.asOf]);
+ }
+ const sample=coin.BTC_ETF_HISTORY_SAMPLE;
+ if(id==='btc_etf'&&asOf===sample.checkedOn&&asOf<etf.checkedOn){
+  assert.ok(sample.aggregateMismatch&&!sample.fullSeriesEqual&&sample.different===0);
+  verify([etf.sourceUrl,coin.BTC_ETF_HISTORY_DOC],[sample.matched+'건','불일치','미확정']);
+  assert.ok(facts.basis.includes(sample.first+'~'+sample.last)&&facts.timing.includes(asOf));
+ }
  if(id==='btc_etf'&&etf.checkedOn<=asOf){
   verify([etf.sourceUrl,coin.BTC_ETF_HISTORY_DOC],
    [etf.matchedNonblank,etf.differentDisplayedTotals,etf.allBlankCommonRows].map(v=>v+'일'));
@@ -324,7 +344,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated,hyArchive]=await sourceModules();
  for(const id of ['gpu_price','btc_etf']){
   const belongs=r=>r.id===id;
   assert.deepStrictEqual(curatedEditions(id),policy.curatedEditions(id),id+' 1.5 보도판 불일치');
@@ -517,7 +537,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    }
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
-   if(!o)verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027,etf,coin});
+   if(!o)verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars,follow,preview2027,etf,coin});
    // Share observations only after confirming identical dates, values and sources.
    if(plot?.samples&&seen.has(asOf+id)){
     assert.deepStrictEqual(plot,seen.get(asOf+id),id+' 동일 기준일 지수 간 그래프 불일치');
