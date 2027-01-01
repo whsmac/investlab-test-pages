@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {heldCheck} from '../scripts/phase25-held-check.mjs';
+import {heldCheck,supplementalSeries} from '../scripts/phase25-held-check.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {publicReference} from '../scripts/phase25-input-transition.mjs';
@@ -59,4 +59,33 @@ test('older cross-checks reject inconsistent differences, chart values and publi
   corrupt(plot.samples.find(p=>p.crossCheck));
   assert.throws(()=>evidence(id,plot),/불일치/);
  }
+});
+
+test('BTC supplemental prices match the secondary series only',()=>{
+ const plot=referencePlot('btc',day);
+ const points=plot.samples.slice(-2).map(p=>({date:p.date,value:p.crossCheck.value,url:p.crossCheck.url,unit:'USD/BTC'}));
+ const run=()=>supplementalSeries('btc',points,plot,day);
+ assert.ok(run().observations.every(r=>r.series==='보조 출처'&&r.source.includes('StatMuse')));
+ points[0].value=plot.samples.at(-2).value;
+ assert.throws(run,/불일치/);
+});
+
+test('SOX repeated estimates require dated editions and exact five-year averages',()=>{
+ const plot=structuredClone(referencePlot('sox_forward_pe',day));
+ const points=plot.samples.slice(-2);
+ const run=()=>supplementalSeries('sox_forward_pe',points,plot,day);
+ assert.deepEqual(run().dashboard.editions.map(r=>r.date),
+  ['2026-09-28','2026-10-28','2026-11-10','2026-12-02','2026-12-15']);
+ plot.samples.at(-5).benchmark.average++;
+ assert.throws(run,/불일치/);
+});
+
+test('equal FactSet estimates do not permit swapped metric labels',async()=>{
+ const {annual}=await import('../src/phase25/earnings.mjs');
+ const points=['이익 성장률','순이익률'].map((label,i)=>({label,date:annual.published,published:annual.published,
+  value:i?annual.margin:annual.earnings,url:annual.url,unit:'%'}));
+ const run=()=>supplementalSeries('sp500_growth_margin',points,null,day);
+ assert.equal(run().observations[0].source,'FactSet');
+ points.reverse();
+ assert.throws(run,/불일치/);
 });

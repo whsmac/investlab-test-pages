@@ -514,17 +514,40 @@ def tracker_columns(item, cutoff):
     late = any(max(p['date'], p.get('published') or '') > cutoff for p in (a, b))
     if late != extra['afterCutoff']:
         raise ValueError('Invalid supplemental cutoff')
-    def describe(p):
+    series = extra.get('series') or {}
+    left, right = series.get('observations', [{}, {}])
+    def describe(p, proof):
         unit = p.get('unit') or ('%' if item['id'].startswith('cpi_') else extra.get('unit'))
         title = p.get('label', '')
         publication = ' · 발표/보도 ' + p['published'] if p.get('published') else ''
-        return f"{p['date']} {title} {p['value']} {unit}{publication}".replace('  ', ' ')
+        text = f"{p['date']} {title} {p['value']} {unit}{publication}".replace('  ', ' ')
+        if not proof:
+            return text
+        if unit != proof['unit']:
+            raise ValueError('Supplemental unit mismatch: ' + item['id'])
+        note = [proof['series'], proof['source'], proof['kind']]
+        if proof.get('edition'):
+            note.extend([proof['edition'], '최초 발표 ' + (proof.get('firstRelease') or '미확인')])
+        return text + ' · ' + ' · '.join(note)
     delta = None
     if 'amount' in extra:
         delta = f"{extra['amount']} {extra['unit']}"
     scope = '사후 자료 포함' if late else '별도 참고'
-    return held + [scope + ' · ' + extra['basis'], describe(a), describe(b), delta,
-                   ' | '.join(dict.fromkeys([a['url'], b['url']]))]
+    links = [a['url'], b['url']]
+    basis = scope + ' · ' + extra['basis']
+    if 'dashboard' in series:
+        dashboard = series['dashboard']
+        editions = dashboard['editions']
+        if not editions or any(day(e['date']) > day(e['published']) or e['published'] >= cutoff
+                               for e in editions):
+            raise ValueError('Invalid dashboard edition')
+        if len(editions) > 1:
+            dates = ', '.join(e['published'] for e in editions)
+            basis += (f" · 발표판 {len(editions)}건에서 {dashboard['value']}배와 5년 평균 "
+                      f"{dashboard['average']}배 반복 · 시장 변동 없음으로 해석 제외 · 발표일 {dates}")
+            links = [e['url'] for e in editions] + links
+    return held + [basis, describe(a, left), describe(b, right), delta,
+                   ' | '.join(dict.fromkeys(links))]
 
 
 def write_snapshot(results, stream):

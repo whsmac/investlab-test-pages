@@ -1,6 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {readFile,stat} from 'node:fs/promises';
-import {heldCheck} from './phase25-held-check.mjs';
+import {heldCheck,supplementalSeries} from './phase25-held-check.mjs';
 import {reportCheck} from './phase25-report-check.mjs';
 import {HY_BOUNDARY_SOURCES} from '../src/market/phase15-hy-boundary-local-report.mjs';
 import {WTS_SOX_REPORT} from '../src/market/phase15-sox-wts-public-reference.mjs';
@@ -376,7 +376,7 @@ export function supplementalCheck(id,ref,inputs,files){
 
 // Reconcile --roles with the exact snapshot used for the replay. File
 // creation is not evidence that a quote was public before a given close.
-export function currentBindings(rows,items,files,fx){
+export function currentBindings(rows,items,files,fx,plots){
  const asOf=rows.at(-1).date;
  const selected=forecast(rows,focusModel,items,true);
  const inputs={};
@@ -395,7 +395,9 @@ export function currentBindings(rows,items,files,fx){
  for(const {id} of trackerDefinitions){
   const input=selected.coverage.used.find(r=>r.id===id);
   const ref=publicReference(id,trackerReference(id,input,fx,asOf),asOf);
-  const plot=referencePlot(id,asOf);
+  const key=id+'@'+asOf;
+  const plot=plots?.has(key)?plots.get(key):referencePlot(id,asOf);
+  plots?.set(key,plot);
   const held=heldCheck(id,ref,plot,asOf);
   if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
   const chart=checkReferencePoint(id,ref,plot);
@@ -483,10 +485,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const run=previous=>Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items,{symbol,files})]));
  const periods=(bundle||period==='--both')?{recent:run(false),prior:run(true)}:null;
  const results=periods?null:run(period==='--previous');
+ const plots=new Map();
  const output=periods?{periods}:{results};
  if(periods){
   const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
-  output.currentBindings=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,currentBindings(rows,items,files,fx)]));
+  output.currentBindings=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,currentBindings(rows,items,files,fx,plots)]));
   output.datedReports=datedReports(asOf);
   output.rateReceipts={asOf,records:savedRateReceipts(asOf)};
   const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));
@@ -502,7 +505,9 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    const bindings=output.currentBindings[symbol];
    const {path}=bindings;
    for(const d of review.results[symbol].definitions){
-    bindings.references[d.id].tracker=trackerComparison(d,bindings);
+    const tracker=trackerComparison(d,bindings);
+    if(tracker.extra)tracker.extra.series=supplementalSeries(d.id,tracker.extra.points,plots.get(d.id+'@'+bindings.asOf),bindings.asOf);
+    bindings.references[d.id].tracker=tracker;
    }
    if(review.results[symbol].models.length!==1||model.name!==models[focusModel]||
       path.length!==proposal.horizon||model.path.length!==path.length||path.some((v,i)=>!Number.isFinite(v)||model.path[i]!==v))
