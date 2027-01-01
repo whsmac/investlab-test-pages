@@ -4,7 +4,8 @@ import {CDX_LCH_REFERENCE,CDX_LCH_HY_FOLLOWUP,CDX_LCH_IG_FOLLOWUP} from '../src/
 import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {Z1_MARGIN_SERIES,Z1_MARGIN_SOURCE,quarterOrdinal} from '../src/market/phase15-z1-margin-policy.mjs';
-import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
+import {operationBasis} from '../src/phase25/rate-editions.mjs';
+import {nyFedReceipt,scalarSources} from '../src/phase25/scalar-reference.mjs';
 import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {publicReference} from './phase25-input-transition.mjs';
@@ -15,7 +16,8 @@ import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap,consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
-import {reportedMarketClose} from '../src/phase25/public-inputs.mjs';
+import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
+import {reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
 import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
@@ -192,6 +194,15 @@ export function followUp(rows,published){
  return {first:first.date,close:first.close,sessionsAfterFirst:n,through:last.date,
   status:n===proposal.horizon?'10거래일 종가 확보':start+n+1<rows.length?'거래일 공백':'후속 거래일 부족'};
 }
+// Only these specific page pairs represent comparable observations.
+// Matching hosts or matching numbers alone are not sufficient.
+const chartRoutes=new Map([
+ ['sofr',['https://www.newyorkfed.org/markets/reference-rates/sofr/','https://fred.stlouisfed.org/series/SOFR','%','SOFR 유효일']],
+ ['us2y',['https://home.treasury.gov/resource-center/data-chart-center/interest-rates','https://fred.stlouisfed.org/data/DGS2','%','미 국채 2년 CMT 관측일']],
+ ['sox',['https://indexes.nasdaq.com/index/overview/SOX','https://indexes.nasdaq.com/Index/History/SOX','pt','Nasdaq SOX 종가']],
+ ['fear_greed',['https://api.alternative.me/fng/','https://alternative.me/crypto/fear-and-greed-index/','포인트','Alternative.me 일별 지수']]
+]);
+
 // Compare only like-for-like chart points. A shared calendar day alone
 // cannot establish the same quote, session or instrument.
 export function checkReferencePoint(id,ref,plot){
@@ -213,7 +224,13 @@ export function checkReferencePoint(id,ref,plot){
  const official=release&&point.release&&release.published===point.release.day&&
   release.url===point.release.link&&links.includes(point.decision?.url??point.release.link);
  const corroborated=id==='nand_price'&&release&&release.published===point.published&&release.url===point.url;
- if(!point.url||!(links?.includes(point.url)||official||corroborated))return {status:'별도 출처 또는 관측 기준'};
+ const route=chartRoutes.get(id);
+ const paired=route&&links?.[0]===route[0]&&point.url===route[1]&&date===point.date;
+ if(!point.url||!(links?.includes(point.url)||official||corroborated||paired)){
+  const basis=id==='srf'?operationBasis.srf:id==='btc'?'장중 보도와 UTC 일말 기준가격 · 관측 시점 다름':null;
+  return basis?{status:'관측 기준 차이 · 비교 제외',basis,date:point.date,source:point.source,url:point.url}:
+   {status:'별도 출처 또는 관측 기준'};
+ }
  if(date.includes('T')&&(!['dram_price','nand_price'].includes(id)||date.slice(11,16)+' GMT+8'!==point.session||!date.endsWith('+08:00')))
   return {status:'동일 세션 미확인'};
  const units=Object.keys(plot.lines);
@@ -226,19 +243,56 @@ export function checkReferencePoint(id,ref,plot){
   return {status:'동일 발표판 표시 일치',date:point.date,basis:'효력일',value:point.value,
    unit:'%',source:point.source,url:point.url,upperUrl:point.upperUrl};
  }
+ if(paired&&(units.length!==1||units[0]!==route[2]))throw Error(id+' 대조 단위 불일치');
  if(units.length!==1)return {status:'복수 계열 · 단일값 대조 제외'};
  const [unit]=units;
  const value=point.value;
  if(!Number.isFinite(value)||plot.lines[unit][index]!==value)
   throw Error(id+' 그래프 원값 불일치');
  let expected;
- if(id==='m2'&&unit==='USD 십억')expected=value+' 십억 USD';
+ if(paired&&id==='sox')expected=value.toFixed(2)+' pt';
+ else if(paired&&id==='fear_greed')expected=value+(ref.afterCutoff?'점':' 점');
+ else if(id==='m2'&&unit==='USD 십억')expected=value+' 십억 USD';
  else if(id==='dram_price'&&unit==='USD/칩'||id==='nand_price'&&unit==='USD/wafer')expected=value+' '+MEMORY_SPOT.unit;
  else if(id==='gpu_price'&&unit==='USD')expected=gpuOfferPair.sku+' · '+value.toLocaleString('en-US')+' USD/card';
  else expected=(/^(cpi|ppi|pce)_(core|headline)$/.test(id)?value.toFixed(1):String(value))+' '+unit;
  if(display!==expected)throw Error(id+' 참고값·그래프 단위 대조 필요');
+ if(paired)return {status:'출처 경로 간 표시 일치',basis:route[3],date,value,unit,source:point.source,url:point.url};
  const status=corroborated?'재확인 보도 표시 일치':official?'동일 발표판 표시 일치':'동일 출처·기간 표시 일치';
  return {status,date:point.date,basis:article?'보도일':'관측 기간',value,unit,source:point.source,url:point.url};
+}
+
+// File/series checks are distinct from chart matches. Do not substitute
+// a later Yahoo FX quote for H.10, or an adjacent day for a missing quote.
+export function supplementalCheck(id,ref,inputs,files){
+ if(!ref||ref.conflict)return;
+ const quote=ref.afterCutoff?ref.earlier:ref;
+ if(!quote?.display)return;
+ const {date,display}=quote;
+ let value,unit,source,path,expected;
+ if(id==='nasdaq100'&&inputs[id]?.date===date){
+  const input=inputs[id];
+  value=input.pair.current;
+  unit='pt';source=input.source;path=input.file;
+  expected=value.toFixed(2)+' pt';
+ }else if(id==='usdkrw'&&quote.source==='Yahoo Finance KRW=X'){
+  const data=files.get('recent-usdkrw-history');
+  const rows=data?.rows?.filter(r=>r.date===date);
+  if(!rows?.length)return;
+  if(rows.length!==1)throw Error('Yahoo 환율 중복');
+  if(data.source!==quote.source||rows[0].ticker!=='USDKRW'||!reportedClose(rows[0])||
+     !fxSourceMatches(rows[0],true))throw Error('Yahoo 환율 출처·보고 구분 불일치');
+  value=rows[0].close;
+  unit='KRW/USD';source=quote.source;path='recent-usdkrw-history.json';
+  expected=Number(value).toFixed(2)+' '+unit;
+ }else if(id==='vix'&&quote.source==='Yahoo Finance · ^VIX 종가'){
+  const r=scalarSources.get(id);
+  if(r?.date!==date||r.symbol!=='VIXCLS')return;
+  ({value,unit,source}=r);path=r.url;
+  expected=value+(ref.afterCutoff?'점':' 점');
+ }else return;
+ if(!Number.isFinite(value)||display!==expected)throw Error(id+' 보관 자료 표시값 불일치');
+ return {date,value,unit,source,path,kind:'보고',status:'동일 관측일 보관값 표시 일치'};
 }
 
 // Reconcile --roles with the exact snapshot used for the replay. File
@@ -261,7 +315,7 @@ export function currentBindings(rows,items,files,fx){
  for(const {id} of trackerDefinitions){
   const input=selected.coverage.used.find(r=>r.id===id);
   const ref=publicReference(id,trackerReference(id,input,fx,asOf),asOf);
-  references[id]={ref,chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
+  references[id]={ref,supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
  }
  return {asOf,model:selected.model,inputs,references};
 }

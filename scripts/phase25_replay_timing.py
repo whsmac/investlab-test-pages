@@ -242,6 +242,7 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                'earlierReference': earlier,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
                                'referenceDisplay': ref.get('display'),
+                               'supplementalCheck': checks[key].get('supplemental') if checks is not None else None,
                                'chartCheck': checks[key]['chart'] if checks is not None else None,
                                'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,

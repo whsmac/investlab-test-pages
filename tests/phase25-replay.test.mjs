@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint} from '../scripts/phase25-replay.mjs';
+import {replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1185,4 +1185,30 @@ test('CTA reporting date is distinct from calculation date',()=>{
  const plot={samples:[{url,date:'2026-12-22',value:2.75}],lines:{'십억 USD':[2.75]}};
  assert.equal(checkReferencePoint('algo_buying',ref,plot).basis,'보도일');
  assert.equal(checkReferencePoint('algo_buying',{...ref,release:null},plot).value,undefined);
+});
+
+test('SOX matches only the exact Nasdaq quote and history paths with point units',()=>{
+ const date='2026-12-29',url='https://indexes.nasdaq.com/Index/History/SOX';
+ const ref={date,display:'9634.80 pt',url:'https://indexes.nasdaq.com/index/overview/SOX'};
+ const point={date,url,value:9634.8};
+ const plot={samples:[point],lines:{pt:[point.value]}};
+ assert.equal(checkReferencePoint('sox',ref,plot).value,point.value);
+ assert.equal(checkReferencePoint('sox',{...ref,url:ref.url+'X'},plot).value,undefined);
+ assert.throws(()=>checkReferencePoint('sox',ref,{...plot,lines:{bp:[point.value]}}),/단위/);
+ assert.equal(checkReferencePoint('srf',{...ref,display:'0 USD 백만'},
+  {samples:[{...point,value:0}],lines:{'USD 백만':[0]}}).status,'관측 기준 차이 · 비교 제외');
+});
+
+test('supplemental FX compares only the matching Yahoo report, never the H.10 model pair',()=>{
+ const date='2026-12-29',source='Yahoo Finance KRW=X';
+ const ref={date,source,display:'1337.14 KRW/USD'};
+ const data={source,rows:[{date,ticker:'USDKRW',close:1337.1400146484375}]};
+ const files=new Map([['recent-usdkrw-history',data]]);
+ const check=()=>supplementalCheck('usdkrw',ref,{usdkrw:{date:'2026-12-24',pair:{current:1333.06}}},files);
+ assert.equal(check().value,data.rows[0].close);
+ data.rows[0].estimated=true;
+ assert.throws(check,/보고/);
+ data.rows[0].estimated=false;
+ data.rows.push({...data.rows[0]});
+ assert.throws(check,/중복/);
 });
