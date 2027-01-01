@@ -55,3 +55,19 @@ test('prior display follows the selected edition, units and verified comparison 
  last.value=plot.lines['%'][plot.labels.length-1]=4.27;
  assert.equal(read('sofr',plot),undefined);
 });
+
+test('카드 축약 그래프의 단위와 전체 관측값이 상세 이력과 일치해야 한다',()=>{
+ const values=chart.lines.close;
+ const samples=chart.labels.map((date,i)=>({date,value:values[i]}));
+ const trace=(unit,id,shown,points=samples)=>trendPoints({...chart,lines:{[unit]:values},samples:points},date,'1,000.12 '+shown,id);
+ assert.ok(trace('%','us10y','%'));
+ assert.equal(trace('bp','us10y','%'),undefined);
+ assert.equal(trace('%','us10y','%',[samples[0],samples[2],samples[2]]),undefined);
+ assert.equal(trace('%','us10y','%',[{...samples[0],value:980},...samples.slice(1)]),undefined);
+ assert.ok(trace('USD 십억','m2','십억 USD'));
+ const quote='USD (공개 호가 세션 평균)';
+ assert.ok(trace('USD/칩','dram_price',quote));
+ assert.ok(trace('USD/wafer','nand_price',quote));
+ assert.equal(trace('USD/wafer','dram_price',quote),undefined);
+ assert.equal(trace('USD/칩','nand_price',quote),undefined);
+});

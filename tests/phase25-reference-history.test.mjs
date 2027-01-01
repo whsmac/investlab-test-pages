@@ -119,10 +119,12 @@ test('1.5 report samples retain units, dates and separate estimates from reporte
  const {reportSamples}=await import('../src/phase25/report-samples.mjs');
  const at=id=>reportSamples(id,'2026-12-29');
  assert.equal(at('margin_debt').labels.at(-1),'2026-11');
- const {hostedPlot}=await import('../src/phase25/reference-history.mjs');
+ const {hostedPlot,chartTiming}=await import('../src/phase25/reference-history.mjs');
  for(const id of ['vix','hy_spread']){
   assert.equal(at(id),null);
   assert.equal(hostedPlot(id,'2026-12-28'),null);
+  assert.match(chartTiming(id,null,'2026-12-28',null,null),/FRED 그래프 종료일 2026-12-29 .*표시 보류/);
+  assert.equal(chartTiming(id,null,'2026-12-29',null,hostedPlot(id,'2026-12-29')),'');
   assert.match(hostedPlot(id,'2026-12-29').image,/^https:\/\/fred\.stlouisfed\.org\/graph\/fredgraph\.png.*coed=2026-12-29/);
  }
  assert.equal(at('cdx_ig').lines.bp.at(-1),56.4);
@@ -201,6 +203,17 @@ test('direct history matches every raw close and separates the active pair',asyn
  assert.deepEqual(plot.samples.map(p=>p.role.startsWith('직접 입력')),[false,true,true]);
  const check=()=>verifyChartRows(input.id,plot,files,input.date);
  check();
+ for(const patch of [{currency:'KRW'},{unit:'bp'},{source:'unverified'},{close:99},
+  {close_price:99},{price_basis:'adjusted_close'},{source_symbol:'CL=F'}]){
+  const altered=[{...rows[0],...patch},...rows.slice(1)];
+  assert.equal(directPlot(input,{id:input.id,unit:input.unit,rows:altered},input.date),null);
+ }
+ for(const patch of [{url:'https://example.org/'},{source:'other'},{endpoint:'기준값'}]){
+  const samples=[{...plot.samples[0],...patch},...plot.samples.slice(1)];
+  assert.throws(()=>verifyChartRows(input.id,{...plot,samples},files,input.date),/원행 불일치/);
+ }
+ for(const lines of [{bp:plot.lines['%']},{'%':[4.1,4.1,4.3]},{'%':[4.1,4.2]}])
+  assert.throws(()=>verifyChartRows(input.id,{...plot,lines},files,input.date),/그래프/);
  raw[0].close_price=4.0;
  assert.throws(check,/원행 불일치/);
  raw[0].close_price=4.1;

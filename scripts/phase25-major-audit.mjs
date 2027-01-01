@@ -1,3 +1,4 @@
+import {btcDaily} from '../src/phase25/btc-daily.mjs';
 import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
@@ -252,6 +253,50 @@ export function periodReview(d,history,periods){
  return [conflicts,holds.join(' / ')];
 }
 
+// Reconcile the non-series cards with the archived 1.5 modules. A FRED
+// chart URL verifies parameters only, never the remote image contents.
+function verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027:annual,etf,coin}){
+ const risk=scalars.PUBLIC_HOSTED_RISK[id];
+ if(risk&&risk.date<=asOf){
+  const chart=scalars.hostedRiskChart(risk);
+  assert.equal(hosted?.image,chart.image,id+' 외부 그래프 기간·종목 불일치');
+  assert.equal(hosted.url,chart.url);
+  assert.equal(hosted.date,risk.date);
+  assert.equal(hosted.kind,risk.kind);
+  assert.ok(hosted.detail.includes(risk.value+' '+risk.unit));
+  return;
+ }
+ const verify=(urls,values)=>{
+  assert.ok(facts?.kind&&facts.timing&&facts.basis,id+' 요약 근거 누락');
+  assert.deepEqual(facts.citations.map(c=>c.url),urls,id+' 요약 출처 불일치');
+  assert.deepEqual(facts.facts.map(([,v])=>v),values,id+' 요약 수치 불일치');
+ };
+ if(id==='btc_etf'&&etf.checkedOn<=asOf){
+  verify([etf.sourceUrl,coin.BTC_ETF_HISTORY_DOC],
+   [etf.matchedNonblank,etf.differentDisplayedTotals,etf.allBlankCommonRows].map(v=>v+'일'));
+  assert.ok(facts.basis.includes(etf.checkedOn));
+ }
+ if(id==='sp500_growth_margin'&&annual.published<=asOf){
+  verify([annual.url],[annual.earningsGrowth,annual.revenueGrowth,annual.netMargin].map(v=>v+'%'));
+  assert.ok(facts.basis.includes(annual.published));
+ }
+ const ndx=follow.NDX_CY_ESTIMATE;
+ if(id==='nasdaq100_growth_margin'&&ndx.asOf<=asOf){
+  const estimate=rows=>rows.find(([year])=>year===2027)[1]+'%';
+  verify([ndx.url],[estimate(ndx.earnings),estimate(ndx.revenue),'미확보']);
+  assert.ok(facts.basis.includes(ndx.asOf));
+ }
+ if(id==='pension_buying'){
+  const mid=follow.PENSION_MID_REVISION,b=mid.alternate,revision=follow.PENSION_REVISION_REFERENCE;
+  const a=revision.published<=asOf?revision:mid;
+  if(a.published>asOf||b.published>asOf||a===mid&&mid.modelDateSource.published>asOf)return;
+  const urls=[a.url,b.url];
+  if(a===mid)urls.push(mid.modelDateSource.url);
+  verify(urls,[a,b].map(q=>q.value+' 십억 USD'));
+  for(const [i,q] of [a,b].entries())assert.ok(facts.facts[i][0].includes(q.date));
+ }
+}
+
 export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
@@ -417,7 +462,10 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    }
    if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
    // A prior snapshot must not borrow a later pair just to complete the audit.
-   const boundary=id==='gpu_price'?r?.published:comparisonDates[id];
+   // StatMuse has dated daily pairs in the saved history, even before
+   // the latest one-day card. Require the exact pair at this cutoff.
+   const boundary=id==='gpu_price'?r?.published:id==='btc'?
+    btcDaily(asOf,history.publicIndexReference(id,'3y'))?.asOf??comparisonDates.btc:comparisonDates[id];
    const deferred=d.comparison.hold&&validDay(boundary)&&boundary>asOf;
    const reason=deferred?'별도 대조 기준 '+boundary+' · 전망 기준일 이후 · 수치 제외':'';
    if(deferred){
@@ -446,6 +494,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    }
    const hosted=!o&&hostedPlot(id,asOf);
    const facts=!o&&!plot&&!hosted?reportFacts(id,asOf):null;
+   if(!o)verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027,etf,coin});
    // Share observations only after confirming identical dates, values and sources.
    if(plot?.samples&&seen.has(asOf+id)){
     assert.deepStrictEqual(plot,seen.get(asOf+id),id+' 동일 기준일 지수 간 그래프 불일치');

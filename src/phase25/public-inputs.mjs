@@ -74,6 +74,19 @@ export function reportedClose(row){
   (row.estimated===undefined||row.estimated===false)&&!nonReportedClose(row)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row)&&!referenceOnly(row);
 }
 
+// A normalized chart point can retain optional raw evidence. The point
+// and the original file must identify the same instrument and close.
+export function reportedChartPoint(id,row){
+ if(!Number.isFinite(row?.value)||!validDay(row.date)||!matchesInputSeries(id,row))return false;
+ if(id==='usdkrw')return reportedFxQuote(row,h10);
+ const {binding,unit}=byId.get(id);
+ if(row.source!==undefined&&row.source!==binding.source&&row.source!=='Yahoo Finance')return false;
+ const index=benchmarkSymbols.has(binding.symbol);
+ const rawUnit=index&&row.unit===unit?'index_points':row.unit;
+ return [row.close,row.close_price].every(v=>v===undefined||Number(v)===row.value)&&
+  reportedClose({...row,ticker:binding.symbol,unit:rawUnit});
+}
+
 // Projected FX rows can omit the ticker. Validate the implied instrument
 // and reject conflicting raw prices before displaying a reported observation.
 export function reportedFxQuote(row,source){

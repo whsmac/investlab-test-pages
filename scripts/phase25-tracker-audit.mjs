@@ -174,12 +174,19 @@ export function verifyChartRows(id,plot,files,end){
   .sort((a,b)=>(a.trading_date??a.date).localeCompare(b.trading_date??b.date));
  const start=Math.max(0,raw.length-60);
  const rows=raw.slice(start);
- if(!plot?.samples||rows.length!==plot.samples.length||!rows.length||
+ const {binding,unit:lineUnit}=trackerDefinitions.find(d=>d.id===id);
+ const source=id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
+ const line=plot?.lines?.[lineUnit];
+ if(!rows.length||plot?.kind!=='보고'||Object.keys(plot?.lines??{}).length!==1||
+    [plot?.samples,plot?.labels,plot?.breaks,line].some(a=>!Array.isArray(a)||a.length!==rows.length)||
+    plot.labels.at(-1)!==end||
     start&&(raw[start-1].trading_date??raw[start-1].date)===plot.labels[0])
   throw Error(id+' 그래프 관측 구간 불일치');
  rows.forEach((r,i)=>{
   const p=plot.samples[i],date=r.trading_date??r.date;
-  if(!eligibleClose(id,r)||date!==p.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
+  const endpoint=i===rows.length-1?'기준값':i===rows.length-2?'직전값':null;
+  if(!eligibleClose(id,r)||date!==p?.date||date!==plot.labels[i]||closeNumber(r)!==p.value||
+     line[i]!==p.value||p.source!==source||p.url!==binding.sourceUrl||p.endpoint!==endpoint||
      (i&&quoteBreak(rows[i-1],r)&&!plot.breaks[i]))
    throw Error(id+' 그래프 원행 불일치 '+date);
   if(i&&(id==='sp500'||id==='nasdaq100')&&plot.breaks[i]!==interrupted(id,rows[i-1],r))

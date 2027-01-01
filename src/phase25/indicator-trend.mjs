@@ -1,8 +1,16 @@
 import {positions} from './chart-axis.mjs';
 
+// These cards use a different spelling of the chart unit or add the
+// quote basis. Never interchange chip and wafer prices on a numeric match.
+const cardUnits=new Map([
+ ['m2',['USD 십억','십억 USD']],
+ ['dram_price',['USD/칩','USD (공개 호가 세션 평균)']],
+ ['nand_price',['USD/wafer','USD (공개 호가 세션 평균)']]
+]);
+
 // A compact trace must end at the displayed observation, including its precision.
 // A related series with another unit, date or basis stays in the detail view.
-export function trendPoints(chart,date,display){
+export function trendPoints(chart,date,display,id){
  if(!chart||!date||chart.labels.length<3||Object.keys(chart.lines).length!==1)return;
  const {labels,breaks=[]}=chart;
  const last=labels.at(-1);
@@ -11,6 +19,15 @@ export function trendPoints(chart,date,display){
  if(values.length!==labels.length||!values.every(Number.isFinite))return;
  const match=/^([+−-]?[\d,]+(?:\.(\d+))?)(?=\s|%|$)/.exec(display);
  if(!match)return;
+ if(id){
+  const [unit]=Object.keys(chart.lines);
+  const [expected,shownUnit]=cardUnits.get(id)??[unit,unit];
+  if(unit!==expected||display.slice(match[0].length).trim()!==shownUnit)return;
+  if(chart.samples?.length!==labels.length||labels.some((label,i)=>{
+   const point=chart.samples[i];
+   return point?.date?.slice(0,label.length)!==label||point.value!==values[i];
+  }))return;
+ }
  const shown=Number(match[1].replaceAll(',','').replace('−','-'));
  if(!Number.isFinite(shown)||Math.abs(shown-values.at(-1))>0.5*10**-(match[2]?.length??0))return;
  if(labels.some((day,i)=>i&&day<=labels[i-1]))return;
@@ -52,7 +69,7 @@ export function priorQuote(id,chart,date,display){
 
 export function addTrend(card,chart,date,display,id){
  const range=id==='fed_target_range';
- const lines=range?policyRange(chart,date,display):[trendPoints(chart,date,display)];
+ const lines=range?policyRange(chart,date,display):[trendPoints(chart,date,display,id)];
  if(!lines?.[0])return;
  const ns='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(ns,'svg');

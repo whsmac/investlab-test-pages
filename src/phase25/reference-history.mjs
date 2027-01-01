@@ -13,7 +13,7 @@ import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {quoteBreak} from './public-breaks.mjs';
-import {yahooFxEvidence,matchesInputSeries,issuedValue,reportedClose,publicValue,directChange,inputPairSource} from './public-inputs.mjs';
+import {yahooFxEvidence,reportedChartPoint,issuedValue,publicValue,directChange,inputPairSource} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries,policyMove,historyReviewDay} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -115,13 +115,13 @@ export function directPlot(input,item,asOf,fx){
     !validDay(input.date)||input.date>asOf)return null;
  const pair=inputPairSource(input,asOf);
  if(input.signs!==undefined&&!pair)return null;
- const {binding}=byId.get(input.id);
- const rows=item.rows.filter(p=>p.date<=input.date&&
+ const {binding,unit}=byId.get(input.id);
+ if(unit!==input.unit)return null;
+ const rows=item.rows.filter(p=>p?.date<=input.date&&
   (input.id!=='usdkrw'||p.source==='Federal Reserve H.10 DEXKOUS')).slice(-60);
  if(rows.length<2||quoteBreak(rows.at(-2),rows.at(-1))||rows.at(-1).date!==input.date||rows.at(-1).value!==input.fields[0]||
     rows.at(-2).date!==input.previousDate||rows.at(-2).value!==input.previousValue||
-    rows.some((p,i)=>!validDay(p.date)||!Number.isFinite(p.value)||!reportedClose(p)||
-     !matchesInputSeries(input.id,p)||
+    rows.some((p,i)=>!reportedChartPoint(input.id,p)||
      i&&p.date<=rows[i-1].date))return null;
  const source=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':binding.source;
  if(input.publicSourceUrl!==binding.sourceUrl||input.source&&input.source!==source)return null;
@@ -304,7 +304,11 @@ export function hostedPlot(id,asOf){
 export function chartTiming(id,reference,asOf,chart,hosted){
  const date=reference?.date?.slice(0,10);
  const last=chart?.labels.at(-1)??hosted?.date;
- if(!last||!validDay(asOf))return '';
+ if(!validDay(asOf))return '';
+ if(!last){
+  const risk=PUBLIC_HOSTED_RISK[id];
+  return risk?.date>asOf?'FRED 그래프 종료일 '+risk.date+' · 전망 기준일 이후 관측 포함으로 표시 보류':'';
+ }
  const point=chart?.samples?.at(-1);
  const late=id==='btc'&&point?.role?.includes('사후 참고')?'미국 장 마감 후 UTC 일말':
   point&&samplePublication(point,asOf).status==='later'?'기준 종가 이후 발표·보도':'';
