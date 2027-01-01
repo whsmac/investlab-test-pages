@@ -117,3 +117,26 @@ export function caseSupplements(id,{start,end},asOf){
   return {...p,unconfirmed:p.value!==null&&label!=='종료일 전 공개',timing:label};
  });
 }
+
+// Preserve each observation's own date, edition and measure. Do not combine
+// samples, other tenors or partial windows into the requested closing pair.
+export function relatedEvidence(r,extras){
+ const points=[];
+ function point(metric,record,side,scope){
+  const date=record[side],value=record[side+'Value'];
+  if(!date||value==null)return;
+  points.push({metric,date,value,scope,unit:r.unit,source:r.source,kind:r.kind,
+   published:record[side+'Edition'],url:record[side+'Url']});
+ }
+ if(r.reason){
+  const side=r.partial||r.singleDay;
+  if(side&&r[side]!==r.alternateSession?.to)point(r.partial?'확인된 월':'확인된 거래일',r,side,'한 시점만 확인 · 증감 제외');
+  for(const p of r.samples??[])points.push({metric:'구간 내 관측',date:p.date,value:p.value,
+   unit:r.unit,source:r.source,kind:r.kind,url:p.url,scope:'종료일 비교 제외'});
+ }
+ for(const [other,label] of [[r.alternateSession,'별도 기간'],[r.earlier,'선행 거래일']]){
+  if(!other?.from||!other.to)continue;
+  for(const side of ['from','to'])point(label,other,side,other.note);
+ }
+ return points.concat(extras);
+}

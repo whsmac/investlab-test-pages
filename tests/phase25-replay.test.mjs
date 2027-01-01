@@ -605,3 +605,14 @@ test('late citations and month-only publication dates stay retrospective',async(
  assert.deepEqual([pe.date,pe.value,pe.published,pe.unconfirmed],['2026-10-28',18.98,'2026-11-13',true]);
  assert.deepEqual(read('sp500_forward_pe',{...fall,end:'2026-11-16'},'2026-11-16'),[]);
 });
+
+test('related evidence keeps a zero and lists an overlapping alternate session only once',async()=>{
+ const {relatedEvidence}=await import('../src/phase25/case-supplements.mjs');
+ const r={reason:'누락',singleDay:'to',to:'2026-11-12',toValue:0,kind:'보고',unit:'%',source:'H.15'};
+ const alternative={from:'2026-11-10',fromValue:4.73,to:r.to,toValue:0,note:'별도 기간'};
+ assert.equal(relatedEvidence(r,[])[0].value,0);
+ const entries=relatedEvidence({...r,alternateSession:alternative},[]);
+ assert.deepEqual(entries.map(p=>[p.date,p.value]),[['2026-11-10',4.73],['2026-11-12',0]]);
+ assert.ok(entries.every(p=>p.metric==='별도 기간'&&p.kind==='보고'));
+ assert.equal(relatedEvidence({reason:'누락'},[{value:null}])[0].value,null);
+});

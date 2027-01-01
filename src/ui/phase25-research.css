@@ -222,3 +222,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .reference-cases .route-directions{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
 .reference-cases [aria-live]{overflow-wrap:anywhere}
 .reference-cases [aria-live] p{font-size:16px;line-height:1.5}
+.case-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;padding:0;list-style:none}
+.case-evidence li{display:grid;align-content:start;gap:6px;padding:12px;background:#101c30;border:1px solid var(--edge);border-radius:10px}
+.case-evidence li>b{font-size:21px;color:#fff;font-variant-numeric:tabular-nums}
+.case-evidence li>div{border-top:1px solid var(--edge);padding-top:8px}

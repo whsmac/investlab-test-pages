@@ -1,12 +1,34 @@
 import {el,fold,select} from './ui.mjs';
+import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {caseReports,caseTiming} from './case-reports.mjs';
+import {caseReports,caseTiming,reviewColumns} from './case-reports.mjs';
 
 const number=new Intl.NumberFormat('ko-KR',{maximumSignificantDigits:10});
 function valueText(value){
  if(Number.isFinite(value))return number.format(value);
  if(Number.isFinite(value?.lower)&&Number.isFinite(value?.upper))return number.format(value.lower)+'~'+number.format(value.upper);
  return '미확인';
+}
+
+function showRelated(parent,points){
+ if(!points.length)return;
+ const drawer=fold(parent,'별도 근거 '+points.length+'건 · 모델 제외');
+ const list=el(drawer,'ul');
+ list.className='case-evidence';
+ for(const p of points){
+  const item=el(list,'li');
+  el(item,'span',p.metric);
+  el(item,'b',p.value===null?'문서 위치만 확인':[valueText(p.value),p.unit].filter(Boolean).join(' '));
+  el(item,'small',[p.date+' 기준',p.kind].filter(Boolean).join(' · '));
+  el(item,'small',[p.timing,p.scope].filter(Boolean).join(' · '));
+  const source=el(item,'div');
+  const origin=p.source||'원문';
+  if(p.url?.startsWith('https://')){
+   const link=el(source,'a',origin+' ↗');
+   link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
+  }else el(source,'span',origin);
+  el(source,'small',p.published?'발표·보도 또는 판본 '+p.published:'발표일 미확인');
+ }
 }
 
 // Match the public case ledger. A partial observation must never become a pair.
@@ -22,7 +44,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
   const read=!e&&!h?caseReports({id,reference},asOf):null;
   const entries=[...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(session=>{
    const record=referenceCase(id,session,e,h,read);
-   return {session,record,key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
+   return {session,record,points:relatedEvidence(record,caseSupplements(id,session,asOf)),key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
   });
   const tabs=el(box,'div');
   tabs.className='case-filters';
@@ -31,8 +53,8 @@ export function referenceCasePanel(parent,row,cases,asOf){
   detail.setAttribute('aria-live','polite');
   function draw(){
    detail.replaceChildren();
-   const {session,record:r}=entries.find(v=>v.session.end===picker.value);
-   if(r.reason)el(detail,'p',r.reason);
+   const {session,record:r,points}=entries.find(v=>v.session.end===picker.value);
+   if(r.reason)el(detail,'p',(points.length?'기본 비교 보류 · ':'')+r.reason);
    else{
     const values=el(detail,'dl');
     values.className='route-directions';
@@ -45,10 +67,19 @@ export function referenceCasePanel(parent,row,cases,asOf){
     el(detail,'p',caseTiming(id,r,session.end));
    }
    if(r.kind&&!r.reason)el(detail,'small',r.kind);
-   if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note)return;
+   showRelated(detail,points);
+   if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note&&!['vix','hy_spread'].includes(id))return;
    const sources=fold(detail,'출처·발표일 및 보고/추정');
    if(r.source)el(sources,'p',[r.source,r.kind].filter(Boolean).join(' · '));
    if(r.note)el(sources,'small',r.note);
+   if(r.reason&&['vix','hy_spread'].includes(id)){
+    const [checked,source,summary,urls]=reviewColumns(id);
+    el(sources,'p',[checked+' 대조 기록',source,summary].join(' · '));
+    for(const url of urls.split(' ')){
+     const link=el(el(sources,'p'),'a',new URL(url).hostname+' ↗');
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+   }
    for(const [key,title] of [['from','관측 A'],['to','관측 B'],['upper','상한']]){
     const url=r[key+'Url'],edition=r[key+'Edition'];
     if(!url&&!edition)continue;
@@ -66,7 +97,9 @@ export function referenceCasePanel(parent,row,cases,asOf){
    button.onclick=()=>{
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===button));
     picker.replaceChildren();
-    for(const {session} of entries.filter(v=>v.key===key))el(picker,'option',session.end).value=session.end;
+    for(const {session,points} of entries.filter(v=>v.key===key)){
+     el(picker,'option',session.end+(points.length?' · 별도 근거 '+points.length+'건':'')).value=session.end;
+    }
     draw();
    };
   }

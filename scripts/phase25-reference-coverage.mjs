@@ -1,4 +1,4 @@
-import {caseSupplements} from '../src/phase25/case-supplements.mjs';
+import {caseSupplements,relatedEvidence} from '../src/phase25/case-supplements.mjs';
 import {caseReports,caseTiming,reviewColumns} from '../src/phase25/case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {referenceCase} from '../src/phase25/case-coverage.mjs';
@@ -281,4 +281,23 @@ export function caseSupplementsCsv(results){
   '지수·전망 기준일 / 사례 종료일·공개 시점'],
   ...Array.from(records.values(),({p,label,uses})=>[p.id,label,p.metric,p.date,p.published,p.value,
    p.unit,p.kind,p.source,p.url,p.scope,[...uses].join(' | ')])]);
+}
+
+// A public observation may support several cases. Keep timing per use.
+export function relatedEvidenceCsv(results){
+ const unique=new Map();
+ caseMatrixRows(results,(symbol,asOf,end,d,w,extra)=>{
+  if(d.used)return;
+  for(const p of relatedEvidence(w,extra)){
+   const key=JSON.stringify([d.id,p.metric,p.date,p.published,p.url]);
+   const fields=[d.id,d.label,p.metric,p.date,p.published||'발표일 미확인',p.value,p.unit,p.kind,p.source,p.url];
+   if(!unique.has(key))unique.set(key,{fields,uses:new Set()});
+   const row=unique.get(key);
+   if(!fields.every((v,i)=>v===row.fields[i]))throw Error(d.id+' 별도 근거 불일치 '+p.date);
+   row.uses.add([symbol+' '+asOf+' / '+end,p.timing,p.scope].filter(Boolean).join(' · '));
+  }
+ });
+ return encodeCsv([['지표 ID','지표','자료 구분','관측 기준일','발표·보도 또는 판본','값','단위','보고·추정','출처','원문',
+  '참조 사례 수','지수·전망 기준일 / 사례 종료일·참고 범위(모델 제외)'],
+  ...Array.from(unique.values(),({fields,uses})=>[...fields,uses.size,[...uses].join(' | ')])]);
 }
