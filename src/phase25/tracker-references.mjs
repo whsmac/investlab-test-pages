@@ -791,14 +791,14 @@ function comparison(id,r,asOf){
   const first=r.points[0],x=CDX_NEW_REPORT;
   const quote=id==='cdx_ig'?x.ig+'bp · '+x.igTrades+'건 · 공식 지수 호가 미대조':
    x.hy+' (단위 미확정) · '+x.hyTrades+'건 · '+x.note;
-  return CDX_LATEST_PUBLIC.checkedOn+' KST 확인 · '+CDX_LATEST_PUBLIC.reportStatus+' · '+first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
+  return CDX_LATEST_PUBLIC.checkedOn+' KST 확인'+reviewNote(CDX_LATEST_PUBLIC.checkedOn,asOf)+' · '+CDX_LATEST_PUBLIC.reportStatus+' · '+first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote+
    ' / 별도 집계 · '+x.source+' · '+x.date+' 관측 · '+x.maturity+' 만기 · '+x.kind+' · '+quote;
  }
  if(id==='cnn_fear_greed'){
   const {comparison:c,points}=CNN_BENZINGA_HISTORY;
   return '트래커 화면 기준 전일 마감 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인'+
    ' · 1.5 대조 기록 · Benzinga '+points[0].date+' ~ '+points.at(-1).date+' 마감 보도와 '+c.otherEdition+
-   ' 중 12/28 미확정 저장값 제외 · 정수 반올림 일치 '+c.sameRounded+'/'+c.count+' · 시계열 결합 제외';
+   ' 중 12/28 미확정 저장값 제외 · 정수 반올림 일치 '+c.sameRounded+'/'+c.count+' · 시계열 결합 제외 · 마지막 보도 '+points.at(-1).published+publicationNote(points.at(-1).published,asOf);
  }
  if(id==='nasdaq100_forward_pe'){
   const {publisher,publishedOn,kind,comparison:c}=NDX_XTB_REPORT;
@@ -884,8 +884,13 @@ export function publicSnapshot(id,asOf){
   return {...base,published:fsrPublished,note:base.note.replace('11/13 공개',fsrPublished+' 공개')};
  if(id==='sox_forward_pe'&&base.url===WTS_SOX_REPORT.url)
   return {...base,published:WTS_SOX_REPORT.publishedOn};
- if(id==='margin_debt'&&base.url===FINRA_REFERENCE.url&&!FINRA_REFERENCE.publishedOn)
-  return {...base,note:base.note+' · 발표일 미확인'};
+ if(id==='margin_debt'&&base.url===FINRA_REFERENCE.url&&!FINRA_REFERENCE.publishedOn){
+  const {source,unit,rows,checkedOn}=FINRA_REFERENCE;
+  const matched=base.source===source&&base.unit===unit&&rows.some(([month,value])=>
+   month===base.asOf&&value===base.value);
+  return {...base,finraReview:matched?checkedOn:undefined,
+   note:base.note+' · 발표일 미확인'+(matched?reviewNote(checkedOn,asOf):'')};
+ }
  return base;
 }
 
@@ -1052,6 +1057,7 @@ export function trackerReference(id,input,fx,asOf){
  const priorLabel=closePair?.priorLabel??periodChange?.priorLabel;
  const priorEvidence=closePair?.priorEvidence??periodChange?.priorEvidence;
  return {...(priorLabel?{priorLabel}:{}),...(priorEvidence?{priorEvidence}:{}),cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),
+  ...(r.finraReview?{finraReview:r.finraReview}:{}),
   ...(r.modelDateProof?{modelDateProof:r.modelDateProof}:{}),
   ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }

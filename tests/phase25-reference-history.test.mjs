@@ -987,3 +987,40 @@ test('H.4.1 comparisons respect post-close publication and separate the weekly b
   assert.equal(reviewedWeek(id,date,value,{...release,day:after},after),undefined);
  }
 });
+
+test('CDX 관측일과 CNN 보도일에 사후 확인일을 소급하지 않는다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {displayComparisonContext,observationSplit}=await import('../src/phase25/input-routes.mjs');
+ const row=(id,d)=>({route:{id},reference:trackerReference(id,null,{},d)});
+ const context=(id,d)=>displayComparisonContext(row(id,d),d,referencePlot(id,d));
+ const prior='2026-12-28',day='2026-12-29',checked='2026-12-31';
+ for(const id of ['cdx_ig','cdx_hy']){
+  assert.match(context(id,prior),/2026-12-28 관측 .*기준일 이후 확인 2026-12-29/);
+  assert.match(context(id,day),/2026-12-29 관측분 기준일 이후 확인 2026-12-31/);
+  assert.doesNotMatch(context(id,checked),/기준일 이후 확인/);
+  assert.match(row(id,day).reference.note,/2026-12-31 KST 확인 · 전망 기준일 이후 확인/);
+ }
+ const id='cnn_fear_greed';
+ assert.match(context(id,day),/54점 \/ 52점 .*2026-12-28 보도 · 2026-12-31 대조 확인 \(기준일 이후\)/);
+ assert.equal(observationSplit(row(id,day),day).value,'');
+ assert.match(row(id,day).reference.note,/마지막 보도 2026-12-30 · 전망 기준일 이후 공개/);
+ assert.doesNotMatch(row(id,checked).reference.note,/전망 기준일 이후 공개/);
+});
+
+test('FINRA 월말 차변잔고의 조회일은 발표일로 쓰지 않는다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {displayComparisonContext,observationSplit}=await import('../src/phase25/input-routes.mjs');
+ const id='margin_debt';
+ for(const day of ['2026-12-28','2026-12-29']){
+  const reference=trackerReference(id,null,{},day);
+  const row={route:{id},reference};
+  const prior=displayComparisonContext(row,day,referencePlot(id,day));
+  assert.equal(reference.finraReview,'2026-12-29');
+  assert.equal(reference.published,undefined);
+  assert.equal(observationSplit(row,day).event,null);
+  assert.match(prior,/2026-10 1,448,360 USD 백만 .*발표일 미확인/);
+  assert.equal(prior.includes('기준일 이후 확인 2026-12-29'),day<reference.finraReview);
+ }
+});

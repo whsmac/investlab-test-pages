@@ -333,6 +333,16 @@ function indexButtons(parent,symbol,state,position){
  }
 }
 
+function laterCheck(checked,asOf){
+ return validDay(checked)&&validDay(asOf)&&checked>asOf?'기준일 이후 확인 '+checked:'';
+}
+
+function cnnTiming(point,asOf){
+ const other=point.alternate;
+ if(!other||!validDay(point.published)||!validDay(other.checked)||other.checked<point.date)return '';
+ return point.published+' 보도 · '+other.checked+' 대조 확인'+(other.checked>asOf?' (기준일 이후)':'');
+}
+
 // Recheck the reporting day when a later snapshot is viewed at an earlier cutoff.
 function cutoffPoint(ref,asOf){
  const p=ref?.cutoff;
@@ -350,7 +360,7 @@ export function observationContext({input,reference:ref,route},asOf,chart){
  if(point&&ref.date>asOf){
   const other=point.alternate;
   const value=other?point.value+'점 / '+other.value+'점 · 출처 불일치':point.value+'점';
-  return point.date+' 관측 '+value+' · 보고 · 계산 제외';
+  return [point.date+' 관측 '+value,cnnTiming(point,asOf),'보고 · 계산 제외'].filter(Boolean).join(' · ');
  }
  if(referenceAvailability(route.id,ref,asOf).later){
   const saved=observationSplit({route,reference:ref},asOf);
@@ -365,7 +375,7 @@ export function observationContext({input,reference:ref,route},asOf,chart){
     return [saved.date+' 수요일 잔액 '+saved.value,release?release+' 발표':'발표일 미확인','보고 · 계산 제외'].join(' · ');
    }
    const basis={btc:'UTC 일말',srf:'전체 담보 · 시험 포함',dram_price:'DDR5 호가'}[route.id];
-   return [saved.date+' 관측 '+saved.value,basis,saved.kind,'계산 제외'].filter(Boolean).join(' · ');
+   return [saved.date+' 관측 '+saved.value,basis,laterCheck(saved.creditChecked,asOf),saved.kind,'계산 제외'].filter(Boolean).join(' · ');
   }
   return;
  }
@@ -417,7 +427,7 @@ function archivedReading(id,asOf){
  const format=q=>referenceValue(id,q.value)+' '+unit;
  const basis=operationBasis[id]??(id==='btc'?'UTC 일말 기준가격 · 장중가와 별도':
   id==='dram_price'?'DDR5 호가 · 체결가 아님':p.credit?'공식 종가 미확인':'');
- const note=[basis,p.credit?.checked>asOf&&'기준일 이후 확인',p.receipt?.late&&'종가 후 수집',
+ const note=[basis,laterCheck(p.credit?.checked,asOf),p.receipt?.late&&'종가 후 수집',
   boundary||(!published&&'종가 전 공개 미확인'),'1.5 관측 · 모델 제외'].filter(Boolean).join(' · ');
  let comparison={hold:p.comparisonHold||'같은 기준의 이전 관측 미확인'};
  if(a&&eligible(a)&&a.date<p.date&&!p.comparisonHold&&!p.excludeChange&&move?.prior===a.date&&
@@ -426,7 +436,7 @@ function archivedReading(id,asOf){
    change:pointChange(p),basis:move.gapNote||'보관 관측값 비교'};
  }
  return {date:p.date,value:format(p),source:p.source,url:p.url,kind:plot.kind,
-  receipt:p.receipt,event,note,archivedComparison:comparison};
+  receipt:p.receipt,event,note,creditChecked:p.credit?.checked,archivedComparison:comparison};
 }
 
 // An earlier observation recovered later is evidence, never an issued input.
@@ -444,7 +454,7 @@ export function observationSplit({route,input,reference:ref},asOf){
  if(!timing.later){
   const held=!!ref.conflict;
   return {date:ref.date,value:held?'':ref.display,kind:ref.kind,source:ref.source,url:ref.url,
-   event,receipt,held,note:[held&&(ref.comparisonHold||'출처 불일치 · 수치 보류'),timing.label,'참고'].filter(Boolean).join(' · ')};
+   event,receipt,held,note:[held&&(ref.comparisonHold||'출처 불일치 · 수치 보류'),timing.label,laterCheck(ref.finraReview,asOf),'참고'].filter(Boolean).join(' · ')};
  }
  const p=cutoffPoint(ref,asOf);
  const later={later:ref,laterEvent:event,laterTiming:route.id==='sofr'?'유효일 다음 영업일 공표':undefined,note:timing.label+' · 이전 관측 미확인'};
@@ -459,7 +469,7 @@ export function observationSplit({route,input,reference:ref},asOf){
  const other=p.alternate;
  return {...later,date:p.date,value:other?'':p.value+'점',kind:'보고',source:p.source,url:p.url,
   conflict:other?p.value+'점 / '+other.value+'점':null,other,
-  note:other?'출처 불일치 · 수치 보류': '관측일 기준 · 종가 전 공개 미확인'};
+  note:other?['출처 불일치 · 수치 보류',cnnTiming(p,asOf)].filter(Boolean).join(' · '): '관측일 기준 · 종가 전 공개 미확인'};
 }
 
 // A receipt without a usable cutoff value is still a hold. Zero is valid.
@@ -497,7 +507,7 @@ export function observationComparison(row,r,asOf,chartFor){
    if(id!=='cnn_fear_greed'||!validDay(p.published)||p.published<p.date||p.published>asOf||
       !validDay(other?.checked)||other.checked<p.date||!Number.isFinite(other.value)||
       !other.url?.startsWith('https://')||!p.url.startsWith('https://')||other.value===p.value)return {hold};
-   const timing=p.published+' 보도 · '+other.checked+' 대조 확인'+(other.checked>asOf?' (기준일 이후)':'');
+   const timing=cnnTiming(p,asOf);
    const point=(q,note)=>({url:q.url,date:p.date,value:q.value,text:p.date+' · '+q.source+' · '+q.value+'점 · '+note});
    return {hold,separate:{type:'출처·항목별 대조',basis:'동일 관측일 2차 보고 · 공식 종가 미확인',timing,
     points:[point(p,p.published+' 보도'),point(other,other.checked+' 확인 · 발표일 미확인')]}};
@@ -582,6 +592,11 @@ export function displayComparisonContext(row,asOf,chart){
  const expected=id==='m2'?'십억 USD':id==='nand_price'?'USD (공개 호가 세션 평균)':unit;
  if(match[3]!==expected||(id==='m2'&&unit!=='USD 십억')||
     (id==='nand_price'&&unit!=='USD/wafer'))return;
+ if(id==='margin_debt'&&b.url===ref.url&&b.source===ref.source&&b.date.slice(0,7)===ref.date&&validDay(ref.finraReview))
+  return [chart.kind,pair.prior,laterCheck(ref.finraReview,asOf),'발표일 미확인'].filter(Boolean).join(' · ');
+ const credit=b.credit,check=laterCheck(credit?.checked,asOf);
+ if(check&&credit.url===ref.url&&credit.source===ref.source&&b.date===ref.date)
+  return chart.kind+' · '+pair.prior+' · '+b.date+' 관측분 '+check;
  const week=isBoardBalance(id)&&b.balance?.week;
  if(week?.opposite&&week.url===ref.url&&b.release?.day<asOf)
   return chart.kind+' · '+pair.prior+' · 주간 평균과 방향 반대';
