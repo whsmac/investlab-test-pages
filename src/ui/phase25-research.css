@@ -363,3 +363,10 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .direction-coverage strong{font-size:21px;color:white;font-variant-numeric:tabular-nums}
 .coverage-share{display:grid;gap:6px;border-top:1px solid var(--edge);padding-top:10px;font-size:14px;color:#ccd9eb;font-variant-numeric:tabular-nums}
 .coverage-share strong{color:#fff;font-size:17px}
+.pair-release-list{display:grid;gap:8px;max-height:56vh;overflow:auto}
+#app .pair-release-list button{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left;background:#122339;padding:12px;color:#c3d2e8;font-size:14px;overflow-wrap:anywhere;white-space:normal}
+.pair-release-list strong,.pair-release-list button>span:last-child{grid-column:1/-1}
+.pair-release-list strong,.pair-release-list b{display:block;color:white;font-size:16px}
+.pair-release-list [data-time=after]{color:var(--gold)}
+.pair-release-list [data-time=same]{color:var(--blue)}
+@media(max-width:650px){#app .pair-release-list button{grid-template-columns:minmax(0,1fr)}}

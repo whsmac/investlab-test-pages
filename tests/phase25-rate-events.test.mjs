@@ -878,3 +878,17 @@ test('사례 비중은 두 보고의 공개 시점과 단일값·보류를 구�
  assert.equal(observationShares(reader,sessions.slice(1)),undefined);
  assert.equal(observationShares(reader,[...sessions,sessions[0]]),undefined);
 });
+
+test('참고 관측 쌍의 당일·사후 보도를 각각 보존하고 단일값과 모델 입력은 제외한다',async()=>{
+ const {publicationPairs}=await import('../src/phase25/case-date.mjs');
+ const record={role:'참고 대조',from:'2026-11-11',to:'2026-11-12',fromValue:0,toValue:40,
+  fromEdition:'2026-11-12',toEdition:'2026-11-13'};
+ const readers=[record,{...record,direct:true},{...record,role:'참고 단일값'},{...record,reason:'보류'}]
+  .map(r=>({id:'cnn_fear_greed',read:()=>r}));
+ const rows=publicationPairs(readers,[{end:'2026-11-12'}]);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].key,'after');
+ assert.deepEqual(rows[0].sides.map(s=>s.key),['same','after']);
+ assert.equal(rows[0].sides[0].amount,0);
+ assert.equal(rows[0].sides[0].caption.split('2026-11-12').length,2);
+});

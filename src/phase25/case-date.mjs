@@ -379,6 +379,80 @@ export function directionCoverage(data){
  }));
 }
 
+// Each case uses a pair once. A late second report must not hide a
+// same-day first report. Keep the pair classification separate from each side.
+export function publicationPairs(readers,sessions){
+ const pairs=[];
+ for(const session of sessions)for(const {id,label,read} of readers){
+  const r=read(session);
+  if(r.direct||r.role!=='참고 대조')continue;
+  const key=pairTiming(id,r,session.end);
+  if(!key)continue;
+  const sides=['from','to'].map(side=>{
+   const timing=observationTiming(id,r,session.end,side);
+   const day=r[side+'Vintage']||r[side+'Edition'];
+   const date=r[side],amount=r[side+'Value'];
+   const text=[date,value(amount),r.unit].filter(Boolean).join(' ');
+   const caption=day&&!timing.label.includes(day)?day+' · '+timing.label:timing.label;
+   return {...timing,caption,date,amount,text,url:r[side+'Url'],edition:r[side+'Edition'],vintage:r[side+'Vintage']};
+  });
+  pairs.push({id,label,session,r,key,sides});
+ }
+ return pairs;
+}
+
+function publicationPanel(parent,readers,sessions,openCase,symbol,asOf){
+ const panel=fold(parent,'참고 대조 · 두 관측값의 공개일 보기');
+ panel.className='pair-release';
+ panel.ontoggle=()=>{
+  if(!panel.open)return;
+  panel.ontoggle=null;
+  const pairs=publicationPairs(readers,sessions.values());
+  const groups=[
+   ['same','종료일 당일 포함',p=>p.sides.some(s=>s.key==='same')],
+   ['unknown','공개일 미확인 포함',p=>p.sides.some(s=>s.key==='unknown')],
+   ['mixed','두 값의 공개 시점 구분 다름',p=>p.sides[0].key!==p.sides[1].key],
+   ['prior','모두 종료일 전',p=>p.key==='before'],
+   ['after','종료일 이후 포함',p=>p.key==='after'],
+   ['all','전체',()=>true]
+  ].map(([key,title,test])=>[key,title,pairs.filter(test)]).filter(([, ,items])=>items.length);
+  if(!groups.length){el(panel,'p','두 값 대조 사례 없음');return;}
+  el(panel,'p','사례별 관측 쌍 기준 · 구분 간 중복 가능 · 당일 보도는 장 마감 전 공개 여부 미확인 · 모델 제외');
+  const filter=select(panel,'공개 시점',Object.fromEntries(groups.map(([key,title,items])=>[key,title+' '+items.length+'건'])));
+  const save=el(panel,'button','선택한 관측 쌍 CSV');
+  save.type='button';
+  const list=el(panel,'div');
+  list.className='pair-release-list';
+  const current=()=>groups.find(([key])=>key===filter.value)[2];
+  filter.onchange=()=>{
+   list.replaceChildren();
+   for(const {id,label,session,sides,r} of current()){
+    const b=el(list,'button');
+    b.type='button';
+    el(b,'strong',label+' · '+session.end+' 종료');
+    for(const s of sides){
+     const side=el(b,'span');
+     el(side,'b',s.text);
+     el(side,'span',s.caption);
+     side.dataset.time=s.key;
+    }
+    el(b,'span',[r.kind,r.source].filter(Boolean).join(' · '));
+    b.onclick=()=>openCase(id,session.end,b);
+   }
+   list.scrollTop=0;
+  };
+  save.onclick=()=>{
+   const header=['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','보고·추정','출처','두 값 기준',
+    ...['A','B'].flatMap(k=>['관측 기준','값','공개 시점','발표·보도일','인용판','원문'].map(s=>k+' '+s)),'상한 원문','단위'];
+   const rows=current().map(({id,label,session,r,key,sides})=>[symbol,asOf,session.start,session.end,id,label,r.kind,r.source,barGroups.timing[key],
+    ...sides.flatMap(s=>[s.date,typeof s.amount==='number'?s.amount:value(s.amount),s.label,s.edition,s.vintage,s.url]),r.upperUrl,r.unit]);
+   saveCsv(publicCsv([header,...rows],true),'InvestLab-'+symbol+'-'+asOf+'-pairs-'+filter.value+'.csv');
+  };
+  filter.onchange();
+ };
+ return panel;
+}
+
 function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  const panel=fold(parent,readers.length+'개 지표 · 사례별 대조 현황');
  panel.className='case-bars';
@@ -391,6 +465,7 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  review.type='button';
  let pending;
  review.onclick=()=>saveCsv(publicCsv(timingReviewRows(pending),true),'InvestLab-'+symbol+'-timing-'+asOf+'.csv');
+ const pairs=publicationPanel(panel,readers,sessions,openCase,symbol,asOf);
  const lookup=fold(panel,'공개 시점 확인 · 지표별 사유와 원문');
  lookup.className='case-library-wrap timing-review';
  let built=false;
@@ -443,7 +518,7 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
    context.textContent='전체 사례 · 종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 관측일 차이 '+shifted+'개 사례'+
     (data.every(r=>r.session.share)?' · 비중은 v3 사례 가중치이며 적중 확률이 아닙니다.':'')+' 묶음을 다시 누르면 전체로 돌아갑니다. 막대를 누르면 직접 입력을 확인할 수 있습니다.';
   }
-  review.hidden=group!=='timing';
+  pairs.hidden=review.hidden=group!=='timing';
   if(!review.hidden&&!pending){
    pending=new Map();
    for(const session of sessions.values())for(const reader of readers){
