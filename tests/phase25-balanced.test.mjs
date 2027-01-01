@@ -739,9 +739,10 @@ test('secondary headlines stay separate when imported without their display note
 
 test('display-only comparison links cannot return as direct observations after CSV metadata loss',async()=>{
  const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
- const routes=['2026-12-29','2026-12-30'].flatMap(day=>inputRoutes({used:[],excluded:[]},true,{},day));
+ const routes=['2026-12-28','2026-12-29','2026-12-30'].flatMap(day=>inputRoutes({used:[],excluded:[]},true,{},day));
  for(const {route:{id},reference} of routes){
-  for(const {url} of reference?.comparisons??[]){
+  const urls=(reference?.comparisons??[]).flatMap(c=>[c.url,c.comparisonUrl].filter(Boolean));
+  for(const url of new Set(urls)){
    // The provider API is an original observation, unlike its web display.
    if(id==='fear_greed'&&url==='https://api.alternative.me/fng/')continue;
    const link=new URL(url);

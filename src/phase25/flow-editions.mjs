@@ -1,5 +1,6 @@
 import {validDay} from '../market/phase15-model.mjs';
-import {PENSION_MID_REVISION,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
+import {GS_FLOW} from '../market/phase15-public-gap-followup.mjs';
+import {CTA_PUBLIC_REFERENCE,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 
 // Publication of an amount and confirmation of its model date are separate events.
 export function modelDateReceipt(report,asOf){
@@ -45,4 +46,29 @@ export function pensionBreakdown(fact,asOf,revision=PENSION_REVISION_REFERENCE){
  return {detail:revision.target+' 대상 · '+timing+' · 월말 매수 '+b.monthly+' · 분기말 매수 '+b.quarterly+
   ' 십억 USD · 구성액 합계 '+sum+' 십억 USD (계산) · '+check+' · 기존 전망의 구성액으로 중복 합산 제외',
   ...(link?.startsWith('https://')&&link!==fact.url&&{comparisonSource:'Yahoo Finance 2026-12-28 재보도 · 추가 관측 제외',comparisonUrl:link})};
+}
+
+// Only the US flat-market series. Attach the next known monthly estimate
+// to its earlier citation without creating another observation or changing
+// the weekly chart. Missing amounts break a pair, never fill them with zero.
+export function ctaMonthlyPairs(asOf,series=CTA_PUBLIC_REFERENCE,last=CTA_CORROBORATED_REFERENCE){
+ const pairs=new Map();
+ if(!validDay(asOf)||series.unit!=='십억 USD')return pairs;
+ const rows=series.points.map(p=>({...p,source:series.source}));
+ if(last.date===GS_FLOW.date&&last.url===GS_FLOW.url&&last.monthly===GS_FLOW.ctaMonth)rows.push(last);
+ const seen=new Set();
+ for(const [i,r] of rows.entries()){
+  if(!validDay(r.date)||!r.url?.startsWith('https://')||seen.has(r.url)||i&&rows[i-1].date>=r.date)return new Map();
+  seen.add(r.url);
+ }
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  if(b.date>=asOf||![a,b].every(r=>Number.isFinite(r.monthly)&&!r.approximate&&r.source))continue;
+  const delta=(Math.round(b.monthly*100)-Math.round(a.monthly*100))/100;
+  const note='미국 주식 횡보 가정 · 1개월 전망 보도값 차이 (계산) · '+a.date+' '+a.monthly+
+   ' → '+b.date+' '+b.monthly+' '+series.unit+' · '+(delta>0?'+':'')+delta+' '+series.unit+
+   ' · 실제 매매 증감 아님';
+  pairs.set(a.url,{note,comparisonSource:b.date+' 보도 · '+b.source,comparisonUrl:b.url});
+ }
+ return pairs;
 }

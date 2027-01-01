@@ -1,7 +1,7 @@
 import {gpuMonthCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
-import {modelDateReceipt,pensionEditions,pensionBreakdown} from './flow-editions.mjs';
+import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
 import {verifiedEtfTotals,etfSessions} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
@@ -142,13 +142,19 @@ export function soxCitations(rows,asOf){
 
 function ctaReports(asOf){
  const {source,kind,unit,points,separate}=CTA_PUBLIC_REFERENCE;
- const reports=[...CTA_EARLIER_REPORTS,...points].map(r=>({source:r.source??source,url:r.url,detail:[
-  r.date+' 보도',kind,r.referenceDate&&r.referenceDate+' 종가 참조',
-  r.modelAsOf?r.modelAsOf+' 모델 기준':'원모델 기준일 미확인',
-  r.basis||'미국 주식 횡보 가정','1주 '+(r.approximate?'약 ':'')+r.weekly+' '+unit,
-  Number.isFinite(r.monthly)?'1개월 '+r.monthly+' '+unit:'미국 1개월 값 미확인',
-  '기간별 추정 · 합산 제외',publicationNote(r.date,asOf,'')
- ].filter(Boolean).join(' · ')}));
+ const pairs=ctaMonthlyPairs(asOf);
+ const reports=[...CTA_EARLIER_REPORTS,...points].map(r=>{
+  const pair=pairs.get(r.url);
+  const detail=[
+   r.date+' 보도',kind,r.referenceDate&&r.referenceDate+' 종가 참조',
+   r.modelAsOf?r.modelAsOf+' 모델 기준':'원모델 기준일 미확인',
+   r.basis||'미국 주식 횡보 가정','1주 '+(r.approximate?'약 ':'')+r.weekly+' '+unit,
+   Number.isFinite(r.monthly)?'1개월 '+r.monthly+' '+unit:'미국 1개월 값 미확인',
+   '기간별 추정 · 합산 제외',pair?.note,publicationNote(r.date,asOf,'')
+  ].filter(Boolean).join(' · ');
+  return {source:r.source??source,url:r.url,detail,
+   ...(pair&&{comparisonSource:pair.comparisonSource,comparisonUrl:pair.comparisonUrl})};
+ });
  reports.push({source:separate.source,url:separate.url,detail:separate.published+' 보도 · '+kind+
   ' · '+separate.referenceDate+' 종가 참조 · 원모델 기준일 미확인 · 미국 주식 횡보 가정 · 1주 '+separate.value+
   ' '+unit+' · 1개월 값 미확인 · 다른 판본과 연결 제외'+publicationNote(separate.published,asOf)});

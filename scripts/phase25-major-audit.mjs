@@ -17,7 +17,7 @@ import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES,FARSIDE_B186} from '../src/market/phase15-btc-farside-audit.mjs';
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
-import {PUBLIC_GAP_REFS,ICI_DOMESTIC,TF_SERVER_CONTRACT_SECONDARY,CFM_SERVER_CONTRACT_FORECAST} from '../src/market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,ICI_DOMESTIC,GS_FLOW,TF_SERVER_CONTRACT_SECONDARY,CFM_SERVER_CONTRACT_FORECAST} from '../src/market/phase15-public-gap-followup.mjs';
 import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
 import * as localFollow from '../src/market/phase15-use-followup.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
@@ -370,6 +370,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   'GPU_PUBLIC_MONTHS','GPU_PUBLIC_MTD','GPU_SOLD_SAMPLE_MONTHS','BOFA_CLIENT_FLOW','SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','NDX_KRUNGSRI_EPS','NDX_STERLING_EPS','NDX_Q3_OFFICIAL_REPORTS','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
+ assert.deepStrictEqual(GS_FLOW,gap.GS_FLOW,'1.5 Goldman 수급 전망 불일치');
+ assert.deepStrictEqual(localFollow.CTA_PUBLIC_REFERENCE,follow.CTA_PUBLIC_REFERENCE,'1.5 CTA 보도판 불일치');
  assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());
  assert.deepStrictEqual(FINRA_REFERENCE,finra.FINRA_REFERENCE);
  assert.deepStrictEqual(FARSIDE_B174,flows.FARSIDE_B174);

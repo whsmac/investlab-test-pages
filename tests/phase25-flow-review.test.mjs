@@ -118,3 +118,22 @@ test('one pension estimate, its components and republication retain separate inf
  assert.match(pensionBreakdown({...fact,value:64},asOf).detail,/총액과 불일치/);
  assert.match(pensionBreakdown({...fact,unit:'USD'},asOf).detail,/확인 보류/);
 });
+
+test('CTA monthly estimates compare only dated US flat-scenario reports without replacing weekly values',async()=>{
+ const {ctaMonthlyPairs}=await import('../src/phase25/flow-editions.mjs');
+ const {CTA_PUBLIC_REFERENCE:series,CTA_CORROBORATED_REFERENCE:last}=follow;
+ const ref=route('algo_buying').reference;
+ const rows=ref.comparisons.filter(r=>r.detail.includes('1개월 전망 보도값 차이'));
+ assert.deepEqual(rows.map(r=>r.comparisonUrl),[...series.points.slice(1),last].map(r=>r.url));
+ assert.match(rows.at(-1).detail,/12-01 4.63 → 2026-12-22 16.5 십억 USD · \+11.87 십억 USD · 실제 매매 증감 아님/);
+ assert.match(ref.changeLabel,/1주.*\+6.29/);
+ const prior=series.points.at(-1);
+ assert.equal(ctaMonthlyPairs(last.date).has(prior.url),false);
+ assert.equal(ctaMonthlyPairs(asOf,series,{...last,monthly:last.weekly}).has(prior.url),false);
+ assert.equal(ctaMonthlyPairs(asOf,{...series,unit:'USD'}).size,0);
+ const points=series.points.map((p,i)=>i===2?{...p,monthly:null}:p);
+ const pairs=ctaMonthlyPairs(asOf,{...series,points});
+ assert.equal(pairs.size,3);
+ assert.ok(!pairs.has(points[1].url)&&!pairs.has(points[2].url));
+ assert.equal(ctaMonthlyPairs(asOf,{...series,points:[...points,prior]}).size,0);
+});
