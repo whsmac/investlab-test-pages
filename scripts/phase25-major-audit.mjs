@@ -256,6 +256,12 @@ export function periodReview(d,history,periods){
 // Reconcile the non-series cards with the archived 1.5 modules. A FRED
 // chart URL verifies parameters only, never the remote image contents.
 function verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars,follow,preview2027:annual,etf,coin}){
+ const verifySpread=(label,a,b)=>{
+  const delta=Number((b-a).toFixed(2));
+  const note=facts?.comparisonNote??'';
+  const section=note.split(' · ').find(part=>part.includes(label));
+  assert.ok(section?.includes((delta>0?'+':'')+delta+'%p'),id+' '+label+' 계산 근거 불일치');
+ };
  const risk=scalars.PUBLIC_HOSTED_RISK[id];
  if(risk&&risk.date<=asOf){
   const chart=scalars.hostedRiskChart(risk);
@@ -299,6 +305,7 @@ function verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars
  if(id==='sp500_growth_margin'&&annual.published<=asOf){
   verify([annual.url],[annual.earningsGrowth,annual.revenueGrowth,annual.netMargin].map(v=>v+'%'));
   assert.ok(facts.basis.includes(annual.published));
+  verifySpread('이익 성장률 − 매출 성장률',annual.revenueGrowth,annual.earningsGrowth);
  }
  if(id==='gpu_price'&&facts){
   const trade=follow.GPU_EXECUTED_ROLLING;
@@ -322,12 +329,15 @@ function verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars
  if(id==='nasdaq100_growth_margin'&&sterling.published<asOf&&asOf<ndx.asOf){
   verify([sterling.url],sterling.points.map(p=>p.value+'%'));
   assert.deepEqual(facts.facts.map(([name])=>name),sterling.points.map(p=>p.year+'년 '+(p.estimate?'추정':'보고')));
+  verifySpread('EPS 성장률',...[2026,2027].map(year=>sterling.points.find(p=>p.year===year&&p.estimate).value));
   assert.ok(facts.timing.includes(sterling.asOf)&&facts.timing.includes(sterling.published));
  }
  if(id==='nasdaq100_growth_margin'&&ndx.asOf<=asOf){
   const estimate=rows=>rows.find(([year])=>year===2027)[1]+'%';
   verify([ndx.url],[estimate(ndx.earnings),estimate(ndx.revenue),'미확보']);
   assert.ok(facts.basis.includes(ndx.asOf));
+  for(const [label,rows] of [['EPS 성장률',ndx.earnings],['매출 성장률',ndx.revenue]])
+   verifySpread(label,...[2026,2027].map(year=>rows.find(r=>r[0]===year)[1]));
  }
  if(id==='pension_buying'){
   const mid=follow.PENSION_MID_REVISION,b=mid.alternate,revision=follow.PENSION_REVISION_REFERENCE;
@@ -352,7 +362,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    id+' 1.5 수집 기록 불일치');
  }
  for(const key of ['SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
-  'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
+  'NDX_CY_ESTIMATE','NDX_KRUNGSRI_EPS','NDX_STERLING_EPS','NDX_Q3_OFFICIAL_REPORTS','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
  assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());
  assert.deepStrictEqual(FINRA_REFERENCE,finra.FINRA_REFERENCE);

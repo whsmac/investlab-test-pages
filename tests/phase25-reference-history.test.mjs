@@ -1262,3 +1262,25 @@ test('CNN direction checks skip duplicate dates, missing sessions and later edit
  assert.equal(duplicate.find(p=>p.date==='2026-12-24').interval,undefined);
  assert.equal(cnnClosePairs(h.points,{...r,checked:r.asOf}).at(-1).date,'2026-12-28');
 });
+
+test('annual estimate spreads stay within an edition and never fill an NDX margin',async()=>{
+ const {ndxYearGap,ndxAnnualReport,consensusGap}=await import('../src/phase25/annual-reports.mjs');
+ const {NDX_CY_ESTIMATE:n,NDX_STERLING_EPS:s}=await import('../src/market/phase15-use-followup.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const day=n.asOf,prior='2026-12-28',id='nasdaq100_growth_margin';
+ const details=d=>trackerReference(id,null,{},d).comparisons.map(r=>r.detail).join(' / ');
+ assert.equal(ndxYearGap([...s.points,s.points[1]]),undefined);
+ assert.equal(ndxYearGap(s.points.map(p=>({...p,estimate:false}))),undefined);
+ assert.equal(ndxAnnualReport(day,{...n,earnings:[[2027,24.1]]}).comparisonNote,undefined);
+ assert.equal(consensusGap(null,19.4),'');
+ assert.doesNotMatch(details(prior),/-22\.4%p|\+0\.7%p/);
+ assert.match(details(day),/23\.18% → 2027년 13\.50% \(-9\.68%p/);
+ assert.match(details(day),/44\.5%.*\+1\.3%p.*21\.1%.*\+1\.7%p/);
+ assert.match(details(day),/실적\+추정 혼합.*\+10\.1%p.*매출 미확인/);
+ assert.match(reportFacts(id,prior).comparisonNote,/-19%p/);
+ const current=reportFacts(id,day);
+ assert.match(current.comparisonNote,/-22\.4%p.*\+0\.7%p/);
+ assert.deepEqual(current.facts.at(-1),['순이익률','미확보']);
+ assert.match(reportFacts('sp500_growth_margin',day).comparisonNote,/이익 성장률 − 매출 성장률 \+6\.5%p/);
+});

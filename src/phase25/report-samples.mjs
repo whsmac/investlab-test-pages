@@ -267,15 +267,15 @@ export function reportFacts(id,asOf){
     label:[facts[i]?.join(' '),p.source,p.published+' 보도'].filter(Boolean).join(' · '),url:p.url})),
    facts,perSource:true};
  }
- if(id==='sp500_growth_margin'&&spAnnualReport(asOf))
-  return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],
+ const sp=id==='sp500_growth_margin'&&spAnnualReport(asOf);
+ if(sp)return {comparisonNote:sp.comparisonNote,basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],
    timing:annual.published+' 발표 · '+annual.target+' 연간 전망 · 이익 성장률과 순이익률은 별도 지표',
    facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
  if(id==='nasdaq100_growth_margin'){
   const report=ndxAnnualReport(asOf);
   if(!report)return sterlingFacts(asOf);
   const {date:day,url,eps,sales,source}=report;
-  return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
+  return {comparisonNote:report.comparisonNote,basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
    timing:day+' 자료 기준 · 성장률 산정일 미확인 · 컨센서스와 자체 추정 간 증감 비교 제외',
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }

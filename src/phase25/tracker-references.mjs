@@ -1,5 +1,5 @@
 import {yahooFxEvidence} from './public-inputs.mjs';
-import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
+import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
@@ -347,17 +347,23 @@ function referenceComparisons(id,asOf){
   const report=ndxAnnualReport(NDX_CY_ESTIMATE.asOf);
   const breadth=NDX_Q3_BREADTH;
   const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
-  const annual=report?[{source:report.source,url:report.url,detail:report.detail+reviewNote(report.date,asOf)}]:[];
+  const annual=report?[{source:report.source,url:report.url,detail:(validDay(asOf)&&asOf>=report.date?report.detail:report.base)+reviewNote(report.date,asOf)}]:[];
   const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
   const past=NDX_KRUNGSRI_EPS,pre=NDX_Q3_PRESEASON;
+  const oldGap=validDay(asOf)&&past.publishedMonth<asOf.slice(0,7)&&ndxYearGap(past.points,'EPS',2);
+  const recentGap=validDay(asOf)&&consensus.published<asOf&&ndxYearGap(consensus.points);
+  const previous=past.points.map(p=>p.year+'년 EPS 성장률 '+p.value.toFixed(2)+'%').join(' / ');
+  const estimates=consensus.points.filter(p=>!recentGap||p.year<2026)
+   .map(p=>p.year+'년 '+p.value+'% '+(p.estimate?'추정':'보고'));
+  if(recentGap)estimates.push(recentGap);
   return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
-   ' · '+past.points.map(p=>p.year+'년 EPS 성장률 '+p.value.toFixed(2)+'%').join(' / ')+
+   ' · '+(oldGap||previous)+
    ' · '+past.basis+' · 연간 매출·순이익률과 구분'+
    earningsTiming(past,asOf)},{source:ntm.source,url:ntm.url,
    detail:ntm.published+' 공개 · 기준일 미확인 · '+ntm.kind+' '+ntm.value+'% · 직전 10년 평균 '+ntm.priorTenYearAverage+
     '% · 연간 매출 성장률·순이익률과 구분'+publicationNote(ntm.published,asOf)},{source:consensus.source,url:consensus.url,
    detail:consensus.asOf+' 기준 · '+consensus.published+' 보고 · 연간 EPS 성장률 · '+
-    consensus.points.map(p=>p.year+'년 '+p.value+'% '+(p.estimate?'추정':'보고')).join(' / ')+
+    estimates.join(' / ')+
     ' · 매출·순이익률과 구분'+publicationNote(consensus.published,asOf)},{source:q.source,url:q.url,detail:q.publishedMonth+' 발간 · '+q.quarter+
    ' 보고 · 매출 성장률 '+q.salesGrowth+'% · EPS 성장률 '+q.epsGrowth+'% · '+q.ltmAsOf+
    ' 기준 직전 12개월 주당 매출 성장률 '+q.ltmSalesPerShareGrowth+'% · EPS 성장률 '+q.ltmEpsGrowth+
@@ -374,7 +380,9 @@ function referenceComparisons(id,asOf){
     ' 약 '+pre.epsGrowthApprox+'% · 발표 실적 및 연간 순이익률과 구분'+publicationNote(pre.published,asOf)},
    ...NDX_Q3_OFFICIAL_REPORTS.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+r.asOf+' 기준 · '+r.published+
     ' 발표 · '+r.kind+' · EPS 전년비 '+r.epsGrowth+'% (예상 '+r.epsConsensus+'%)'+
-    (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)':
+    (validDay(asOf)&&r.published<asOf?consensusGap(r.epsGrowth,r.epsConsensus):'')+
+    (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)'+
+     (validDay(asOf)&&r.published<asOf?consensusGap(r.revenueGrowth,r.revenueConsensus):''):
      ' · 실적 발표 '+r.reportingCompanies+'개사 (비중 약 '+r.reportedWeightApprox+'%) · 매출 미확인')+' · 연간 전망과 구분'+publicationNote(r.published,asOf)})),
    {source:income.source,url:income.url,detail:income.asOf+' 기준 · '+income.publishedMonth+' 발간 · 분기 순이익 전년비 · '+
     income.points.map(p=>p.date+' '+p.value+'% '+(p.forecast?'당시 추정':'보고')).join(' / ')+
