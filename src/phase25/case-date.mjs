@@ -299,6 +299,37 @@ export function caseTotals(records){
  return totals;
 }
 
+// Use the original share of each complete case, never a renormalized
+// subset. Reference coverage describes the archive, not a model weight.
+export function observationShares(reader,sessions){
+ if(!sessions.length||new Set(sessions.map(s=>s.end)).size!==sessions.length)return;
+ const totals={paired:0,single:0,held:0,before:0,after:0,unknown:0,offset:0};
+ const beforeEnds=[];
+ let direct;
+ for(const s of sessions){
+  const pct=s.share?.percent;
+  if(!validDay(s.end)||!Number.isFinite(pct)||pct<=0)return;
+  const r=reader.read(s);
+  direct??=!!r.direct;
+  if(direct!==!!r.direct)return;
+  if(r.reason){totals.held+=pct;continue;}
+  if(r.status==='참고 단일값'){totals.single+=pct;continue;}
+  if(!r.from||!r.to||r.fromValue==null||r.toValue==null)return;
+  totals.paired+=pct;
+  if(direct){
+   if(s.prior&&(s.prior!==r.from||s.end!==r.to))totals.offset+=pct;
+  }else{
+   const key=pairTiming(reader.id,r,s.end)??'unknown';
+   totals[key]+=pct;
+   if(key==='before')beforeEnds.push(s.end);
+  }
+ }
+ for(const key in totals)if(Math.abs(totals[key]-100)<1e-10)totals[key]=100;
+ const {paired,single,held,before,after,unknown,offset}=totals;
+ if(Math.abs(paired+single+held-100)>1e-7)return;
+ return {paired,single,held,...(direct?{offset}:{before,after,unknown,beforeEnds})};
+}
+
 const barGroups={
  all:{direct:'v3 비교',pair:'참고 대조',single:'단일값',held:'제외·보류'},
  timing:{before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'},
@@ -948,7 +979,12 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   timing.value=state.caseTiming='all';
   return true;
  }
- return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value==='공개 확인 필요'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
+ const shares=new Map();
+ function coverage(i){
+  if(!shares.has(i))shares.set(i,observationShares(readers[i],[...sessions.values()]));
+  return shares.get(i);
+ }
+ return {sync,updateCount,selectDate,coverage,referenceOnly:()=>timing.value!=='all'||role.value==='공개 확인 필요'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
   directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||(role.value==='v3 전체'&&entries[i].record.direct)||(role.value==='공개 확인 필요'&&entries[i].pending.length>0)||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
   matchesTiming(entries[i],timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};

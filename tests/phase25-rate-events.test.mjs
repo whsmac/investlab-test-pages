@@ -866,3 +866,15 @@ test('직접 비교 묶음은 관측일 차이와 제외를 나누고 전체 사
  assert.equal(groups[0].rows[0].session.share.percent,40);
  assert.ok(directionCoverage([...data,row(0,[])]).every(g=>g.percent===null));
 });
+
+test('사례 비중은 두 보고의 공개 시점과 단일값·보류를 구분하고 불완전한 비중은 제외한다',async()=>{
+ const {observationShares}=await import('../src/phase25/case-date.mjs');
+ const sessions=[10,15,25,30,20].map((percent,i)=>({end:'2026-01-1'+i,share:{percent}}));
+ const base={from:'2026-01-02',to:'2026-01-05',fromValue:0,toValue:1,fromEdition:'2026-01-06'};
+ const rows=[{...base,toEdition:'2026-01-09'},{...base,toEdition:'2026-01-11'},
+  {...base,toEdition:'2026-01-13'},{status:'참고 단일값'},{reason:'보류'}];
+ const reader={id:'ppi_core',read:s=>rows[sessions.indexOf(s)]};
+ assert.deepEqual(observationShares(reader,sessions),{paired:50,before:10,unknown:15,after:25,single:30,held:20,beforeEnds:['2026-01-10']});
+ assert.equal(observationShares(reader,sessions.slice(1)),undefined);
+ assert.equal(observationShares(reader,[...sessions,sessions[0]]),undefined);
+});

@@ -397,7 +397,23 @@ export function historicalLimit(id,stats,asOf){
  if(validDay(review[0])&&review[0]<=asOf&&review[3])return review;
 }
 
-function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
+const shareFields={paired:'두 값 대조',single:'단일값',held:'제외·보류',before:'참고 대조 중 종료일 전 공개',after:'참고 대조 중 이후 공개 포함',unknown:'참고 대조 중 공개 시점 미확인',offset:'직접 비교 중 관측일 차이'};
+function shareSummary(card,s){
+ if(!s)return;
+ const pct=n=>n.toFixed(2)+'%';
+ const box=el(card,'div');
+ box.className='coverage-share';
+ el(box,'strong','두 값 대조 '+pct(s.paired));
+ const bar=el(box,'div');
+ bar.className='case-track';
+ bar.setAttribute('aria-hidden','true');
+ for(const n of [s.paired,s.single,s.held])el(bar,'i').style.flexGrow=String(n);
+ el(box,'div','단일값 '+pct(s.single)+' · 제외·보류 '+pct(s.held));
+ if(s.before!=null&&s.paired)el(box,'div','종료일 전 공개 '+pct(s.before)+' · 이후 포함 '+pct(s.after)+' · 시점 미확인 '+pct(s.unknown));
+ if(s.offset)el(box,'div','관측일 차이 포함 '+pct(s.offset));
+}
+
+function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage){
  if(!validDay(asOf))return;
  const records=rows.map(row=>observationSplit(row,asOf));
  const comparisons=records.map((r,i)=>observationComparison(rows[i],r,asOf,chartFor));
@@ -407,6 +423,8 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
  const panel=fold(overview,asOf+' 기준 · 이후 자료 '+count+'개 · 수치 보류 '+held+'개');
  panel.className+=' route-split';
  el(panel,'p','전체 지표 기준 · 관측일이 앞서도 종가 전에 공개됐다는 뜻은 아닙니다. 참고값은 모델 계산에서 제외합니다.');
+ const stats=rows.map(caseStats);
+ const withCases=stats.some(s=>s?.total);
  const groups=[
   ['review','사후 자료 또는 수치 보류',r=>r.later||r.held],
   ['later','사후 자료',r=>r.later],
@@ -421,11 +439,11 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   ['same','기준일 당일 발표·보도',r=>r.event?.published===asOf],
   ['receipt','뉴욕연준 수집 기록',r=>r.receipt],
   ['direct','직접 입력',(_,i)=>rows[i].role==='직접 입력'],
+  ['priorReports','두 값 모두 종료일 전 공개된 사례 있음',(_,i)=>stats[i]?.publication?.before>0],
   ['all','전체',()=>true]
  ].map(([id,label,test])=>[id,label,records.flatMap((r,i)=>test(r,i)?[i]:[])]).filter(([,,ids])=>ids.length);
  const mode=select(panel,'관측 자료',Object.fromEntries(groups.map(([id,label,ids])=>[id,label+' '+ids.length+'개'])));
- const stats=rows.map(caseStats);
- const withCases=stats.some(s=>s?.total);
+
  const limits=rows.map((row,i)=>historicalLimit(row.route.id,stats[i],asOf));
  const group=()=>groups.find(([id])=>id===mode.value);
  let level='';
@@ -439,7 +457,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   const chips=el(panel,'div');
   chips.className='case-levels split-levels';
   chips.hidden=true;
-  const hint=el(panel,'small','선택한 지표를 과거 사례에서 확인한 자료별로 나눴습니다. 두 값 대조가 가능한 지표도 일부 사례는 보류될 수 있습니다.');
+  const hint=el(panel,'small','선택한 지표를 과거 사례에서 확인한 자료별로 나눴습니다. 비중은 전체 유사 사례에 부여된 v3 가중치의 합입니다. 참고 지표는 모델 계산에서 제외합니다.');
   hint.hidden=true;
   for(const [key,label] of Object.entries(levels)){
    const button=el(chips,'button',label);
@@ -498,8 +516,13 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    if(r.event)el(b,'span',r.event.published+' '+r.event.timing+' · '+r.event.source);
    if(r.receipt)el(b,'span','1.5 수집 '+r.receipt.collectedAt+' · 발표 시각과 별도');
    if(r.later)el(b,'span',['사후',r.later.date,r.later.display,r.later.kind].join(' · ')).className='split-later';
+   if(mode.value==='priorReports'){
+    const ends=coverage(i)?.beforeEnds;
+    if(ends?.length)el(b,'span','두 값 공개 확인 · 사례 종료일 '+ends.join(' / ')).className='split-extra';
+   }
    if(grid.classList.contains('show-cases')){
     caseSummary(b,stats[i]);
+    shareSummary(b,coverage(i));
     if(limits[i])el(b,'span',limits[i].slice(0,3).join(' · ')).className='split-limit';
    }
    b.onclick=()=>{overview.open=false;selectRow(rows[i]);};
@@ -518,7 +541,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   saveRouteCsv(publicCsv([
   ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약',
    '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문',
-   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문',...(withCases?[...caseColumns,'수치 미확보 · 대조일 또는 발표일','대조 자료·구분','과거 수치 제약','대조 자료 원문']:[])],
+   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문',...(withCases?[...caseColumns,'수치 미확보 · 대조일 또는 발표일','대조 자료·구분','과거 수치 제약','대조 자료 원문',...Object.values(shareFields).map(label=>'전체 사례 가중치 대비 · '+label+' (%)'),'두 값 모두 종료일 전 공개 · 사례 종료일']:[])],
   ...ids.map(i=>{
    const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
@@ -527,7 +550,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
-   comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl,...(withCases?[...caseFields(rows[i]),...(limits[i]??['','','',''])]:[])];
+   comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl,...(withCases?[...caseFields(rows[i]),...(limits[i]??['','','','']),...Object.keys(shareFields).map(k=>coverage(i)?.[k]),coverage(i)?.beforeEnds?.join(' / ')]:[])];
   })
  ]),'InvestLab-'+symbol+'-'+asOf+'-observations'+suffix+'.csv');
  }
@@ -536,7 +559,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
 function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,market){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
- observationPanel(overview,rows,asOf,symbol,selectRow,chartFor);
+ observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,i=>dates?.coverage(i));
  const finder=el(overview,'div');
  finder.className='route-finder';
  indexButtons(finder,symbol,state,'list');

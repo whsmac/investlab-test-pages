@@ -361,3 +361,5 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 #app .direction-coverage button{display:grid;text-align:left;gap:4px;padding:12px;margin:0;background:#122339;color:#c6daee;font-size:15px}
 #app .direction-coverage button[aria-pressed=true]{background:#184977;border-color:#78c6ff}
 .direction-coverage strong{font-size:21px;color:white;font-variant-numeric:tabular-nums}
+.coverage-share{display:grid;gap:6px;border-top:1px solid var(--edge);padding-top:10px;font-size:14px;color:#ccd9eb;font-variant-numeric:tabular-nums}
+.coverage-share strong{color:#fff;font-size:17px}
