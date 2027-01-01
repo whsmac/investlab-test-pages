@@ -1,4 +1,5 @@
-import {readFile} from 'node:fs/promises';
+import {isDeepStrictEqual} from 'node:util';
+import {readFile,stat} from 'node:fs/promises';
 import {heldCheck} from './phase25-held-check.mjs';
 import {reportCheck} from './phase25-report-check.mjs';
 import {HY_BOUNDARY_SOURCES} from '../src/market/phase15-hy-boundary-local-report.mjs';
@@ -350,7 +351,15 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';
  const bundle=period==='--bundle';
  if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both|--bundle] [--saved-trends 보관본.json]');
- const saved=args.length?JSON.parse(await readFile(args[1],'utf8')):null;
+ let saved=null;
+ if(args.length){
+  const active=resolve(process.argv[2],'market-trends-public-review.json');
+  const [a,b]=await Promise.all([stat(active),stat(args[1])]);
+  if(a.dev===b.dev&&a.ino===b.ino)throw Error('게시 파일과 동일한 보관본은 별도 대조에서 제외');
+  saved=JSON.parse(await readFile(args[1],'utf8'));
+  if(!saved)throw Error('시장 동향 보관본 확인 필요');
+  if(isDeepStrictEqual(saved,files.get('market-trends-public-review')))throw Error('게시본 복사본은 별도 대조에서 제외');
+ }
  const run=previous=>Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items,{symbol,files})]));
  const periods=(bundle||period==='--both')?{recent:run(false),prior:run(true)}:null;
  const results=periods?null:run(period==='--previous');

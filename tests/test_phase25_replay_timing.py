@@ -1,8 +1,34 @@
 import unittest
-from scripts.phase25_replay_timing import first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_retained_windows_are_separate_from_forecast(self):
+        end, cutoff = '2023-11-15', '2025-01-30'
+        gap = dict(asOf=cutoff, first='2023-11-16', ticker='^TNX', ends=[end],
+                   total=20, comparable=9, required=10, short=1, stale=10, discontinuous=0)
+        item = dict(id='us10y', label='10년물', shortages=[gap])
+        periods = {'prior': {symbol: dict(indicators=[item]) for symbol in ('NDX', 'SPX')}}
+        row = dict(id='us10y', ticker='^TNX', first=gap['first'], savedFirst=end, end=end,
+                   hold='직전 관측 없음', windows=[dict(symbol=s, asOf=cutoff) for s in periods['prior']])
+        saved = dict(source='Yahoo Finance', edition='2026-12-29', kind='보고',
+                     unique=1, occurrences=2, rows=[row])
+        def check():
+            return retained_windows(periods, saved)['windows']
+        self.assertEqual([w['holds']['직전 관측 없음'] for w in check()], [1, 1])
+        for change in (dict(ticker='CL=F'), dict(windows=row['windows'][:1]),
+                       dict(windows=row['windows'] * 2), dict(hold='보관 이력 시작 전')):
+            with self.assertRaises(ValueError):
+                retained_windows(periods, dict(saved, rows=[dict(row, **change)]))
+        del row['hold']
+        row.update(savedFirst='2023-11-14', pair=dict(previous=4, current=4.1,
+                   **{'from': '2023-11-14', 'to': end}))
+        for w in check():
+            self.assertEqual((w['independentPairs'], w['missingToThreshold']), (1, 1))
+        row['pair']['to'] = '2023-11-16'
+        with self.assertRaises(ValueError):
+            check()
+
     def test_boundary_and_repeated_edition(self):
         record = dict(date='2026-04-01', published='2026-04-10', source='Nasdaq',
                       url='https://www.nasdaq.com/', kind='보고/추정')

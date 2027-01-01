@@ -333,6 +333,73 @@ def coverage_summary(result):
             'routes': groups}
 
 
+def retained_windows(periods, saved):
+    """Join each saved finding to its original historical windows, never to the forecast."""
+    edition = day(saved['edition'])
+    if not saved['source'].strip() or saved['kind'] != '보고':
+        raise ValueError('Missing retained source or report classification')
+    windows = {}
+    expected = set()
+    for period in periods.values():
+        for symbol, result in period.items():
+            for item in result['indicators']:
+                key = item['id']
+                if key not in ('us10y', 'wti'):
+                    continue
+                for gap in item.get('shortages', []):
+                    cutoff = day(gap['asOf'])
+                    target = (symbol, key, cutoff)
+                    missing = gap['required'] - gap['comparable']
+                    ends = gap['ends']
+                    if (target in windows or missing <= 0 or len(set(ends)) != len(ends)
+                            or len(ends) != gap['short'] or gap['total'] !=
+                            gap['comparable'] + gap['short'] + gap['stale'] + gap['discontinuous']):
+                        raise ValueError('Invalid shortage window ' + str(target))
+                    windows[target] = dict(symbol=symbol, id=key, label=item['label'], asOf=cutoff,
+                                           ticker=gap['ticker'], first=gap['first'], total=gap['total'],
+                                           required=gap['required'], comparable=gap['comparable'],
+                                           missingToThreshold=missing, short=len(ends),
+                                           independentPairs=0, holds=Counter())
+                    expected.update((target, end) for end in ends)
+
+    seen = set()
+    starts = {}
+    for row in saved['rows']:
+        key, end = row['id'], day(row['end'])
+        start = row['savedFirst']
+        if ((key, end) in seen or not row['windows'] or ('pair' in row) == ('hold' in row)
+                or starts.setdefault(key, start) != start or (start and day(start) > edition)):
+            raise ValueError('Inconsistent retained evidence ' + key)
+        seen.add((key, end))
+        if 'pair' in row:
+            pair = row['pair']
+            if (not start or not start <= day(pair['from']) < day(pair['to']) <= min(end, edition)
+                    or any(type(pair[k]) not in (int, float) or not abs(pair[k]) < float('inf')
+                           for k in ('previous', 'current'))):
+                raise ValueError('Invalid retained pair ' + key)
+        elif (not row['hold'] or (row['hold'] == '보관 이력 시작 전') != bool(start and end < start)
+              or (start is None) != (row['hold'] == '보관본에 해당 종목 없음')):
+            raise ValueError('Invalid retained hold ' + key)
+        for link in row['windows']:
+            target = (link['symbol'], key, link['asOf'])
+            if (target, end) not in expected or end > link['asOf']:
+                raise ValueError('Unexpected retained link ' + str(target))
+            expected.remove((target, end))
+            window = windows[target]
+            if any(row[k] != window[k] for k in ('first', 'ticker')):
+                raise ValueError('Retained series mismatch ' + key)
+            if 'pair' in row:
+                window['independentPairs'] += 1
+            else:
+                window['holds'][row['hold']] += 1
+    if expected or len(seen) != saved['unique'] or sum(w['short'] for w in windows.values()) != saved['occurrences']:
+        raise ValueError('Incomplete retained history')
+    return dict(edition=edition, source=saved['source'], kind='보고', savedFirst=starts,
+                scope='보관본 단독 대조 · 기준 충족에 부족한 사례 수 · 판본 합산 및 모델 입력 제외',
+                unique=saved['unique'], occurrences=saved['occurrences'],
+                windows=[windows[k] for k in sorted(windows)])
+
+
 if __name__ == '__main__':
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as stream:
         archive = read_dates(stream)
@@ -358,7 +425,10 @@ if __name__ == '__main__':
                 raise ValueError('Invalid forecast path: ' + symbol)
             result['forecastPath'] = path
             result['forecastScope'] = '트래커 방향 합의 v3 · 기준일 이후 10거래일 추정 · 지수 포인트'
-    print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
+    extra = {}
+    if 'savedTrends' in replay:
+        extra['retained'] = retained_windows(replay['periods'], replay['savedTrends'])
+    print(json.dumps({**extra, 'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
                       'inputScope': '직접 입력의 두 관측값과 1.5 파일·종목 대조 · generatedOn은 파일 생성일 · 최초 공개일 미확정',
                       'receiptScope': '뉴욕 연준 1.5 단일 관측일 수집 기록 · 미국 종가 기준 · 최초 발표일 및 모델 입력 제외',
