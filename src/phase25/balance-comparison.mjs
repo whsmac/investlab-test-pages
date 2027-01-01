@@ -52,3 +52,42 @@ export function balanceComparisons(id,plot,asOf){
  }
  return plot;
 }
+
+const assets=['fed_assets','fed_treasuries'];
+const deposits=['bank_reserves','tga'];
+const seriesCodes={fed_assets:'WALCL',fed_treasuries:'WSHOTSL',bank_reserves:'WRBWFRBL',tga:'WDTGAL'};
+
+// Match the two Wednesday endpoints and both releases. Never treat the
+// Treasury portfolio as an additional asset or infer transfers from balances.
+export function balanceBreakdown(id,ref,event,asOf,plotFor){
+ const keys=assets.includes(id)?assets:deposits.includes(id)?deposits:null;
+ if(!keys||!validDay(asOf)||!validDay(ref?.date)||ref.conflict||ref.comparisonHold||
+    ref.kind!=='보고'||!event?.afterClose||!validDay(event.published)||event.published<ref.date||event.published>=asOf||
+    event.url!==ref.url||event.url!=='https://www.federalreserve.gov/releases/h41/'+event.published.replaceAll('-','')+'/')return;
+ const pairs=[];
+ for(const key of keys){
+  const plot=plotFor(key,asOf);
+  const [a,b]=plot?.samples?.slice(-2)??[];
+  if(!a||!b||plot.breaks.at(-1)||b.date!==ref.date||!adjacentPeriods('주간',a,b)||
+     new Date(b.date).getUTCDay()!==3||b.balance?.unit!=='USD 백만'||b.balance.prior!==a.date||
+     !b.balance.priorReceipt||b.balance.priorReceipt.url!==a.release?.link||
+     b.release?.day!==event.published||b.release.link!==event.url||
+     ![a,b].every(p=>p.release?.afterClose&&Number.isSafeInteger(p.value)&&p.value>=0&&
+       p.url==='https://fred.stlouisfed.org/'+(key==='tga'?'data/':'series/')+seriesCodes[key])||b.balance.delta!==b.value-a.value)return;
+  if(key===id&&ref.display!==b.value+' USD 백만')return;
+  if(keys===deposits&&!reviewedWeek(key,b.date,b.value,b.release,asOf))return;
+  pairs.push([a,b]);
+ }
+ const [[start,end],[otherStart,otherEnd]]=pairs;
+ if(start.date!==otherStart.date||start.release.link!==otherStart.release.link)return;
+ const x=end.balance.delta,y=otherEnd.balance.delta;
+ let detail=start.date+' → '+end.date+' 수요일 잔액 증감 (보고값으로 계산 · USD 백만) · ';
+ if(keys===assets){
+  if(start.value<otherStart.value||end.value<otherEnd.value)return;
+  detail+='총자산 '+signed(x)+' (보유 국채 '+signed(y)+' · 국채 외 자산 '+signed(x-y)+')';
+ }else{
+  detail+='은행 지급준비금 '+signed(x)+' · 미 재무부 계좌 '+signed(y)+' · 직접 이체 여부는 알 수 없음';
+  if(end.balance.week?.opposite&&otherEnd.balance.week?.opposite)detail+=' · 두 항목 모두 주간 평균과 증감 방향 반대';
+ }
+ return {detail:detail+' · 모델 입력 제외',comparisonSource:'전주 H.4.1',comparisonUrl:start.release.link};
+}

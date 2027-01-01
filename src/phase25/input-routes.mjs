@@ -1,4 +1,5 @@
 import {dramSessionAt} from './chip-references.mjs';
+import {balanceBreakdown} from './balance-comparison.mjs';
 import {isBoardBalance} from './observation-status.mjs';
 import {earlierGpuOffer,priorReview} from './archived-reports.mjs';
 import {operationBasis} from './rate-editions.mjs';
@@ -137,9 +138,9 @@ export function referenceAvailability(id,ref,asOf){
 function releaseCitation(id,ref,asOf){
  const event=referenceRelease(id,ref);
  if(!event)return null;
- const spread=inflationSpread(id,ref,asOf);
- const detail=[event.published,event.timing,releaseBoundary(event,asOf),spread?.detail].filter(Boolean).join(' · ');
- return {...spread,source:event.source,url:event.url,detail};
+ const pair=isBoardBalance(id)?balanceBreakdown(id,ref,event,asOf,referencePlot):inflationSpread(id,ref,asOf);
+ const detail=[event.published,event.timing,releaseBoundary(event,asOf),pair?.detail].filter(Boolean).join(' · ');
+ return {...pair,source:event.source,url:event.url,detail};
 }
 
 // Count dated evidence on the visible chart only. An observation date,
