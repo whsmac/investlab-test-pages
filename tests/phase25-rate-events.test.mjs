@@ -778,3 +778,21 @@ test('표시 지표의 사례별 CSV는 게시 시작 전과 첫 관측을 구�
  assert.match(lines[2],/관측 1건 · 직전값 없음/);
  for(const line of lines.slice(1))assert.match(line,/"v3 제외","","","","","%","보고","보관본"/);
 });
+
+test('사례 대조 막대는 보류 자료를 수치 개수와 무관하게 한 번만 센다',async()=>{
+ const {caseTotals}=await import('../src/phase25/case-date.mjs');
+ assert.deepEqual(caseTotals([{direct:true},{direct:true,reason:'게시 전'},{status:'참고 단일값'},
+  {reason:'보도 불일치',points:[{value:1},{value:2}]},{fromValue:0,toValue:1}]),
+  {direct:1,pair:1,single:1,held:2});
+});
+
+test('한 달만 확인된 경우 검증 CSV도 기본 비교값을 비우고 출처와 0을 별도 근거에 보존한다',async()=>{
+ const {referenceCasesCsv}=await import('../scripts/phase25-reference-coverage.mjs');
+ const sessionEvidence={windows:[],kind:'보고',source:'공개 월보',unit:'%',missing:[{
+  end:'2026-12-01',from:'2026-10',to:'2026-11',toValue:0,toUrl:'https://example.org/report',
+  reason:'10월 관측 누락',partial:'to'
+ }]};
+ const csv=referenceCasesCsv({NDX:{asOf:'2026-12-29',definitions:[{id:'cpi_headline',connection:{sessionEvidence}}]}});
+ assert.match(csv,/"2026-10","","2026-11","","%"/);
+ assert.match(csv,/2026-11 · 확인된 월 · 0 · % · 보고 · 공개 월보.*https:\/\/example.org\/report/);
+});

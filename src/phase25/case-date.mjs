@@ -3,7 +3,7 @@
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows} from './case-supplements.mjs';
+import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {quoteBreak} from './public-breaks.mjs';
@@ -133,7 +133,7 @@ function comparisonRows(symbol,asOf,session,entries){
  for(const {id,label,record:r} of entries){
   const delta=caseDifference(id,r);
   const counts=evidenceTiming(r.points,session.end);
-  const evidence=r.points?.map(p=>[p.date,p.metric,raw(p.value),p.unit,p.kind,p.source,p.published,p.vintage,p.timing,p.url,p.scope].filter(x=>x!=null&&x!=='').join(' · ')).join(' | ');
+  const evidence=evidenceText(r.points);
   data.push([symbol,asOf,session.start,session.end,id,label,r.role,
    r.from,r.reason?'':raw(r.fromValue),r.to,r.reason?'':raw(r.toValue),r.unit,r.kind,r.source,
    r.fromUrl,r.fromEdition,r.toUrl,r.toEdition,r.upperUrl,r.reason,
@@ -239,7 +239,63 @@ export function evidenceCsv(symbol,asOf,session,entries){
  return publicCsv(data,true);
 }
 
-export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,openCase){
+// Count primary comparisons only. Extra reports never fill a missing pair.
+export function caseTotals(records){
+ const totals={direct:0,pair:0,single:0,held:0};
+ for(const record of records){
+  if(record.reason)totals.held++;
+  else if(record.direct)totals.direct++;
+  else if(record.status==='참고 단일값')totals.single++;
+  else totals.pair++;
+ }
+ return totals;
+}
+
+function dateBars(parent,sessions,readers,picker,showAll){
+ const panel=fold(parent,readers.length+'개 지표 · 사례별 대조 현황');
+ panel.className='case-bars';
+ const labels={direct:'v3 비교',pair:'참고 대조',single:'단일값',held:'제외·보류'};
+ const buttons=new Map();
+ function highlight(){
+  for(const [end,b] of buttons)b.setAttribute('aria-pressed',String(end===picker.value));
+ }
+ panel.ontoggle=()=>{
+  if(!panel.open)return;
+  if(!buttons.size){
+   const legend=el(panel,'div');
+   legend.className='case-bar-key';
+   for(const [key,label] of Object.entries(labels))el(legend,'span',label).dataset.part=key;
+   const list=el(panel,'div');
+   list.className='case-bar-list';
+   for(const session of sessions.values()){
+    const totals=caseTotals(readers.map(r=>r.read(session)));
+    const button=el(list,'button');
+    button.type='button';
+    const end=session.end;
+    buttons.set(end,button);
+    el(button,'time',end).dateTime=end;
+    const track=el(button,'span');
+    track.className='case-bar-track';
+    for(const [key,n] of Object.entries(totals)){
+     if(n){
+      const segment=el(track,'i');
+      segment.dataset.part=key;
+      segment.style.flexGrow=String(n);
+     }
+     el(button,'b',String(n)).dataset.part=key;
+    }
+    button.setAttribute('aria-label',end+' · '+Object.entries(totals).map(([k,n])=>labels[k]+' '+n+'개').join(' · ')+' · 전체 보기');
+    button.onclick=()=>{panel.open=false;showAll(end);};
+   }
+  }
+  highlight();
+  const active=buttons.get(picker.value);
+  if(active)active.parentElement.scrollTop=active.offsetTop-(active.parentElement.clientHeight-active.offsetHeight)/2;
+ };
+ return highlight;
+}
+
+export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,openCase,showAll){
  const sessions=new Map([...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(s=>[s.end,s]));
  const wrap=el(parent,'div');
  wrap.className='case-date';
@@ -294,8 +350,17 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   evidenceSave.disabled=!n;
  }
  more.ontoggle=showEvidence;
- const readers=rows.map(row=>({id:row.route.id,label:row.route.label,
-  read:sessionReader(row,asOf,market?.items?.get(row.route.id))}));
+ // Bars, cards and exports share a snapshot only within this index and cutoff.
+ const readers=rows.map(row=>{
+  const {id,label}=row.route;
+  const read=sessionReader(row,asOf,market?.items?.get(id));
+  const cache=new Map();
+  return {id,label,read(session){
+   if(!cache.has(session.end))cache.set(session.end,read(session));
+   return cache.get(session.end);
+  }};
+ });
+ const highlight=dateBars(wrap,sessions,readers,picker,showAll);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
  const updateCount=count=>{
@@ -342,17 +407,13 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   state.caseEnd=picker.value;
   if(rendered===state.caseEnd)return;
   const session=sessions.get(picker.value);
-  let direct=0,refs=0,single=0,held=0;
+  highlight();
   for(const [i,row] of rows.entries()){
    const id=row.route.id;
    const record=readers[i].read(session);
    entries[i]={id,label:row.route.label,record,publication:record.direct?undefined:pairTiming(id,record,session.end)};
    entries[i].mixed=mixedTiming(id,record,session.end);
    if(record.role==='참고 보류')entries[i].support=heldEvidenceType(record.points);
-   if(record.reason)held++;
-   else if(record.direct)direct++;
-   else if(record.status==='참고 단일값')single++;
-   else refs++;
    const card=parent.querySelector('.route-overview').children[i];
    const host=panels[i]??=el(card,'div');
    host.className='case-day-card';
@@ -375,6 +436,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    const key=option.value;
    if(key!=='all')option.textContent=periods[key]+' · '+entries.filter(e=>matchesTiming(e,key)).length+'개';
   }
+  const {direct,pair:refs,single,held}=caseTotals(entries.map(e=>e.record));
   status.textContent='전체 '+rows.length+'개 · v3 비교 '+direct+' · 참고 대조 '+refs+' · 단일값 '+single+' · 제외·보류 '+held;
   rendered=picker.value;
  }

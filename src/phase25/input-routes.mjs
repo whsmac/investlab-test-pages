@@ -305,7 +305,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh,symbol,(id,end,button)=>{
   overview.open=false;
   selectRow(rows.find(r=>r.route.id===id),{end,button});
- }):null;
+ },end=>openOverview(null,end)):null;
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
@@ -444,7 +444,8 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  }
  controls.hidden=controls.childElementCount<2;
  refresh();
- return (card,end)=>{
+ return openOverview;
+ function openOverview(card,end){
   if(end&&dates?.selectDate(end)){
    search.value=state.query='';
    history.showDate();
@@ -460,7 +461,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   const target=end?overview.querySelector('.case-date select'):card&&!card.hidden?card:overview.querySelector('summary');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:target===card?'center':'start'});
- };
+ }
 }
 
 function caseDirectionList(parent,input,item){

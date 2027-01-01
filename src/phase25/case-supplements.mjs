@@ -14,6 +14,11 @@ const reports=new Map();
 const isRange=v=>Number.isFinite(v?.lower)&&Number.isFinite(v?.upper)&&v.lower<=v.upper;
 export const evidenceValue=v=>isRange(v)?v.lower+'~'+v.upper:v;
 
+export function evidenceText(points){
+ return points?.map(p=>[p.date,p.metric,evidenceValue(p.value),p.unit,p.kind,p.source,p.published,p.vintage,p.timing,p.url,p.scope]
+  .filter(x=>x!=null&&x!=='').join(' · ')).join(' | ');
+}
+
 function add(id,r,date,metric,value,unit,scope){
  const {source,url,kind,published=r.publishedOn}=r;
  const publicationMonth=r.publishedMonth;
