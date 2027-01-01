@@ -7,7 +7,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
 import {BTC_ETF_HISTORY_DOC,BTC_ETF_HISTORY_RECEIPT} from '../src/market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES} from '../src/market/phase15-btc-farside-audit.mjs';
-import {etfTotals} from '../src/phase25/comparison-evidence.mjs';
+import {etfTotals,verifiedEtfWindow} from '../src/phase25/etf-reconciliation.mjs';
 import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
 
@@ -22,7 +22,7 @@ export function heldCheck(id,ref,plot,asOf){
    FARSIDE_B174_BLANK_DATES.every(d=>validDay(d)&&d>=f.first&&d<=f.last));
   return {reason:'일별 합계 불일치 · 공란 제외',kind:'보관 대조 집계',first:f.first,date:f.last,
    checked:f.checkedOn,common:f.commonDateRows,blank:f.allBlankCommonRows,exact:f.matchedNonblank,
-   roundedOnly:f.matchedNonblankAtOneDecimal-f.matchedNonblank,unresolved:f.differentAfterRounding,
+   displayedWindow:verifiedEtfWindow,roundedOnly:f.matchedNonblankAtOneDecimal-f.matchedNonblank,unresolved:f.differentAfterRounding,
    totals:{unit:'USD 백만',coinBoss:f.sumCoinBoss,farsideDaily:f.sumFarsideDisplayedDaily,
     difference:f.coinBossMinusFarsideDaily,kind:'보고 합계 차이 계산 · 개별 날짜별 차이 미확인'},
    sources:[{source:'Farside',url:f.sourceUrl,checked:f.checkedOn,timing:'대조일 · 최초 게시일 미확인'},

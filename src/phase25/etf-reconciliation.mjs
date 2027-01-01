@@ -2,6 +2,26 @@ import {BTC_ETF_HISTORY_RECEIPT as receipt} from '../market/phase15-btc-etf-loca
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES as blanks,FARSIDE_B186 as review} from '../market/phase15-btc-farside-audit.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// B174 retained the displayed mismatch window and maximum, but no
+// daily Farside array. Never assign the rounded subset to specific dates.
+function etfWindow(f){
+ const {differentFirst:first,differentLast:last,differentDisplayedTotals:days,
+  maxAbsoluteDifference:max,differentAfterRounding:remaining}=f;
+ if(first!==FARSIDE_B174.differentFirst||last!==FARSIDE_B174.differentLast||
+    max!==FARSIDE_B174.maxAbsoluteDifference||days!==FARSIDE_B174.differentDisplayedTotals||
+    remaining!==FARSIDE_B174.differentAfterRounding||!Number.isFinite(max)||max<=0||
+    f.sameTracker!==false||f.exactOnlineConnected!==false)return;
+ // Even if each differing daily amount were rounded to the nearest
+ // 0.1 million, the sum of those rounding errors is bounded by days * 0.05.
+ const roundingLimit=days*50; // thousands of USD
+ const gap=Math.round(Math.abs(f.coinBossMinusFarsideDaily)*1000);
+ if(!Number.isFinite(gap)||gap>days*Math.round(max*1000))return;
+ return {first,last,days,max,remaining,roundingLimit:roundingLimit/1000,
+  note:first+'~'+last+' 표시값 불일치 '+days+'일 · 하루 최대 절대 차이 '+max+'백만 USD'+
+   (gap>roundingLimit?' · 매일 0.1백만 USD 단위 반올림만 가정한 오차 한도 '+roundingLimit/1000+'백만 USD 초과':'')+
+   ' · 반올림 후 남은 '+remaining+'일의 개별 날짜와 차이 원인은 미확인'};
+}
+
 // Compare the archived provider totals only. A rounded footer has a
 // different precision from the sum of the displayed daily amounts.
 export function etfTotals(f){
@@ -30,11 +50,14 @@ export function etfTotals(f){
     n-exact!==f.differentDisplayedTotals||n-rounded!==f.differentAfterRounding)return;
  const gap=Number((coin-daily).toFixed(3));
  if(gap!==f.coinBossMinusFarsideDaily||Number((coin-footer).toFixed(3))!==f.coinBossMinusFarsideFooter)return;
+ const window=etfWindow(f);
+ if(!window)return;
  const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});
  return '공란 '+blank+'일 제외 · 표시값 일치 '+exact+'일 · 반올림 후 추가 일치 '+(rounded-exact)+
   '일 · 반올림 후 불일치 '+(n-rounded)+'일 · 보관 집계 대조 (백만 USD) · CoinBoss '+fmt(coin)+' − Farside 일별 표시 합계 '+fmt(daily)+
-  ' = '+fmt(gap)+' · 표 하단 반올림 합계 '+fmt(footer)+' 제외 · 출처 간 차이로 일별 순유입 증감 아님';
+  ' = '+fmt(gap)+' · 표 하단 반올림 합계 '+fmt(footer)+' 제외 · 출처 간 차이로 일별 순유입 증감 아님 · '+window.note;
 }
 
 // All three stored records are frozen. Validate the installed edition once.
 export const verifiedEtfTotals=etfTotals(FARSIDE_B174);
+export const verifiedEtfWindow=verifiedEtfTotals&&Object.freeze(etfWindow(FARSIDE_B174));

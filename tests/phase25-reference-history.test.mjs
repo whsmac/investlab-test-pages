@@ -1202,6 +1202,8 @@ test('외부 그래프의 날짜 없는 직전값 대신 보관 종가 두 건�
   assert.equal(read(),null);
  }
  const etf=reportFacts('btc_etf',day);
+ assert.match(etf.comparisonNote,/표시값 불일치 52일.*25일의 개별 날짜와 차이 원인은 미확인/);
+ assert.equal(reportFacts('btc_etf','2026-12-28').comparisonNote,undefined);
  assert.equal(etf.exclusions.join(' ').match(/\d\d-\d\d/g).length,16);
  assert.ok(!etf.exclusions.join(' ').includes('12-28'));
  assert.equal(reportFacts('btc_etf','2026-12-28').exclusions,undefined);

@@ -1454,6 +1454,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     }
     const details=fold(section,'핵심 수치 출처');
     if(summary.timing&&!hosted)el(details,'p',summary.timing);
+    if(summary.comparisonNote)el(details,'p',summary.comparisonNote);
     if(summary.exclusions){
      const dates=fold(details,'Farside 공통 기간 공란 · 일별 순유입 계산 제외');
      for(const group of summary.exclusions)el(dates,'p',group);

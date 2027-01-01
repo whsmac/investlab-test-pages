@@ -26,7 +26,9 @@ test('ETF discrepancies are counts, blank days are excluded, receipt must match'
   {...p,value:690},{...p,value:717});
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/742일 중 표시 합계 52일 불일치 .*25일 불일치/);
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/49,129.474 − Farside 일별 표시 합계 49,145.5 = -16.026/);
- for(const patch of [{farsideDateRows:758},{coinBossRows:759},{coinBossOnly:1},
+ assert.match(conflictEvidence(d,day,{flows,coin})[0],/2026-07-06~2026-09-16 표시값 불일치 52일.*8.912백만 USD.*오차 한도 2.6백만 USD 초과/);
+ for(const patch of [{maxAbsoluteDifference:8.91},{sameTracker:true},{exactOnlineConnected:true},
+  {differentFirst:'2026-07-07'},{differentLast:'2026-09-15'},{farsideDateRows:758},{coinBossRows:759},{coinBossOnly:1},
   {differentFirst:'2024-01-15'},{differentLast:f.pageDate},
   {pageDate:f.last},{latestAllBlankNotInCoinBoss:f.last},{sourceUrl:'https://example.org'},
   {matchedAtOneDecimal:732},{matchedDisplayedTotals:705},{footerRounded:49145},{sumCoinBoss:49129},{coinBossMinusFarsideDaily:-16.526},{unit:'usd'}]){

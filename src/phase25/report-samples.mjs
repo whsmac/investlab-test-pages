@@ -1,7 +1,7 @@
 import {fundFlowFacts,retailClientFacts} from './fund-flow-reference.mjs';
 import {ndxAnnualReport,spAnnualReport,sterlingFacts} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
-import {verifiedEtfTotals} from './etf-reconciliation.mjs';
+import {verifiedEtfTotals,verifiedEtfWindow} from './etf-reconciliation.mjs';
 // Display-only observations from existing 1.5 reports. Never infer a close
 // or a release time from an observation date.
 import {adjacentPeriods} from './observation-status.mjs';
@@ -246,6 +246,7 @@ export function reportFacts(id,asOf){
   const years=[...new Set(blanks.map(day=>day.slice(0,4)))];
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
    timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · '+a.latestAllBlankNotInCoinBoss+' 공란은 공통 기간 밖 · CoinBoss 미수록 · 순유입 0이 아님',
+   comparisonNote:verifiedEtfWindow.note,
    exclusions:years.map(year=>{
     const days=blanks.filter(day=>day.startsWith(year+'-'));
     return year+'년 ('+days.length+'일) · '+days.map(day=>day.slice(5)).join(', ');
