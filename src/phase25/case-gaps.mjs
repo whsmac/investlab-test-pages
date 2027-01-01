@@ -16,6 +16,22 @@ export function partialGap(index,{start,end},record){
  index.get(key).uses.push({start,end,position:(side==='from'?'A':'B')+' 미확인 · '+record[kept]+'만 확인'});
 }
 
+// A series URL describes the retained sample, not a release for the missing month.
+export function missingMonthGaps(index,{start,end},r){
+ const range=r.missingMonths;
+ if(!range||!r.reason||r.fromValue!=null||r.toValue!=null||!range.first||!range.last)return;
+ const {first,last,url}=range;
+ const valid=d=>d?.length===first.length&&validDay(d.length===7?d+'-01':d);
+ if(![first,last,r.from,r.to].every(valid)||first>last||r.from>=r.to)return;
+ for(const [date,position] of [[r.from,'A'],[r.to,'B']]){
+  const status=date<first?'보관 시작일 이전':date>last?'보관 종료일 이후':'보관판 관측값 미확인';
+  const key=JSON.stringify([date,url,r.source,r.kind,first,last]);
+  if(!index.has(key))index.set(key,{date,source:r.source,url,kind:r.kind,status,uses:[],missingBoth:true,
+   note:'보관 표본 '+first+' ~ '+last+' · 링크는 표본 출처이며 해당 월 수치·발표일 미확인'});
+  index.get(key).uses.push({start,end,position:position+' 미확인 · 두 값 모두 없음'});
+ }
+}
+
 export function caseGaps(reader,sessions,windows){
  const {id}=reader;
  if(!['vix','hy_spread','btc_etf','sp500_growth_margin'].includes(id))return [];
@@ -50,7 +66,7 @@ export function gapRows(symbol,asOf,groups){
  const rows=[['지수','검토 기준일','코드','지표','확인 대상일 또는 구간','구분','상태','출처','출처 확인일','문서 발표일','URL','대조 범위','관련 사례 시작 → 종료 (용도)']];
  for(const [reader,targets] of groups)for(const t of targets){
   const estimate=reader.id==='sp500_growth_margin';
-  rows.push([symbol,asOf,reader.id,reader.label,t.date,t.kind?'확인된 쪽 · '+t.kind:estimate?'추정 대상':'보고 대상',t.status,
+  rows.push([symbol,asOf,reader.id,reader.label,t.date,t.missingBoth?'보관 표본 · '+t.kind:t.kind?'확인된 쪽 · '+t.kind:estimate?'추정 대상':'보고 대상',t.status,
    estimate?(t.url?'FactSet Earnings Insight':'출처 미확인'):t.source,estimate?'':t.checked,t.published,t.url,
    estimate?'동일 연도 전망판':t.note,t.uses.map(u=>u.start+' → '+u.end+' ('+u.position+')').join(' / ')]);
  }

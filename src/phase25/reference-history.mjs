@@ -357,6 +357,8 @@ export function monthlyCaseEvidence(id,cases,previous,asOf){
     w[side+'Vintage']=e.editionDate;
     w[side+'First']=e.firstRelease;
    }
+   if(absent.length===2)w.missingMonths={url:ref.url??ref.sourceUrl,
+    first:rows[0].date.slice(0,7),last:[...byMonth.keys()].sort().at(-1)};
    missing.push(w);
    continue;
   }

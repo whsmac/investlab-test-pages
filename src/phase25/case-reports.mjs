@@ -65,7 +65,8 @@ export function caseReports(d,asOf){
   const candidates=samples.filter(p=>monthly?months.includes(p.date):p.date>=start&&p.date<end);
   const hold=(reason,p)=>({...base,reason,...(p&&{source:p.source,toUrl:p.url,toEdition:p.published})});
   if(!candidates.length&&monthly)return {...hold('직전 두 월말 관측 없음 · '+months.join(' / ')+
-   ' · 보관 표본 '+samples[0].date+'~'+samples.at(-1).date),from:months[0],to:months[1]};
+   ' · 보관 표본 '+samples[0].date+'~'+samples.at(-1).date),from:months[0],to:months[1],
+   missingMonths:{url:samples[0].url,first:samples[0].date,last:samples.at(-1).date}};
   if(!candidates.length)return hold('사례 구간 관측 없음 · 보관 표본 '+samples[0].date+'~'+samples.at(-1).date);
   const known=candidates.filter(p=>!p.published||p.published<end);
   if(!known.length)return hold('종료일 전 발표 미확인 · '+candidates[0].published+' 발표·보도',candidates[0]);

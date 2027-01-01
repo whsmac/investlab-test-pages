@@ -1,4 +1,4 @@
-import {caseGaps,gapRows,partialGap} from './case-gaps.mjs';
+import {caseGaps,gapRows,partialGap,missingMonthGaps} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {indexObservations,observationRows,caseUseGrid,caseUseRows,usePeriods,pairLabels} from './case-observations.mjs';
@@ -877,10 +877,15 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
   const readers=selected();
   const key=JSON.stringify(readers.map(r=>r.id));
   if(previous===key)return;
-  const unique=new Map(),partial=new Map(readers.map(reader=>[reader,new Map()]));
+  const unique=new Map(),partial=new Map(),absent=new Map();
+  for(const reader of readers){
+   partial.set(reader,new Map());
+   absent.set(reader,new Map());
+  }
   for(const session of sessions.values())for(const reader of readers){
    const record=reader.read(session);
    partialGap(partial.get(reader),session,record);
+   missingMonthGaps(absent.get(reader),session,record);
    indexObservations(unique,symbol,asOf,session.end,reader,record,record.extra,record.points);
   }
   const ids=new Set();
@@ -905,6 +910,13 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
    const targets=[...index.values()].sort((a,b)=>b.date.localeCompare(a.date));
    groups.set(reader,targets);
    missingObservation(partialList,reader,sessions,targets,openCase);
+  }
+  let absentList;
+  for(const [reader,index] of absent)if(index.size){
+   absentList??=fold(missing,'두 값 모두 없는 월별 비교 · 미확인 날짜와 출처');
+   const targets=[...index.values()].sort((a,b)=>b.date.localeCompare(a.date));
+   groups.set(reader,[...(groups.get(reader)??[]),...targets]);
+   missingObservation(absentList,reader,sessions,targets,openCase);
   }
   gaps.hidden=!groups.size;
   gaps.onclick=()=>saveCsv(publicCsv(gapRows(symbol,asOf,groups)),'InvestLab-'+symbol+'-gaps-'+asOf+'.csv');

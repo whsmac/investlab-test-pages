@@ -1003,3 +1003,17 @@ test('한쪽만 남은 보고값은 빠진 날짜만 묶고 확인된 쪽의 출
  assert.equal(row[10],r.toUrl);
  assert.match(row[12],/2024-12만 확인/);
 });
+
+test('두 월말 모두 없으면 날짜별로 사례를 묶고 보관 표본을 당시 발표판으로 쓰지 않는다',async()=>{
+ const {missingMonthGaps,gapRows}=await import('../src/phase25/case-gaps.mjs');
+ const {caseReports}=await import('../src/phase25/case-reports.mjs');
+ const d={id:'margin_debt',label:'신용잔고'},read=caseReports(d,'2026-12-29'),index=new Map();
+ for(const end of ['2025-09-15','2025-10-15','2025-12-08']){
+  const session={start:'2025-08-01',end};
+  missingMonthGaps(index,session,read(session));
+ }
+ const rows=gapRows('NDX','2026-12-29',new Map([[d,index.values()]])).slice(1);
+ assert.deepEqual(rows.map(r=>r[4]),['2025-07-31','2025-08-31','2025-09-30']);
+ assert.match(rows[1][12],/2025-09-15.*2025-10-15/);
+ assert.ok(rows.every(r=>r[6]==='보관 시작일 이전'&&!r[9]&&r[10].includes('finra.org')));
+});
