@@ -87,3 +87,30 @@ export function retailClientFacts(asOf){
   timing,links:[y.url],citations:[{url:y.url,label:y.source+' · '+timing+' · '+y.basis}],
   facts:[['보고 순액',net+' '+sample.unit],['주식',stock+' '+sample.unit],['ETF',etf+' '+sample.unit]]};
 }
+
+// The intervening direction-only report has no amount. Never interpolate it.
+function priorClientReport(q,asOf){
+ return validDay(asOf)&&validDay(q?.published)&&q.published<asOf&&q.source&&q.url?.startsWith('https://');
+}
+export function clientWeekComparison(sample,key,asOf){
+ const w=sample.weekly;
+ if(!['institutional','retail'].includes(key)||sample.unit!=='십억 USD'||
+    ![sample,w].every(q=>priorClientReport(q,asOf)&&validDay(q.weekEnding)&&q.periodInferred===true&&
+     q.weekEnding<=q.published&&Number.isFinite(q[key]))||
+    sample.published>=w.published||sample.url===w.url)return;
+ const weeks=(Date.parse(w.weekEnding)-Date.parse(sample.weekEnding))/604800000;
+ if(!Number.isInteger(weeks)||weeks<=0)return;
+ const delta=Number((w[key]-sample[key]).toFixed(3));
+ const note=sample.weekEnding+' 종료 주간(추정) 대비 · '+weeks+'주 간격 · 순매수액 차이 '+delta+' '+sample.unit+
+  ' (계산)'+(weeks>1?' · 전주 대비 아님':'');
+ return {delta,note,comparisonSource:sample.published+' 보도 · '+sample.source,comparisonUrl:sample.url};
+}
+
+export function clientWeekTotal(sample,asOf){
+ const y=sample.ytd,t=y?.weeklyTotal;
+ if(sample.unit!=='십억 USD'||!priorClientReport(y,asOf)||!validDay(t?.weekEnding)||!validDay(y.reportDate)||
+    t.weekEnding>y.reportDate||y.reportDate>y.published||![t.stock,t.etf].every(Number.isFinite))return;
+ const sum=Number((t.stock+t.etf).toFixed(3));
+ return t.weekEnding+' 종료 주간 · BofA 전체 고객 표본 · 개별주 '+t.stock+' / 주식 ETF '+t.etf+' '+sample.unit+
+  ' · 두 항목 합계 '+sum+' '+sample.unit+' (계산) · 고객별 배분 및 누적액 합산 제외';
+}

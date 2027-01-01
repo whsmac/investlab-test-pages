@@ -4,7 +4,7 @@ import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
-import {roundedFlow,clientBreakdown,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
+import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
@@ -466,11 +466,17 @@ function referenceComparisons(id,asOf){
   const basis=r=>r.weekEnding+' 종료 주간'+(r.periodInferred?' 추정':'')+' · '+r.published+' 보도 · '+sample.kind+' · '+label+' 고객 ';
   const {weekly,ytd}=sample;
   const amount=r=>(r[key]<0?'순매도 ':'순매수 ')+Math.abs(r[key])+' '+sample.unit;
-  reports.push({source:weekly.source,url:weekly.url,detail:basis(weekly)+amount(weekly)+
+  const pair=clientWeekComparison(sample,key,asOf);
+  const total=institution&&clientWeekTotal(sample,asOf);
+  const allClients=institution&&pair&&Number.isFinite(weekly.total)?
+   ' · BofA 전체 고객 표본 '+weekly.total+' '+sample.unit+' (보고) · 기관 금액과 별도':'';
+  reports.push({source:weekly.source,url:weekly.url,
+   ...(pair&&{comparisonSource:pair.comparisonSource,comparisonUrl:pair.comparisonUrl}),
+   detail:basis(weekly)+amount(weekly)+(pair?' · '+pair.note:'')+allClients+
    ' · 시장 전체 합산 제외'+publicationNote(weekly.published,asOf)},
    {source:ytd.source,url:ytd.url,detail:ytd.reportDate+' 보고서 기준 · '+ytd.published+' 보도 · '+sample.kind+' · '+
     label+' 고객 '+amount(ytd)+' · '+ytd.basis+
-    ' · 주식 '+ytd.breakdown[key].stock+' / ETF '+ytd.breakdown[key].etf+' '+sample.unit+' ('+(clientBreakdown(sample,key)?.note??'세부 합계 확인 보류')+') · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
+    ' · 주식 '+ytd.breakdown[key].stock+' / ETF '+ytd.breakdown[key].etf+' '+sample.unit+' ('+(clientBreakdown(sample,key)?.note??'세부 합계 확인 보류')+') · 주간 합산 제외'+(total?' · '+total:'')+publicationNote(ytd.published,asOf)},
    {source:sample.source,url:sample.url,detail:basis(sample)+amount(sample)+
    ' · 시장 전체 합산 제외'+publicationNote(sample.published,asOf)},
    {source:d.source,url:d.url,detail:basis(d)+(d[key]==='sell'?'순매도':'순매수')+

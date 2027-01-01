@@ -46,7 +46,7 @@ test('same-day and later reports do not qualify as prior-day observations',()=>{
 test('ICI separates irregular observation intervals and does not join different fund scopes',async()=>{
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  const chart=referencePlot('institutional_buying',asOf);
- const [, ...flows]=review('institutional_buying');
+ const flows=review('institutional_buying').filter(row=>row['비교 대상'].startsWith('ICI '));
  assert.deepEqual(chart.breaks,[false,true,false,false,false]);
  for(const [i,p] of chart.samples.entries()){
   assert.equal(flows[i]['직전 관측 대비 차이(계산)'],p.daily?.delta??'');
@@ -72,4 +72,28 @@ test('TFF review includes spreading on both sides and rejects duplicate markets 
  assert.throws(()=>checkTff({...data,records:[...records,records[0]]},ref),/CFTC/);
  records[0].positions.dealer[1]++;
  assert.throws(()=>checkTff(data,ref),/CFTC/);
+});
+
+import {clientWeekComparison,clientWeekTotal} from '../src/phase25/fund-flow-reference.mjs';
+
+test('BofA compares only quantified client weeks and keeps aggregate flows separate',()=>{
+ for(const [id,delta] of [['institutional_buying',-8.2],['retail_buying',-2.9]]){
+  const rows=review(id).filter(r=>r['비교 대상'].endsWith('고객 주간'));
+  assert.deepEqual(rows.map(r=>r['관측 또는 보고서 기준']),['2026-11-06','2026-12-11']);
+  assert.equal(rows[1]['직전 관측 대비 차이(계산)'],delta);
+  assert.match(rows[1]['비교 간격'],/전주 대비 아님/);
+  const text=route(id).reference.comparisons.map(c=>c.detail).join(' ');
+  assert.match(text,/5주 간격/);
+  assert.equal(text.includes('두 항목 합계 -11 십억 USD'),id==='institutional_buying');
+  assert.equal(text.includes('전체 고객 표본 -9.5 십억 USD'),id==='institutional_buying');
+ }
+});
+
+test('client differences require distinct earlier publications with aligned numeric weeks',()=>{
+ const s=follow.BOFA_CLIENT_FLOW;
+ for(const patch of [{url:s.url},{retail:null},{weekEnding:'2026-12-10'},s.direction])
+  assert.equal(clientWeekComparison({...s,weekly:{...s.weekly,...patch}},'retail',asOf),undefined);
+ assert.equal(clientWeekComparison(s,'retail',s.weekly.published),undefined);
+ assert.equal(clientWeekTotal(s,s.ytd.published),undefined);
+ assert.equal(clientWeekTotal({...s,unit:'USD'},asOf),undefined);
 });

@@ -34,7 +34,23 @@ export function flowReview({id,reference:r},asOf,{BOFA_CLIENT_FLOW:sample},gap){
  const sum=Math.round(stock*100)+Math.round(etf*100),delta=sum-Math.round(net*100);
  add(y,'BofA '+label+' 고객 연초 이후 누적',y.reportDate,sample.kind,sample.unit,net,
   delta?'세부 합계 차이 · 원인 미확인 · 보고 합계 유지':'세부 합계 일치',[stock,etf,sum/100,delta/100]);
+ const w=sample.weekly;
+ for(const q of [sample,w]){
+  const text=comparison(q);
+  const prior=q===w&&w.published<asOf?{date:sample.weekEnding,value:sample[key]}:undefined;
+  if(!q.periodInferred||!text.startsWith(q.weekEnding+' 종료 주간 추정 · '+q.published+' 보도 · '+sample.kind+' · '+label+' 고객 '+
+    (q[key]<0?'순매도 ':'순매수 ')+Math.abs(q[key])+' '+sample.unit))fail();
+  add(q,'BofA '+label+' 고객 주간',q.weekEnding,sample.kind,sample.unit,q[key],'종료일 추정 · 고객 표본',undefined,prior);
+  if(prior&&(!text.includes('순매수액 차이 '+rows.at(-1)[16]+' '+sample.unit+' (계산)')||
+     !r.comparisons.some(c=>c.url===w.url&&c.comparisonUrl===sample.url)))fail();
+ }
  if(institution){
+  if(w.published<asOf&&!comparison(w).includes('전체 고객 표본 '+w.total+' '+sample.unit+' (보고)'))fail();
+  if(y.published<asOf){
+   const t=y.weeklyTotal;
+   if(!detail.includes(t.weekEnding+' 종료 주간 · BofA 전체 고객 표본 · 개별주 '+t.stock+' / 주식 ETF '+t.etf+
+    ' '+sample.unit+' · 두 항목 합계 '+Number((t.stock+t.etf).toFixed(3))+' '+sample.unit+' (계산)'))fail();
+  }
   const etfs=gap.ICI_DOMESTIC,combined=gap.ICI_COMBINED_DOMESTIC;
   const text=comparison(combined);
   if(!text.startsWith(combined.published+' 발표 · '+combined.kind+' · '+combined.unit+' · ')||
