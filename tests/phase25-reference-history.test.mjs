@@ -376,6 +376,17 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  assert.match(at('cnn_fear_greed').timing,/사후 참고/);
  assert.match(at('retail_buying').timing,/종가 전 공개 미확인/);
  assert.equal(at('pension_buying').points[0].value,32);
+ assert.match(at('sox_forward_pe').basis,/2026-09-28 기준부터 확인된 5개 발표판/);
+ for(const [id,marker] of [['sox_forward_pe','2026-10-28 기준'],['pension_buying','83 십억 USD']]){
+  const ref=structuredClone(trackerReference(id,null,{},day));
+  const row=ref.comparisons.find(c=>c.detail.includes(marker));
+  assert.ok(row);
+  ref.comparisons.push({...row});
+  assert.equal(comparisonEvidence(id,ref,day),undefined);
+  ref.comparisons.pop();
+  row.detail=row.detail.replace(marker,'다른 판본');
+  assert.equal(comparisonEvidence(id,ref,day),undefined);
+ }
  const note=id=>separateReference(id,at(id),day);
  assert.match(note('pension_buying'),/Goldman 2026-12-18 32 십억 USD .*BofA 2026-12-17 83 십억 USD · 합산 제외/);
  const fund=trackerReference('btc_etf',null,{},day);
@@ -959,6 +970,8 @@ test('선행 P/E 카드·차트·보류 비교는 기준일 전 발표된 공통
   assert.deepEqual([audit.old,audit.period],[prior,last]);
   const pair=comparisonEvidence(sox,ref(sox,day),day);
   assert.deepEqual(pair.points.map(p=>p.date),[prior,last]);
+  if(day==='2026-12-18')assert.match(pair.basis,/4개 발표판/);
+  if(day==='2026-10-05')assert.doesNotMatch(pair.basis,/평균 동일/);
   for(const key of [id,sox])
    assert.deepEqual(reportSamples(key,day).samples.slice(-2).map(p=>p.date),[prior,last]);
  }

@@ -110,6 +110,21 @@ function flowCitations(report,asOf){
  }));
 }
 
+export function pensionCitations(asOf){
+  const mid=PENSION_MID_REVISION,alt=mid.alternate;
+  // A later report can date an earlier estimate without backdating that knowledge.
+  const midDate=!asOf||asOf>=mid.modelDateSource.published?mid.date+' 모델 기준 ('+mid.modelDateSource.published+' 확인)':'모델 기준일 미확인';
+  return [{source:mid.source,url:mid.url,detail:mid.published+' 보도 · '+mid.kind+' · '+midDate+' · '+mid.target+
+    ' 연말 매수 예상 '+mid.value+' 십억 USD · 월말 전망 수정치 · 실거래 아님'+publicationNote(mid.published,asOf)},
+   ...flowCitations(mid,asOf),
+   {source:alt.source,url:alt.url,detail:alt.published+' 보도 · '+alt.kind+' · '+alt.date+' 종가 기준 · '+alt.target+
+    ' 매수 예상 '+alt.value+' 십억 USD · BofA 별도 모델 · Goldman 전망과 합산 제외'+publicationNote(alt.published,asOf)}];
+}
+
+export function soxCitations(rows,asOf){
+ return ntmEditions(rows,'SOX',asOf);
+}
+
 function ctaReports(asOf){
  const {source,kind,unit,points,separate}=CTA_PUBLIC_REFERENCE;
  const reports=[...CTA_EARLIER_REPORTS,...points].map(r=>({source:r.source??source,url:r.url,detail:[
@@ -202,7 +217,7 @@ function referenceComparisons(id,asOf){
  }
  if(id==='sox_forward_pe'){
   const report=SOX_PE_REPORT_SOURCES.corgi;
-  return [valuationComparison(id,asOf),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf),
+  return [valuationComparison(id,asOf),...soxCitations(SOX_NTM,asOf),...bnpValuations('sox',asOf),
    {source:report.publisher,url:report.url,detail:report.published+' 보도 · '+report.provider+
     ' · SOX NTM P/E 추정 · 2026-06-22 29.6배 / 2026-12-07 13.2배 · WTS 상한 및 Nasdaq 발표판과 별도'+publicationNote(report.published,asOf)}];
  }
@@ -426,16 +441,10 @@ function referenceComparisons(id,asOf){
     ' · 방향만 확인 · 금액 미확인'+publicationNote(d.published,asOf)});
  }
  if(id==='pension_buying'){
-  const mid=PENSION_MID_REVISION,alt=mid.alternate;
+  const mid=PENSION_MID_REVISION;
   const r=PENSION_REVISION_REFERENCE,b=r.priorBreakdown,d=r.latestDirection;
-  // A later report can date an earlier estimate without backdating that knowledge.
-  const midDate=!asOf||asOf>=mid.modelDateSource.published?mid.date+' 모델 기준 ('+mid.modelDateSource.published+' 확인)':'모델 기준일 미확인';
   const firstDate=!asOf||asOf>=r.published?r.priorDate+' 전망 추정 내역 ('+r.published+' 후속 보도 기준)':'모델 기준일 미확인 · 전망 추정 내역';
-  reports.push({source:mid.source,url:mid.url,detail:mid.published+' 보도 · '+mid.kind+' · '+midDate+' · '+mid.target+
-    ' 연말 매수 예상 '+mid.value+' 십억 USD · 월말 전망 수정치 · 실거래 아님'+publicationNote(mid.published,asOf)},
-   ...flowCitations(mid,asOf),
-   {source:alt.source,url:alt.url,detail:alt.published+' 보도 · '+alt.kind+' · '+alt.date+' 종가 기준 · '+alt.target+
-    ' 매수 예상 '+alt.value+' 십억 USD · BofA 별도 모델 · Goldman 전망과 합산 제외'+publicationNote(alt.published,asOf)},
+  reports.push(...pensionCitations(asOf),
    {source:r.source,url:r.url,
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
     ' → '+mid.date+' '+mid.value+' → '+r.date+' '+r.value+' 십억 USD · '+r.target+' 대상 · 수정 전망은 월말 '+d.monthly+'·분기말 '+d.quarterly+

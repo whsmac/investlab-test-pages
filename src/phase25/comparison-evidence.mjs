@@ -18,7 +18,16 @@ import {stackReports} from './chip-references.mjs';
 import {annual} from './earnings.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+import {pensionCitations,soxCitations} from './tracker-references.mjs';
 import {priorCnnReport} from './cnn-tracker.mjs';
+
+// A URL alone cannot identify the observation or the edition it cites.
+function citesOnce(ref,expected){
+ return expected.every(({url,source,detail})=>{
+  const rows=ref.comparisons?.filter(c=>c.url===url);
+  return rows?.length===1&&rows[0].source===source&&rows[0].detail===detail;
+ });
+}
 
 export function sides(id,ref,asOf){
  if(id==='nasdaq100_futures'){
@@ -48,17 +57,23 @@ export function sides(id,ref,asOf){
   // The later Goldman revision has its own same-provider comparison.
   if(!pair?.proof)return;
   const {a,b,proof}=pair;
+  const citations=pensionCitations(asOf).filter(c=>[a.url,b.url,proof.url].includes(c.url));
   if(ref.date!==a.date||ref.modelDateProof?.url!==proof.url||ref.modelDateProof.published!==proof.published||
      ref.display!==a.value+' 십억 USD'||ref.kind!=='추정'||
-     !ref.comparisons?.some(c=>c.url===proof.url&&c.source===proof.source&&
-      c.detail.startsWith(proof.published+' 보도 · '+a.date+' 모델 기준일 확인')))return;
+     citations.length!==3||!citesOnce(ref,citations))return;
   return [a.target+' 매수 전망 · 2차 인용 추정 · 합산 제외','십억 USD',
    {...a,label:'Goldman 모델'},{...b,label:'BofA 모델'}];
  }
  if(id==='sox_forward_pe'){
-  const [a,b]=dashboardReports('SOX',asOf).slice(-2);
-  if(!b||a.date>=b.date)return;
-  return ['Nasdaq 선행 P/E 추정 · 일별 증감 및 WTS 상한과 별도','배',
+  const reports=dashboardReports('SOX',asOf);
+  const [a,b]=reports.slice(-2);
+  if(!b||a.date>=b.date||a.published>=b.published||a.url===b.url)return;
+  const start=reports.findLastIndex(p=>p.value!==b.value||p.average!==b.average)+1;
+  const run=reports.slice(start);
+  const cited=run.length>1?run:[a,b];
+  if(!citesOnce(ref,soxCitations(cited,asOf)))return;
+  const repeat=run.length>1?' · '+run[0].date+' 기준부터 확인된 '+run.length+'개 발표판에서 선행 P/E와 5년 평균 동일':'';
+  return ['Nasdaq 선행 P/E 추정 · 일별 증감 및 WTS 상한과 별도'+repeat,'배',
    {...a,label:'직전 발표판'},{...b,label:'이후 발표판'}];
  }
  if(id==='btc_etf'){
