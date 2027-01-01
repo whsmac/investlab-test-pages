@@ -883,6 +883,9 @@ test('같은 관측값은 사례별 공개 시점을 따로 보존하고 발간 
  }
  const month={...p,published:'2026-11',timing:'종료월 공개'};
  indexObservations(unique,'NDX','2026-12-29','2026-11-12',d,{reason:'보류'},[month],[month]);
+ const [report,issue]=unique.values();
+ assert.deepEqual([...report.cases.values()].map(c=>c.period),['same','before']);
+ assert.equal([...issue.cases.values()][0].period??'unknown','unknown');
  const [,daily,monthly]=observationRows(unique);
  assert.equal(unique.size,2);
  assert.equal(daily[14],2);
@@ -921,4 +924,16 @@ test('사례 분포는 같은 0값의 관측표·별도 근거 중복을 해당 
  assert.deepEqual(rows.map(r=>r.slice(6,11)),[['관측표',1,1,1,1],['별도 근거만',1,0,1,0],['수치 미확인',0,0,0,0]]);
  assert.match(rows[0][13],/2026-10-01 기준 · 0 % · 보고 · 발표기관/);
  assert.equal(rows[2][13],'');
+});
+
+test('사후 보도와 상충하는 수치를 종료일 전 공개로 합산하지 않는다',async()=>{
+ const {indexObservations,caseUseGrid,caseUseRows}=await import('../src/phase25/case-observations.mjs');
+ const unique=new Map(),asOf='2026-12-29',end='2026-10-02';
+ const reader={id:'test',label:'보고 지표',read:()=>({role:'참고 보류'})};
+ const p={metric:'주간',date:'2026-09-29',value:1,unit:'%',kind:'보고',source:'기관',url:'https://example.org/',published:'2026-10-01'};
+ for(const item of [p,{...p,conflict:true},p,{...p,published:'2026-10-05'}]){
+  indexObservations(unique,'NDX',asOf,end,reader,{reason:'보류'},[item],[item]);
+ }
+ const grid=caseUseGrid(unique,'NDX',asOf,new Map([[end,{end}]]),[reader]);
+ assert.deepEqual(caseUseRows(grid,'NDX',asOf)[1].slice(14),[0,0,1,0,1]);
 });

@@ -1,6 +1,6 @@
 import {validDay} from '../market/phase15-model.mjs';
 import {observationTiming} from './case-reports.mjs';
-import {evidenceValue} from './case-supplements.mjs';
+import {evidenceValue,evidencePeriod} from './case-supplements.mjs';
 
 // A repeated citation adds a use, never a second observation. Different
 // measures, editions and sources must remain distinct even at equal values.
@@ -27,7 +27,15 @@ export function indexObservations(unique,symbol,asOf,end,d,w,extra=[],points=[])
   const usage=item.cases.get(ref);
   if(p)usage.support=true;else usage.primary=true;
   usage.roles.add(p?'별도 근거 · '+p.metric:role);
-  const timing=p?p.timing:observationTiming(d.id,pair,end,side)?.label;
+  const observed=p?null:observationTiming(d.id,pair,end,side);
+  const timing=p?p.timing:observed?.label;
+  // Resolve publication per use, not globally. An undated duplicate cannot
+  // override a dated record, and conflicting reports never count as early.
+  const period=p?evidencePeriod(p,end):observed?.key;
+  if(p?.conflict||p?.disputed||observed?.invalid)usage.period='conflict';
+  else if(period&&period!=='unknown'&&usage.period!==period){
+   usage.period=usage.period?'conflict':period;
+  }
   if(timing)usage.timings.add(timing);
   if(p?.conflict)usage.timings.add('후속 보도 불일치');
   item.symbols.add(symbol);
@@ -86,15 +94,18 @@ export function caseUseGrid(unique,symbol,asOf,sessions,readers){
  }));
 }
 
+export const usePeriods={before:'종료일 전',same:'당일 마감 전 미확인',after:'종료일 이후',unknown:'공개 시점 미확인',conflict:'보도·시점 불일치'};
+
 function useCitation({fields,use}){
  const [,,date,amount,unit,kind,source,origin,upper,published,vintage,first]=fields;
  return [date+' 기준',amount+' '+unit,kind,source,origin,upper,
   published&&(published.length===7?'발간 월 ':'발표·보도일 ')+published,vintage,first&&'최초 발표 '+first,
-  ...use.roles,...use.timings].filter(Boolean).join(' · ');
+  ...use.roles,...use.timings,usePeriods[use.period??'unknown']].filter(Boolean).join(' · ');
 }
 
 export function caseUseRows(grid,symbol,asOf){
- return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점'],
+ return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점',...Object.values(usePeriods)],
   ...grid.flat().map(c=>[symbol,asOf,c.reader.id,c.reader.label,c.session.start,c.session.end,
-   c.status,c.count,c.primary,c.support,c.common,c.role,c.reason,c.evidence.map(useCitation).join(' | ')])];
+   c.status,c.count,c.primary,c.support,c.common,c.role,c.reason,c.evidence.map(useCitation).join(' | '),
+   ...Object.keys(usePeriods).map(k=>c.evidence.filter(e=>(e.use.period??'unknown')===k).length)])];
 }

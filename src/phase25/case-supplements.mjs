@@ -241,7 +241,7 @@ export function heldEvidenceType(points){
 
 // Count distinct supporting values separately from the case comparisons.
 // Document locations have no numeric observation, including when dated.
-function evidencePeriod(p,end){
+export function evidencePeriod(p,end){
  if(!Number.isFinite(p.value)&&!isRange(p.value))return 'documents';
  const date=p.vintage??p.published;
  if(!validDay(end)||p.disputed)return 'unknown';

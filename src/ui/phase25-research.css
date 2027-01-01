@@ -332,3 +332,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-use .use-links:not(:empty){margin-top:10px;max-height:240px;overflow:auto}
 .case-use .use-links button{flex-basis:100%;text-align:left}
 @media(max-width:650px){.case-use>section{grid-template-columns:minmax(0,1fr)}}
+.case-use select{max-width:100%;margin:8px 0}
+.case-use .by-period i:nth-child(3){background:#ef957b}
+.case-use .by-period i:nth-child(4){background:#8898b0}
+.case-use .by-period i:nth-child(5){background:#ce96fa}
