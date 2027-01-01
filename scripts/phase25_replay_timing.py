@@ -1,6 +1,7 @@
 """Read phase25-replay.mjs --both JSON on stdin, local history CSV and --roles JSON.
 Or pipe phase25-replay.mjs DATA --bundle here with only the history CSV argument.
 Append --snapshot-csv to the bundled invocation for a single public 47-row CSV.
+Use --windows-csv instead for public decisions and report timing by historical cutoff.
 Never attach private rows or promote them to model inputs.
 """
 import csv
@@ -596,11 +597,104 @@ def write_snapshot(results, stream):
     writer.writerows(common)
 
 
+def window_decisions(window, inputs, registered):
+    decisions = window['decisions']
+    evidence = {r['id']: r for r in window['predictions'][0]['evidence']}
+    if set(decisions) != registered:
+        raise ValueError('Incomplete window decisions')
+    for key, record in decisions.items():
+        if key not in evidence:
+            if set(record) != {'excluded'} or not record['excluded'].strip():
+                raise ValueError('Missing window exclusion: ' + key)
+            continue
+        binding = inputs[key]
+        if ('excluded' in record or any(record[k] != binding[k] for k in ('file', 'ticker', 'generatedOn'))
+                or record['unit'] != binding['pair']['unit']
+                or any(type(record[k]) not in (float, int) or not abs(record[k]) < float('inf')
+                       for k in ('value', 'previousValue'))):
+            raise ValueError('Invalid window binding: ' + key)
+        generated = record['generatedOn']
+        if generated and day(generated) < evidence[key]['date']:
+            raise ValueError('Observation after file generation: ' + key)
+    return evidence
+
+
+def release_interval(editions, previous, cutoff):
+    # Report a document just once per indicator. A same-day publication is
+    # separate until the next cutoff. Never use it to infer a model input.
+    prior, same = {}, set()
+    for edition in editions:
+        published = edition['published']
+        key = (published, edition['url'])
+        effective = max(edition['observations'], default=published)
+        if effective > cutoff:
+            continue
+        if published == cutoff:
+            same.add(key)
+        elif published < cutoff and (not previous or previous <= published or previous < effective):
+            prior[key] = edition
+    return list(prior.values()), len(same)
+
+
+def write_windows(results, periods, stream):
+    rows = []
+    sessions = defaultdict(set)
+    for period in periods.values():
+        for symbol, result in period.items():
+            for w in result['windows']:
+                sessions[w['asOf'], w['through']].add(symbol)
+    for symbol, result in results.items():
+        indicators = {r['id']: r for r in result['indicators']}
+        inputs = {k: r['verifiedInput'] for k, r in indicators.items() if r['verifiedInput']}
+        previous = None
+        for name in ('prior', 'recent'):
+            period = periods[name][symbol]
+            excluded = defaultdict(Counter)
+            for window in period['windows']:
+                cutoff = window['asOf']
+                evidence = window_decisions(window, inputs, set(indicators))
+                for key, item in indicators.items():
+                    decision = window['decisions'][key]
+                    point = evidence.get(key, {})
+                    if not point:
+                        excluded[key][decision['excluded']] += 1
+                    docs, same = release_interval(item['datedReports'], previous, cutoff)
+                    generated = decision.get('generatedOn')
+                    timing = ''
+                    if point:
+                        timing = ('평가일 이후 생성된 파일' if generated and generated > cutoff else
+                                  '파일 생성일 미확인' if not generated else '평가일 이내 생성된 파일')
+                        timing += ' · 원자료 종가 전 공개 미확인'
+                    citations = ' | '.join(
+                        f"{e['published']} {e['source']} ({e['kind']}) "
+                        f"{e['publicationKind'] or ''} {' / '.join(e['observations'])} {e['url']}"
+                        for e in docs)
+                    rows.append([symbol, cutoff, window['through'], key, item['label'],
+                                 '사후 모의 직접 입력' if point else '입력 제외', decision.get('excluded'),
+                                 point.get('previousDate'), decision.get('previousValue'), point.get('date'),
+                                 decision.get('value'), decision.get('unit'), point.get('source'),
+                                 '보고' if point else None, decision.get('file'), generated, timing,
+                                 previous, len(docs), same, citations,
+                                 '공통' if len(sessions[cutoff, window['through']]) == 2 else symbol + ' 단독'])
+                previous = cutoff
+            for item in period['indicators']:
+                if excluded[item['id']] != item['exclusions']:
+                    raise ValueError('Window exclusions disagree: ' + item['id'])
+    stream.write('\ufeff')
+    writer = csv.writer(stream)
+    writer.writerow(['지수', '평가 기준일', '평가 종료일', 'ID', '지표', 'v3 사후 모의', '모델 입력 제외 사유(참고 문서와 별도)',
+                     '직전 관측일', '직전 값', '관측일', '입력값', '단위', '입력 출처', '구분', '1.5 파일',
+                     '파일 생성일', '공개 시점 한계', '발표 집계 시작일(공란은 보관 시작)',
+                     '기준일 전 새 문서 수', '당일 문서 수(별도)', '기준일 전 발표·보도(참고 전용)', '두 지수 동일 기간 여부'])
+    writer.writerows(rows)
+
+
 if __name__ == '__main__':
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as stream:
         archive = read_dates(stream)
     replay = json.load(sys.stdin)
-    export = sys.argv[2:] == ['--snapshot-csv']
+    windows = sys.argv[2:] == ['--windows-csv']
+    export = windows or sys.argv[2:] == ['--snapshot-csv']
     if export and 'roles' not in replay:
         raise ValueError('Snapshot CSV requires --bundle')
     if 'roles' in replay:
@@ -628,7 +722,10 @@ if __name__ == '__main__':
     if 'savedTrends' in replay:
         extra['retained'] = retained_windows(replay['periods'], replay['savedTrends'])
     if export:
-        write_snapshot(results, sys.stdout)
+        if windows:
+            write_windows(results, replay['periods'], sys.stdout)
+        else:
+            write_snapshot(results, sys.stdout)
         sys.exit(0)
     print(json.dumps({**extra, 'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',

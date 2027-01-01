@@ -79,11 +79,18 @@ export function replay(rows,items,publication){
    held.push({asOf,reason:'거래일 공백'});continue;
   }
   const shortfalls=new Map();
-  let verifiedPath;
+  let verifiedPath,decisions;
   if(publication){
    verifyOutcomes(publication,asOf,outcomes,latest.close);
    const {symbol,files}=publication;
-   for(const input of f.coverage.used)verifyPublishedPair(input,files,asOf);
+   // Preserve the actual window decisions, without inferring historic
+   // availability from a later file or exporting private archive rows.
+   decisions={};
+   for(const input of f.coverage.used){
+    const {file,ticker,previousValue}=verifyPublishedPair(input,files,asOf);
+    const generatedOn=files.get(file.slice(0,-5)).generated_on??null;
+    decisions[input.id]={file,ticker,generatedOn,previousValue,value:input.fields[0],unit:input.unit};
+   }
    verifyConsensusWindows(f,files,undefined,undefined,undefined,shortfalls);
    verifiedPath=verifyConsensusPath(symbol,f,files,asOf);
   }
@@ -95,11 +102,12 @@ export function replay(rows,items,publication){
    seen.add(d.id);
    if(f.coverage.used.includes(d)){entry.used++;continue;}
    if(!d.reason)throw Error(asOf+' '+d.id+' 제외 사유 누락');
+   if(decisions)decisions[d.id]={excluded:d.reason};
    entry.exclusions[d.reason]=(entry.exclusions[d.reason]??0)+1;
    if(d.shortage)entry.shortages.push({asOf,...d.shortage,...shortfalls.get(d.id),kind:'보고'});
   }
   if(seen.size!==indicators.size)throw Error(asOf+' 지표 누락');
-  windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath});
+  windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath,decisions});
  }
  const errors=windows.map(w=>Math.abs(100*(w.predictions[0].estimate/w.reported-1)));
  const hits=windows.filter(w=>Math.sign(w.predictions[0].estimate-w.base)===Math.sign(w.reported-w.base)).length;

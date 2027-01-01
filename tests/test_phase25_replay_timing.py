@@ -1,8 +1,34 @@
 import unittest
-from scripts.phase25_replay_timing import evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_release_intervals_do_not_count_same_day_or_repeat_a_document(self):
+        doc = dict(published='2026-12-09', url='https://example.org/release', observations=['2026-12-09'])
+        reports = [doc, dict(doc), dict(doc, published='2026-12-20')]
+        self.assertEqual(release_interval(reports, None, '2026-12-09'), ([], 1))
+        self.assertEqual(release_interval(reports, '2026-12-09', '2026-12-14'), ([doc], 0))
+        self.assertEqual(release_interval(reports, '2026-12-14', '2026-12-18'), ([], 0))
+        future = dict(doc, observations=['2026-12-15'])
+        self.assertEqual(release_interval([future], None, '2026-12-14'), ([], 0))
+        self.assertEqual(release_interval([future], '2026-12-14', '2026-12-16'), ([future], 0))
+
+    def test_window_bindings_reject_wrong_ticker_and_missing_exclusion(self):
+        binding = dict(ticker='USDKRW', file='portfolio-public-history.json', generatedOn=None)
+        inputs = {'fx': dict(binding, pair={'unit': 'KRW/USD'})}
+        decision = dict(binding, previousValue=1300, value=1310, unit='KRW/USD')
+        w = dict(predictions=[dict(evidence=[dict(id='fx', date='2026-12-24')])],
+                 decisions={'fx': decision, 'other': dict(excluded='이력 없음')})
+        ids = {'fx', 'other'}
+        self.assertEqual(set(window_decisions(w, inputs, ids)), {'fx'})
+        decision['ticker'] = 'KRW=X'
+        with self.assertRaises(ValueError):
+            window_decisions(w, inputs, ids)
+        decision['ticker'] = 'USDKRW'
+        del w['decisions']['other']
+        with self.assertRaises(ValueError):
+            window_decisions(w, inputs, ids)
+
     def test_fx_reference_and_monthly_graph_keep_their_own_dates(self):
         cutoff = '2026-12-29'
         quote = dict(date=cutoff, source='Yahoo Finance KRW=X', path='recent-usdkrw-history.json',
