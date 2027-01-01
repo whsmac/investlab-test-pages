@@ -275,3 +275,11 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-reasons[hidden]{display:none}
 @media(max-width:650px){.case-jump strong{flex-basis:100%}.case-jump button{padding:8px}.case-jump{gap:5px}}
 .case-open-date{margin:4px 0 10px;padding:9px 12px;font-size:15px}
+.case-library-wrap{flex:1 1 100%;min-width:0}
+.case-library-wrap>output{display:inline-block;margin:8px 12px 8px 0}
+.case-library{max-height:55vh;overflow:auto;scroll-padding:8px;overflow-wrap:anywhere}
+.case-library:empty{display:none}
+.case-library button{min-height:44px;text-align:left;white-space:normal;line-height:1.45}
+.case-library details{font-size:15px;line-height:1.55}
+#app .case-library-wrap label[hidden]{display:none}
+@media(max-width:650px){.case-library{grid-template-columns:minmax(0,1fr)}}

@@ -734,6 +734,8 @@ test('펀드 수급 후속 보도의 근삿값은 기존 보고값과 구분하�
  const points=relatedEvidence(record,[],session.end).filter(p=>p.date==='2026-09-09');
  assert.deepEqual(points.map(p=>[p.published,p.value,!!p.approximate]),[['2026-09-11',-32.27,false],['2026-09-18',-32,true]]);
  assert.match(points[1].kind,/근삿값/);
+ assert.ok(points.every(p=>p.conflict));
+ assert.ok(relatedEvidence(record,[],session.end).filter(p=>p.date==='2026-09-16').every(p=>!p.conflict));
  assert.equal(caseDifference(id,record),undefined);
 });
 

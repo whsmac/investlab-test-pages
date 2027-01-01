@@ -159,14 +159,70 @@ export function historyCsv(symbol,asOf,sessions,readers){
  return publicCsv(data,true);
 }
 
-export function historyEvidence(symbol,asOf,sessions,readers){
+export function historyIndex(symbol,asOf,sessions,readers){
  const unique=new Map();
  for(const session of sessions)for(const reader of readers){
   for(const point of reader.read(session).points??[]){
    indexEvidence(unique,symbol,asOf,session.end,reader,point);
   }
  }
- return indexedEvidenceRows(unique,[symbol]);
+ return unique;
+}
+
+export function historyEvidence(symbol,asOf,sessions,readers){
+ return indexedEvidenceRows(historyIndex(symbol,asOf,sessions,readers),[symbol]);
+}
+
+// Keep every citation's own end date. The current date filter only determines
+// which indicators are visible, never when a report was available.
+function evidenceBrowser(parent,openCase){
+ const chooser=select(parent,'근거 지표',{});
+ const list=el(parent,'ul');
+ list.className='case-evidence case-library';
+ function update(index){
+  const groups=new Map();
+  for(const entry of index.values()){
+   if(!groups.has(entry.id))groups.set(entry.id,[]);
+   groups.get(entry.id).push(entry);
+  }
+  const previous=chooser.value;
+  chooser.replaceChildren();
+  chooser.parentElement.hidden=!groups.size;
+  for(const [id,items] of groups){
+   el(chooser,'option',items[0].label+' · '+items.length+'건').value=id;
+  }
+  if(groups.has(previous))chooser.value=previous;
+  chooser.onchange=()=>{
+   list.replaceChildren();
+   list.scrollTop=0;
+   const items=groups.get(chooser.value)??[];
+   for(const {point:p,uses,id} of items.sort((a,b)=>b.point.date.localeCompare(a.point.date))){
+    const cell=el(list,'li');
+    el(cell,'span',p.metric);
+    el(cell,'b',p.value==null?'문서 위치만 확인':(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
+    el(cell,'span',p.date+' 기준 · '+p.kind);
+    if([...uses.values()].some(use=>use.conflict)){
+     cell.classList.add('case-unconfirmed');
+     el(cell,'span',p.published+' 보도 · 수치 불일치로 증감 제외').className='route-hold';
+    }
+    for(const use of uses.values()){
+     const jump=el(cell,'button',use.end+' 사례 · '+use.timing);
+     jump.type='button';
+     jump.onclick=()=>openCase(id,use.end,jump);
+    }
+    const source=fold(cell,'출처·발표일');
+    if(p.url?.startsWith('https://')){
+     const link=el(source,'a',p.source+' ↗');
+     link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
+    }else el(source,'span',p.source);
+    el(source,'div',p.published?'발표·보도 '+p.published:'발표일 미확인');
+    if(p.vintage)el(source,'div','인용판 '+p.vintage);
+    for(const scope of new Set([...uses.values()].map(u=>u.scope).filter(Boolean)))el(source,'div',scope);
+   }
+  };
+  chooser.onchange();
+ }
+ return update;
 }
 
 // One row per related observation, separate from the primary comparison.
@@ -182,7 +238,7 @@ export function evidenceCsv(symbol,asOf,session,entries){
  return publicCsv(data,true);
 }
 
-export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
+export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,openCase){
  const sessions=new Map([...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(s=>[s.end,s]));
  const wrap=el(parent,'div');
  wrap.className='case-date';
@@ -215,20 +271,23 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  bulk.type='button';
  bulk.className='case-history-save';
  const more=fold(wrap,'전체 사례의 별도 근거');
+ more.className='case-library-wrap';
  const result=el(more,'output');
  const evidenceSave=el(more,'button','근거 CSV');
  evidenceSave.type='button';
  evidenceSave.disabled=true;
- let evidenceRows,selection;
+ const renderEvidence=evidenceBrowser(more,openCase);
+ let index,selection;
  function showEvidence(){
   if(!more.open||wrap.hidden)return;
   const selected=selectedReaders(visibleEntries());
   const key=JSON.stringify(selected.map(r=>r.id));
   if(key===selection)return;
-  evidenceRows=historyEvidence(symbol,asOf,sessions.values(),selected);
+  index=historyIndex(symbol,asOf,sessions.values(),selected);
+  renderEvidence(index);
   selection=key;
-  const n=evidenceRows.length-1;
-  const docs=evidenceRows.slice(1).filter(row=>row[5]==null).length;
+  const n=index.size;
+  const docs=[...index.values()].filter(row=>row.point.value==null).length;
   result.textContent=n?'중복 제외 · 수치 '+(n-docs)+'건 · 문서 위치 '+docs+'건 · 모델 제외':'선택 지표에 별도 근거 없음';
   evidenceSave.disabled=!n;
  }
@@ -261,7 +320,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
   const ids=new Set(visible.map(e=>e.id));
   return readers.filter(r=>ids.has(r.id));
  }
- evidenceSave.onclick=()=>download(()=>publicCsv(evidenceRows,true),'evidence-history-'+sessions.size+'-selected-on');
+ evidenceSave.onclick=()=>download(()=>publicCsv(indexedEvidenceRows(index,[symbol]),true),'evidence-history-'+sessions.size+'-selected-on');
  bulk.onclick=()=>download((_symbol,_asOf,_session,visible)=>{
   return historyCsv(symbol,asOf,sessions.values(),selectedReaders(visible));
  },'history-'+sessions.size+'-selected-on');

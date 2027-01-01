@@ -17,7 +17,7 @@ function showRelated(parent,points){
  list.className='case-evidence';
  for(const p of points){
   const item=el(list,'li');
-  if(p.unconfirmed)item.className='case-unconfirmed';
+  if(p.unconfirmed||p.conflict)item.className='case-unconfirmed';
   el(item,'span',p.metric);
   el(item,'b',p.value===null?'문서 위치만 확인':[(p.approximate?'약 ':'')+valueText(p.value),p.unit].filter(Boolean).join(' '));
   el(item,'small',[p.date+' 기준',p.kind].filter(Boolean).join(' · '));

@@ -302,7 +302,10 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   delete state.caseEnd;
  }
  const history=caseOverview(overview,rows,state,refresh,dated);
- const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh,symbol):null;
+ const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh,symbol,(id,end,button)=>{
+  overview.open=false;
+  selectRow(rows.find(r=>r.route.id===id),{end,button});
+ }):null;
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
@@ -411,7 +414,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   if(history)caseSummary(card,history.items[grid.children.length-1]);
   card.onclick=()=>{
    overview.open=false;
-   selectRow(row,card);
+   selectRow(row);
   };
  }
  // Filter the existing cards without changing the detail selection or the full CSV.
@@ -570,8 +573,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
   return plots.get(id);
  }
  const byId=new Map(rows.map(row=>[row.route.id,row]));
- const openOverview=routeOverview(box,rows,asOf,symbol,state,chartFor,row=>{
-  if(selectRow(row,true))return;
+ const openOverview=routeOverview(box,rows,asOf,symbol,state,chartFor,(row,origin)=>{
+  if(selectRow(row,true,origin))return;
   picker.focus({preventScroll:true});
   back.scrollIntoView({block:'start'});
  },cases,market);
@@ -650,7 +653,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  previous.type=next.type='button';
  const grid=box.querySelector('.route-overview');
  let matches=[],openCase,showSelection;
- function selectRow(row,jump=false){
+ function selectRow(row,jump=false,origin){
   if(!row)return;
   if(filter.value!==row.role){
    filter.value=row.role;
@@ -659,7 +662,11 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    picker.value=row.route.id;
    showSelection();
   }
-  const target=openCase?.(state.caseMode,state.caseEnd);
+  const target=openCase?.(state.caseMode,origin?.end??state.caseEnd);
+  if(origin){
+   const sources=target?.querySelector('.case-evidence')?.parentElement;
+   if(sources)sources.open=true;
+  }
   section.querySelector('.case-jump')?.remove();
   if(!target||!jump)return;
   const nav=document.createElement('nav');
@@ -674,10 +681,16 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    button.disabled=disabled;
    button.onclick=callback;
   }
-  action('목록으로',()=>back.click());
+  action(origin?'근거 목록으로':'목록으로',()=>{
+   back.click();
+   if(origin?.button.isConnected){
+    origin.button.focus({preventScroll:true});
+    origin.button.scrollIntoView({block:'center'});
+   }
+  });
   const directEnd=target.querySelector('.case-directions li:not([hidden])')?.dataset.end;
   if(directEnd&&box.querySelector('.case-date'))action(directEnd+' 전체 보기',()=>viewDate(directEnd));
-  if(i>=0&&matches.length>1){
+  if(!origin&&i>=0&&matches.length>1){
    action('‹ 이전',()=>selectRow(matches[i-1],true),i===0);
    el(nav,'output',(i+1)+' / '+matches.length);
    action('다음 ›',()=>selectRow(matches[i+1],true),i===matches.length-1);

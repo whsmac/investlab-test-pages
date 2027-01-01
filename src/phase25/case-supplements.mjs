@@ -163,8 +163,10 @@ export function relatedEvidence(r,extras,end){
    const scope='미국 주식형 펀드 순유입 · 기관 실거래 아님 · 보도 불일치로 증감 제외';
    for(const side of ['from','to']){
     point('주간 보도',r,side,scope);
+    const reported=points.at(-1);
     for(const p of r.conflicts.filter(p=>p.date===r[side])){
-     points.push({metric:'후속 보도',date:p.date,value:p.value,unit:r.unit,source:r.source,
+     if(reported?.date===p.date)reported.conflict=true;
+     points.push({metric:'후속 보도',conflict:true,date:p.date,value:p.value,unit:r.unit,source:r.source,
       published:p.published,url:p.url,approximate:roundedFlow(p),kind:r.kind+(roundedFlow(p)?' · 근삿값':''),scope});
     }
    }
@@ -231,13 +233,13 @@ export function indexEvidence(unique,symbol,asOf,end,d,p){
  // One source can quote multiple maturities or customer prices on the same day.
  const key=JSON.stringify([d.id,p.metric,p.date,p.published,p.vintage,p.url]);
  const fields=[d.id,d.label,p.metric,p.date,p.published||'발표일 미확인',evidenceValue(p.value),p.unit,p.kind,p.source,p.url];
- if(!unique.has(key))unique.set(key,{fields,vintage:p.vintage,uses:new Map()});
+ if(!unique.has(key))unique.set(key,{id:d.id,label:d.label,point:p,fields,vintage:p.vintage,uses:new Map()});
  const row=unique.get(key);
  if(!fields.every((v,i)=>v===row.fields[i]))throw Error(d.id+' 별도 근거 불일치 '+p.date);
  const ref=symbol+' '+asOf+' / '+end;
  const text=[ref,p.timing,p.scope].filter(Boolean).join(' · ');
  if(row.uses.has(ref)&&row.uses.get(ref).text!==text)throw Error(d.id+' 사례별 근거 불일치 '+ref);
- row.uses.set(ref,{symbol,end,timing:p.timing,text});
+ row.uses.set(ref,{symbol,end,timing:p.timing,text,scope:p.scope,conflict:p.conflict});
 }
 
 export function indexedEvidenceRows(unique,symbols){
