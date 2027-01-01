@@ -341,3 +341,4 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-bars [data-part=opposite]{--part:#ff9985}
 .case-bars [data-part=flat]{--part:#f9cd83}
 .case-bars [data-part=excluded]{--part:#b1bed1}
+.case-bar-list .case-share{grid-column:1/-1;text-align:left;color:#c4d8f0;font-size:14px}

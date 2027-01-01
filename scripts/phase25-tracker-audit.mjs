@@ -150,6 +150,7 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
  const groups=new Map();
  for(const {group} of used)groups.set(group,(groups.get(group)??0)+1);
  if(weights.length!==cases.length||groups.size!==coverage.groups)throw Error('비교 구간·축 불일치');
+ const totalWeight=weights.reduce((a,b)=>a+b,0);
  const expected=cases.map(()=>1);
  const age=trackerAges['일간']*dayMs;
  for(const input of used){
@@ -177,7 +178,9 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
     caseInputs?.push({id:input.id,end,reason,direction:reason?'비교 제외':({same:'같은 방향',opposite:'반대 방향',flat:'보합 포함'})[status],file:file+'.json',ticker,
      ...(!reason&&{from:rows[j-1].date,to:rows[j].date,fromValue:rows[j-1].value,toValue:rows[j].value,offset})});
     ledger?.push([input.id,ticker,file+'.json',input.source,'보고',rows[0]?.date,
-    cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason,...(previous?[indexPrior,!reason&&indexPrior?(offset?'관측일 다름':'일치'):'']:[])]);
+    cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason,...(previous?[indexPrior,!reason&&indexPrior?(offset?'관측일 다름':'일치'):'',
+     reason?'비교 제외':({same:'같은 방향',opposite:'반대 방향',flat:'보합 포함'})[status],
+     weights[i],100*weights[i]/totalWeight]:[])]);
    };
    if(j<1){
     shortEnds.push(end);
@@ -295,7 +298,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={},pairedInputs=[];
- const windows=[['지수','전망 기준일','지표 ID','코드','1.5 게시 파일','출처','구분','게시 이력 시작','사례 시작','사례 종료','직전 관측일','마지막 관측일','활용','미비교 사유','지수 직전 거래일','지수·지표 관측일 대조']];
+ const windows=[['지수','전망 기준일','지표 ID','코드','1.5 게시 파일','출처','구분','게시 이력 시작','사례 시작','사례 종료','직전 관측일','마지막 관측일','활용','미비교 사유','지수 직전 거래일','지수·지표 관측일 대조','현재와 과거 방향','v3 사례 가중치','v3 사례 비중(% · 지표 간 중복 합산 금지)']];
  for(const [symbol,rows] of indices){
   // Match the screen even if another archived model can issue a forecast.
   const forecasts=(compareArchived?Object.keys(models):[focusModel]).map(key=>forecast(rows,key,items,true));

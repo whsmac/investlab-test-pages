@@ -1,3 +1,4 @@
+import {caseShares} from './case-review.mjs';
 import {shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
@@ -561,9 +562,10 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
 
  // Retain the same snapshot for the cards, selection and CSV. Build the
  // citations and charts only when the user opens the panel.
+ const shares=issued&&market?.model==='consensus'?caseShares(cases,coverage.weights):null;
  let panel;
  const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state,
-  cases?.map(s=>({...s,prior:previous?.get(s.end)})));
+  cases?.map(s=>({...s,prior:previous?.get(s.end),share:shares?.get(s.end)})));
  box.ontoggle=()=>{if(box.open)prepare();};
  if(shortcut){
   shortcut.hidden=false;

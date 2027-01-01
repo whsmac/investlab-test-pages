@@ -22,3 +22,17 @@ export function caseReview(cases,weights){
  });
  return {count:cases.length,topThree:shares.sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0),horizons};
 }
+
+// Weights are parallel to the model's original case order, not the date picker.
+export function caseShares(cases,weights){
+ if(!cases?.length||!Array.isArray(weights)||weights.length!==cases.length||
+    !weights.every(w=>Number.isFinite(w)&&w>0))return;
+ const total=weights.reduce((sum,w)=>sum+w,0);
+ if(!Number.isFinite(total))return;
+ const shares=new Map();
+ for(const [i,c] of cases.entries()){
+  if(!c.end||shares.has(c.end))return;
+  shares.set(c.end,{weight:weights[i],percent:100*weights[i]/total});
+ }
+ return shares;
+}

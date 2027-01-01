@@ -2,7 +2,7 @@ import {inputSummary} from './public-inputs.mjs';
 import {stabilityText} from './year-stability.mjs';
 import {pairedStress,pairedText} from './paired-stress.mjs';
 import {watchModel} from './model-window.mjs';
-import {caseReview} from './case-review.mjs';
+import {caseReview,caseShares} from './case-review.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -49,6 +49,7 @@ export function render(root,market){
   if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
   const graph=el(area,'div');graph.className='pattern-chart';
   const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
+  const shares=exact&&future.length?caseShares(matches,coverage?.weights??(result.model==='median'?matches.map(()=>1):null)):null;
   const caseKey=['phase25.case',ticker.value,period.value].join('.');
   const savedCase=sessionStorage.getItem(caseKey);
   if(matches.some(m=>m.end===savedCase))choice.value=savedCase;
@@ -69,10 +70,8 @@ export function render(root,market){
    el(basis,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
    if(summary)el(graph,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
    if(exact&&future.length){
-    const weights=coverage?.weights??matches.map(()=>1);
-    const total=weights.reduce((sum,x)=>sum+x,0);
-    if(weights.length===matches.length&&total>0)
-     el(detail,'small','제안 v75 · 모델 사례 '+matches.length+'개 중 이 구간의 비교 가중치 '+fmt(100*weights[matches.indexOf(m)]/total)+'% · 적중 확률이 아닙니다.');
+    if(shares?.has(m.end))
+     el(detail,'small','제안 v75 · 모델 사례 '+matches.length+'개 중 이 구간의 비교 가중치 '+fmt(shares.get(m.end).percent)+'% · 적중 확률이 아닙니다.');
    }
    const end=rows.findIndex(r=>r.date===m.outcomeEnd);
    const first=rows.findIndex(r=>r.date===m.start),sample=rows.slice(first,end+1);

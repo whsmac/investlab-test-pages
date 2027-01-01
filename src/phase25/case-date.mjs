@@ -309,12 +309,16 @@ const barGroups={
 export function dateBreakdown(readers,session){
  const timing={before:0,after:0,unknown:0},support={evidence:0,documents:0,unmatched:0};
  const direction={same:0,opposite:0,flat:0,excluded:0};
+ const offsets=[],excluded=[];
  let mixed=0;
  const records=readers.map(({id,read})=>{
   const r=read(session);
   if(r.direct){
    const key=!r.reason&&['same','opposite','flat'].includes(r.direction)?r.direction:'excluded';
    direction[key]++;
+   if(key==='excluded')excluded.push(id+' · '+(r.reason||'방향 미확인'));
+   else if(session.prior&&(r.from!==session.prior||r.to!==session.end))
+    offsets.push(id+' · '+r.from+' → '+r.to);
   }
   if(r.role==='참고 대조'){
    timing[pairTiming(id,r,session.end)??'unknown']++;
@@ -322,7 +326,7 @@ export function dateBreakdown(readers,session){
   }else if(r.role==='참고 보류')support[heldEvidenceType(r.points)]++;
   return r;
  });
- return {all:caseTotals(records),timing,support,mixed,direction};
+ return {all:caseTotals(records),timing,support,mixed,direction,offsets,excluded};
 }
 
 function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
@@ -365,7 +369,9 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
   if(!context.hidden){
    const total=data.reduce((a,{direction:d})=>a+d.same+d.opposite+d.flat,0);
    const held=data.reduce((a,{direction:d})=>a+d.excluded,0);
-   context.textContent='종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 막대를 누르면 해당 사례의 직접 입력을 확인할 수 있습니다.';
+   const shifted=data.filter(r=>r.offsets.length).length;
+   context.textContent='종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 관측일 차이 '+shifted+'개 사례'+
+    (data.every(r=>r.session.share)?' · 비중은 v3 사례 가중치이며 적중 확률이 아닙니다.':'')+' 막대를 누르면 해당 사례의 직접 입력을 확인할 수 있습니다.';
   }
   review.hidden=group!=='timing';
   if(!review.hidden&&!pending){
@@ -400,8 +406,15 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
     }
     el(button,'b',String(n)).dataset.part=key;
    }
+   let detail='';
+   if(group==='direction'){
+    const share=row.session.share;
+    detail=[share&&'비중 '+share.percent.toFixed(2)+'%',row.offsets.length?'관측일 차이 '+row.offsets.length+'개':''].filter(Boolean).join(' · ');
+    if(detail)el(button,'span',detail).className='case-share';
+    button.title=[...row.offsets,...row.excluded].join(' / ');
+   }
    button.disabled=!count(row);
-   button.setAttribute('aria-label',end+' · '+Object.entries(totals).map(([k,n])=>labels[k]+' '+n+'개').join(' · ')+' · '+role+' 보기');
+   button.setAttribute('aria-label',end+' · '+Object.entries(totals).map(([k,n])=>labels[k]+' '+n+'개').join(' · ')+' · '+role+' 보기'+(detail?' · '+detail:''));
    button.onclick=()=>{panel.open=false;showAll(end,role);};
   }
   highlight();
@@ -411,9 +424,11 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  panel.ontoggle=mode.onchange=draw;
  save.onclick=()=>{
   const columns=['all','timing','support'];
-  const rows=[['지수','기준일','사례 시작일','사례 종료일',...columns.flatMap(k=>Object.values(barGroups[k])),'참고 대조 중 공개 시점 구분 다름',...Object.values(barGroups.direction)]];
+  const rows=[['지수','기준일','사례 시작일','사례 종료일',...columns.flatMap(k=>Object.values(barGroups[k])),'참고 대조 중 공개 시점 구분 다름',...Object.values(barGroups.direction),
+   'v3 사례 가중치','v3 사례 비중(%)','지수 직전 거래일','지수와 관측일이 다른 입력','중립 처리 사유']];
   for(const row of data)rows.push([symbol,asOf,row.session.start,row.session.end,
-   ...columns.flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed,...Object.values(row.direction)]);
+   ...columns.flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed,...Object.values(row.direction),
+   row.session.share?.weight,row.session.share?.percent,row.session.prior,row.offsets.join(' / '),row.excluded.join(' / ')]);
   saveCsv(publicCsv(rows,true),'InvestLab-'+symbol+'-dates-'+asOf+'.csv');
  };
  return highlight;

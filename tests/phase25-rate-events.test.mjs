@@ -806,7 +806,7 @@ test('날짜별 공개 시점은 참고 대조만 집계하고 별도 수치와 
   {role:'참고 단일값',status:'참고 단일값'}].map(r=>({id:'btc',read:()=>r}));
  assert.deepEqual(dateBreakdown(readers,{end:'2026-01-03'}),{
   all:{direct:0,pair:2,single:1,held:2},timing:{before:0,after:1,unknown:1},
-  support:{evidence:1,documents:0,unmatched:0},mixed:1,direction:{same:0,opposite:0,flat:0,excluded:1}
+  support:{evidence:1,documents:0,unmatched:0},mixed:1,direction:{same:0,opposite:0,flat:0,excluded:1},offsets:[],excluded:['btc · 이력 부족']
  });
 });
 
@@ -843,4 +843,14 @@ test('발표일과 갱신형 판본 설명은 별도 열에 보존한다',async(
  assert.match(current[14],/당일/);
  const line=selectedCaseCsv('NDX','2026-12-29',{end:'2026-03-24'},[{...d,record:r}]).split('\r\n')[1];
  assert.match(line,/,"H.6 사후 관측판","","",""$/);
+});
+
+test('사례 비중은 모델의 원래 순서로 연결하고 중복 종료일이나 누락 가중치를 거부한다',async()=>{
+ const {caseShares}=await import('../src/phase25/case-review.mjs');
+ const cases=[{end:'2026-10-15'},{end:'2026-02-02'},{end:'2026-11-09'}];
+ const shares=caseShares(cases,[1,2,1]);
+ assert.deepEqual(shares.get('2026-02-02'),{weight:2,percent:50});
+ assert.equal(caseShares(cases,[1,2]),undefined);
+ assert.equal(caseShares([cases[0],cases[0]],[1,2]),undefined);
+ assert.equal(caseShares(cases,[1,NaN,2]),undefined);
 });
