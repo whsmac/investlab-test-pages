@@ -437,3 +437,32 @@ test('휴일과 점검 실패에도 출처 이력은 남고 직접 입력과 중
   }
  }
 });
+
+test('Nasdaq Trader 보조 기록은 원래 점검 이후에만 보이며 실패한 날에도 대표값으로 승격하지 않는다',()=>{
+ const day='2026-12-29';
+ const read=at=>intakeStatus(day,new Date(at)).rows.find(r=>r.id==='nasdaq');
+ const before=read('2026-12-29T22:36:05.414Z');
+ assert.deepEqual(before.trail.archived,[]);
+ assert.deepEqual(before.trail.sameDay,[]);
+ const first=read('2026-12-29T22:36:05.415Z');
+ assert.equal(first.extra.length,2);
+ assert.deepEqual(first.trail.sameDay.map(r=>r.date),['2026-12-24']);
+ const at='2027-01-01T22:32:57.449Z',row=read(at);
+ assert.equal(row.outcome,'failed');
+ assert.deepEqual(row.extra,[]);
+ const {archived,sameDay,editions,byClose}=row.trail;
+ assert.equal(editions,4);
+ assert.equal(byClose.date,'2026-12-24');
+ assert.deepEqual(archived.map(r=>[r.date,r.collectedLater,r.afterClose]),[
+  ['2026-12-29',true,false],['2026-12-28',true,false],
+  ['2026-12-24',false,true],['2026-12-23',false,true]
+ ]);
+ assert.deepEqual(sameDay.map(r=>[r.date,new URL(r.url).hostname]),[
+  ['2026-12-29','indexes.nasdaqomx.com'],['2026-12-24','cbci.co.kr']
+ ]);
+ const links=inputRoutes({used:[],excluded:[]},true,{},day,new Date(at)).find(r=>r.route.id==='nasdaq').reviewLinks;
+ assert.equal(links.filter(l=>l.url.includes('nasdaqtrader.com')).length,4);
+ assert.equal(links.filter(l=>l.timing.includes('종가 일치 미검증')).length,4);
+ assert.equal(new Set(links.map(l=>l.url+l.timing+l.label)).size,links.length);
+ assert.ok(links.every(l=>l.scope==='archive'&&l.timing.includes('수치 입력 제외')));
+});

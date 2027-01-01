@@ -821,7 +821,7 @@ export function intakeCsv(results,now){
   '관측일','자료 구분','원문','보관·발표 시점','기준일 대조','추가 대조(별도 집계 제외)',
   '대표 수집 기록 수(중복 제거)','최근 관측일','최근 자료 구분','최근 원문','최근 수집·발표','최근 관측 시점 구분',
   '기준 종가까지 수집된 최근 관측일','마감 내 자료 구분','마감 내 원문','마감 내 수집·발표',
-  '대조 대상','대조 기준일','보고·추정','대조 출처','대조 원문','게시 파일','종목 코드','대조 자료 시점']];
+  '대조 대상','대조 기준일','보고·추정','대조 출처','대조 원문','게시 파일','종목 코드','대조 자료 시점','이전 점검 추가 대조(수치 입력 제외)','동일 관측일 대표 출처(종가 일치 미검증)']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   const audit=intakeStatus(asOf,now);
   const defs=new Map(definitions.map(d=>[d.id,d]));
@@ -848,7 +848,9 @@ export function intakeCsv(results,now){
     editions,latest?.date,latest?.kind,latest?.url,latest?.timing,latest&&receiptStatus(latest),
     byClose?.date,byClose?.kind,byClose?.url,byClose?.timing,
     d.used?'v3 직접 입력':'별도 참고 · 수치 입력 제외',o.date,kind,o.source,o.url,
-    o.publishedPair?.file,o.publishedPair?.ticker,scope]);
+    o.publishedPair?.file,o.publishedPair?.ticker,scope,
+    r.trail.archived.map(e=>[e.checkedOn+' KST 점검',e.date,e.kind,e.url,e.timing,receiptStatus(e)].filter(Boolean).join(' · ')).join(' | '),
+    r.trail.sameDay.map(e=>[e.date,e.kind,e.url,e.timing,receiptStatus(e)].filter(Boolean).join(' · ')).join(' | ')]);
   }
  }
  return encodeCsv(rows);

@@ -45,6 +45,7 @@ function reviewLinks(receipt,checked,checkedOn){
   links.push({scope,url:r.url,
    label:[caption,r.date,r.kind,new URL(r.url).hostname].join(' · '),
    timing:[r.timing,scope!=='current'&&receiptStatus(r),
+    trail.sameDay.some(point=>point.date===r.date)&&'같은 관측일 · 종가 일치 미검증',
     checked.id==='nasdaq100_futures'&&!r.kind.includes('정산')&&'공식 정산가 미확인',
     checked.id==='btc_etf'&&r.url.startsWith('https://www.coinboss.com/')&&'CoinBoss 보고 · 출처 간 일치 판정과 별도',
     scope==='archive'&&!receipt&&checkedOn+' KST '+checked.status,
@@ -55,6 +56,8 @@ function reviewLinks(receipt,checked,checkedOn){
  if(trail){
   if(trail.latest!==trail.byClose)add(trail.latest,'archive','이전 점검 관측');
   add(trail.byClose,'archive','기준 종가까지 수집한 기록');
+  for(const other of trail.sameDay)add(other,'archive','동일 관측일 대표 출처');
+  for(const prior of trail.archived)add(prior,'archive',prior.checkedOn+' KST 이전 추가 대조');
  }
  return links;
 }

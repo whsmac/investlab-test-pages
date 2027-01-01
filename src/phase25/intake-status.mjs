@@ -47,7 +47,32 @@ function receiptKind(r,record){
  if(r.outcome!=='new-observation')return r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
  return record?.kind??labels[r.id]??(r.id.endsWith('_forward_pe')?'선행 배수 추정':'관측·보고');
 }
-function reviewTrail(history,id,asOf){
+// Join secondary public receipts only to their own completed review.
+// Never promote a supplemental receipt into the representative series.
+function secondaryReceipts(history,asOf){
+ const groups=new Map(),seen=new Set();
+ const records=ACCOUNT_DAY_RECEIPTS.filter(validAccountReceipt);
+ for(const run of history){
+  const batch=records.filter(c=>Date.parse(c.collectedAt)<=Date.parse(run.completedAt)&&
+   new Date(Date.parse(c.collectedAt)+9*3600000).toISOString().slice(0,10)===run.checkedOn);
+  for(const primary of batch){
+   const r=run.items.get(primary.id);
+   if(r?.outcome!=='new-observation'||r.receiptKey!==primary.key||
+      r.observedOn!==primary.last||r.sourceUrl!==primary.url)continue;
+   for(const c of batch){
+    if(c.id!==primary.id||c.end!==primary.end||c.last===primary.last||seen.has(c.key))continue;
+    seen.add(c.key);
+    if(!groups.has(c.id))groups.set(c.id,{extra:[],archived:[]});
+    const group=groups.get(c.id);
+    const list=run===history[0]?group.extra:group.archived;
+    list.push({date:c.last,url:c.url,kind:c.kind,checkedOn:run.checkedOn,
+     ...receiptDates(c,{observedOn:c.last,sourceUrl:c.url},run.completedAt,asOf)});
+   }
+  }
+ }
+ return groups;
+}
+function reviewTrail(history,id,asOf,{extra=[],archived=[]}={}){
  const seen=new Set(),editions=[];
  for(const run of history){
   const r=run.items.get(id);
@@ -60,7 +85,10 @@ function reviewTrail(history,id,asOf){
  }
  // Review order and observation order can differ after a backfill.
  editions.sort((a,b)=>b.date.localeCompare(a.date));
- return {editions:editions.length,latest:editions[0],
+ // Only the date is shared. Public receipts cannot establish equal closes.
+ const sameDay=editions.filter(point=>[...extra,...archived].some(other=>
+  other.date===point.date&&other.url!==point.url));
+ return {extra,archived,sameDay,editions:editions.length,latest:editions[0],
   byClose:editions.find(x=>!x.later&&!x.collectedLater&&!x.afterClose)};
 }
 
@@ -70,17 +98,11 @@ export function intakeStatus(asOf,now=new Date()){
  const history=dailyReviewHistory({knownAt:now.toISOString()});
  const view=history[0];
  if(!view||view.items.size!==47||trackerDefinitions.some(d=>!view.items.has(d.id)))return null;
- const receipts=ACCOUNT_DAY_RECEIPTS.filter(c=>validAccountReceipt(c)&&
-  Date.parse(c.collectedAt)<=Date.parse(view.completedAt)&&
-  new Date(Date.parse(c.collectedAt)+9*3600000).toISOString().slice(0,10)===view.checkedOn);
+ const secondary=secondaryReceipts(history,asOf);
  const rows=trackerDefinitions.map(({id,label})=>{
   const r=view.items.get(id);
   const fresh=r.outcome==='new-observation';
-  const trail=reviewTrail(history,id,asOf);
-  const primary=fresh&&receipts.find(c=>c.id===id&&c.key===r.receiptKey&&c.last===r.observedOn);
-  const extra=primary?receipts.filter(c=>c.id===id&&c.last!==primary.last&&c.end===primary.end)
-   .map(c=>({date:c.last,url:c.url,kind:c.kind,
-    ...receiptDates(c,{observedOn:c.last,sourceUrl:c.url},view.completedAt,asOf)})):[];
+  const {extra,...trail}=reviewTrail(history,id,asOf,secondary.get(id));
   const record=fresh&&manifest.get(id+'|'+r.receiptKey);
   const kind=receiptKind(r,record);
   const {timing,later,collectedLater,afterClose}=receiptDates(record,r,view.completedAt,asOf);
