@@ -872,3 +872,21 @@ test('관측표와 별도 근거에 함께 쓰인 수치는 한 번만 세고 �
  assert.equal(unique.size,2);
  assert.throws(()=>add([],[{...p,value:1}]),/관측값 충돌/);
 });
+
+test('같은 관측값은 사례별 공개 시점을 따로 보존하고 발간 월을 발표일로 내보내지 않는다',async()=>{
+ const {indexObservations,observationRows}=await import('../src/phase25/case-observations.mjs');
+ const unique=new Map(),d={id:'nasdaq100_growth_margin',label:'나스닥100 성장률'};
+ const p={metric:'EPS',date:'2026-10-23',value:44.5,unit:'%',kind:'보고',source:'Nasdaq',url:'https://www.nasdaq.com/',published:'2026-11-05'};
+ for(const [symbol,end,timing] of [['SPX','2026-11-05','당일'],['NDX','2026-11-12','종료일 전']]){
+  const item={...p,timing};
+  indexObservations(unique,symbol,'2026-12-29',end,d,{reason:'보류'},[item],[item]);
+ }
+ const month={...p,published:'2026-11',timing:'종료월 공개'};
+ indexObservations(unique,'NDX','2026-12-29','2026-11-12',d,{reason:'보류'},[month],[month]);
+ const [,daily,monthly]=observationRows(unique);
+ assert.equal(unique.size,2);
+ assert.equal(daily[14],2);
+ assert.match(daily[20],/SPX .*당일.*NDX .*종료일 전/);
+ assert.equal(monthly[9],'');
+ assert.equal(monthly[19],'2026-11');
+});

@@ -311,3 +311,8 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-observations p{margin:6px 0;line-height:1.5}
 .case-observations a{display:block;padding:6px 0}
 .case-observations strong{font-size:16px;color:#fff}
+.observation-browser{margin:10px 0}
+.observation-browser>section{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:10px 0}
+.observation-browser label,.observation-browser select{min-width:0;max-width:100%}
+.observation-browser li>b{overflow-wrap:anywhere}
+@media(max-width:650px){.observation-browser>section{display:grid;grid-template-columns:minmax(0,1fr)}}

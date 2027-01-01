@@ -432,12 +432,89 @@ function missingObservation(parent,reader,sessions){
  for(const [url,p] of documents)link(url,p.date+' · '+p.source+' · '+p.metric);
 }
 
-function observationReview(parent,symbol,asOf,sessions,selected){
+function observationBrowser(parent,openCase,symbol,asOf){
+ const detail=fold(parent,'지표별 관측값과 사용 사례');
+ detail.className='observation-browser';
+ const controls=el(detail,'section');
+ const mode=select(controls,'범위',{all:'전체',repeat:'여러 사례에서 사용',both:'관측표·별도 근거 공통'});
+ const picker=select(controls,'지표',{});
+ const save=el(controls,'button','선택 지표 CSV');
+ save.type='button';
+ const list=el(detail,'ul');
+ list.className='case-evidence case-library';
+ let index;
+ function draw(){
+  if(!detail.open||!index)return;
+  const groups=new Map();
+  for(const [key,row] of index){
+   if(mode.value==='repeat'&&row.cases.size<2)continue;
+   if(mode.value==='both'&&(!row.uses.size||!row.related.size))continue;
+   const [id]=row.fields;
+   if(!groups.has(id))groups.set(id,new Map());
+   groups.get(id).set(key,row);
+  }
+  const previous=picker.value;
+  picker.replaceChildren();
+  for(const [id,group] of groups){
+   const label=group.values().next().value.fields[1];
+   el(picker,'option',label+' · '+group.size+'건').value=id;
+  }
+  if(groups.has(previous))picker.value=previous;
+  picker.disabled=save.disabled=!groups.size;
+  if(!groups.size)el(picker,'option','해당 관측값 없음');
+  picker.onchange=()=>{
+   list.replaceChildren();
+   list.scrollTop=0;
+   const id=picker.value,group=groups.get(id);
+   if(!group)return;
+   save.onclick=()=>saveCsv(publicCsv(observationRows(group),true),
+    'InvestLab-'+symbol+'-'+id+'-'+mode.value+'-'+asOf+'.csv');
+   for(const row of [...group.values()].sort((a,b)=>b.fields[2].localeCompare(a.fields[2]))){
+    const [,,date,amount,unit,kind,source,origin,upper,published,vintage,first]=row.fields;
+    const cell=el(list,'li');
+    if(row.metrics.size)el(cell,'span',[...row.metrics].join(' / '));
+    el(cell,'b',(typeof amount==='number'?value(amount):amount)+' '+unit);
+    el(cell,'span',date+' 기준 · '+kind);
+    for(const {end,roles,timings} of [...row.cases.values()].sort((a,b)=>b.end.localeCompare(a.end))){
+     const timing=[...timings].join(' / ')||'공개 시점 미확인';
+     const jump=el(cell,'button',end+' · '+timing);
+     jump.title=[...roles].join(' / ');
+     jump.type='button';
+     jump.onclick=()=>openCase(id,end,jump);
+    }
+    const info=fold(cell,'출처·발표일');
+    if(origin.startsWith('https://')){
+     const link=el(info,'a',source+' ↗');
+     link.href=origin;link.target='_blank';link.rel='noopener noreferrer';
+    }else el(info,'div',source+' · '+origin);
+    if(upper?.startsWith('https://')){
+     const link=el(info,'a','상한 원문 ↗');
+     link.href=upper;link.target='_blank';link.rel='noopener noreferrer';
+    }
+    el(info,'div',published?(validDay(published)?'발표·보도일 '+published:'발간 월 '+published+' · 일자 미확인'):'발표일 미확인');
+    if(vintage)el(info,'div','인용판 '+vintage);
+    if(first)el(info,'div','최초 발표 '+first);
+    for(const usage of row.uses)el(info,'div',usage);
+    for(const note of row.related)el(info,'div',note);
+   }
+  };
+  picker.onchange();
+ }
+ detail.ontoggle=mode.onchange=draw;
+ return rows=>{
+  index=rows;
+  detail.hidden=!rows.size;
+  draw();
+ };
+}
+
+function observationReview(parent,symbol,asOf,sessions,selected,openCase){
  const panel=fold(parent,'전체 사례 · 중복 제외 관측값');
  panel.className='case-observations';
  const summary=el(panel,'output');
  const download=el(panel,'button','관측값 CSV');
  download.type='button';
+ const browse=observationBrowser(panel,openCase,symbol,asOf);
  const missing=el(panel,'div');
  let previous;
  function update(){
@@ -457,6 +534,7 @@ function observationReview(parent,symbol,asOf,sessions,selected){
    if(row.uses.size&&row.related.size)shared++;
   }
   summary.textContent='과거 수치 확인 '+ids.size+' / '+readers.length+'개 · '+unique.size+'건 (관측표·별도 근거 공통 '+shared+'건은 한 번만 집계)';
+  browse(unique);
   missing.replaceChildren();
   for(const reader of readers)if(!ids.has(reader.id))missingObservation(missing,reader,sessions);
   download.disabled=!unique.size;
@@ -560,7 +638,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf,openCase);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
- const updateObservations=observationReview(wrap,symbol,asOf,sessions,()=>selectedReaders(visibleEntries()));
+ const updateObservations=observationReview(wrap,symbol,asOf,sessions,()=>selectedReaders(visibleEntries()),openCase);
  const updateCount=count=>{
   updateObservations();
   bulk.disabled=save.disabled=!count;
