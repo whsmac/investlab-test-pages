@@ -162,3 +162,5 @@ button+.route-indices{margin-left:8px}
 .route-trace circle{fill:currentColor}
 .route-overview .route-period{font-size:13px;color:#c3d2e8;font-variant-numeric:tabular-nums}
 .route-timing{font-size:15px;line-height:1.55;color:var(--gold);border-left:3px solid currentColor;padding-left:12px;word-break:keep-all}
+.route-overview button:has(.route-prior) span:nth-child(2){grid-row:6}
+.route-overview .route-prior{font-variant-numeric:tabular-nums;color:#e2eeff}

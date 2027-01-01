@@ -17,7 +17,7 @@ import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
 import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
-import {addTrend} from './indicator-trend.mjs';
+import {addTrend,priorQuote} from './indicator-trend.mjs';
 import {el,fold,select,plot} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
@@ -320,9 +320,19 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
-  if(change&&!hold&&!summary&&date&&date.slice(0,10)<=asOf){
+  // CPI gaps prevent a monthly delta, but the published observations
+  // remain valid on either side of a gap. Keep the hold visible.
+  const cpiGap=['cpi_headline','cpi_core'].includes(route.id)&&hold==='전월 공표 공백 · 비교 제외';
+  if(((change&&!hold)||cpiGap)&&!summary&&date&&date.slice(0,10)<=asOf){
    const chart=chartFor(row);
-   if((input||!chartTiming(route.id,reference,asOf,chart))&&addTrend(card,chart,date,display))trends.add(row);
+   const policy=route.id==='fed_target_range';
+   if(input||policy||!chartTiming(route.id,reference,asOf,chart)){
+    if(addTrend(card,chart,date,display,route.id))trends.add(row);
+    else {
+     const prior=priorQuote(route.id,chart,date,display);
+     if(prior)el(card,'span',prior).className='route-prior';
+    }
+   }
   }
   card.onclick=()=>{
    overview.open=false;
