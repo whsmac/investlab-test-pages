@@ -1,5 +1,5 @@
 import unittest
-from scripts.phase25_replay_timing import first_windows, shared_editions, match_inputs
+from scripts.phase25_replay_timing import first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
@@ -55,3 +55,23 @@ class ReportTiming(unittest.TestCase):
                        dict(previousDate='2026-12-22'), dict(generatedOn='2026-12-23')]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 match_inputs(snapshot, dict(current, inputs={'usdkrw': dict(item, **change)}))
+
+    def test_coverage_is_exclusive_and_counts_zero_quotes(self):
+        rows = [dict(id=str(i), verifiedInput=None, referenceDate='2026-12-29',
+                     chartCheck=dict(value=0, unit='pt', url='https://example.org/'),
+                     supplementalCheck=None, reportCheck=None, heldEvidence=None,
+                     datedReports=[]) for i in range(47)]
+        rows[0]['verifiedInput'] = {'date': '2026-12-29'}
+        result = dict(indicators=rows)
+        summary = coverage_summary(result)
+        self.assertEqual(summary['direct'], 1)
+        self.assertEqual(summary['routes'], {'그래프': 47})
+        rows[1]['heldEvidence'] = {'reason': 'conflict'}
+        with self.assertRaises(ValueError):
+            coverage_summary(result)
+        rows[1]['heldEvidence'] = None
+        rows[1]['chartCheck'] = None
+        with self.assertRaises(ValueError):
+            coverage_summary(result)
+        with self.assertRaises(ValueError):
+            coverage_summary(dict(indicators=[rows[0], rows[0], *rows[2:]]))

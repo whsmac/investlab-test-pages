@@ -305,9 +305,9 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareSamples=false,compareHeld=false,compareMajor=false,comparePeriods=false,comparePairs=false,compareFlows=false,compareFunds=false,compareWatch=false,windowCsv=false,caseMatrix=false,sessionMap=false}={}){
- const filesRead=new Map();
- const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today,filesRead);
+export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareSamples=false,compareHeld=false,compareMajor=false,comparePeriods=false,comparePairs=false,compareFlows=false,compareFunds=false,compareWatch=false,windowCsv=false,caseMatrix=false,sessionMap=false,savedSnapshot}={}){
+ const filesRead=savedSnapshot?.files??new Map();
+ const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=savedSnapshot?.data??await publishedSnapshot(dir,today,filesRead);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};

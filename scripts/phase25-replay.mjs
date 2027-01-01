@@ -12,7 +12,7 @@ import {operationBasis} from '../src/phase25/rate-editions.mjs';
 import {nyFedReceipt,scalarSources} from '../src/phase25/scalar-reference.mjs';
 import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
-import {publicReference} from './phase25-input-transition.mjs';
+import {publicReference,publicRoles} from './phase25-input-transition.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {HBM_GB_REPORTS,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
  PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
@@ -29,7 +29,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {forecast,models,proposal,focusModel} from '../src/analysis/phase25-market-forecast.mjs';
-import {publishedSnapshot,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
+import {audit,publishedSnapshot,verifyPublishedPair,verifyConsensusWindows,verifyConsensusPath} from './phase25-tracker-audit.mjs';
 
 // Use the same market close boundaries as the tracker. Keep malformed timing
 // fields for the model's rejection checks instead of falling back silently.
@@ -338,18 +338,21 @@ export function currentBindings(rows,items,files,fx){
   references[id]={ref,held,reportCheck:reportCheck(id,ref),
    supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,plot)};
  }
- return {asOf,model:selected.model,inputs,references};
+ return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
- const {indices,items,reads,fx}=await publishedSnapshot(process.argv[2],new Date(),files);
+ const today=new Date();
+ const data=await publishedSnapshot(process.argv[2],today,files);
+ const {indices,items,reads,fx}=data;
  const args=process.argv.slice(3);
- const period=['--previous','--both'].includes(args[0])?args.shift():'--recent';
- if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both] [--saved-trends 보관본.json]');
+ const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';
+ const bundle=period==='--bundle';
+ if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both|--bundle] [--saved-trends 보관본.json]');
  const saved=args.length?JSON.parse(await readFile(args[1],'utf8')):null;
  const run=previous=>Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items,{symbol,files})]));
- const periods=period==='--both'?{recent:run(false),prior:run(true)}:null;
+ const periods=(bundle||period==='--both')?{recent:run(false),prior:run(true)}:null;
  const results=periods?null:run(period==='--previous');
  const output=periods?{periods}:{results};
  if(periods){
@@ -360,6 +363,18 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));
   output.followUps=Object.fromEntries([...dates].map(day=>[day,
    Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,followUp(rows,day)]))]));
+ }
+ if(bundle){
+  // Both paths use exactly the same in-memory files, even during a 1.5 refresh.
+  const review=await audit(process.argv[2],today,{savedSnapshot:{data,files}});
+  output.roles=publicRoles(review);
+  for(const symbol of indices.keys()){
+   const [model]=review.results[symbol].models;
+   const {path}=output.currentBindings[symbol];
+   if(review.results[symbol].models.length!==1||model.name!==models[focusModel]||
+      path.length!==proposal.horizon||model.path.length!==path.length||path.some((v,i)=>!Number.isFinite(v)||model.path[i]!==v))
+    throw Error(symbol+' v3 전망 경로 불일치');
+  }
  }
  if(saved)output.savedTrends=savedTrendGaps(periods?Object.values(periods):[results],saved);
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',

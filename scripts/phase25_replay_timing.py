@@ -1,5 +1,6 @@
 """Read phase25-replay.mjs --both JSON on stdin, local history CSV and --roles JSON.
-Compare dates only. Never attach private rows or promote them to model inputs.
+Or pipe phase25-replay.mjs DATA --bundle here with only the history CSV argument.
+Never attach private rows or promote them to model inputs.
 """
 import csv
 import json
@@ -301,14 +302,62 @@ def shared_editions(results, follow_ups=None):
     return [editions[k] for k in sorted(editions)]
 
 
+def coverage_summary(result):
+    # Count each indicator once, even when it has both input and reference evidence.
+    groups = Counter()
+    direct = 0
+    seen = set()
+    for row in result['indicators']:
+        key = row['id']
+        if key in seen:
+            raise ValueError('Duplicate indicator: ' + key)
+        seen.add(key)
+        direct += int(bool(row['verifiedInput']))
+        chart = row['chartCheck'] or {}
+        routes = [label for label, evidence in (
+            ('그래프', chart.get('value') is not None and chart.get('unit') and chart.get('url')),
+            ('별도 보관값', row['supplementalCheck']),
+            ('저장 보고서', row['reportCheck']),
+            ('비교 보류', row['heldEvidence']),
+        ) if evidence]
+        if not routes and row['verifiedInput'] and not row['referenceDate']:
+            routes.append('직접 입력만')
+        if len(routes) != 1 or (row['verifiedInput'] and row['heldEvidence']):
+            raise ValueError('Missing or conflicting evidence route: ' + key)
+        row['reviewRoute'] = routes[0]
+        groups[routes[0]] += 1
+    if len(seen) != 47:
+        raise ValueError('Incomplete indicator registry')
+    return {'total': len(seen), 'direct': direct, 'referenceOnly': len(seen)-direct,
+            'withDatedReports': sum(bool(r['datedReports']) for r in result['indicators']),
+            'routes': groups}
+
+
 if __name__ == '__main__':
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as stream:
         archive = read_dates(stream)
-    with open(sys.argv[2], encoding='utf-8') as stream:
-        roles = json.load(stream)
     replay = json.load(sys.stdin)
+    if 'roles' in replay:
+        if len(sys.argv) != 2:
+            raise ValueError('Bundled replay already includes roles')
+        roles = replay['roles']
+        required = {'market-index-benchmarks', 'market-trends-public-review',
+                    'portfolio-public-history', 'recent-usdkrw-history'}
+        if replay['reads'] != {key: 'read' for key in required} or not replay.get('currentBindings'):
+            raise ValueError('Incomplete saved snapshot')
+    else:
+        with open(sys.argv[2], encoding='utf-8') as stream:
+            roles = json.load(stream)
     results = review(replay['periods'], archive, roles, replay.get('datedReports'), replay.get('rateReceipts'),
                      replay.get('currentBindings'))
+    if 'roles' in replay:
+        for symbol, result in results.items():
+            result['coverage'] = coverage_summary(result)
+            path = replay['currentBindings'][symbol]['path']
+            if len(path) != 10 or not all(type(v) in (float, int) and 0 < v < float('inf') for v in path):
+                raise ValueError('Invalid forecast path: ' + symbol)
+            result['forecastPath'] = path
+            result['forecastScope'] = '트래커 방향 합의 v3 · 기준일 이후 10거래일 추정 · 지수 포인트'
     print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
                       'inputScope': '직접 입력의 두 관측값과 1.5 파일·종목 대조 · generatedOn은 파일 생성일 · 최초 공개일 미확정',
