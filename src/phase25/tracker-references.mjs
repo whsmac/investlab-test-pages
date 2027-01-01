@@ -1,3 +1,4 @@
+import {rateContext} from './rate-context.mjs';
 import {gpuMonthCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
@@ -1093,6 +1094,11 @@ export function trackerReference(id,input,fx,asOf){
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
+ if(!conflict&&['sofr','us2y','fed_target_range'].includes(id)){
+  const snapshot=key=>key===id?r:publicSnapshot(key,asOf);
+  const context=rateContext(asOf,snapshot('sofr'),snapshot('us2y'),snapshot('fed_target_range'));
+  if(context)comparisons.push(...context);
+ }
  comparisons.push(...historyReferences(id,asOf),...indexReferences(id,asOf),...scalarReferences(id,asOf));
  if(r.report)comparisons.push({source:r.report.source,url:r.report.url,
   detail:r.report.published+' 보도 · '+date.slice(0,10)+' 관측 재확인 · 최초 게시일 미확인 · 추가 관측 제외'+publicationNote(r.report.published,asOf)});
