@@ -1,8 +1,36 @@
 import unittest
-from scripts.phase25_replay_timing import release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_common_errors_require_identical_calendar_and_shared_input(self):
+        binding = dict(ticker='SPX', file='index.json', generatedOn='2026-01-31')
+        decision = dict(binding, previousValue=104, value=105, unit='pt')
+        symbols = ('NDX', 'SPX')
+        results = {s: dict(indicators=[dict(id='index', verifiedInput=dict(binding, pair={'unit': 'pt'}))])
+                   for s in symbols}
+        periods = {p: {} for p in ('prior', 'recent')}
+        for s in symbols:
+            periods['prior'][s] = dict(windows=[], scores=[dict(n=0, hits=0)])
+            dates = [f'2026-01-{i:02}' for i in (5, 6, 7, 8, 9, 12, 13, 14, 15, 16)]
+            w = dict(asOf='2026-01-02', through=dates[-1], sessions=dates, base=105, reported=100,
+                     decisions={'index': decision.copy()},
+                     predictions=[dict(estimate=102, evidence=[dict(id='index', date='2026-01-02')])])
+            periods['recent'][s] = dict(windows=[w], scores=[dict(n=1, hits=1, mapePct=2)], flatMapePct=5)
+        score = paired_scores(results, periods)['NDX']
+        self.assertEqual((score['common'], score['lowerError'], score['hits']), (1, 1, 1))
+        w['sessions'][0] = '2026-01-04'
+        with self.assertRaisesRegex(ValueError, 'calendars'):
+            paired_scores(results, periods)
+        w['sessions'][0] = '2026-01-05'
+        w['decisions']['index']['value'] = 104
+        with self.assertRaisesRegex(ValueError, 'shared input'):
+            paired_scores(results, periods)
+        periods['recent']['SPX'] = periods['prior']['SPX']
+        only = paired_scores(results, periods)['NDX']
+        self.assertIsNone(only['mapePct'])
+        self.assertFalse(only['windows'][0]['common'])
+
     def test_release_intervals_do_not_count_same_day_or_repeat_a_document(self):
         doc = dict(published='2026-12-09', url='https://example.org/release', observations=['2026-12-09'])
         reports = [doc, dict(doc), dict(doc, published='2026-12-20')]

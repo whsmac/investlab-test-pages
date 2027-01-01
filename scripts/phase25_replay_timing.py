@@ -2,6 +2,7 @@
 Or pipe phase25-replay.mjs DATA --bundle here with only the history CSV argument.
 Append --snapshot-csv to the bundled invocation for a single public 47-row CSV.
 Use --windows-csv instead for public decisions and report timing by historical cutoff.
+Use --paired-csv for 10-session v3 and unchanged-close errors on matched dates.
 Never attach private rows or promote them to model inputs.
 """
 import csv
@@ -9,6 +10,8 @@ import json
 import sys
 from collections import Counter, defaultdict
 from datetime import date
+from math import isclose
+from statistics import fmean
 from urllib.parse import urlparse
 
 
@@ -636,6 +639,86 @@ def release_interval(editions, previous, cutoff):
     return list(prior.values()), len(same)
 
 
+def paired_scores(results, periods):
+    """Compare the existing forecasts on identical realized trading sessions only."""
+    timeline = defaultdict(dict)
+    metrics = {}
+    for symbol, result in results.items():
+        registry = {r['id']: r for r in result['indicators']}
+        inputs = {k: r['verifiedInput'] for k, r in registry.items() if r['verifiedInput']}
+        for name in ('prior', 'recent'):
+            period = periods[name][symbol]
+            checked = []
+            for window in period['windows']:
+                start = window['asOf']
+                sessions = window.get('sessions') or []
+                if (symbol in timeline[start] or len(sessions) != 10 or sessions[-1] != window['through']
+                        or any(day(a) >= day(b) for a, b in zip([start] + sessions, sessions))):
+                    raise ValueError('Invalid realized sessions: ' + start)
+                evidence = window_decisions(window, inputs, set(registry))
+                prediction, = window['predictions']
+                base, actual, estimate = window['base'], window['reported'], prediction['estimate']
+                if any(type(v) not in (int, float) or not 0 < v < float('inf') for v in (base, actual, estimate)):
+                    raise ValueError('Invalid realized or forecast level: ' + start)
+                error = abs(100 * (estimate / actual - 1))
+                flat = abs(100 * (base / actual - 1))
+                hit = ((estimate > base) - (estimate < base)) == ((actual > base) - (actual < base))
+                checked.append((error, flat, hit))
+                timeline[start][symbol] = window
+                metrics[symbol, start] = dict(asOf=start, through=sessions[-1], period=name,
+                    inputs=len(evidence), base=base, reported=actual, estimate=estimate,
+                    error=error, flat=flat, hit=hit)
+            score, = period['scores']
+            if (score['n'] != len(checked) or score['hits'] != sum(h for _, _, h in checked)
+                    or (checked and (not isclose(score['mapePct'], fmean(e for e, _, _ in checked))
+                                     or not isclose(period['flatMapePct'], fmean(f for _, f, _ in checked))))):
+                raise ValueError('Stored replay scores do not reconcile: ' + symbol)
+    for start, windows in timeline.items():
+        both = len(windows) == 2
+        same = None
+        if both:
+            left, right = windows['NDX'], windows['SPX']
+            if left['sessions'] != right['sessions']:
+                raise ValueError('Different realized calendars: ' + start)
+            # Different index-specific eligibility is legitimate. A shared
+            # observation must nevertheless agree in dates, provider and value.
+            def used(w):
+                return {p['id']: (p, w['decisions'][p['id']]) for p in w['predictions'][0]['evidence']}
+            a, b = used(left), used(right)
+            same = left['decisions'] == right['decisions']
+            if any(a[k] != b[k] for k in a.keys() & b.keys()):
+                raise ValueError('Different shared input: ' + start)
+        for symbol, window in windows.items():
+            metrics[symbol, start].update(common=both, sessions=window['sessions'],
+                sameDecisions=same)
+    output = {}
+    for symbol in results:
+        rows = [metrics[symbol, start] for start in sorted(timeline) if symbol in timeline[start]]
+        common = [r for r in rows if r['common']]
+        output[symbol] = dict(windows=rows, common=len(common),
+            mapePct=fmean(r['error'] for r in common) if common else None,
+            flatMapePct=fmean(r['flat'] for r in common) if common else None,
+            hits=sum(r['hit'] for r in common), lowerError=sum(r['error'] < r['flat'] for r in common))
+    return output
+
+
+def write_paired(scores, stream):
+    stream.write('\ufeff')
+    writer = csv.writer(stream)
+    writer.writerow(['지수', '기간 구분', '동일 거래일', '지표 입력·제외 일치', '평가 기준일', '종료일',
+                     '직접 입력 수', '기준 종가(보고)', '10거래일 종가(보고)', 'v3 전망(추정)',
+                     'v3 절대백분율오차(%)', '기준 종가 유지 오차(%)', '오차 차이(%p)', '방향 적중',
+                     '거래일', '종가 출처', '범위'])
+    for symbol, result in scores.items():
+        for r in result['windows']:
+            writer.writerow([symbol, r['period'], '공통' if r['common'] else '단독',
+                             {True: '일치', False: '다름', None: ''}[r['sameDecisions']],
+                             r['asOf'], r['through'], r['inputs'], r['base'], r['reported'], r['estimate'],
+                             r['error'], r['flat'], r['error'] - r['flat'], int(r['hit']),
+                             ' | '.join(r['sessions']), 'Yahoo Finance · 1.5 market-index-benchmarks.json',
+                             '사후 모의 · 입력 최초 공개 시각 미확인 · 실제 발행 실적 제외'])
+
+
 def write_windows(results, periods, stream):
     rows = []
     sessions = defaultdict(set)
@@ -694,7 +777,8 @@ if __name__ == '__main__':
         archive = read_dates(stream)
     replay = json.load(sys.stdin)
     windows = sys.argv[2:] == ['--windows-csv']
-    export = windows or sys.argv[2:] == ['--snapshot-csv']
+    paired = sys.argv[2:] == ['--paired-csv']
+    export = paired or windows or sys.argv[2:] == ['--snapshot-csv']
     if export and 'roles' not in replay:
         raise ValueError('Snapshot CSV requires --bundle')
     if 'roles' in replay:
@@ -721,8 +805,13 @@ if __name__ == '__main__':
     extra = {}
     if 'savedTrends' in replay:
         extra['retained'] = retained_windows(replay['periods'], replay['savedTrends'])
+    if paired or ('roles' in replay and any('sessions' in w for p in replay['periods'].values()
+                                             for result in p.values() for w in result['windows'])):
+        extra['pairedScores'] = paired_scores(results, replay['periods'])
     if export:
-        if windows:
+        if paired:
+            write_paired(extra['pairedScores'], sys.stdout)
+        elif windows:
             write_windows(results, replay['periods'], sys.stdout)
         else:
             write_snapshot(results, sys.stdout)

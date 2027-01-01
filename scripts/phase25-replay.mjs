@@ -107,7 +107,8 @@ export function replay(rows,items,publication){
    if(d.shortage)entry.shortages.push({asOf,...d.shortage,...shortfalls.get(d.id),kind:'보고'});
   }
   if(seen.size!==indicators.size)throw Error(asOf+' 지표 누락');
-  windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath,decisions});
+  windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath,decisions,
+   sessions:publication?outcomes.map(r=>r.date):undefined});
  }
  const errors=windows.map(w=>Math.abs(100*(w.predictions[0].estimate/w.reported-1)));
  const hits=windows.filter(w=>Math.sign(w.predictions[0].estimate-w.base)===Math.sign(w.reported-w.base)).length;
