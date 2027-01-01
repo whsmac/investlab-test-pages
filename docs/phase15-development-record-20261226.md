@@ -1239,3 +1239,38 @@
 - 최신 실제 1단계 SPX·NDX 공통일 원자료 접근 제한 유지, 재요청/우회/합성하지 않음. 현 브랜치의 기존 공개판 문서와 12/28 SPX/NDX/TNX/WTI, 12/24 FX 이전 실제 확인 좌표만 reuse(최신 실제 파일/공통일 확인으로 주장하지 않음). B222 Trader/GIW는 실제 PHASE15_SEEN 및 같은 실행 피어 좌표로 제한 대조. FRED 직접 지수/ICE HY 및 Yahoo ^VIX 실행 환경 기존 차단 우회 없음; VIX와 HY 당회 원천 미점검, VXN 범위 외. Yahoo 공개 표시 12/30 기존 개발 근거와 신규 개인 수집/영수증 구분. M2 별도 경로 신규 판 없음; CFTC 기존 2단계 별도 [8a196d8](https://github.com/whsmac/investlab-test-pages/commit/8a196d80f534d244025a387c16e937a76cd10daf) 12/28 관측 두 행 실제 별도 저장·exact readback 확인, 재요청·재저장 없음; 기관 매수 일별 값 대체 금지.
 - Board RSS policy 12/30(회의록), speech 12/18 기존 최신 동일 각 1회 실제 확인, 신규 원문/요약/개인 저장 없음. 정책금리 실제 효력일 변경 없음; 12/31 동일 하한·상한 계정 쌍은 공식 변경판과 분리.
 - V2 정확 47개 대장 `2026-12-31T22:33:11.955Z` normalized stdout append: 신규 exact 대표 15, 기존 근거 재사용 5, 미공표/주기전 15, 정의 보류 6, 적격 보도 없음 3, 원천 실패 1(NQ), 미점검 2(VIX/HY). 정정 후보·불확정·별도 보조 항목은 신규 성공에 합산하지 않음. 기존 14판 불변, 신규 15번째 판. 새 공식 receipt/event/statusView 10/10 일치, manifest 80/80 키 유일, 실제 receipt collectedAt과 성공 상태 로컬 연계 검증 및 사후 checkpoint 실행. 영향을 받는 기존 5개 node test 파일 1회 실행 64/65; 실패 1은 합성 fixture의 고정 '2027-01-01'이 실제 KST 당일이 되어 더 이상 미래가 아닌 날짜 경계(실제 적재/보호 로직 실패 아님). 이 fixture만 retrievedOn 다음날 동적 미래일로 수정, 해당 단일 회귀 재검증 1/1 통과; 제품 보호 로직·저장 자료 변경 없음, 전체 스위트 재실행 안 함. 실제 사용자 로그인/서버/실기기 복원 및 최종 수용은 별도(0/59). TEST/main/2.5/실발송/권한/비용/스키마 변경 없음. 원문/관측 수치/쿼리/사용자 식별자/임시파일 GitHub 미수록.
+
+
+# 2027-01-02 KST · 정기 07:30 실행 실측 기록 (B222 실행 계약)
+- 실제 시작 기준 개발 HEAD [d9898d1](https://github.com/whsmac/investlab-test-pages/commit/d9898d107d75b5a91dfc03a111dac826ace49383), 07:30 게이트 이후 원천 수집. 동일 HEAD 코드, tracker intake, B216 보호 singleton checkpoint ownerCount=1, candidateCount=keyCount=55, 키 유일성 통과. 1월 1일 미국 신정 휴장: [Nasdaq 거래 달력](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule?display=b2b), [NYSE 달력](https://www.nyse.com/trade/hours-calendars), [NY Fed 휴일표](https://www.newyorkfed.org/aboutthefed/holiday_schedule.html), [Board 달력](https://www.federalreserve.gov/newsevents/calendar.htm) 실제 확인; Board 1/1 통계 발표 1/4로 이월. NYSE 이전 URL 302는 원문 성공으로 세지 않고 거래소 공개 달력 근거로 휴장 확인. Treasury 2Y 및 NY Fed ON RRP/SRF 1/1 신규 운용/시세 없음, SOFR 12/31 기준일 다음 영업일 공표 전, 신규 요청하지 않음. H.4.1 12/31 발표 기존 네 항목 재사용, 1/7 예정 이전으로 신규 날짜판 요청 안 함. 다른 관측일로 추정 금지.
+- B85 사전 checkpoint / 실제 신규 후보 --plan / 사후 checkpoint 정상 실행. 실제 후보 두 그룹(메타데이터, 원문 수치 아님):
+```json
+[
+  {
+    "group": "coinmetrics-btc",
+    "cycle": "2026-12-31",
+    "observation": "2026-12-31",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2027-01-01T22:30:07.956Z",
+    "sourceUrl": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-31&end_time=2026-12-31&page_size=2000"
+  },
+  {
+    "group": "crypto-fng",
+    "cycle": "2027-01-01",
+    "observation": "2027-01-01",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2027-01-01T22:30:07.281Z",
+    "sourceUrl": "https://api.alternative.me/fng/?limit=1"
+  }
+]
+```
+- 공식 Coin Metrics BTC UTC 12/31 완료일 1행, Alternative.me FNG UTC 1/1 공식 1행, 각각 이전 저장보다 새로운 날짜, 기존 정확 보호 history 한 행 전체와 비교; SERIALIZABLE/CAS append inserted=1 및 독립 verify exact_matches=1 각 1. 신규 공식 receipt/event 2/2; 공표시각 미확인 null. 이전 저장판 또는 공용 표시판 재요청 없음.
+- CDX IG/HY 12/31 확정 관측 실제 확인. 동일 1회 JSON 원문 재사용(2027-01-01T22:30:32.116Z), 새 5Y 만기와 거래 표본 수, IG 보고·HY 등가 스프레드 추정, 원천/관측일 보존. 신규 followup과 receipt 2/2 동시 append, 각 보호 실제 history/CAS와 독립 exact_matches=1, 1/1 휴장값을 12/31에서 이월하지 않음. 별도 원표 또는 가격 지수 대량 취득 없음.
+- B221 계정 신규 후보 묶음 5문서: append owners=1/added=5, 별도 verify owners=1/expected=verified=5, payload 전체 일치, recovery_items 모두 exact. phase15-account-proof exit 0, daily_review 및 plan review nq@2026-12-30, yahoo_review_days=[]; NQ 정정 12/30 1건 별도 보존, 신규·무변경 성과와 새 영수증에서 제외. 당회 신규 exact ACCOUNT_DAY_RECEIPTS 2: CoinBoss 12/31 ETF 집계(12/30 저장 이후 실제 후속 관측, 미확정 trailing zero 없음), Chief-rich NQ 12/31 연속물 2차 관측(전일 invalid-source 후 실제 성공, CME 정산 대체 아님). NQ 동일 날짜 정정 이력은 구분. 두 추가 별도 계정 문서: GPU Poet 2026-12 종료월 실제 보도 판(12/31 UTC 23:59:59 유효 범위 명시, H100 PCIe 80GB eBay 호가 추정) 1, FRED DFEDTARL/U 1/1 동일 날짜 하한·상한 쌍 1(정책 변경 효력일 아님). 1월 GPU 부분월 URL은 도달했으나 파서 정의/범위 검증 실패(gpu-month), 12월 종료월 저장과 별개로 새 부분월 재확인; GPU 종료월 receipt 형식은 ACCOUNT_DAY 대상 아님. WRESBAL/WTREGEN 12/30 주간 일평균 기존판으로 새 요청 없음. 실제 9/9 DB 문서 append/readback (공식 2, curated 2, account 5), 정정 1 제외 8건(대표 6지표+보조 계정 2).
+- B222 실제 GIW COMP/SOX 12/31 계정 checkpoint 및 기존 receipt + 1/1 거래소 휴장 근거로 양쪽 GIW 재사용(동일 원천 반복 호출 없음, 새 영수증 없음). Trader 2026 파일만 실제 재확인, 최신 12/29 유지; 실제 GIW 저장 키와 대조한 12/30~31 peer-gap-retry 2일은 Trader 원천에서만 보완, 휴장 2027 파일 요청하지 않음. 대장 Nasdaq는 이전 공백 때문에 failed, SOX 1/1 not-due. SPX·NDX 공통일 1단계 원자료 접근 기존 제한과 최신 확인 불가 유지, 과거 12/28 SPX/NDX/TNX/WTI, 12/24 FX 실제 기존 좌표만 reuse. 현 브랜치와 main GitHub tree에 해당 최신 Pages 산출물 없음, 접근 제한 우회·새 원천 이중 조회 없음. PHASE15_SEEN 그대로 사용; 실제 최신 GIW 저장 좌표는 계정 재사용 입력에 지정. 원천 공유는 기존 guardedLoader 동일 URL 1회 cache, 공식 FNG 별도 요청 1회, raw 중복 없음.
+- CNN FearGreedFlow CSV/스냅샷 비교 실제 응답의 UTC 1/1 tail은 NY 12/31 스냅샷과 날짜 경계 불일치, finalCloseConfirmed=false. 12/30~31 이전 충돌·미확정 및 휴장일 1/1 행 후보 총 3개 미저장, 성공/합계/receipt 제외; NQ와 구분. Yahoo ^VIX·ICE HY 직접 경로 이전 환경 접근 제한을 재시도하거나 우회하지 않음; 12/31 미처리 남아 둘 다 not-checked, VXN 범위 외. NDX 선행 P/E 공개 페이지 12/31 표시와 dataset licence 제한 실제 확인, 기존 CC BY API 정의/이용조건 차이로 신규 개인 데이터셋 기록 없음. 유료 필요 여부 미확인, 비용 없음.
+- BLS CPI 1/13·PPI 1/14, BEA PCE 1/28, 한국은행 1/20 06:00 KST 예정 실제 일정, Z.1 12/10 발표판 기존 동일. 새 원자료 없음. 연도 전환으로 BEA next-year 화면에서 해당 판 확인 안 되어 [현재 일정](https://www.bea.gov/news/schedule) 1회 실제 200, 2027-01-01T22:30:57.187Z 확인(12월 PCE 1/28), 기존 XLSX 미요청. FSR 기존 최신/no-new-edition; FINRA 11월 기존, FactSet 연말 전망 index no-new-preview-link. HBM SEMIXClub 1/1 no-new-quote, VLSI LTA 신규 없음, TrendForce 계약가 기존 발표판 재사용; 산업 재고 index retry, 연구 새 자료 없음. DRAM 12/31 기존 spot 별도 후보 7 / NAND 12/21 기존 session, BOK 생산자 가격지수와 혼합 금지. FilingsReport SPX/NDX 2026Q3 기존 참고, 새 전망/이익성장 대체 없음. Tickmill 동일 Goldman CTA 조건 및 Corgi 동일 SOX Bloomberg NTM 신규 적격 보도 검색 미발견. 다우 1/1 실제 휴장으로 새 보고 저장 없음. M2/CFTC 별도 2단계 HEAD [8a196d8](https://github.com/whsmac/investlab-test-pages/commit/8a196d80f534d244025a387c16e937a76cd10daf) 기존 동일, 12/28 CFTC 저장 재요청·재저장 없음.
+- Board RSS policy 12/30 회의록, speech 12/18 기존 최신 동일 각 1회 실제 확인. 원문/요약 재다운로드·개인 쓰기 없음. FOMC 목표 범위 변경 효력일 신규 없음.
+- V2 대장 `2027-01-01T22:32:57.449Z` 정확 normalized stdout append. 47/47 행: 신규 exact representative 6, 기존 근거 재사용 5, 미공표/주기전 25, 정의 보류 4, 적격 보도 없음 3, 실패 2(Trader 누락 및 GPU 1월 부분월), 미점검 2(VIX/HY). 횟수는 단순 자료 취득과 DB 정확 readback, 보조 자료, 이전 정정 분리. 신규 공식 receipt/event/statusView 동일 id/variant/releaseId 및 collectedAt 2/2, manifest 86/86 키 유일, 로컬 상태에서 개인키/원천 관측값 노출 없음. 이전 15판 불변, 새 16번째 판. 영향 5개 node test 파일 1회 실행 64/65: 통합시험 1건은 임시 checkout의 기존 SEC 보조 모듈 import 누락(코드/실데이터 결함 아님). 동일 SHA의 누락 모듈을 가져온 뒤 해당 시험만 1/1 통과, 전체 스위트 중복 재실행/제품 코드 수정 없음. 사용자 로그인·실제 서버·실기기 복원 및 정식 수용 별도(0/59); TEST/main/2.5/발송·비용·권한·스키마 변경 없음. 원문/관측값/개인 식별자/SQL/임시 자료는 GitHub에 기록하지 않음.

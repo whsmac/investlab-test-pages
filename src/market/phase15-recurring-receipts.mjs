@@ -516,5 +516,43 @@ export const RECURRING_RECEIPTS=Object.freeze([
   "recurring": true,
   "retrievedOn": "2027-01-01",
   "releaseId": "2026-12-31"
+},
+  {
+  "id": "btc",
+  "key": "phase15_rec_btc_primary_20270102_e517c2b2b40d2e23",
+  "series": "COINMETRICS_BTC_PRICEUSD_1D",
+  "variant": "primary",
+  "count": 1,
+  "missing": 0,
+  "first": "2026-12-31",
+  "last": "2026-12-31",
+  "sha": "becff40a5067ffbbf92b9af44ffcb066bc78162504d594f9d1c60702dacf3c32",
+  "rowsSha": "e517c2b2b40d2e2381b865722989600f3d11bf48777bfb2b6a365eba97ead4d7",
+  "url": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-31&end_time=2026-12-31&page_size=2000",
+  "publishedOn": null,
+  "collectedAt": "2027-01-01T22:30:07.956Z",
+  "hashKind": "original-response-bytes",
+  "recurring": true,
+  "retrievedOn": "2027-01-02",
+  "releaseId": "2026-12-31"
+},
+  {
+  "id": "fear_greed",
+  "key": "phase15_rec_fear_greed_primary_20270102_5d37d48d2bbda6b6",
+  "series": "ALTERNATIVE_ME_BITCOIN_FNG",
+  "variant": "primary",
+  "count": 1,
+  "missing": 0,
+  "first": "2027-01-01",
+  "last": "2027-01-01",
+  "sha": "af2dc84521ca2cfdf6c2b37275dc4e8b69d2ed9c8e3af0aae522b3f1d70a5c37",
+  "rowsSha": "5d37d48d2bbda6b62e9d3ca53e4b1a808eb64d0d7d88bb6d1a7e773268db57ad",
+  "url": "https://api.alternative.me/fng/?limit=1",
+  "publishedOn": null,
+  "collectedAt": "2027-01-01T22:30:07.281Z",
+  "hashKind": "original-response-bytes",
+  "recurring": true,
+  "retrievedOn": "2027-01-02",
+  "releaseId": "2027-01-01"
 }
 ]);
