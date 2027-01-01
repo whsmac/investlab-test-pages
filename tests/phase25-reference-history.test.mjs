@@ -961,3 +961,29 @@ test('ICI 발표 전에는 Lipper 주간 보도를 별도로 표시하고 같은
  assert.equal(reportSamples(id,'2026-12-29').samples.at(-1).value,50.501);
  assert.equal(reportFacts(id,'2026-12-17').facts.at(-1)[1],'-21.61 십억 USD');
 });
+
+test('H.4.1 comparisons respect post-close publication and separate the weekly basis',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {displayComparisonContext}=await import('../src/phase25/input-routes.mjs');
+ const {reviewedWeek}=await import('../src/phase25/balance-comparison.mjs');
+ const before='2026-12-28',after='2026-12-29';
+ for(const [id,delta] of [['bank_reserves','-45340'],['tga','+50698'],['fed_assets'],['fed_treasuries']]){
+  const ref=day=>trackerReference(id,null,{},day);
+  const context=day=>displayComparisonContext({route:{id},reference:ref(day)},day,referencePlot(id,day));
+  assert.match(context(before),/^2026-12-16 수요일 잔액 .*2026-12-17 발표/);
+  assert.doesNotMatch(ref(before).note,/같은 주 평균/);
+  assert.equal(context(after).includes('주간 평균과 방향 반대'),!!delta);
+  if(!delta){
+   assert.doesNotMatch(ref(after).note,/같은 주 평균/);
+   continue;
+  }
+  assert.ok(ref(after).note.includes('평균 전주 대비 '+delta+' USD 백만 · 2026-12-29 대조'));
+  const {date,value,release}=referencePlot(id,after).samples.at(-1);
+  assert.ok(reviewedWeek(id,date,value,release,after));
+  assert.equal(reviewedWeek(id,date,value,release,before),undefined);
+  assert.equal(reviewedWeek(id,date,value+1,release,after),undefined);
+  assert.equal(reviewedWeek(id,date,value,{...release,link:''},after),undefined);
+  assert.equal(reviewedWeek(id,date,value,{...release,day:after},after),undefined);
+ }
+});

@@ -586,8 +586,13 @@ test('public changes retain quote units and distinguish delayed publication from
  assert.equal(ref('vix').display,'16.82 점');
  assert.match(ref('vix').note,/전망 기준일보다 늦음.*15:15:01-06:00/);
  assert.equal(ref('margin_debt').changeLabel,'전월 대비 -6.05%');
- assert.equal(ref('nasdaq100_forward_pe').changeLabel,'2026-12-02 대비 -1.26배');
- assert.equal(ref('nasdaq100_forward_pe').lateRelease,true);
+ const pe=ref('nasdaq100_forward_pe');
+ assert.equal(pe.changeLabel,'2026-11-10 대비 -0.57배');
+ assert.equal(pe.lateRelease,false);
+ assert.match(pe.note,/^2026-12-04 발표/);
+ const next=inputRoutes({used:[],excluded:[]},false,{},'2026-12-21').find(r=>r.route.id==='nasdaq100_forward_pe').reference;
+ assert.equal(next.changeLabel,'2026-12-02 대비 -1.26배');
+ assert.match(next.note,/^2026-12-18 발표/);
  assert.equal(ref('cpi_core').lateRelease,false);
  assert.equal(ref('m2').lateRelease,true);
  assert.equal(ref('cnn_fear_greed').changeLabel,undefined);

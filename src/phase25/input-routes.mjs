@@ -1,3 +1,4 @@
+import {isBoardBalance} from './observation-status.mjs';
 import {earlierGpuOffer,priorReview} from './archived-reports.mjs';
 import {operationBasis} from './rate-editions.mjs';
 import {caseShares} from './case-review.mjs';
@@ -278,8 +279,9 @@ function showComparison(parent,row,asOf,{change,hold}){
  if(!hold&&!change)return;
  const ref=row.reference;
  const later=!row.input&&!hold&&ref&&referenceAvailability(row.route.id,ref,asOf).later;
- const stamp=later&&validDay(ref.published)&&ref.published>asOf?
-  ref.published+' '+(ref.publicationKind||'공개')+' · ':'';
+ const event=later&&referenceRelease(row.route.id,ref);
+ const stamp=event?.afterClose&&event.published>=asOf?event.published+' 장 마감 후 발표 · ':
+  later&&validDay(ref.published)&&ref.published>asOf?ref.published+' '+(ref.publicationKind||'공개')+' · ':'';
  el(parent,'span',later?'사후 참고 · '+stamp+change:hold||change).className=hold||later?'route-hold':'route-change';
 }
 
@@ -357,6 +359,10 @@ export function observationContext({input,reference:ref,route},asOf,chart){
     if(saved.event?.published&&saved.laterEvent?.published>saved.event.published)
      return saved.event.published+' 동일 호가 보도 · '+saved.laterEvent.published+' 재보도';
     return;
+   }
+   if(isBoardBalance(route.id)){
+    const release=saved.event?.published;
+    return [saved.date+' 수요일 잔액 '+saved.value,release?release+' 발표':'발표일 미확인','보고 · 계산 제외'].join(' · ');
    }
    const basis={btc:'UTC 일말',srf:'전체 담보 · 시험 포함',dram_price:'DDR5 호가'}[route.id];
    return [saved.date+' 관측 '+saved.value,basis,saved.kind,'계산 제외'].filter(Boolean).join(' · ');
@@ -576,6 +582,9 @@ export function displayComparisonContext(row,asOf,chart){
  const expected=id==='m2'?'십억 USD':id==='nand_price'?'USD (공개 호가 세션 평균)':unit;
  if(match[3]!==expected||(id==='m2'&&unit!=='USD 십억')||
     (id==='nand_price'&&unit!=='USD/wafer'))return;
+ const week=isBoardBalance(id)&&b.balance?.week;
+ if(week?.opposite&&week.url===ref.url&&b.release?.day<asOf)
+  return chart.kind+' · '+pair.prior+' · 주간 평균과 방향 반대';
  return chart.kind+' · '+pair.prior;
 }
 

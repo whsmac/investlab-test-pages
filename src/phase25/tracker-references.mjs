@@ -31,7 +31,7 @@ import {operationBasis} from './rate-editions.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
+import {reviewedWeek} from './balance-comparison.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,ctaComparablePoints,RETAIL_REPORT,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
@@ -774,8 +774,15 @@ function comparison(id,r,asOf){
  if(Object.hasOwn(operationBasis,id))return operationBasis[id];
  if(id==='algo_buying')return '같은 보도 · CTA 1개월 횡보 가정 '+GS_FLOW.ctaMonth+' 십억 USD 추정 · 1주 전망과 합산하지 않음';
  if(id==='institutional_buying')return [fundFlowAt(asOf)?.detail,'CFTC ES·NQ 선물 포지션(계약 수) 별도 대조 · 현물 순매수·ETF 순발행과 구분 · 매매 목적 미확인 · 직접 입력 제외'].filter(Boolean).join(' · ');
- const basis=h41BasisReference(id,r.asOf);
- if(basis)return '같은 주 평균 '+basis.average+' USD 백만 (보고)';
+ if(isBoardBalance(id)&&r.unit==='USD 백만'&&r.kind==='보고'){
+  const edition=boardEdition(id,'Federal Reserve Board',r.asOf);
+  const basis=reviewedWeek(id,r.asOf,r.value,{day:edition?.date,link:r.url},asOf??reviewDay);
+  if(basis){
+   const delta=basis.averageWeeklyChange;
+   return '같은 주 평균 '+basis.average+' USD 백만 (보고) · 평균 전주 대비 '+
+    (delta>0?'+':'')+delta+' USD 백만 · '+basis.checkedOn+' 대조';
+  }
+ }
  if(id==='nasdaq100_growth_margin'){
   const q=NDX_Q3_REFERENCE;
   return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 구성사 기준 '+q.membershipAsOf+' · '+q.checkedOn+' 확인 · 연간 전망과 별도'+reviewNote(q.checkedOn,asOf);

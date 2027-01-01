@@ -1,9 +1,20 @@
 // Display only. Compare adjacent balances within one saved series. H.4.1
 // weekly averages have their own published change, never a chart endpoint.
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
+import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods,isBoardBalance} from './observation-status.mjs';
 
 const signed=value=>(value>0?'+':'')+value.toLocaleString('ko-KR');
+
+// The Wednesday balance and weekly average share a release but not a basis.
+// Require the stored review as well as the post-close publication.
+export function reviewedWeek(id,date,value,release,asOf){
+ const ref=h41BasisReference(id,date);
+ if(!ref||!validDay(asOf)||ref.wednesday!==value||ref.publication>=asOf||
+    ref.checkedOn>asOf||release?.day!==ref.publication||release.link!==ref.sourceUrl||
+    ![ref.average,ref.averageWeeklyChange].every(Number.isSafeInteger))return;
+ return ref;
+}
 
 export function balanceComparisons(id,plot,asOf){
  const weekly=isBoardBalance(id);
@@ -22,9 +33,8 @@ export function balanceComparisons(id,plot,asOf){
   const prior=plot.labels[i-1];
   const detail=basis+' · '+prior+' 대비 '+signed(delta)+' '+unit+' (계산)';
   b.balance={prior,delta,unit,detail};
-  const ref=weekly&&h41BasisReference(id,b.date);
-  if(!ref||ref.wednesday!==b.value||ref.publication>=asOf||ref.checkedOn>asOf||
-     b.release?.day!==ref.publication||b.release.link!==ref.sourceUrl)continue;
+  const ref=weekly&&reviewedWeek(id,b.date,b.value,b.release,asOf);
+  if(!ref)continue;
   const {average,averageWeeklyChange:change}=ref;
   const opposite=delta*change<0;
   b.balance.week={average,change,opposite,url:ref.sourceUrl,
