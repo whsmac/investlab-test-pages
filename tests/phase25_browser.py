@@ -112,6 +112,18 @@ with sync_playwright() as pw:
    search.fill('usdkrw')
    assert cards.count()==1 and buttons.first.inner_text()=='전체 1'
    if published and generated in ('2026-12-29','2026-12-30'):
+    conflicts=p.locator('summary').filter(has_text='출처 충돌 상세').first
+    conflicts.click()
+    entries=conflicts.locator('..').locator('p')
+    entries.first.wait_for()
+    def conflict_hosts(name):
+     links=entries.filter(has_text=name).locator('a')
+     return links.evaluate_all('es=>es.map(e=>e.hostname)')
+    assert 'fred.stlouisfed.org' in conflict_hosts('필라델피아 반도체 SOX')
+    assert len(conflict_hosts('필라델피아 반도체 SOX'))==2
+    assert ('www.coinboss.com' in conflict_hosts('비트코인 ETF'))==(generated=='2026-12-30')
+    assert ('littlebirdtrading.com' in conflict_hosts('CME 나스닥100'))==(generated=='2026-12-30')
+    conflicts.click()
     for term,expected in [('FGScore','cnn_fear_greed'),('2026-11-13 LSEG','sp500_forward_pe'),
                           ('^TNX','us10y'),('^GSPC','sp500'),('^NDX','nasdaq100'),('CL=F','wti')]:
      search.fill(term)

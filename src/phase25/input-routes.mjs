@@ -269,6 +269,40 @@ function valueCaveats({route,input,reference},asOf){
  return [timing,summary&&input?'참고 자료 '+summary:summary].filter(Boolean).join(' · ');
 }
 
+function sourceLink(parent,label,url){
+ if(!label||!url?.startsWith('https://'))return;
+ const link=el(parent,'a',label);
+ link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+}
+
+function conflictLinks(entry,row,asOf,chartFor){
+ const {route:{id},reference:ref}=row;
+ const seen=new Set();
+ function cite(label,url){
+  if(seen.has(url))return;
+  seen.add(url);
+  sourceLink(entry,' · '+label+' ↗',url);
+ }
+ // Prefer the dated audit over two links to the same ETF table. Its
+ // comparison counts are not observations of daily net flows.
+ const audit=id==='btc_etf'&&reportFacts(id,asOf);
+ if(audit){
+  for(const {label,url} of audit.citations)cite(label,url);
+  return;
+ }
+ const evidence=comparisonEvidence(id,ref,asOf,chartFor(row));
+ if(!evidence?.points.some(point=>point.url===ref.url))
+  cite(id==='btc_etf'?'Farside':ref.source,ref.url);
+ if(evidence){
+  el(entry,'small',evidence.timing);
+  for(const point of evidence.points)cite(point.text,point.url);
+ }else if(ref.cutoff?.alternate){
+  el(entry,'small',ref.cutoff.detail);
+  cite(ref.cutoff.source,ref.cutoff.url);
+  cite(ref.cutoff.alternate.source,ref.cutoff.alternate.url);
+ }
+}
+
 function indexButtons(parent,symbol,state,position){
  if(!state.switchTo)return;
  const group=el(parent,'div');
@@ -995,17 +1029,22 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  const conflicts=rows.filter(r=>routeConflict(r.reference).summary);
  if(conflicts.length){
   const notes=fold(box,'출처 충돌 상세 · '+conflicts.length+'개');
-  for(const {route,reference:r} of conflicts){
-   if(r.conflict)el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
-   for(const c of routeConflict(r).periods){
-    const entry=el(notes,'p',route.label+' · '+c.conflictPeriod+' · '+c.detail);
-    for(const [source,url] of [[c.comparisonSource,c.comparisonUrl],[c.source,c.url]]){
-     if(!url)continue;
-     const link=el(entry,'a',' · '+source+' ↗');
-     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  notes.ontoggle=()=>{
+   if(!notes.open)return;
+   notes.ontoggle=null;
+   for(const row of conflicts){
+    const {route,reference:r}=row;
+    if(r.conflict){
+     const entry=el(notes,'p',route.label+' · '+r.date+' · '+r.source+' '+r.display+' · '+r.kind+' · '+r.note);
+     conflictLinks(entry,row,asOf,chartFor);
+    }
+    for(const c of routeConflict(r).periods){
+     const entry=el(notes,'p',route.label+' · '+c.conflictPeriod+' · '+c.detail);
+     sourceLink(entry,' · '+c.comparisonSource+' ↗',c.comparisonUrl);
+     sourceLink(entry,' · '+c.source+' ↗',c.url);
     }
    }
-  }
+  };
  }
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
@@ -1363,9 +1402,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     if(comparisons.length)sources.ontoggle=()=>{
      if(!sources.open)return;
      sources.ontoggle=null;
-     for(const {source,url,detail} of comparisons){
-      const link=el(el(sources,'p'),'a',source);
-      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+     for(const {source,url,detail,comparisonSource,comparisonUrl} of comparisons){
+      const entry=el(sources,'p');
+      sourceLink(entry,source,url);
+      if(comparisonSource&&comparisonUrl!==url)sourceLink(entry,' · '+comparisonSource+' ↗',comparisonUrl);
       el(sources,'small',detail);
      }
     };
