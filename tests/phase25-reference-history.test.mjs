@@ -1088,3 +1088,33 @@ test('발간 월과 관측일을 따로 대조하며 연말 전망 대상일은 
  }
  assert.doesNotMatch(notes('pension_buying','2026-12-29').find(s=>s.includes('83 십억 USD')),/기준일 이후/);
 });
+
+test('보관본의 연간 EPS와 개인 고객 누적 수급은 후속 자료 공개 전에 별도 수치로만 연결한다',async()=>{
+ const {reportFacts,reportSamples}=await import('../src/phase25/report-samples.mjs');
+ const {sterlingFacts}=await import('../src/phase25/annual-reports.mjs');
+ const {NDX_STERLING_EPS:s}=await import('../src/market/phase15-use-followup.mjs');
+ const day='2026-12-28',eps='nasdaq100_growth_margin',retail='retail_buying';
+ assert.equal(reportFacts(eps,s.published),null);
+ assert.equal(sterlingFacts(day,{...s,points:[...s.points,s.points[2]]}),null);
+ assert.equal(sterlingFacts(day,{...s,points:s.points.map(p=>({...p,estimate:true}))}),null);
+ assert.deepEqual(reportFacts(eps,day).facts,[['2025년 보고','20%'],['2026년 추정','46%'],['2027년 추정','27%']]);
+ assert.match(reportFacts(eps,day).timing,/순이익률 미확보/);
+ assert.equal(reportFacts(retail,'2026-12-25'),null);
+ assert.equal(reportSamples(retail,day),null);
+ const prior=reportFacts(retail,day);
+ assert.equal(prior.facts[0][1],'-34.06 십억 USD');
+ assert.match(prior.timing,/세부 합계 -34\.05 .*합계−보고액 \+0\.01 .*원인 미확인/);
+ assert.equal(reportFacts(retail,'2026-12-29'),null);
+ assert.match(reportFacts(eps,'2026-12-29').basis,/Chart in Motion/);
+});
+
+test('H100 호가 비교판 이전에는 보도일이 확인된 중고 이동 표본만 표시한다',async()=>{
+ const {reportFacts}=await import('../src/phase25/report-samples.mjs');
+ const read=day=>reportFacts('gpu_price',day);
+ assert.equal(read('2026-12-21').facts.at(-1)[0],'2026-12-13 기준 · 9건');
+ const f=read('2026-12-28');
+ assert.deepEqual(f.facts,[['2026-12-13 기준 · 9건','27,999 USD/카드'],['2026-12-20 기준 · 8건','28,500 USD/카드']]);
+ assert.match(f.timing,/표본 중복 가능/);
+ assert.match(f.kind,/호가와 별도/);
+ assert.equal(read('2026-12-29'),null);
+});

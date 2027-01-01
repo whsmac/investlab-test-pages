@@ -4,7 +4,7 @@ import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
-import {roundedFlow} from './fund-flow-reference.mjs';
+import {roundedFlow,clientBreakdown} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
@@ -449,7 +449,7 @@ function referenceComparisons(id,asOf){
    ' · 시장 전체 합산 제외'+publicationNote(weekly.published,asOf)},
    {source:ytd.source,url:ytd.url,detail:ytd.reportDate+' 보고서 기준 · '+ytd.published+' 보도 · '+sample.kind+' · '+
     label+' 고객 '+amount(ytd)+' · '+ytd.basis+
-    ' · 주식 '+ytd.breakdown[key].stock+' / ETF '+ytd.breakdown[key].etf+' '+sample.unit+' (보고 합계 유지) · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
+    ' · 주식 '+ytd.breakdown[key].stock+' / ETF '+ytd.breakdown[key].etf+' '+sample.unit+' ('+(clientBreakdown(sample,key)?.note??'세부 합계 확인 보류')+') · 주간 합산 제외'+publicationNote(ytd.published,asOf)},
    {source:sample.source,url:sample.url,detail:basis(sample)+amount(sample)+
    ' · 시장 전체 합산 제외'+publicationNote(sample.published,asOf)},
    {source:d.source,url:d.url,detail:basis(d)+(d[key]==='sell'?'순매도':'순매수')+

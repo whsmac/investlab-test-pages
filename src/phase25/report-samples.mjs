@@ -1,5 +1,5 @@
-import {fundFlowFacts} from './fund-flow-reference.mjs';
-import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
+import {fundFlowFacts,retailClientFacts} from './fund-flow-reference.mjs';
+import {ndxAnnualReport,spAnnualReport,sterlingFacts} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 // Display-only observations from existing 1.5 reports. Never infer a close
@@ -12,9 +12,9 @@ import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {RETAIL_REPORT,ctaComparablePoints} from '../market/phase15-use-followup.mjs';
+import {GPU_EXECUTED_ROLLING,RETAIL_REPORT,ctaComparablePoints} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
-import {spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
+import {gpuOfferPair,spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
 // These are differences between published estimates, never daily returns.
@@ -140,9 +140,26 @@ export function reportSamples(id,asOf){
  }
 }
 
+// These are overlapping transaction samples, not consecutive quotes.
+function executionFacts(asOf){
+ const g=GPU_EXECUTED_ROLLING;
+ const pair=g.points.filter(p=>validDay(p.published)&&p.published<asOf).slice(-2);
+ if(pair.length!==2||pair[0].source!==pair[1].source||pair[0].url===pair[1].url||
+    pair[0].date>=pair[1].date||pair[0].published>=pair[1].published||
+    !pair.every(p=>validDay(p.date)&&p.date<=p.published&&p.source&&p.url?.startsWith('https://')&&
+     Number.isFinite(p.value)&&p.value>0&&Number.isInteger(p.sample)&&p.sample>0))return null;
+ const facts=pair.map(p=>[p.date+' 기준 · '+p.sample+'건',p.value.toLocaleString('en-US')+' '+g.unit]);
+ return {basis:g.sku+' · CCIR',kind:g.kind+' · 호가와 별도',facts,perSource:true,
+  timing:pair.map(p=>p.date+' 기준 → '+p.published+' 보도').join(' · ')+' · '+g.method,
+  links:pair.map(p=>p.url),citations:pair.map((p,i)=>({url:p.url,
+   label:[p.source,p.published+' 보도',facts[i].join(' · '),p.basis,g.method].filter(Boolean).join(' · ')}))};
+}
+
 // Different metrics, providers and coverage counts are not time series.
 export function reportFacts(id,asOf){
  if(!validDay(asOf))return null;
+ if(id==='gpu_price'&&asOf<gpuOfferPair.published)return executionFacts(asOf);
+ if(id==='retail_buying'&&asOf<RETAIL_REPORT.published)return retailClientFacts(asOf);
  // Never use the later ICI edition to fill an earlier weekly chart.
  if(id==='institutional_buying'&&asOf<ICI_DOMESTIC.published)return fundFlowFacts(asOf);
  if(id==='btc_etf'){
@@ -172,7 +189,7 @@ export function reportFacts(id,asOf){
    facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
  if(id==='nasdaq100_growth_margin'){
   const report=ndxAnnualReport(asOf);
-  if(!report)return null;
+  if(!report)return sterlingFacts(asOf);
   const {date:day,url,eps,sales,source}=report;
   return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
    timing:day+' 자료 기준 · 성장률 산정일 미확인 · 컨센서스와 자체 추정 간 증감 비교 제외',

@@ -1,5 +1,5 @@
 import {validDay} from '../market/phase15-model.mjs';
-import {NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
+import {NDX_CY_ESTIMATE,NDX_STERLING_EPS} from '../market/phase15-use-followup.mjs';
 import {annual} from './earnings.mjs';
 
 // The snapshot date is not a publication date. Never fill a missing
@@ -30,4 +30,20 @@ export function spAnnualReport(asOf){
 // A provider URL can also be used for other metrics or editions.
 export function citesAnnualReport(ref,report){
  return !!report&&ref.comparisons?.some(c=>c.source===report.source&&c.url===report.url&&c.detail===report.detail);
+}
+
+// Separate annual EPS estimates from quarterly earnings and net margins.
+export function sterlingFacts(asOf,record=NDX_STERLING_EPS){
+ const {asOf:date,published,source,url,points}=record;
+ if(![date,published,asOf].every(validDay)||date>published||published>=asOf||
+    !source||!url?.startsWith('https://')||!Array.isArray(points))return null;
+ const facts=[];
+ for(const year of [2025,2026,2027]){
+  const rows=points.filter(p=>p?.year===year);
+  if(rows.length!==1||!Number.isFinite(rows[0].value)||rows[0].estimate!==(year!==2025))return null;
+  facts.push([year+'년 '+(rows[0].estimate?'추정':'보고'),rows[0].value+'%']);
+ }
+ const timing=date+' 기준 · '+published+' 보고 · 연간 EPS 성장률 · 연간 순이익률 미확보';
+ return {basis:'Sterling Capital · 연간 EPS 성장률',kind:'보고·추정 · 분기 실적과 별도',
+  timing,links:[url],citations:[{url,label:source+' · '+timing}],facts};
 }

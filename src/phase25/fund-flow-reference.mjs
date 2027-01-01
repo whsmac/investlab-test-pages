@@ -1,4 +1,4 @@
-import {LIPPER_US_EQUITY as fund} from '../market/phase15-use-followup.mjs';
+import {BOFA_CLIENT_FLOW,LIPPER_US_EQUITY as fund} from '../market/phase15-use-followup.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods} from './observation-status.mjs';
 import {trackerAges} from './tracker-model.mjs';
@@ -44,4 +44,28 @@ export function fundFlowFacts(asOf){
   facts,links:[...new Set(reports.map(p=>p.url))],
   citations:reports.map((p,i)=>({label:source+' · '+p.date+' 종료 주간 · '+p.published+
    (i<2?' 보도':' 후속 보도')+' · '+amount(p),url:p.url}))};
+}
+
+// The reported net is authoritative for the citation. Component arithmetic
+// is a separate check at the precision of the quoted billion-dollar amounts.
+export function clientBreakdown(sample,key){
+ const y=sample.ytd,net=y[key],{stock,etf}=y.breakdown[key];
+ if(sample.unit!=='십억 USD'||![stock,etf,net].every(v=>Number.isFinite(v)&&Number(v.toFixed(2))===v))return;
+ const hundredths=Math.round(stock*100)+Math.round(etf*100);
+ const sum=hundredths/100,delta=(hundredths-Math.round(net*100))/100;
+ const note=delta?'세부 합계 '+sum+' · 합계−보고액 '+(delta>0?'+':'')+delta+' '+sample.unit+' · 원인 미확인 · 보고 합계 유지':'세부 합계 일치';
+ return {net,stock,etf,sum,delta,note};
+}
+
+export function retailClientFacts(asOf){
+ const sample=BOFA_CLIENT_FLOW,y=sample.ytd;
+ if(![asOf,y.reportDate,y.published].every(validDay)||y.reportDate>y.published||
+    y.published>=asOf||!y.source||!y.url?.startsWith('https://'))return null;
+ const totals=clientBreakdown(sample,'retail');
+ if(!totals)return null;
+ const {net,stock,etf,note}=totals;
+ const timing=y.reportDate+' 보고서 기준 · '+y.published+' 보도 · '+note;
+ return {basis:'BofA 개인 고객 · 연초~'+y.reportDate,kind:sample.kind+' · 시장 전체와 별도'+(totals.delta?' · 세부 합계 불일치':''),
+  timing,links:[y.url],citations:[{url:y.url,label:y.source+' · '+timing+' · '+y.basis}],
+  facts:[['보고 순액',net+' '+sample.unit],['주식',stock+' '+sample.unit],['ETF',etf+' '+sample.unit]]};
 }

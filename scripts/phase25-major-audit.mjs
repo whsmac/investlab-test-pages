@@ -280,7 +280,30 @@ function verifyCardEvidence(id,asOf,hosted,facts,{scalars,follow,preview2027:ann
   verify([annual.url],[annual.earningsGrowth,annual.revenueGrowth,annual.netMargin].map(v=>v+'%'));
   assert.ok(facts.basis.includes(annual.published));
  }
+ if(id==='gpu_price'&&facts){
+  const trade=follow.GPU_EXECUTED_ROLLING;
+  const pair=trade.points.filter(p=>p.published&&p.published<asOf).slice(-2);
+  verify(pair.map(p=>p.url),pair.map(p=>p.value.toLocaleString('en-US')+' '+trade.unit));
+  for(const [i,p] of pair.entries()){
+   assert.equal(facts.facts[i][0],p.date+' 기준 · '+p.sample+'건');
+   assert.ok(facts.citations[i].label.includes(p.published+' 보도'));
+  }
+ }
+ const retail=follow.BOFA_CLIENT_FLOW.ytd;
+ if(id==='retail_buying'&&retail.published<asOf&&asOf<follow.RETAIL_REPORT.published){
+  const {stock,etf}=retail.breakdown.retail;
+  verify([retail.url],[retail.retail,stock,etf].map(v=>v+' 십억 USD'));
+  const gap=Number((stock+etf-retail.retail).toFixed(2));
+  assert.ok(facts.timing.includes(retail.reportDate)&&facts.timing.includes(retail.published));
+  if(gap)assert.ok(facts.timing.includes('합계−보고액 '+(gap>0?'+':'')+gap+' 십억 USD'));
+ }
  const ndx=follow.NDX_CY_ESTIMATE;
+ const sterling=follow.NDX_STERLING_EPS;
+ if(id==='nasdaq100_growth_margin'&&sterling.published<asOf&&asOf<ndx.asOf){
+  verify([sterling.url],sterling.points.map(p=>p.value+'%'));
+  assert.deepEqual(facts.facts.map(([name])=>name),sterling.points.map(p=>p.year+'년 '+(p.estimate?'추정':'보고')));
+  assert.ok(facts.timing.includes(sterling.asOf)&&facts.timing.includes(sterling.published));
+ }
  if(id==='nasdaq100_growth_margin'&&ndx.asOf<=asOf){
   const estimate=rows=>rows.find(([year])=>year===2027)[1]+'%';
   verify([ndx.url],[estimate(ndx.earnings),estimate(ndx.revenue),'미확보']);
