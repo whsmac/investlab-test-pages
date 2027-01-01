@@ -321,6 +321,23 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
  assert.equal(read('dow').date,'2026-12-24');
  assert.equal(read('nasdaq').date,'2026-12-24');
  assert.equal(read('btc').date,'2026-12-27');
+ for(const id of ['dow','nasdaq','btc']){
+  const r=read(id);
+  assert.equal(r.comparison.end,r.date);
+  assert.match(r.note,/장 마감 후.*당일 값 제외/);
+  if(id==='btc'){
+   assert.match(r.note,/2026-12-28 UTC 일말/);
+   assert.equal(r.excluded.url,r.url);
+  }else{
+   assert.match(r.note,/AP 장 마감 후 보도 2026-12-28T21:42:51Z/);
+   assert.match(r.excluded.url,/^https:\/\/apnews\.com\//);
+   assert.notEqual(r.excluded.url,r.url);
+   assert.notEqual(r.excluded.url,r.later.url);
+   assert.equal(r.event,null);
+   const row=rows.find(x=>x.route.id===id);
+   assert.equal(observationSplit(row,'2026-12-27').excluded,undefined);
+  }
+ }
  assert.equal(read('srf').value,'0 USD 백만');
  assert.equal(read('srf').receipt.late,true);
  assert.match(read('us2y').comparison.change,/0 bp/);

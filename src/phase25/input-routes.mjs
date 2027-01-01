@@ -401,6 +401,16 @@ const archivedUnits=new Map([
  ['dow','pt'],['nasdaq','pt'],['sox','pt'],['cdx_ig','bp'],['cdx_hy','가격 포인트'],
  ['btc','USD/BTC'],['dram_price','USD/칩'],['nasdaq100_futures','pt']
 ]);
+// A same-day report can sit between the selected observation and the
+// later headline. Keep its citation separate from both prices and dates.
+function excludedSession(id,point,asOf){
+ if(point?.date!==asOf||!point.url?.startsWith('https://')||!point.source)return;
+ if(id==='btc')return {url:point.url,source:point.source,
+  reason:asOf+' UTC 일말은 미국 장 마감 후 · 당일 값 제외'};
+ if(['dow','nasdaq'].includes(id)&&point.afterClose&&point.published===asOf&&point.session)
+  return {url:point.url,source:point.source,reason:point.session+' · 당일 값 제외'};
+}
+
 function archivedReading(id,asOf){
  const unit=archivedUnits.get(id);
  if(!unit||!validDay(asOf))return;
@@ -429,8 +439,9 @@ function archivedReading(id,asOf){
  const format=q=>referenceValue(id,q.value)+' '+unit;
  const basis=operationBasis[id]??(id==='btc'?'UTC 일말 기준가격 · 장중가와 별도':
   id==='dram_price'?'DDR5 호가 · 체결가 아님':p.credit?'공식 종가 미확인':'');
+ const excluded=i<plot.samples.length-1?excludedSession(id,plot.samples.at(-1),asOf):undefined;
  const note=[basis,laterCheck(p.credit?.checked,asOf),p.receipt?.late&&'종가 후 수집',
-  boundary||(!published&&'종가 전 공개 미확인'),'1.5 관측 · 모델 제외'].filter(Boolean).join(' · ');
+  boundary||(!published&&'종가 전 공개 미확인'),excluded?.reason,'1.5 관측 · 모델 제외'].filter(Boolean).join(' · ');
  let comparison={hold:p.comparisonHold||'같은 기준의 이전 관측 미확인'};
  if(a&&eligible(a)&&a.date<p.date&&!p.comparisonHold&&!p.excludeChange&&move?.prior===a.date&&
     Number.isFinite(move.delta)&&(!p.daily||move.value===a.value&&move.url===a.url)){
@@ -438,7 +449,7 @@ function archivedReading(id,asOf){
    change:pointChange(p),basis:move.gapNote||'보관 관측값 비교'};
  }
  return {date:p.date,value:format(p),source:p.source,url:p.url,kind:plot.kind,
-  receipt:p.receipt,event,note,creditChecked:p.credit?.checked,archivedComparison:comparison};
+  receipt:p.receipt,event,note,excluded,creditChecked:p.credit?.checked,archivedComparison:comparison};
 }
 
 // An earlier observation recovered later is evidence, never an issued input.
@@ -769,7 +780,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
    const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
    return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
-   r.review?.url||cutoffPoint(r.later,asOf)?.detail||(r.held?rows[i].reference.note:undefined),
+   r.review?.url||r.excluded?.url||cutoffPoint(r.later,asOf)?.detail||(r.held?rows[i].reference.note:undefined),
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
@@ -1452,6 +1463,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
       const saved=el(provenance,'p',[reading.date,reading.conflict||reading.value,reading.kind,reading.note].join(' · ')+' · ');
       const link=el(saved,'a',reading.source);
       link.href=reading.url;link.target='_blank';link.rel='noopener noreferrer';
+      if(reading.excluded&&reading.excluded.url!==reading.url)
+       sourceLink(saved,' · 제외 근거 · '+reading.excluded.source+' ↗',reading.excluded.url);
       if(reading.other){
        const second=el(saved,'a',' · '+reading.other.source);
        second.href=reading.other.url;second.target='_blank';second.rel='noopener noreferrer';

@@ -19,7 +19,7 @@ function earlierObservation(id,ref,asOf){
  const r=observationSplit(row,asOf);
  if(!r.later||!r.date)return null;
  const c=observationComparison(row,r,asOf);
- const links=[r.url,c.url,...(c.separate?.points??[]).map(p=>p.url)].filter(Boolean);
+ const links=[r.url,c.url,r.excluded?.url,...(c.separate?.points??[]).map(p=>p.url)].filter(Boolean);
  check(links.every(url=>typeof url==='string'&&url.startsWith('https://')));
  return {
   date:r.date,source:r.source,kind:r.kind,display:r.value||null,
