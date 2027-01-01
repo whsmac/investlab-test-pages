@@ -1,4 +1,5 @@
-import {caseReports,earlierCase,caseTiming,mixedTiming,pairTiming} from './case-reports.mjs';
+import {SOFR_METHOD} from '../market/phase15-nyfed-sofr-policy.mjs';
+import {caseReports,caseDifference,earlierCase,caseTiming,mixedTiming,pairTiming} from './case-reports.mjs';
 import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
@@ -108,6 +109,28 @@ function valuationCoverage(id,cases,asOf){
    windows.length+'건 (직전 표와 같은 배수·평균 '+repeated+'건 포함) · 일별 변동·모델 입력 제외'};
 }
 
+// An intervening SOFR effective date bounds the scheduled publication.
+// It does not prove when FRED posted a particular edition.
+export function earlierComparison(id,pair,start,end,days){
+ if(!['sofr','cnn_fear_greed'].includes(id)||!pair?.from||!validDay(start)||!validDay(end)||
+    !validDay(pair.from)||!validDay(pair.to)||pair.from<start||pair.to>=end)return;
+ const cnn=id==='cnn_fear_greed';
+ const delta=caseDifference(id,{...pair,unit:cnn?'점':'%'});
+ if(!delta||![pair.fromUrl,pair.toUrl].every(u=>u?.startsWith('https://')))return;
+ let basis;
+ if(cnn){
+  if(!['from','to'].every(k=>validDay(pair[k+'Edition'])&&pair[k+'Edition']>=pair[k]&&pair[k+'Edition']<end))return;
+  basis='종료일 전 보도 · '+pair.fromEdition+' / '+pair.toEdition;
+ }else{
+  const i=days.indexOf(pair.from),next=days[i+2];
+  if(i<0||days[i+1]!==pair.to||!validDay(next)||next<=pair.to||next>=end)return;
+  basis='다음 영업일 공표 규칙상 '+next+'까지 공표 추정 · 실제 게시 시각 미확인';
+ }
+ const change=(delta.value>0?'+':'')+delta.value+' '+delta.unit;
+ return {change,basis,url:cnn?pair.toUrl:SOFR_METHOD,
+  text:pair.from+' → '+pair.to+' · '+change+' · '+basis+' · 사후 참고 · 모델 제외'};
+}
+
 export function referenceCoverage(id,previous,cases,asOf){
  if(id==='nasdaq100_forward_pe'||id==='sox_forward_pe')return valuationCoverage(id,cases,asOf);
  if(id==='institutional_buying')return weeklyFundCoverage(cases,asOf);
@@ -184,7 +207,11 @@ export function referenceCoverage(id,previous,cases,asOf){
  });
  if(cnn||id==='sofr')daily.forEach((w,i)=>{
   w.earlier=earlierCase(id,eligible[i],previous,indexed);
-  if(w.earlier.from)w.unit=cnn?'점':ref.unit;
+  if(w.earlier.from){
+   w.unit=cnn?'점':ref.unit;
+   w.lead=earlierComparison(id,w.earlier,eligible[i].start,w.end,sorted);
+   if(w.lead)w.earlier.note=w.lead.text;
+  }
  });
  // Preserve isolated close reports on verified trading dates, without
  // promoting them to a matching pair or inferring their release dates.

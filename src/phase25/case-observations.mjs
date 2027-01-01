@@ -90,7 +90,7 @@ export function caseUseGrid(unique,symbol,asOf,sessions,readers){
  return [...grid.values()].map(cells=>[...cells.values()].map(c=>{
   const status=c.primary?'관측표':c.support?'별도 근거만':'수치 미확인';
   const record=c.reader.read(c.session);
-  return {...c,status,count:c.primary+c.support-c.common,role:record.role,reason:record.reason};
+  return {...c,status,count:c.primary+c.support-c.common,lead:record.lead,role:record.role,reason:record.reason};
  }));
 }
 
@@ -104,8 +104,8 @@ function useCitation({fields,use}){
 }
 
 export function caseUseRows(grid,symbol,asOf){
- return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점',...Object.values(usePeriods)],
+ return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점',...Object.values(usePeriods),'선행 구간 증감·공표 근거(모델 제외)','선행 근거 URL'],
   ...grid.flat().map(c=>[symbol,asOf,c.reader.id,c.reader.label,c.session.start,c.session.end,
    c.status,c.count,c.primary,c.support,c.common,c.role,c.reason,c.evidence.map(useCitation).join(' | '),
-   ...Object.keys(usePeriods).map(k=>c.evidence.filter(e=>(e.use.period??'unknown')===k).length)])];
+   ...Object.keys(usePeriods).map(k=>c.evidence.filter(e=>(e.use.period??'unknown')===k).length),c.lead?.text,c.lead?.url])];
 }

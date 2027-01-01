@@ -573,6 +573,22 @@ function caseUsePanel(parent,symbol,asOf,sessions,openCase){
    const bar=el(row,'div');
    bar.className='use-track';
    const actions=el(row,'section');
+   const leads=cells.filter(c=>c.lead);
+   if(leads.length){
+    const info=fold(row,'선행 구간 증감 · '+leads.length+'건 (모델 제외)');
+    info.className='case-leads';
+    const items=el(info,'section');
+    items.className='use-links';
+    for(const {session,lead} of leads){
+     const go=el(items,'button',session.end+' 사례 · '+lead.text);
+     go.type='button';
+     go.onclick=()=>openCase(id,session.end,go);
+    }
+    if(id==='sofr'){
+     const a=el(info,'a','뉴욕 연은 공표 기준 ↗');
+     a.href=leads[0].lead.url;a.rel='noopener noreferrer';a.target='_blank';
+    }
+   }
    const links=el(row,'section');
    links.className='use-links';
    for(const [i,group] of groups.entries()){

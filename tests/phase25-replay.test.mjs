@@ -935,5 +935,22 @@ test('사후 보도와 상충하는 수치를 종료일 전 공개로 합산하�
   indexObservations(unique,'NDX',asOf,end,reader,{reason:'보류'},[item],[item]);
  }
  const grid=caseUseGrid(unique,'NDX',asOf,new Map([[end,{end}]]),[reader]);
- assert.deepEqual(caseUseRows(grid,'NDX',asOf)[1].slice(14),[0,0,1,0,1]);
+ assert.deepEqual(caseUseRows(grid,'NDX',asOf)[1].slice(14,19),[0,0,1,0,1]);
+});
+
+test('선행 증감은 SOFR 후속 적용일 또는 양쪽 CNN 보도가 종료일 전에 확인된 경우만 표시한다',async()=>{
+ const {earlierComparison}=await import('../src/phase25/case-coverage.mjs');
+ const dates=['2026-09-21','2026-09-22','2026-09-23','2026-09-24'];
+ const [from,to,next,end]=dates;
+ const pair={from,to,fromValue:4.1,toValue:4.12,fromUrl:'https://example.org/1',toUrl:'https://example.org/2'};
+ const review=(days,until=end)=>earlierComparison('sofr',pair,from,until,days);
+ assert.equal(review(dates).change,'+2 bp');
+ assert.match(review(dates).basis,/2026-09-23까지 공표 추정/);
+ assert.equal(review(dates,next),undefined);
+ assert.equal(review([from,to,end]),undefined);
+ assert.equal(review([from,to]),undefined);
+ const news=day=>earlierComparison('cnn_fear_greed',{...pair,fromEdition:from,toEdition:day},from,end,dates);
+ assert.equal(news(next).change,'+0.02 점');
+ assert.equal(news(end),undefined);
+ assert.equal(news(from),undefined);
 });
