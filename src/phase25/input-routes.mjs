@@ -7,7 +7,7 @@ import {levels,evidenceLevel,caseStats,shortReasons,caseOverview,caseSummary,cas
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
-import {priceCitations} from './inflation-editions.mjs';
+import {priceCitations,inflationSpread} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
@@ -137,8 +137,9 @@ export function referenceAvailability(id,ref,asOf){
 function releaseCitation(id,ref,asOf){
  const event=referenceRelease(id,ref);
  if(!event)return null;
- const detail=[event.published,event.timing,releaseBoundary(event,asOf)].filter(Boolean).join(' · ');
- return {source:event.source,url:event.url,detail};
+ const spread=inflationSpread(id,ref,asOf);
+ const detail=[event.published,event.timing,releaseBoundary(event,asOf),spread?.detail].filter(Boolean).join(' · ');
+ return {...spread,source:event.source,url:event.url,detail};
 }
 
 // Count dated evidence on the visible chart only. An observation date,

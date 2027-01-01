@@ -1,3 +1,4 @@
+import {referenceRelease} from './receipt-calendar.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -57,8 +58,7 @@ export function inflationEditions(item){
 
 // The edition used to read a historical point can postdate its first release.
 // Keep that provenance out of the release calendar and v3 eligibility.
-export function priceEdition(id,url,asOf,date){
- const ref=PUBLIC_GAP_REFS[id];
+export function priceEdition(id,url,asOf,date,ref=PUBLIC_GAP_REFS[id]){
  if(!ref||!validDay(asOf))return;
  if(id==='cpi_headline')return {edition:'BLS 월별 역사표 · 갱신형 링크 · 판본일 미확인'};
  const bea=id.startsWith('pce_');
@@ -84,4 +84,46 @@ export function priceCitations(samples){
  }
  return groups.map(({start,end,url,edition,previous})=>({source:'관측월별 인용판',
   detail:start+(start===end?'':'~'+end)+' · '+edition+(previous?' · '+start+' 전월 비교는 판본 간 수정 가능':''),url}));
+}
+
+// Compare the two displayed annual rates, never the index levels. Publication
+// of a month does not imply that earlier values belong to that same edition.
+export function inflationSpread(id,ref,asOf,refs=PUBLIC_GAP_REFS){
+ const match=/^(cpi|ppi|pce)_(headline|core)$/.exec(id);
+ if(!match||!validDay(asOf)||!validDay(ref?.date+'-01'))return;
+ const family=match[1],keys=[family+'_headline',family+'_core'];
+ const published=referenceRelease(id,ref)?.published;
+ if(!validDay(published)||published>=asOf||ref.url!==refs[id]?.url)return;
+ const [headline,core]=keys.map(key=>refs[key]);
+ if(!keys.every(key=>refs[key]?.unit==='%'&&refs[key].asOf===ref.date+'-01'&&
+    referenceRelease(key,ref)?.published===published))return;
+ function pair(month){
+  const rates=[];
+  for(const key of keys){
+   const series=refs[key];
+   if(!Array.isArray(series.points)||!series.source||!series.kind||!series.note)return;
+   const rows=series.points.filter(p=>p?.date?.slice(0,7)===month);
+   if(rows.length!==1||rows[0].date!==month+'-01'||!Number.isFinite(rows[0].value))return;
+   const p=rows[0],url=p.sourceUrl??series.url;
+   if(!url?.startsWith('https://')||url!==series.url)return;
+   const edition=priceEdition(key,url,asOf,p.date,series)?.editionDate;
+   if(edition!==published&&!(key==='cpi_headline'&&month===ref.date&&!edition))return;
+   rates.push(Math.round(Number(p.value.toFixed(1))*10));
+  }
+  return {rates,gap:rates[0]-rates[1]};
+ }
+ const fmt=n=>(n/10).toFixed(1);
+ const current=pair(ref.date);
+ if(!current||ref.display!==fmt(current.rates[keys.indexOf(id)])+' %')return;
+ const previous=new Date(ref.date+'-01T00:00:00Z');
+ previous.setUTCDate(0);
+ const priorMonth=previous.toISOString().slice(0,7),prior=pair(priorMonth);
+ const [a,b]=current.rates;
+ const other=id===keys[0]?core:headline;
+ const detail=ref.date+' 전년 동월비 · 전체 '+fmt(a)+'% − 근원 '+fmt(b)+'% = '+fmt(current.gap)+
+  '%p (표시값 기준 계산) · 전체 '+headline.kind+' · 근원 '+core.kind+
+  (prior?' · 같은 발표판 '+priorMonth+' 격차 '+fmt(prior.gap)+'%p → '+ref.date+' '+fmt(current.gap)+'%p':
+   ' · 전월 격차 비교 보류')+(family==='ppi'?' · 근원에 무역서비스 포함':'')+
+  (family==='cpi'?' · 전체 역사표 판본일 미확인':'')+' · 모델 입력 제외';
+ return {detail,comparisonSource:other.source,comparisonUrl:other.url};
 }
