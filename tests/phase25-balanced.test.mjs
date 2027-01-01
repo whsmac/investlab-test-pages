@@ -377,6 +377,7 @@ test('published input restrictions survive close projection and raw pair verific
  const observations=[1,2].map(i=>({ticker:'SPX',date:date(i),close:100+i}));
  const verify=data=>verifyPublishedPair(row,new Map([['market-index-benchmarks',data]]),date(2));
  assert.equal(verify({observations}).previousValue,101);
+ assert.throws(()=>verify({observations,sourceUrl:'https://fred.stlouisfed.org/data/DGS2'}),/입력 제한/);
  for(const flag of [{private:true},{scope:'private-descriptive-only'},{alternativeDefinition:true},{curatedReport:true},{trackerFact:true},
    {historicalPointInTimeEligible:false},{modelEligible:false},{estimated:true},{provisional:true}]){
   assert.equal(reportedClose({...observations[0],...flag}),false);

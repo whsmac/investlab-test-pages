@@ -7,7 +7,7 @@ import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
 import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows,parallelEvidence,filterEvidence} from './case-supplements.mjs';
-import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
+import {reportedChartPoint,inputPairSource} from './public-inputs.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 
@@ -33,7 +33,7 @@ export function directReader(input,item){
  return ({end,from,to,status})=>{
   if(!from||!to||from>=to||to>end)return;
   const a=series.get(from),b=series.get(to);
-  if(![a,b].every(p=>p&&Number.isFinite(p.value)&&reportedClose(p)&&matchesInputSeries(input.id,p))||quoteBreak(a,b))return;
+  if(![a,b].every(p=>reportedChartPoint(input.id,p))||quoteBreak(a,b))return;
   if([a,b].some(p=>(p.source||item.binding?.source)!==input.source))return;
   const sign=Math.sign(input.fields?.[0]-input.previousValue);
   if(!Number.isFinite(sign)||input.signs?.[0]!==sign)return;

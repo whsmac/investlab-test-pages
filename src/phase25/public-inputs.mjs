@@ -61,11 +61,24 @@ function consistentInstrument(row){
 // A published reader drops reference flags, links and series identifiers.
 // Apply the same origin check as restored inputs before that projection.
 const directTickers=new Map(directSeries.map(id=>[byId.get(id).binding.symbol,id]));
+// File headers have no ticker. Their provenance must be valid for
+// every direct series they supply, even if an extra ticker is present.
+const fileSeries=new Map([
+ ['BENCHMARK_REVIEW_ONLY',['nasdaq100','sp500']],
+ ['MARKET_TRENDS_REVIEW_ONLY',['us10y','wti']],
+ ['PILOT_PUBLIC_HISTORY_V1',['usdkrw']],
+ ['PILOT_RECENT_FX_V1',['usdkrw']]
+]);
+export function referenceOrigin(id,row){
+ return alternativeInput({id,binding:row.binding,rows:[row]});
+}
 function referenceOnly(row){
  if(row.curatedReport===true||row.trackerFact===true)return true;
+ if(![row.sourceUrl,row.url,row.series,row.seriesId,row.basis,row.source,row.binding].some(Boolean))return false;
+ // Inspect the header alone. Mixed portfolio rows have their own checks.
+ const excluded=id=>referenceOrigin(id,row);
  const id=directTickers.get(row.ticker);
- if(!id||![row.sourceUrl,row.url,row.series,row.seriesId,row.basis,row.source].some(Boolean))return false;
- return alternativeInput({id,rows:[row]});
+ return !!(id&&excluded(id)||fileSeries.get(row.mode)?.some(excluded)||fileSeries.get(row.format)?.some(excluded));
 }
 
 export function reportedClose(row){

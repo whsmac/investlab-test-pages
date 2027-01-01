@@ -23,7 +23,7 @@ import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
-import {marketPublicationDay,reportedClose,reportedMarketClose,inputPairSource} from '../src/phase25/public-inputs.mjs';
+import {referenceOrigin,marketPublicationDay,reportedClose,reportedMarketClose,inputPairSource} from '../src/phase25/public-inputs.mjs';
 import {inputRoutes,routeComparison} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
 import dailyReview from '../src/phase25/reviewed-sox-hbm.mjs';
@@ -57,6 +57,8 @@ function closeNumber(r){
 // Follow the same envelope as the live H.10 reader. An unrelated
 // observations array must not shadow the portfolio's rows during replay.
 function publishedRows(id,data){
+ // Saved extracts may omit the file mode. The requested ID still applies.
+ if(data&&referenceOrigin(id,data))throw Error(id+' 게시 종가 입력 제한');
  if(id==='usdkrw'){
   if(!reportedClose(data))throw Error(id+' 게시 종가 입력 제한');
   return validatePublishedPortfolioReport(data);
