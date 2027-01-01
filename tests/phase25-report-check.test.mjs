@@ -32,3 +32,12 @@ test('a dated report need not establish its observation date',()=>{
   assert.match(edition.publicationKind,/산정일 미확인/);
  }
 });
+
+test('HY spread uses the earlier ALFRED edition only for the prior observation',()=>{
+ const r=reportCheck('hy_spread',ref('hy_spread'));
+ assert.equal(r.published,undefined);
+ const c=r.comparison;
+ assert.deepEqual([c.prior,c.from,c.date,c.to,c.delta,c.changeUnit],['2026-12-24',3.53,'2026-12-28',3.52,-1,'bp']);
+ assert.match(c.url,/alfred.*2026-12-25/);
+ assert.notEqual(c.url,r.path);
+});

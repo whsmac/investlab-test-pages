@@ -1344,3 +1344,20 @@ test('saved sentiment pairs stay separate from later headlines and v3 inputs',as
   assert.throws(verify,/직전 종가/);
  }
 });
+
+test('matching tracker endpoints cannot mask a wrong chart delta, rate or quote unit',()=>{
+ const prior='2026-12-14',date='2026-12-21';
+ const c={prior,date,from:9.375,to:9.236,unit:'USD/wafer',delta:-0.139,changeUnit:'USD/wafer'};
+ const bindings={asOf:date,inputs:{},references:{nand_price:{chart:{comparison:c},ref:{date,afterCutoff:false}}}};
+ const a={old:prior,period:date,before:c.from,after:c.to,amount:-1.48,unit:'%',valueUnit:c.unit,priorUrl:'https://www.trendforce.com/'};
+ const run=()=>trackerComparison({id:'nand_price',comparison:{change:'-1.48%'},changeAudit:a},bindings);
+ assert.match(run().alignment,/변동률 일치/);
+ a.amount=-1.49;
+ assert.throws(run,/불일치/);
+ a.amount=-1.48;
+ c.delta=-0.138;
+ assert.throws(run,/불일치/);
+ c.delta=-0.139;
+ c.unit='USD/card';
+ assert.throws(run,/불일치/);
+});

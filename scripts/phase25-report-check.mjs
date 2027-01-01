@@ -4,6 +4,7 @@ import {WTS_SOX_REPORT as wts} from '../src/market/phase15-sox-wts-public-refere
 import {GS_FLOW,PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
 import {HBM_GB_REPORTS,PENSION_MID_REVISION} from '../src/market/phase15-use-followup.mjs';
 import {ndxReferences} from '../src/market/phase15-muse-b224-evidence.mjs';
+import {hyPrior,hyPriorPct} from '../src/phase25/tracker-references.mjs';
 import {annual} from '../src/phase25/earnings.mjs';
 
 export function reportCheck(id,ref){
@@ -30,7 +31,15 @@ export function reportCheck(id,ref){
  if(id==='hy_spread'){
   const row=PUBLIC_GAP_REFS.hy_spread;
   if(date!==row.asOf||path!==row.url)return;
-  return check(display===row.value+' '+row.unit&&kind===row.kind,'관측일','발표일 미확인 · 이전 발표판과 별도');
+  const prior=hyPrior?.asOf;
+  const comparison=prior<hyPrior?.publicationDate&&hyPrior.publicationDate<=date?
+   {prior,date,from:hyPriorPct,to:row.value,unit:row.unit,changeUnit:'bp',
+    delta:Math.round(row.value*100)-Math.round(hyPriorPct*100),
+    basis:'ALFRED '+hyPrior.publicationDate+' 발표판 대비 · 현재 발표일 미확인',
+    source:hyPrior.source,url:hyPrior.url}:undefined;
+  return check(display===row.value+' '+row.unit&&kind===row.kind&&row.unit==='%'&&
+   Number.isFinite(row.value)&&Number.isFinite(hyPriorPct),'관측일','발표일 미확인 · 이전 발표판과 별도',
+   {unit:row.unit,comparison});
  }
  if(['retail_buying','pension_buying'].includes(id)&&path===GS_FLOW.url){
   const retail=id==='retail_buying';

@@ -512,7 +512,7 @@ export function trackerComparison({id,comparison,changeAudit:a},bindings){
  const afterCutoff=!input&&ref.afterCutoff;
  check(date&&Number.isFinite(amount)&&unit&&(date<=bindings.asOf||afterCutoff));
  let alignment=id==='srf'?'국채 담보만 · 전체 담보 및 정규 SRF와 별도':'별도 근거';
- const c=chart.comparison;
+ const c=chart.comparison??bindings.references[id].reportCheck?.comparison;
  if(input){
   check(old===input.previousDate&&before===input.pair.previous&&after===input.pair.current&&
    amount===(input.change.delta??0)&&unit===input.change.unit);
@@ -530,9 +530,19 @@ export function trackerComparison({id,comparison,changeAudit:a},bindings){
     alignment='종료값 일치 · 직전 거래일과 동일 출처 비교일 다름';
    }else{
     check(c.from===before);
-    if(unit===c.changeUnit)check(c.delta===amount);
-    else check(unit==='%'||id==='m2');
-    alignment=unit===c.changeUnit?'두 관측값·증감 일치':'두 관측값 일치 · 단위 별도';
+    alignment='두 관측값·증감 일치';
+    if(id==='hy_spread')check(priorUrl===c.url&&c.unit===valueUnit&&unit==='bp');
+    if(id==='m2'){
+     check(unit==='십억 USD'&&valueUnit===unit&&c.unit==='USD 십억'&&c.changeUnit===c.unit&&c.delta===amount);
+    }else if(unit==='%'){
+     // The chart shows an absolute move. Recompute the percentage only
+     // for matching periods and the same instrument / quote convention.
+     const expected={dow:'pt',nasdaq:'pt',margin_debt:'USD 백만',nand_price:'USD/wafer',gpu_price:'USD/card'}[id];
+     check(expected&&valueUnit===expected&&c.from>0&&
+      c.unit===(id==='gpu_price'?'USD':expected)&&c.changeUnit===c.unit&&
+      Number((c.to-c.from).toFixed(3))===c.delta&&Number((100*c.delta/c.from).toFixed(2))===amount);
+     alignment='두 관측값·절대 변화량·변동률 일치';
+    }else check(unit===c.changeUnit&&c.delta===amount);
    }
   }
  }
