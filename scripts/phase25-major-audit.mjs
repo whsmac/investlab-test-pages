@@ -128,7 +128,18 @@ export function compareCard(d,asOf,card){
      card.source!==o.source||card.url!==o.url)fail();
   return '직접 입력 일치';
  }
- if(!r||r.date>asOf)fail();
+ if(!r||!validDay(r.date))fail();
+ // Historical replays can precede both the headline and its corroborating card.
+ // Only allow explicitly excluded references, never an input from a later day.
+ if(r.date>asOf){
+  if(card.date<=asOf||d.role!=='미사용'||!referenceAvailability(id,r,asOf).later)fail();
+  if(id==='nasdaq100_futures'){
+   if(!r.conflict||!d.comparison.hold||card.date!==r.date||card.url!==r.url||
+      card.source!=='Profitabul · NQ 정규 세션 마감 보도'||
+      card.unit!=='pt'||card.kind!==r.kind||r.display!==card.value.toFixed(2)+' pt')fail();
+   return '전망 기준일 이후 · 마감 보도 일치 · 정산가 미확인';
+  }
+ }
  if(id==='btc'&&card.url===historySeries.get(id).at(-1).sourceUrl){
   const p=historySeries.get(id).at(-1);
   if(!d.comparison.hold||card.date!==p.date||card.value!==p.value||card.unit!=='USD/BTC'||
@@ -322,6 +333,14 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
   '참고 이력(모델 제외)','첫 관측','기준일까지 마지막 관측','관측 수','기준일 이후 제외 수','기준일 후 보도 수(CNN)','이력 출처','이력 대표 링크','이력 구분','기준일 당일 보도 수(CNN)','기준일 전 최종 보도일(CNN)','해당 마감일(CNN)','마감 점수(2차 보고)',
   '그래프 구분','표시 기준 또는 보류 사유','그래프 첫 관측','그래프 마지막 관측','표시 표본 수','그래프 보고·추정','그래프·요약 출처 링크','별도 핵심 수치(모델 제외)','기본 참고값 시점 주의','참고 그래프 발표·보도일 구분']];
+ const comparisonDates={
+  btc:history.publicIndexReference('btc','1d').asOf,
+  nasdaq100_futures:history.publicIndexReference('nasdaq100_futures','3y').asOf,
+  cnn_fear_greed:follow.CNN_CLOSE_CORROBORATION.asOf,
+  btc_etf:flows.FARSIDE_B174.checkedOn,
+  retail_buying:follow.RETAIL_REPORT.published,
+  nasdaq100_growth_margin:follow.NDX_CY_ESTIMATE.asOf,
+ };
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error('2.5 지표 구성 확인 필요');
   for(const d of definitions){
@@ -338,8 +357,9 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     previousDate:o.previousDate,previousValue:o.publishedPair?.previousValue,signs:[o.publishedPair?.direction],publicSourceUrl:o.url},items.get(id),asOf,fx):referencePlot(id,asOf);
    if(!o&&['vix','cnn_fear_greed','fear_greed'].includes(id)){
     const mood=follow.SENTIMENT_PUBLIC[id];
+    const archivedVix=yahooVix.yahooBase.map(([date,value])=>({date,value,url:yahooVix.yahooHistory}));
     const expected=r.date<=asOf?null:id==='vix'?
-     (mood.priorDate<=asOf?{date:mood.priorDate,value:mood.prior,url:mood.url}:null):
+     (mood.priorDate<=asOf?{date:mood.priorDate,value:mood.prior,url:mood.url}:archivedVix.find(p=>p.date===asOf)):
      id==='cnn_fear_greed'?follow.CNN_BENZINGA_HISTORY.points.filter(p=>p.date<=asOf&&p.published<asOf).at(-1):
      mood.points.filter(p=>p.date<=asOf).at(-1);
     assert.equal(!!r.cutoff,!!expected,id+' 기준일 대조 누락');
@@ -357,9 +377,10 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
       }
       assert.equal(delta,undefined);
      }else{
-      const base=id==='vix'?yahooVix.yahooBase.map(([date,value])=>({date,value,url:yahooVix.yahooHistory})):
+      const base=id==='vix'?archivedVix:
        mood.points.filter(p=>p.sourceUrl===expected.sourceUrl);
-      const before=base.find(p=>Date.parse(expected.date)-Date.parse(p.date)===86400000);
+      const before=id==='vix'?base.find(p=>p.date===items.get('sp500').rows.findLast(row=>row.date<expected.date)?.date):
+       base.find(p=>Date.parse(expected.date)-Date.parse(p.date)===86400000);
       assert.equal(!!prior,!!before,id+' 직전 보고값 연결 확인');
       if(before){
        assert.deepStrictEqual(prior,{date:before.date,value:before.value,url:before.url??before.sourceUrl});
@@ -373,7 +394,16 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     }
    }
    if(o)assert.ok(plot?.samples,id+' 직접 입력 그래프 누락');
-   if(d.comparison.hold){
+   // A prior snapshot must not borrow a later pair just to complete the audit.
+   const boundary=id==='gpu_price'?r?.published:comparisonDates[id];
+   const deferred=d.comparison.hold&&validDay(boundary)&&boundary>asOf;
+   const reason=deferred?'별도 대조 기준 '+boundary+' · 전망 기준일 이후 · 수치 제외':'';
+   if(deferred){
+    assert.ok(!o&&!d.used&&d.role==='미사용'&&!d.changeAudit.context&&!d.changeAudit.supplement&&
+     !comparisonEvidence(id,r,asOf,plot),id+' 기준일 이후 별도 비교 혼입');
+    held.push([release,symbol,asOf,id,d.label,d.comparison.hold,'시점 보류',reason,
+     ...Array(12).fill(''),reason,referenceAvailability(id,r,asOf).label]);
+   }else if(d.comparison.hold){
     const evidence=comparisonEvidence(id,r,asOf,plot);
     const pair=d.changeAudit.context??d.changeAudit.supplement;
     assert.ok(evidence&&pair,id+' 보류 비교 근거 누락');
@@ -577,7 +607,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     basis+(card.status??compareCard(d,asOf,card)),card.date,
     o?publicValue({id,fields:o.values,unit:''}).trim():card.value,card.unit,card.kind,card.source,card.url,
     d.connection.release?.published,d.connection.release?.timing,o?.values[0],
-    ...heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)}),
+    ...(deferred?[reason,...Array(6).fill('')]:heldReview(d,asOf,{flows,history,coin,follow,dashboard,preview2027,chip:chips.get(id)})),
     ...change,
     ...settlementReview(d,asOf,gap),...scalarReview(d,asOf,gap,receipts.RECURRING_RECEIPTS),...periodReview(d,history,PERIODS),
     h?.label,h?.first,h?.last,h?.count,h?.late,h?.after,h?.source,h?.url,h?.kind,h?.sameDay,h?.prior?.published,h?.prior?.date,h?.prior?.value,

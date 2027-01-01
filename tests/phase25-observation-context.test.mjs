@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observationContext} from '../src/phase25/input-routes.mjs';
+import {observationContext,observationSplit} from '../src/phase25/input-routes.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 
 const day='2026-12-29';
@@ -10,6 +10,10 @@ test('later headlines keep conflicting earlier reports visible and outside the f
  const cnn=row('cnn_fear_greed');
  assert.match(observationContext(cnn,day),/2026-12-24 관측 54점 \/ 52점 · 출처 불일치 · 보고 · 계산 제외/);
  assert.equal(observationContext(cnn,'2026-12-23'),undefined);
+ for(const earlier of ['2026-12-24','2026-12-28']){
+  assert.equal(observationContext(cnn,earlier),undefined);
+  assert.equal(observationSplit(cnn,earlier).date,undefined);
+ }
  assert.equal(observationContext({...cnn,input:{}},day),undefined);
  assert.match(observationContext(row('vix'),day),/15.55점/);
  assert.match(observationContext(row('fear_greed'),day),/12점/);

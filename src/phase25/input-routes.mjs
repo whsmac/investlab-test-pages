@@ -269,12 +269,21 @@ function indexButtons(parent,symbol,state,position){
  }
 }
 
+// Recheck the reporting day when a later snapshot is viewed at an earlier cutoff.
+function cutoffPoint(ref,asOf){
+ const p=ref?.cutoff;
+ if(!validDay(asOf)||!validDay(p?.date)||p.date>asOf||!Number.isFinite(p.value)||
+    !p.source||!p.url?.startsWith('https://'))return;
+ if(p.published!==undefined&&(!validDay(p.published)||p.published<p.date||p.published>=asOf))return;
+ return p;
+}
+
 // The last stored observation can predate the forecast even when the
 // headline is newer. It is not proof of availability at the forecast close.
 export function observationContext({input,reference:ref,route},asOf,chart){
  if(input||!ref||!validDay(asOf))return;
- const point=ref.cutoff;
- if(point&&validDay(point.date)&&point.date<=asOf&&ref.date>asOf){
+ const point=cutoffPoint(ref,asOf);
+ if(point&&ref.date>asOf){
   const other=point.alternate;
   const value=other?point.value+'점 / '+other.value+'점 · 출처 불일치':point.value+'점';
   return point.date+' 관측 '+value+' · 보고 · 계산 제외';
@@ -308,9 +317,9 @@ export function observationSplit({route,input,reference:ref},asOf){
   return {date:ref.date,value:held?'':ref.display,kind:ref.kind,source:ref.source,url:ref.url,
    event,receipt,held,note:[held&&(ref.comparisonHold||'출처 불일치 · 수치 보류'),timing.label,'참고'].filter(Boolean).join(' · ')};
  }
- const p=ref.cutoff;
+ const p=cutoffPoint(ref,asOf);
  const later={later:ref,laterEvent:event,note:timing.label+' · 이전 관측 미확인'};
- if(!p||!validDay(p.date)||p.date>asOf||!Number.isFinite(p.value)||!p.source||!p.url)return later;
+ if(!p)return later;
  const other=p.alternate;
  return {...later,date:p.date,value:other?'':p.value+'점',kind:'보고',source:p.source,url:p.url,
   conflict:other?p.value+'점 / '+other.value+'점':null,other,

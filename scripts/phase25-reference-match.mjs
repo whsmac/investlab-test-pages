@@ -1,3 +1,4 @@
+import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import cryptoMood from '../src/phase25/reviewed-crypto.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 // Compare only the published 1.5 edition. No account restoration or collection.
@@ -26,12 +27,14 @@ export function compareReference(d,asOf,modules){
    return check(row,'스택당 보도 추정과 Gb당 범위 별도 대조');
   }
   if(id==='gpu_price'){
-   const pair=d.changeAudit;
+   const late=gpuOfferPair.published>asOf;
+   if(late&&(!d.comparison.hold||r.published!==gpuOfferPair.published||d.changeAudit.amount!=null))fail();
+   const pair=late?{after:gpuOfferPair.value,before:gpuOfferPair.prior,old:gpuOfferPair.priorDate}:d.changeAudit;
    if(p.date!==r.date||p.value!==pair.after||pair.before!==points.at(-2)?.value||
       pair.old!==points.at(-2)?.date||r.source!==source||r.kind!=='호가 추정'||
       r.url.split('?')[0]!==p.url||r.display!=='H100 PCIe 80GB · '+p.value.toLocaleString('en-US')+' USD/card')fail();
    if(!r.url.startsWith('https://')||unit!=='USD/카드')fail();
-   return check(row,'호가 일치 · 체결가 제외');
+   return check(row,late?'호가 일치 · 기준일 이후 보도 · 변화량 제외':'호가 일치 · 체결가 제외');
   }
   if(id==='dram_price'&&sessions.some(s=>s.asOf===r.date)){
    const s=sessions.find(s=>s.asOf===r.date);

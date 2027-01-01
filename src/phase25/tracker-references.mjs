@@ -1,4 +1,5 @@
 import {roundedFlow} from './fund-flow-reference.mjs';
+import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
@@ -869,14 +870,16 @@ function sentimentCutoff(id,r,asOf){
  if(!validDay(asOf)||!validDay(r.asOf)||r.asOf<=asOf)return;
  let point,timing,prior,hold,alternate;
  if(id==='vix'){
-  point={date:r.priorDate,value:r.prior,url:r.url,source:r.source};
-  // Use dated Yahoo closes only. Never date the FRED card's undated prior.
-  const [date,value]=yahooBase.at(-1)??[];
-  if(r.url===yahooHistory+'?frequency=1d'&&r.source==='Yahoo Finance · ^VIX 종가'&&
-     validDay(date)&&Number.isFinite(value)&&value>0&&point.value>0&&
-     Date.parse(point.date)-Date.parse(date)===86400000)
-   prior={date,value,url:yahooHistory};
-  timing=r.asOf+' 후속 자료의 직전 종가 · 최초 공개 시각 미확인';
+  // Only use dated public Yahoo closes. No carry-forward across a missing session.
+  if(r.url!==yahooHistory+'?frequency=1d'||r.source!=='Yahoo Finance · ^VIX 종가')return;
+  const saved=yahooBase.map(([date,value])=>({date,value,url:yahooHistory,source:r.source}));
+  const fromCard=validDay(r.priorDate)&&r.priorDate<=asOf;
+  point=fromCard?{date:r.priorDate,value:r.prior,url:r.url,source:r.source}:saved.find(p=>p.date===asOf);
+  if(!point||!(point.value>0))return;
+  const before=saved.findLast(p=>p.date<point.date);
+  if(before&&before.value>0&&!indexGap(before.date,point.date))
+   prior={date:before.date,value:before.value,url:before.url};
+  timing=(fromCard?r.asOf+' 후속 자료의 직전 종가':'1.5 보관 종가')+' · 최초 공개 시각 미확인';
  }else if(id==='cnn_fear_greed'){
   const p=CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<=asOf&&validDay(p.published)&&p.published<asOf);
   if(!p)return;

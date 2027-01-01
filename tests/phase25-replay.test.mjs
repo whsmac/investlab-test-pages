@@ -444,7 +444,14 @@ test('기준일 이후 심리 지표는 당시 관측과 후속 확인을 구분
  assert.match(vix.changeLabel,/\+1\.27점/);
  assert.equal(vix.date,'2026-12-30');
  assert.match(vix.cutoff.detail,/후속 자료/);
- assert.equal(at('vix','2026-12-28').cutoff,undefined);
+ const saved=at('vix','2026-12-28').cutoff;
+ assert.equal(saved.value,15.43);
+ assert.equal(saved.prior.date,'2026-12-24');
+ assert.equal(saved.delta,0.61);
+ assert.match(saved.detail,/보관 종가 · 최초 공개 시각 미확인/);
+ assert.equal(at('vix','2026-12-25').cutoff,undefined);
+ assert.equal(at('vix','2026-12-24').cutoff.value,14.82);
+ assert.equal(at('vix','2026-12-24').cutoff.delta,undefined);
  assert.equal(at('vix','2026-12-30').cutoff,undefined);
  const cnn=at('cnn_fear_greed').cutoff;
  assert.equal(cnn.date,'2026-12-24');
@@ -1290,4 +1297,16 @@ test('an identical report URL cannot substitute another observation period or ed
  const c=reports.cpi_core.at(-1);
  assert.match(linkSupplement('cpi_core',{date:'2026-11',published:c.published,url:c.observationUrl},[c],cutoff),/이전/);
  assert.match(linkSupplement('cpi_core',{date:'2025-11',url:c.observationUrl},[c],cutoff),/미확인/);
+});
+
+test('이전 판본의 선물 마감 보도는 금액이 일치하고 모델에서 제외된 경우만 대조한다',async()=>{
+ const {compareCard}=await import('../scripts/phase25-major-audit.mjs');
+ const day='2026-12-28';
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const ref=trackerReference('nasdaq100_futures',null,{},day);
+ const held={id:'nasdaq100_futures',role:'미사용',reference:ref,comparison:{hold:ref.comparisonHold}};
+ const card={date:ref.date,url:ref.url,kind:ref.kind,value:28021.25,unit:'pt',source:'Profitabul · NQ 정규 세션 마감 보도'};
+ assert.match(compareCard(held,day,card),/기준일 이후/);
+ assert.throws(()=>compareCard({...held,role:'직접 입력'},day,card));
+ assert.throws(()=>compareCard(held,day,{...card,value:28021.26}));
 });
