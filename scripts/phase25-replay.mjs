@@ -1,5 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {savedTrendGaps} from './phase25-saved-trends.mjs';
+import {CDX_LCH_REFERENCE,CDX_LCH_HY_FOLLOWUP,CDX_LCH_IG_FOLLOWUP} from '../src/market/phase15-public-gap-followup.mjs';
+import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
+import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
+import {Z1_MARGIN_SERIES,Z1_MARGIN_SOURCE,quarterOrdinal} from '../src/market/phase15-z1-margin-policy.mjs';
+import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
  PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
@@ -140,7 +145,34 @@ export function datedReports(asOf){
   cite('pension_buying',r,r.modelAsOf,r.publishedOn,r.target+'까지 전망');
  const alt=PENSION_MID_REVISION.alternate;
  cite('pension_buying',alt,alt.date,alt.published,alt.target+'까지 별도 기관 전망');
+ // Keep citation metadata only. The alternate definitions cannot supply
+ // spread changes, monthly margin balances or primary market closes.
+ for(const r of curatedEditions('sox'))
+  cite('sox',{...r,source:r.provider,kind:'종가 보도 · 보관본 분류 추정'},r.observation,r.published,'종가 보도 · 공식 원표와 별도');
+ for(const [id,next] of [['cdx_ig',CDX_LCH_IG_FOLLOWUP],['cdx_hy',CDX_LCH_HY_FOLLOWUP]]){
+  for(const r of [CDX_LCH_REFERENCE,next])
+   cite(id,r,r.date,r.published,'LCH '+r.tenor+' 정산가격 · 스프레드(bp) 환산 제외');
+ }
+ for(const r of RECURRING_RECEIPTS){
+  if(r.id!=='margin_debt'||r.series!==Z1_MARGIN_SERIES||r.url!==Z1_MARGIN_SOURCE||
+     r.variant!=='primary'||r.missing!==0||!validDay(r.last)||!validDay(r.first)||
+     r.count<1||quarterOrdinal(r.last)-quarterOrdinal(r.first)+1!==r.count)continue;
+  cite(r.id,{source:'Federal Reserve Board Z.1 · '+r.series,url:r.url,kind:'보고 · 공식 추정 통계'},
+   r.last,r.publishedOn,'가계·비영리기관 분기말 부채 · FINRA 월말 잔고와 별도');
+ }
  return reports;
+}
+// Collection proves receipt only. Never promote it to a release date.
+export function savedRateReceipts(asOf){
+ const receipts={};
+ for(const {id,last} of RECURRING_RECEIPTS){
+  if(!['on_rrp','srf','sofr'].includes(id)||!validDay(last)||last>asOf)continue;
+  const r=nyFedReceipt(id,last,asOf);
+  if(!r)continue;
+  (receipts[id]??=[]).push({date:last,source:'Federal Reserve Bank of New York',
+   kind:'보고',url:r.url,collectedAt:r.collectedAt,afterSnapshotClose:r.late});
+ }
+ return receipts;
 }
 // The first close strictly after publication is not a scored v3 window.
 // Never bridge missing sessions or assume a same-day release preceded close.
@@ -172,6 +204,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  if(periods){
   const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
   output.datedReports=datedReports(asOf);
+  output.rateReceipts={asOf,records:savedRateReceipts(asOf)};
   const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));
   output.followUps=Object.fromEntries([...dates].map(day=>[day,
    Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,followUp(rows,day)]))]));

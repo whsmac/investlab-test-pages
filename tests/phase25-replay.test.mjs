@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,visibleOn,followUp,datedReports} from '../scripts/phase25-replay.mjs';
+import {replay,visibleOn,followUp,datedReports,savedRateReceipts} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1143,4 +1143,24 @@ test('non-chart forecasts keep report dates distinct from model dates',()=>{
  assert.equal(ndx.find(r=>r.published==='2026-12-04').date,null);
  assert.equal(ndx.find(r=>r.published==='2026-12-17').date,'2026-11-30');
  assert.ok(Object.values(datedReports('2026-11-30')).flat().every(r=>r.published<='2026-11-30'));
+});
+
+test('alternate public editions do not substitute spreads or FINRA balances',()=>{
+ const r=datedReports('2026-12-29');
+ assert.equal(r.cdx_ig.length,1);
+ assert.equal(r.cdx_ig[0].url,r.cdx_hy[0].url);
+ assert.match(r.cdx_hy[0].publicationKind,/정산가격/);
+ assert.equal(r.margin_debt[0].date,'2026-09-30');
+ assert.match(r.margin_debt[0].publicationKind,/FINRA 월말 잔고와 별도/);
+ assert.equal(r.sox[0].published,'2026-12-25');
+ assert.equal(datedReports('2026-12-24').sox,undefined);
+});
+
+test('New York Fed collection records stay separate from publication days',()=>{
+ const r=savedRateReceipts('2026-12-29');
+ for(const id of ['on_rrp','srf','sofr']){
+  assert.equal(r[id].find(p=>p.date==='2026-12-29').afterSnapshotClose,true);
+  assert.ok(r[id].every(p=>!('published' in p)&&p.date<='2026-12-29'));
+ }
+ assert.equal(r.sofr.find(p=>p.date==='2026-12-24').afterSnapshotClose,false);
 });

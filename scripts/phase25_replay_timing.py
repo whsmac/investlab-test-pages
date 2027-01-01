@@ -104,15 +104,39 @@ def reference_limits(ref):
     return limits
 
 
-def review(periods, archive, roles, reports=None):
+def rate_history(receipts, snapshot):
+    if receipts is None:
+        return {}
+    if receipts['asOf'] != snapshot:
+        raise ValueError('Receipt snapshot mismatch')
+    records = receipts['records']
+    for key, rows in records.items():
+        if key not in ('on_rrp', 'srf', 'sofr'):
+            raise ValueError('Unexpected rate receipt')
+        seen = set()
+        for row in rows:
+            observed = day(row['date'])
+            if (observed > snapshot or observed in seen or 'published' in row
+                    or not isinstance(row['afterSnapshotClose'], bool) or row['kind'] != '보고'
+                    or not row['url'].startswith('https://markets.newyorkfed.org/api/')
+                    or not observed <= day(row['collectedAt'][:10])
+                    or (not row['afterSnapshotClose'] and row['collectedAt'][:10] > snapshot)):
+                raise ValueError('Invalid rate receipt')
+            seen.add(observed)
+    return records
+
+
+def review(periods, archive, roles, reports=None, receipts=None):
     report = {}
     for symbol in ('NDX', 'SPX'):
         rows = roles['results'][symbol]['rows']
         refs = {r['id']: r['reference'] for r in rows}
         counts = defaultdict(Counter)
+        exclusions = defaultdict(Counter)
         releases = defaultdict(Counter)
         seen = set()
         snapshot = day(roles['results'][symbol]['asOf'])
+        rates = rate_history(receipts, snapshot)
         bindings = {r['id']: r['source'] for r in rows if r['pair']}
         last_end = None
         ids = None
@@ -146,14 +170,23 @@ def review(periods, archive, roles, reports=None):
                     status = 'v3 직접 입력' if key in direct else timing(archive.get(key), cutoff)
                     counts[key][status] += 1
                     releases[key][public_timing(refs[key], cutoff)] += 1
-            if any(usage[d['id']] != d['used'] for d in result['indicators']):
-                raise ValueError('Direct usage differs from replay evidence')
+            for item in result['indicators']:
+                key = item['id']
+                reasons = item['exclusions']
+                if (usage[key] != item['used'] or any(not reason.strip() or type(n) is not int or n <= 0
+                                                       for reason, n in reasons.items())
+                        or usage[key] + sum(reasons.values()) != len(result['windows'])):
+                    raise ValueError('Direct usage and exclusions differ from replay evidence')
+                exclusions[key].update(reasons)
         cutoffs = sorted(seen)
         indicators = []
         for row in rows:
             key = row['id']
             ref = refs[key] or {}
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
+                               'replayInputWindows': counts[key]['v3 직접 입력'],
+                               'replayExclusions': exclusions[key],
+                               'collectionReceipts': rates.get(key, []),
                                'snapshotInputDate': row['date'] if row['pair'] else None,
                                'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,
@@ -194,8 +227,9 @@ if __name__ == '__main__':
     with open(sys.argv[2], encoding='utf-8') as stream:
         roles = json.load(stream)
     replay = json.load(sys.stdin)
-    results = review(replay['periods'], archive, roles, replay.get('datedReports'))
+    results = review(replay['periods'], archive, roles, replay.get('datedReports'), replay.get('rateReceipts'))
     print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
+                      'receiptScope': '뉴욕 연준 1.5 단일 관측일 수집 기록 · 미국 종가 기준 · 최초 발표일 및 모델 입력 제외',
                       'marketScope': 'Yahoo Finance 보고 종가 · 1.5 market-index-benchmarks.json · 발표일 다음 첫 관측 종가 이후 최대 10거래일 · 평가 실적 제외',
                       'sharedEditions': shared_editions(results, replay.get('followUps')), 'results': results}, ensure_ascii=False, indent=2))
