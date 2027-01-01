@@ -1,7 +1,7 @@
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {el,select} from './ui.mjs';
-import {caseReports,caseTiming,caseDifference} from './case-reports.mjs';
+import {caseReports,caseTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
 import {relatedEvidence,caseSupplements,heldEvidenceType} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
@@ -34,7 +34,7 @@ export function sessionRecord(row,session,asOf,item){
   const receipt=inputPairSource(input,asOf);
   const pair=event&&receipt&&directReader(input,item)(event);
   const offset=input.sessionOffsets?.find(p=>p.end===end);
-  return {...pair,source:input.source,kind:'보고',fromUrl:receipt?.url,toUrl:receipt?.url,
+  return {...pair,source:input.source,ticker:receipt?.ticker,kind:'보고',fromUrl:receipt?.url,toUrl:receipt?.url,
    role:pair?'v3 비교':'v3 제외',reason:pair?'':event&&!event.from?directionLabels[event.status]:'관측값 확인 필요',
    timing:pair?directionLabels[event.status]+(offset?' · 지수와 관측일 다름':''):'',direct:true};
  }
@@ -63,7 +63,35 @@ function render(host,id,r){
  if(!r.reason)el(host,'div',[r.kind,r.source].filter(Boolean).join(' · '));
 }
 
-export function dateReview(parent,rows,cases,asOf,market,state,refresh){
+export function publicCsv(data,numeric=false){
+ const escape=v=>{
+  if(numeric&&Number.isFinite(v))return String(v);
+  const s=String(v??'');
+  return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
+ };
+ return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
+}
+
+// Export only the visible public observations. Separate evidence cannot
+// substitute for an unavailable pair, even when it contains a numeric value.
+export function selectedCaseCsv(symbol,asOf,session,entries){
+ const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B','단위',
+  '보고·추정','출처','원문 A','발표·보도일 A','원문 B','발표·보도일 B','상한 원문','보류 사유','당시 공개 구분','대조 결과',
+  '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로']];
+ const raw=v=>Number.isFinite(v)?v:v==null?'':v.lower+'~'+v.upper;
+ for(const {id,label,record:r} of entries){
+  const delta=caseDifference(id,r);
+  const evidence=r.points?.map(p=>[p.date,p.metric,raw(p.value),p.unit,p.kind,p.source,p.published,p.vintage,p.timing,p.url,p.scope].filter(x=>x!=null&&x!=='').join(' · ')).join(' | ');
+  data.push([symbol,asOf,session.start,session.end,id,label,r.role,
+   r.from,r.reason?'':raw(r.fromValue),r.to,r.reason?'':raw(r.toValue),r.unit,r.kind,r.source,
+   r.fromUrl,r.fromEdition,r.toUrl,r.toEdition,r.upperUrl,r.reason,
+   caseTiming(id,r.direct?{...r,status:r.role}:r,session.end),r.timing,delta?.value,delta?.upper,delta?.unit,
+   r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','',''])]);
+ }
+ return publicCsv(data,true);
+}
+
+export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  const sessions=new Map([...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(s=>[s.end,s]));
  const wrap=el(parent,'div');
  wrap.className='case-date';
@@ -71,8 +99,37 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh){
  const roles=['전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
  const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,k])));
  role.value=roles.includes(state.caseRole)?state.caseRole:'전체';
- role.onchange=()=>{state.caseRole=role.value;refresh();};
+ const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'};
+ const timing=select(wrap,'참고 두 값 공개 시점',periods);
+ if(['before','after','unknown'].includes(state.caseTiming))timing.value=state.caseTiming;
+ timing.onchange=()=>{
+  state.caseTiming=timing.value;
+  if(timing.value!=='all'&&role.value!=='참고 대조')role.value=state.caseRole='전체';
+  refresh();
+ };
+ role.onchange=()=>{
+  state.caseRole=role.value;
+  if(role.value!=='참고 대조')timing.value=state.caseTiming='all';
+  refresh();
+ };
  const status=el(wrap,'output');
+ const save=el(wrap,'button');
+ save.type='button';
+ const entries=[];
+ const updateCount=count=>{
+  save.disabled=!count;
+  save.textContent='선택 사례 CSV · '+count+'개';
+ };
+ save.onclick=()=>{
+  const visible=entries.filter((_,i)=>!panels[i].parentElement.hidden);
+  if(!visible.length||wrap.hidden)return;
+  const a=document.createElement('a');
+  const csv=selectedCaseCsv(symbol,asOf,sessions.get(rendered),visible);
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='InvestLab-'+symbol+'-case-'+rendered+'-'+visible.length+'.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
  if(sessions.has(state.caseEnd))picker.value=state.caseEnd;
  const panels=[];
  let rendered;
@@ -81,6 +138,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh){
   parent.classList.toggle('by-case-date',!wrap.hidden);
   if(wrap.hidden){
    role.value=state.caseRole='전체';
+   timing.value=state.caseTiming='all';
    return;
   }
   state.caseEnd=picker.value;
@@ -90,6 +148,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh){
   for(const [i,row] of rows.entries()){
    const id=row.route.id;
    const record=sessionRecord(row,session,asOf,market?.items?.get(id));
+   entries[i]={id,label:row.route.label,record,publication:record.direct?undefined:pairTiming(id,record,session.end)};
    if(record.reason)held++;
    else if(record.direct)direct++;
    else if(record.status==='참고 단일값')single++;
@@ -99,9 +158,15 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh){
    host.className='case-day-card';
    render(host,id,record);
   }
+  for(const option of timing.options){
+   const key=option.value;
+   if(key!=='all')option.textContent=periods[key]+' · '+entries.filter(e=>e.publication===key).length+'개';
+  }
   status.textContent='전체 '+rows.length+'개 · v3 비교 '+direct+' · 참고 대조 '+refs+' · 단일값 '+single+' · 제외·보류 '+held;
   rendered=picker.value;
  }
  picker.onchange=()=>{sync();refresh();};
- return {sync,include:i=>role.value==='전체'||panels[i]?.dataset.role===role.value,text:i=>panels[i]?.textContent??''};
+ return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고'),
+  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value)&&
+  (timing.value==='all'||entries[i].publication===timing.value),text:i=>panels[i]?.textContent??''};
 }

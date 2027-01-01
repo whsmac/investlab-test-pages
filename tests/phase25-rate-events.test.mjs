@@ -729,3 +729,19 @@ test('선택한 과거 사례에 관측이 빠진 경우 별도 근거를 당일
  assert.equal(record.points.length,2);
  assert.equal(record.fromValue,undefined);
 });
+
+test('선택 사례 CSV는 음수와 0을 수치로 보존하고 보류값과 별도 근거를 구분한다',async()=>{
+ const {selectedCaseCsv}=await import('../src/phase25/case-date.mjs');
+ const record={role:'참고 대조',from:'2026-11-10',to:'2026-11-11',fromValue:3,toValue:0,unit:'%',source:'공개 자료',kind:'보고'};
+ const csv=selectedCaseCsv('NDX','2026-12-29',{start:'2026-10-15',end:'2026-11-12'},[
+  {id:'us2y',label:'미국 국채 2년물 금리',record},
+  {id:'vix',label:'=VIX',record:{...record,role:'참고 보류',reason:'사례 종가 미확인',points:[
+   {date:'2026-11-10',value:15,kind:'추정',source:'별도 자료',timing:'당시 공개 미확인'}]}}
+ ]);
+ const [,pair,held]=csv.split('\r\n');
+ assert.match(pair,/"2026-11-10",3,"2026-11-11",0/);
+ assert.match(pair,/,-300,"","bp"/);
+ assert.match(held,/"'=VIX","참고 보류","2026-11-10","","2026-11-11",""/);
+ assert.match(held,/사례 종가 미확인.*15 · 추정 · 별도 자료 · 당시 공개 미확인.*원자료 미보존/);
+ assert.ok(!held.includes('-300'));
+});

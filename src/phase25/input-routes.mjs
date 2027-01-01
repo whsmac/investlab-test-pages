@@ -7,7 +7,7 @@ import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
 import {caseDifference} from './case-reports.mjs';
-import {directReader,directionLabels,dateReview} from './case-date.mjs';
+import {directReader,directionLabels,dateReview,publicCsv} from './case-date.mjs';
 import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
@@ -302,7 +302,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   delete state.caseEnd;
  }
  const history=caseOverview(overview,rows,state,refresh,dated);
- const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh):null;
+ const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh,symbol):null;
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
@@ -326,7 +326,9 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  function refresh(){
   dates?.sync();
   const byDate=dates&&state.caseMode==='date';
-  if(byDate&&filters.some(f=>!dateFilter(f)&&f.members===active)){
+  const incompatible=f=>!dateFilter(f)||(f.name==='직접 입력'&&dates.referenceOnly())||
+   (f.name==='그 외'&&dates.directOnly());
+  if(byDate&&filters.some(f=>f.members===active&&incompatible(f))){
    filters[0].button.click();return;
   }
   const terms=search.value.toLowerCase().trim().split(/\s+/);
@@ -348,6 +350,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
    grid.children[i].hidden=!visible;
    if(visible)count++;
   });
+  if(byDate)dates.updateCount(count);
   grid.dispatchEvent(new Event('resultschange'));
   total.textContent=count?count+' / '+rows.length+'개':'검색 결과 없음';
  }
@@ -945,10 +948,6 @@ function referenceText(note,comparisons,urls){
 // Export public evidence only. Keep columns explicit so later internal
 // metadata or raw observations cannot accidentally appear in a download.
 export function routeCsv(rows,symbol,asOf,model,market,chartFor){
- const escape=v=>{
-  const s=String(v??'');
-  return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
- };
  const review=disposition();
  const withCases=rows.some(({input,caseCounts})=>input?.windows||caseCounts);
  const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · '+reviewEdition+' 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약',...(withCases?caseColumns:[])]];
@@ -1014,5 +1013,5 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
    referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context,separateReference(r.id,evidence,asOf)].filter(Boolean).join(' · '),comparisons,urls),...(withCases?caseFields(row):[])]);
  }
- return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
+ return publicCsv(data);
 }
