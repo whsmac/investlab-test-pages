@@ -32,7 +32,7 @@ export function evidenceLevel(s){
  if(s.supportedHolds)return 'supportOnly';
  if(s.held===s.total&&(s.direct||s.documentHolds+s.unmatched===s.held))return 'noValue';
 }
-const levels={paired:'두 값 대조 가능',singleOnly:'단일값까지 확인',supportOnly:'별도 수치만 확인',noValue:'과거 수치 미확보'};
+export const levels={paired:'두 값 대조 가능',singleOnly:'단일값까지 확인',supportOnly:'별도 수치만 확인',noValue:'과거 수치 미확보'};
 
 export const evidenceLabel=s=>levels[evidenceLevel(s)]??'';
 

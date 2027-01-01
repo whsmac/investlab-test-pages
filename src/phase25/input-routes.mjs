@@ -1,5 +1,5 @@
 import {caseShares} from './case-review.mjs';
-import {shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
+import {levels,evidenceLevel,caseStats,shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
@@ -7,7 +7,8 @@ import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
-import {caseDifference} from './case-reports.mjs';
+import {caseDifference,reviewColumns} from './case-reports.mjs';
+import {annual} from './earnings.mjs';
 import {directReader,directionLabels,directionReason,dateReview,publicCsv} from './case-date.mjs';
 import {issuedValue,publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
@@ -383,6 +384,19 @@ export function observationComparison(row,r,asOf,chartFor){
  return {change,start,end,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
 }
 
+// A saved reconciliation or an annual outlook identifies the series.
+// Neither supplies an observation in a historical case.
+export function historicalLimit(id,stats,asOf){
+ if(evidenceLevel(stats)!=='noValue'||!validDay(asOf))return;
+ if(id==='sp500_growth_margin'){
+  if(annual.published>asOf)return;
+  return [annual.published,annual.source+' '+annual.target+' 전망 추정',
+   '연간 전망 발표판 · 사례별 동일 전망 연도 수치 미확인 · 소급 적용 제외',annual.url];
+ }
+ const review=reviewColumns(id);
+ if(validDay(review[0])&&review[0]<=asOf&&review[3])return review;
+}
+
 function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
  if(!validDay(asOf))return;
  const records=rows.map(row=>observationSplit(row,asOf));
@@ -410,14 +424,55 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   ['all','전체',()=>true]
  ].map(([id,label,test])=>[id,label,records.flatMap((r,i)=>test(r,i)?[i]:[])]).filter(([,,ids])=>ids.length);
  const mode=select(panel,'관측 자료',Object.fromEntries(groups.map(([id,label,ids])=>[id,label+' '+ids.length+'개'])));
+ const stats=rows.map(caseStats);
+ const withCases=stats.some(s=>s?.total);
+ const limits=rows.map((row,i)=>historicalLimit(row.route.id,stats[i],asOf));
+ const group=()=>groups.find(([id])=>id===mode.value);
+ let level='';
+ const buttons=[];
+ if(withCases){
+  const toggle=el(panel,'label','과거 유사 사례와 함께 보기');
+  toggle.className='split-toggle';
+  const check=el(toggle,'input');
+  check.type='checkbox';
+  toggle.prepend(check);
+  const chips=el(panel,'div');
+  chips.className='case-levels split-levels';
+  chips.hidden=true;
+  const hint=el(panel,'small','선택한 지표를 과거 사례에서 확인한 자료별로 나눴습니다. 두 값 대조가 가능한 지표도 일부 사례는 보류될 수 있습니다.');
+  hint.hidden=true;
+  for(const [key,label] of Object.entries(levels)){
+   const button=el(chips,'button',label);
+   button.type='button';
+   const count=el(button,'strong');
+   buttons.push({key,button,count});
+   button.onclick=()=>{level=level===key?'':key;render();};
+  }
+  check.onchange=()=>{
+   level='';
+   hint.hidden=chips.hidden=!check.checked;
+   grid.classList.toggle('show-cases',check.checked);
+   render();
+  };
+ }
  const subset=el(panel,'button');
  subset.type='button';
  subset.className='split-export';
- const current=()=>groups.find(([id])=>id===mode.value);
+ const current=()=>{
+  const [id,label,ids]=group();
+  return level?[id+'-'+level,levels[level],ids.filter(i=>evidenceLevel(stats[i])===level)]:[id,label,ids];
+ };
  const grid=el(panel,'div');
  grid.className='split-grid';
  function render(){
   grid.replaceChildren();
+  const members=group()[2];
+  for(const {key,button,count} of buttons){
+   const n=members.filter(i=>evidenceLevel(stats[i])===key).length;
+   count.textContent=n;
+   button.disabled=!n;
+   button.setAttribute('aria-pressed',String(level===key));
+  }
   const [id,label,ids]=current();
   subset.hidden=id==='all';
   subset.textContent=label+' '+ids.length+'개 CSV';
@@ -443,10 +498,14 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    if(r.event)el(b,'span',r.event.published+' '+r.event.timing+' · '+r.event.source);
    if(r.receipt)el(b,'span','1.5 수집 '+r.receipt.collectedAt+' · 발표 시각과 별도');
    if(r.later)el(b,'span',['사후',r.later.date,r.later.display,r.later.kind].join(' · ')).className='split-later';
+   if(grid.classList.contains('show-cases')){
+    caseSummary(b,stats[i]);
+    if(limits[i])el(b,'span',limits[i].slice(0,3).join(' · ')).className='split-limit';
+   }
    b.onclick=()=>{overview.open=false;selectRow(rows[i]);};
   }
  }
- mode.onchange=render;
+ mode.onchange=()=>{level='';render();};
  panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)render();};
  const download=el(panel,'button','전체 '+rows.length+'개 관측일 대조 CSV');
  download.type='button';
@@ -459,7 +518,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   saveRouteCsv(publicCsv([
   ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약',
    '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문',
-   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문'],
+   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문',...(withCases?[...caseColumns,'수치 미확보 · 대조일 또는 발표일','대조 자료·구분','과거 수치 제약','대조 자료 원문']:[])],
   ...ids.map(i=>{
    const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
@@ -468,7 +527,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
-   comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl];
+   comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl,...(withCases?[...caseFields(rows[i]),...(limits[i]??['','','',''])]:[])];
   })
  ]),'InvestLab-'+symbol+'-'+asOf+'-observations'+suffix+'.csv');
  }

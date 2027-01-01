@@ -283,3 +283,14 @@ test('CNN 동일 관측일 대조는 사후 확인과 최초 보도를 분리하
  const cutoff={...row.reference.cutoff,published:'2026-12-30'};
  assert.equal(read({...row,reference:{...row.reference,cutoff}}).separate,undefined);
 });
+
+test('수치가 없는 과거 사례에 현재 보고값을 소급 적용하지 않는다',async()=>{
+ const {historicalLimit}=await import('../src/phase25/input-routes.mjs');
+ const stats={total:30,pairs:0,singles:0,held:30,documentHolds:0,unmatched:30,supportedHolds:0};
+ for(const id of ['vix','btc_etf','hy_spread','sp500_growth_margin']){
+  const [date,source,reason,url]=historicalLimit(id,stats,'2026-12-29');
+  assert.ok(source&&reason&&url.startsWith('https://')&&date<='2026-12-29');
+  assert.equal(historicalLimit(id,stats,'2026-11-30'),undefined);
+  assert.equal(historicalLimit(id,{...stats,pairs:1,held:29},'2026-12-29'),undefined);
+ }
+});
