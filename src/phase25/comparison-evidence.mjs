@@ -119,6 +119,7 @@ export function comparisonStatus(id,points,asOf){
  const kind=kinds[id];
  const timing=points.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고':
   points.some(p=>p.published===asOf)?'당일 발표·보도 · 종가 전 공개 미확인 · 참고 전용':
+  id==='btc'&&points.some(p=>p.date===asOf)?'당일 일말 · 미국 증시 종가 전 공개 미확인 · 참고 전용':
   id==='btc_etf'?'대조일 '+FARSIDE_B174.checkedOn+' · 순유입 산출 제외':
   points.every(p=>!p.published)?'발표일 미확인 · 참고 전용':
   points.some(p=>!p.published)?'일부 발표일 미확인 · 참고 전용':'참고 전용';

@@ -1235,6 +1235,7 @@ test('stored reference comparisons use the selected date and distinguish missing
  const sox=fixture('sox','2026-12-29','pt');
  assert.equal(sox.check().prior,'2026-12-24');
  assert.equal(sox.check().delta,-108.45);
+ assert.deepEqual(sox.check().previousObservation,{date:'2026-12-28',value:9825.07,url:'https://fred.stlouisfed.org/series/NASDAQSOX'});
  sox.point.sameSource.prior='2026-12-28';
  assert.throws(sox.check,/불일치/);
  const cpi=fixture('cpi_core','2026-11-01','%');
@@ -1256,12 +1257,22 @@ test('stored reference comparisons use the selected date and distinguish missing
 
 test('tracker changes distinguish a provider interval from a different trading day and reject wrong endpoints',()=>{
  const prior='2026-12-24',date='2026-12-29';
- const chart={comparison:{prior,date,from:9743.25,to:9634.8,delta:-108.45,changeUnit:'pt'}};
+ const chart={comparison:{prior,date,from:9743.25,to:9634.8,delta:-108.45,changeUnit:'pt',unit:'pt',
+  previousObservation:{date:'2026-12-28',value:9825.07,url:'https://fred.stlouisfed.org/'}}};
  const bindings={asOf:date,inputs:{},references:{sox:{chart,ref:{date,afterCutoff:false}}}};
- const changeAudit={basis:'변동률',old:'2026-12-28',period:date,before:9825.07,after:9634.8,
+ const changeAudit={basis:'변동률',old:'2026-12-28',period:date,before:9825.07,after:9634.8,valueUnit:'pt',
   priorUrl:'https://fred.stlouisfed.org/',amount:-1.94,unit:'%'};
  const run=()=>trackerComparison({id:'sox',comparison:{change:'직전 거래일 대비 -1.94%'},changeAudit},bindings);
  assert.match(run().alignment,/비교일 다름/);
+ changeAudit.amount=-1.11;
+ assert.throws(run,/불일치/);
+ changeAudit.amount=-1.94;
+ changeAudit.before=9743.25;
+ assert.throws(run,/불일치/);
+ changeAudit.before=9825.07;
+ chart.comparison.previousObservation.url+='other';
+ assert.throws(run,/불일치/);
+ chart.comparison.previousObservation.url=changeAudit.priorUrl;
  chart.comparison.to++;
  assert.throws(run,/불일치/);
 });

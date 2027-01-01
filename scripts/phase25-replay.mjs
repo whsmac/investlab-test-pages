@@ -365,7 +365,16 @@ export function chartComparison(id,chart,plot){
     (point.sameSource&&prev.source!==point.source))fail();
  const basis=point.sameSource?'동일 출처 · 직전 관측 아님':change.gap?'관측 간격 있음 · 전일 대비 아님':
   point.estimateChange?'추정값 간 차이':point.balance?'잔액 차이':'직전 관측 대비';
- return {...meta,basis,from:prev.value,to:point.value,delta,changeUnit};
+ const result={...meta,basis,from:prev.value,to:point.value,delta,changeUnit};
+ if(id==='sox'&&point.sameSource){
+  // The Nasdaq interval skips the FRED session used by the tracker.
+  // Keep the two starting prices separate even when the end close agrees.
+  const q=plot.samples[index-1];
+  if(j>=index-1||prev.url!==point.url||!validDay(q.date)||q.date<=prev.date||q.date>=point.date||
+     !q.source||!q.url?.startsWith('https://')||q.estimated||!Number.isFinite(q.value)||q.value<=0)fail();
+  result.previousObservation={date:q.date,value:q.value,url:q.url};
+ }
+ return result;
 }
 
 // File/series checks are distinct from chart matches. Do not substitute
@@ -467,7 +476,7 @@ export function linkSupplement(id,point,reports,asOf){
  const {date,published,url}=point;
  if(!published){
   const reason={
-   btc:'StatMuse 일말 관측일만 확인',
+   btc:date===asOf?'StatMuse 당일 일말 · 미국 증시 종가 전 공개 미확인':'StatMuse 일말 관측일만 확인',
    nasdaq100_futures:'정규장 세션 날짜만 확인',
    btc_etf:'제공사 대조 점검일은 발표일과 별도',
    nasdaq100_growth_margin:'Chart in Motion 조회 기준일만 확인 · 산정일 미확인',
@@ -526,8 +535,11 @@ export function trackerComparison({id,comparison,changeAudit:a},bindings){
   }else{
    check(c.date===date&&c.to===after);
    if(old!==c.prior){
-    check(id==='sox'&&c.prior<old);
-    alignment='종료값 일치 · 직전 거래일과 동일 출처 비교일 다름';
+    const q=c.previousObservation;
+    check(id==='sox'&&c.prior<old&&q?.date===old&&q.value===before&&q.url===priorUrl&&
+     !indexGap(old,date)&&valueUnit==='pt'&&c.unit==='pt'&&unit==='%'&&before>0&&
+     Number((100*(after-before)/before).toFixed(2))===amount);
+    alignment='직전 거래일 변동률 일치 · 동일 출처 비교일 다름';
    }else{
     check(c.from===before);
     alignment='두 관측값·증감 일치';
