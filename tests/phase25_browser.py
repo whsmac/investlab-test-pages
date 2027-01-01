@@ -183,6 +183,14 @@ with sync_playwright() as pw:
     assert not receipt.evaluate('d=>d.open')
     receipt.locator('summary').click()
     dates=receipt.locator('select')
+    if generated=='2026-12-29':
+     receipt.get_by_text('비교 기준 · 2026-12-24',exact=True).click()
+     switch=p.locator('.route-indices').last
+     switch.get_by_text('SPX',exact=True).click()
+     assert dates.locator('option:checked').text_content().startswith('2026-12-24')
+     receipt.get_by_text('돌아가기 · 2026-12-28',exact=True).click()
+     assert dates.locator('option:checked').text_content().startswith('2026-12-28')
+     switch.get_by_text('NDX',exact=True).click()
     dates.select_option(index=0)
     proof=receipt.locator('a').first
     original=(proof.text_content(),proof.get_attribute('href'))

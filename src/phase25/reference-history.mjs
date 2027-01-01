@@ -217,6 +217,23 @@ function attachPolicyDecision(samples,asOf){
  }
 }
 
+// Navigate only an existing comparison. Same-source observations can skip
+// intervening reports, and a missing month is never a comparison endpoint.
+export function comparisonIndex(chart,i){
+ const p=chart.samples?.[i];
+ if(!p||i<1||p.monthly?.gap)return -1;
+ const change=p.sameSource??p.estimateChange??p.daily??p.bounds?.[0]??p.balance??p.monthly;
+ if(!change?.prior)return -1;
+ const j=chart.labels.indexOf(change.prior),a=chart.samples[j];
+ if(!a||j>=i||(!p.sameSource&&j!==i-1))return -1;
+ if(p.bounds){
+  return p.bounds.length===2&&p.bounds.every((bound,k)=>bound.prior===change.prior&&
+   bound.url===(k?a.upperUrl:a.url)&&bound.value===(k?a.value.upper:a.value.lower))?j:-1;
+ }
+ if(change.url&&change.url!==a.url)return -1;
+ return change.value===a.value||change===p.balance?j:-1;
+}
+
 export function referencePlot(id,asOf){
  const plot=dailyComparisons(id,balanceComparisons(id,observationPlot(id,asOf),asOf),asOf);
  // Preserve the individual quotes, but never draw an implied move where
@@ -270,7 +287,8 @@ function observationPlot(id,asOf){
   for(let i=1;i<samples.length;i++){
    const previous=samples[i-1],current=samples[i];
    const comparison=inflationComparison(previous,current);
-   current.monthly={...comparison,url:comparison.gap?undefined:previous.url};
+   current.monthly=comparison.gap?comparison:
+    {...comparison,prior:labels[i-1],value:previous.value,url:previous.url};
    if(comparison.gap)breaks[i]=true;
    else if(previous.edition!==current.edition){
     current.monthly.previousEdition=previous.edition;

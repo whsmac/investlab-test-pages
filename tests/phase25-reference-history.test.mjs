@@ -1140,3 +1140,22 @@ test('12월 28일 위험 지표에는 날짜가 있는 종가만, ETF에는 당�
  assert.deepEqual(at('btc_etf').facts,[['표본 일치','15건'],['누계','불일치'],['일별 순유입','미확정']]);
  assert.match(at('btc_etf').timing,/종가 전 대조 여부 미확인/);
 });
+
+test('관측값 이동은 실제 비교 기준만 연결하고 공표 공백과 출처 불일치를 제외한다',async()=>{
+ const {referencePlot,comparisonIndex}=await import('../src/phase25/reference-history.mjs');
+ const plot=id=>referencePlot(id,'2026-12-29');
+ const prior=c=>c.labels[comparisonIndex(c,c.labels.length-1)];
+ const sox=plot('sox');
+ assert.equal(prior(sox),'2026-12-24');
+ sox.samples.at(-1).sameSource.url=sox.samples.at(-2).url;
+ assert.equal(prior(sox),undefined);
+ assert.equal(prior(plot('cpi_core')),undefined);
+ assert.equal(prior(plot('ppi_core')),'2026-10');
+ assert.equal(prior(plot('m2')),'2026-10');
+ assert.equal(prior(plot('sofr')),'2026-12-24');
+ const fed=plot('fed_target_range'),i=fed.samples.findIndex(p=>p.bounds);
+ assert.ok(i>0);
+ assert.equal(comparisonIndex(fed,i),i-1);
+ fed.samples[i].bounds[1].value+=1;
+ assert.equal(comparisonIndex(fed,i),-1);
+});

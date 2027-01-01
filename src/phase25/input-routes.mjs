@@ -20,7 +20,7 @@ import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {comparisonEvidence,separateReference} from './comparison-evidence.mjs';
 import {reportFacts} from './report-samples.mjs';
-import {monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
+import {comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -1316,18 +1316,29 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     // Only reuse a point if both its observation date and source still match.
     const readings=state.readings??=new Map();
     const saved=readings.get(r.id);
-    const restored=saved&&chart.samples?chart.samples.findIndex((p,i)=>
-     chart.labels[i]===saved.date&&p.url===saved.url&&p.source===saved.source):-1;
-    let dates,observed=restored>=0?restored:chart.labels.length-1;
+    const locate=key=>key&&chart.samples?chart.samples.findIndex((p,i)=>
+     chart.labels[i]===key.date&&p.url===key.url&&p.source===key.source):-1;
+    const pointKey=i=>({date:chart.labels[i],url:chart.samples[i].url,source:chart.samples[i].source});
+    const restored=locate(saved);
+    let dates,compare,returnTo=-1,observed=restored>=0?restored:chart.labels.length-1;
     const onRead=citation?i=>{
      observed=i;
      const sample=chart.samples[i];
-     readings.set(r.id,{date:chart.labels[i],url:sample.url,source:sample.source});
+     if(returnTo>=0&&comparisonIndex(chart,returnTo)!==i)returnTo=-1;
+     readings.set(r.id,{...pointKey(i),origin:returnTo>=0?pointKey(returnTo):undefined});
      const {published}=samplePublication(sample,asOf);
      stamp.textContent=[chart.labels[i],chart.kind,published&&published!==chart.labels[i]&&
       published+(sample.publicationKind==='공통 인용판'?' 공통 인용판':' 발표·보도')].filter(Boolean).join(' · ');
      if(!citation.open||!dates)return;
      dates.selectedIndex=i;
+     const target=returnTo>=0?returnTo:comparisonIndex(chart,i);
+     compare.hidden=target<0;
+     compare.textContent=target<0?'':(returnTo>=0?'돌아가기 · ':'비교 기준 · ')+chart.labels[target];
+     compare.onclick=()=>{
+      if(target<0)return;
+      returnTo=returnTo>=0?-1:i;
+      selectPoint(target);
+     };
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
      const {detail,priorUrl}=pointEvidence(chart,i,asOf);
      citation.querySelectorAll('a').forEach(a=>a.remove());
@@ -1375,13 +1386,18 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      readingNote:i=>observationReading(chart.samples?.[i],asOf)});
     // Keep an explicitly opened receipt only for this exact observation.
     if(restored>=0&&saved.open)citation.open=true;
-    if(restored>=0)selectPoint?.(restored);
+    if(restored>=0){
+     returnTo=locate(saved.origin);
+     selectPoint?.(restored);
+    }
     if(citation&&selectPoint)citation.ontoggle=()=>{
      if(!citation.isConnected||!citation.open)return;
      if(!dates){
       dates=select(citation,'관측일 선택',chart.labels.map((label,i)=>
        [label,pointValue(i)].filter(Boolean).join(' · ')+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
       dates.onchange=()=>selectPoint(dates.selectedIndex);
+      compare=el(citation,'button');
+      compare.type='button';
       const jump=el(citation,'button','↑ 선택한 지점으로');
       jump.type='button';
       jump.onclick=()=>{
