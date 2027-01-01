@@ -375,7 +375,9 @@ export function observationContext({input,reference:ref,route},asOf,chart){
     return [saved.date+' 수요일 잔액 '+saved.value,release?release+' 발표':'발표일 미확인','보고 · 계산 제외'].join(' · ');
    }
    const basis={btc:'UTC 일말',srf:'전체 담보 · 시험 포함',dram_price:'DDR5 호가'}[route.id];
-   return [saved.date+' 관측 '+saved.value,basis,laterCheck(saved.creditChecked,asOf),saved.kind,'계산 제외'].filter(Boolean).join(' · ');
+   const release=route.id==='sofr'&&saved.event?.published;
+   const collection=saved.receipt?.late&&'기준 종가 후 수집';
+   return [saved.date+' 관측 '+saved.value,basis,release&&release+' 발표',collection,laterCheck(saved.creditChecked,asOf),saved.kind,'계산 제외'].filter(Boolean).join(' · ');
   }
   return;
  }
@@ -594,6 +596,8 @@ export function displayComparisonContext(row,asOf,chart){
     (id==='nand_price'&&unit!=='USD/wafer'))return;
  if(id==='margin_debt'&&b.url===ref.url&&b.source===ref.source&&b.date.slice(0,7)===ref.date&&validDay(ref.finraReview))
   return [chart.kind,pair.prior,laterCheck(ref.finraReview,asOf),'발표일 미확인'].filter(Boolean).join(' · ');
+ if(b.receipt?.late&&b.date===ref.date&&reading.receipt?.collectedAt===b.receipt.collectedAt)
+  return chart.kind+' · '+pair.prior+' · '+b.date+' 관측분 기준 종가 후 수집';
  const credit=b.credit,check=laterCheck(credit?.checked,asOf);
  if(check&&credit.url===ref.url&&credit.source===ref.source&&b.date===ref.date)
   return chart.kind+' · '+pair.prior+' · '+b.date+' 관측분 '+check;

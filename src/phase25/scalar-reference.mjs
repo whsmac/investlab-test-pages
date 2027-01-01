@@ -8,6 +8,7 @@ import {REPO_SERIES,repoSourceWindow} from '../market/phase15-nyfed-repo-policy.
 import {SOFR_SERIES,sofrSourceWindow} from '../market/phase15-nyfed-sofr-policy.mjs';
 import {closeBoundaryDay,collectionDayKst} from './observation-status.mjs';
 import {operationBasis} from './rate-editions.mjs';
+import {referenceRelease} from './receipt-calendar.mjs';
 import {historyReviewDay} from './public-history-reference.mjs';
 
 export const scalarSources=new Map([
@@ -50,10 +51,17 @@ export function scalarReferences(id,asOf){
  const rows=s.rows??[s];
  const last=rows.at(-1),current=rows.findLast(p=>p.date<=asOf);
  const quote=p=>(id==='m2'?p.date.slice(0,7):p.date)+' '+p.value.toLocaleString('en-US',{maximumFractionDigits:6})+' '+s.unit;
- const pair=id==='hy_spread'&&datedSpread();
+ const pair=id==='hy_spread'&&last.date<=asOf&&datedSpread();
  const receipt=current&&nyFedReceipt(id,current.date,asOf);
- const postClose=id==='sofr'&&current?.date===asOf;
- const text=[pair||current&&quote(current)+(postClose?' (다음 영업일 공표 · 사후 참고 · 기준일 그래프 제외)':''),last.date>asOf&&(pair?'전망 기준일 이후 관측':quote(last)+' (전망 기준일 이후 관측)'),
+ // Keep delayed releases distinct from later retrievals. A scheduled
+ // next business day alone cannot identify a publication date.
+ const period=id==='m2'?current?.date.slice(0,7):current?.date;
+ const event=period&&referenceRelease(id,{date:period});
+ const late=event&&(event.published>asOf||event.published===asOf&&event.afterClose);
+ const nextDay=id==='sofr'&&current?.date===asOf;
+ const timing=[nextDay&&'다음 영업일 공표',event&&event.published+(event.afterClose?' 장 마감 후':'')+' 발표',
+  (late||nextDay)&&'사후 참고 · 기준일 그래프 제외'].filter(Boolean).join(' · ');
+ const text=[pair||current&&quote(current),timing,last.date>asOf&&quote(last)+' (전망 기준일 이후 관측)',
   last.kind,s.basis,operationBasis[id],receipt?.note,historyReviewDay+' KST 대조',historyReviewDay>asOf&&'전망 기준일 이후 확인','최초 공개시각 미확인 · 모델 입력 제외',s.notice];
  return [{source:s.source,url:s.url,detail:text.filter(Boolean).join(' · ')}];
 }

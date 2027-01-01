@@ -208,9 +208,9 @@ export function scalarReview(d,asOf,gap,receipts){
  }
  if(gap&&d.id==='hy_spread'){
   const pair=datedSpread(gap.PUBLIC_GAP_REFS.hy_spread,s);
-  if(!pair||!d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(pair)))
-   throw Error('HY 날짜별 보고값 대조 필요');
-  detail=pair+' · 기존 비교 기간과 별도 · ';
+  const shown=d.reference.comparisons.some(c=>c.url===s.url&&c.detail.includes(pair));
+  if(!pair||shown!==(last.date<=asOf))throw Error('HY 날짜별 보고값 대조 필요');
+  detail=shown?pair+' · 기존 비교 기간과 별도 · ':last.date+' 관측분과 증감 비교 보류 · ';
  }
  if(scope||d.id==='sofr'){
   const current=rows.findLast(p=>p.date<=asOf);

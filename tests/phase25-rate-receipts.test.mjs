@@ -52,3 +52,35 @@ test('국채 담보와 전체 담보 레포의 값이 같아도 같은 기준으
  assert.match(detail,/공통 4일 · 동일 기준 일치 집계 제외/);
  assert.doesNotMatch(detail,/4건 일치/);
 });
+
+test('휴일 전 SOFR 관측일과 장 마감 후 수집 기록은 발표일을 대신하지 않는다',async()=>{
+ const {nyFedRows}=await import('../scripts/phase25-rate-receipts.mjs');
+ const {scalarReferences}=await import('../src/phase25/scalar-reference.mjs');
+ const day='2026-12-28',prior='2026-12-24';
+ const [header,...board]=rateRows(day,refs,yields,receipts,'local');
+ const ny=nyFedRows(day,RECURRING_RECEIPTS,'local');
+ assert.ok([...board,...ny].every(row=>row.length===header.length));
+ const read=(label,date)=>Object.fromEntries(header.map((key,i)=>[key,
+  [...board,...ny].find(r=>r[1]===label&&r[3]===date)[i]]));
+ const sofr=read('SOFR',prior);
+ assert.equal(sofr['원문 발표일'],'미기록');
+ assert.equal(sofr['발표 달력 일자'],day);
+ assert.match(sofr['발표 달력 출처'],/newyorkfed\.org.*sofr/);
+ assert.match(sofr['관측·발표 시점'],/당일 · 종가 전 공개 미확인/);
+ assert.equal(sofr['시점 구분'],'기준 종가 이후 수집');
+ assert.equal(read('SOFR',day)['발표 달력 일자'],'');
+ assert.match(read('SOFR',day)['관측·발표 시점'],/다음 영업일/);
+ assert.match(read('미 국채 2년물','2026-12-29')['관측·발표 시점'],/이후 관측/);
+ assert.match(read('은행 준비금','2026-12-23')['관측·발표 시점'],/장 마감 후/);
+ assert.match(scalarReferences('sofr',prior)[0].detail,/다음 영업일 공표 · 2026-12-28 발표 · 사후 참고/);
+ assert.match(scalarReferences('fed_assets',day)[0].detail,/장 마감 후 발표 · 사후 참고/);
+ assert.doesNotMatch(scalarReferences('fed_assets','2026-12-29')[0].detail,/사후 참고/);
+});
+
+test('HY 후속 보고값은 해당 관측일 전까지 증감 계산에서 제외한다',async()=>{
+ const {scalarReferences}=await import('../src/phase25/scalar-reference.mjs');
+ const detail=day=>scalarReferences('hy_spread',day)[0].detail;
+ assert.match(detail('2026-12-28'),/전망 기준일 이후 관측/);
+ assert.doesNotMatch(detail('2026-12-28'),/두 관측일 차이/);
+ assert.match(detail('2026-12-29'),/두 관측일 차이 -1 bp/);
+});
