@@ -1,3 +1,4 @@
+import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
@@ -246,6 +247,9 @@ function referenceComparisons(id,asOf){
    sample.points.map(p=>p.month+' '+usd(p.value)+' ('+p.sample+'건)').join(' / ')+
    ' · 마지막 거래 '+sample.latest.condition+' · '+sample.note+' · '+sample.checked+' 확인 · 최초 공개일 미확인 · 호가 변화 및 모델 입력 제외'+
    checkedAfter(sample.checked)};
+  const original=asOf>=gpuOfferPair.published&&earlierGpuOffer(asOf);
+  if(original)citations.push({source:original.source,url:original.url,
+   detail:original.date+' 기준 · '+original.event.published+' 보도 · '+original.value+' · '+original.note});
   return [...executions,...citations,...chip,monthly,aggregate,
    {source:seller.source,url:seller.url,detail:seller.checked+' 판매 페이지 확인 · '+seller.sku+' · '+seller.mpn+
     ' · '+usd(seller.value)+' USD · '+seller.kind+' · 제품 상태·주문·체결 미확인 · 이동 중앙값 제외'+
@@ -463,11 +467,11 @@ function referenceComparisons(id,asOf){
  }
  // Public review metadata only. A rotating URL is not a dated report.
  if(id==='institutional_buying'){
-  const source='CFTC TFF · Futures Only · ES 13874A / NQ 209742';
+  const source=cftcArchive.source;
   const current='https://www.cftc.gov/dea/futures/financial_lf.htm';
   for(const [date,review,url,note] of [
    ['2026-12-08','2026-12-15',current,'보고 표본 · 5개 분류 매수·매도별 합계와 미결제약정 일치'],
-   ['2026-12-16','2026-12-25','https://www.cftc.gov/sites/default/files/files/dea/cotarchives/2026/futures/financial_lf121626.htm','보고 · 5개 주체'],
+   [cftcArchive.date,cftcArchive.checked,cftcArchive.url,'보고 · 5개 주체'],
    ['2026-12-21','2026-12-25',current,'보고 · 연속 이력 미확인']
   ])reports.push({source:source+(url===current?' · 갱신형 링크':''),url,
    detail:date+' 기준 · '+note+' · '+review+' 대조 기록 · 최초 공개 시각 미확인'+reviewNote(review,asOf)});

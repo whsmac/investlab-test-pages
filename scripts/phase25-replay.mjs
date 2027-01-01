@@ -1,3 +1,4 @@
+import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {yahooBase,yahooHistory} from '../src/market/phase15-yahoo-vix.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {readFile,stat} from 'node:fs/promises';
@@ -191,6 +192,8 @@ export function datedReports(asOf){
   if(r.precision==='day'&&r.comparison==='strictly-below')
    cite('sox_forward_pe',WTS_SOX_REPORT,r.asOf,WTS_SOX_REPORT.publishedOn,'상한 미만 · 점 추정 제외');
  }
+ const original=earlierGpuOffer(asOf);
+ if(original)cite('gpu_price',original,original.date,original.event.published,'eBay 매물 3건 평균 · 체결가 제외');
  for(const r of curatedEditions('sox'))
   cite('sox',{...r,source:r.provider,kind:'종가 보도 · 보관본 분류 추정'},r.observation,r.published,'종가 보도 · 공식 원표와 별도');
  for(const [id,next] of [['cdx_ig',CDX_LCH_IG_FOLLOWUP],['cdx_hy',CDX_LCH_HY_FOLLOWUP]]){
@@ -367,7 +370,7 @@ export function chartComparison(id,chart,plot){
 
 // File/series checks are distinct from chart matches. Do not substitute
 // a later Yahoo FX quote for H.10, or an adjacent day for a missing quote.
-export function supplementalCheck(id,ref,inputs,files){
+export function supplementalCheck(id,ref,inputs,files,asOf){
  if(!ref||ref.conflict)return;
  const quote=ref.afterCutoff?ref.earlier:ref;
  if(!quote?.display)return;
@@ -398,6 +401,14 @@ export function supplementalCheck(id,ref,inputs,files){
    value=saved[1];source=quote.source;path=yahooHistory;unit='점';
   }
   expected=value+(ref.afterCutoff?'점':' 점');
+ }else if(id==='gpu_price'&&ref.afterCutoff){
+  const original=earlierGpuOffer(asOf);
+  if(!original||original.date!==date||quote.kind!==original.kind||quote.source!==original.source||
+     quote.event?.published!==original.event.published||quote.links?.[0]!==original.url||
+     quote.event?.url!==original.url||quote.display!==original.value||ref.display!==quote.display)
+   throw Error('GPU 보관 호가 판본 불일치');
+  return {date,value:gpuOfferPair.value,unit:'USD/card',source:original.source,path:original.url,
+   kind:original.kind,status:'보관 호가 일치 · 재보도 중복 제외 · 체결가 아님'};
  }else if(id==='sofr'&&quote.url===chartRoutes.get(id)[0]&&quote.kind==='보고'){
   const rows=scalarSources.get(id).rows.filter(p=>p.date===date);
   if(rows.length!==1||rows[0].estimated!==false||rows[0].sourceUrl!==chartRoutes.get(id)[1])return;
@@ -435,7 +446,7 @@ export function currentBindings(rows,items,files,fx,plots){
   if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
   const chart=checkReferencePoint(id,ref,plot);
   references[id]={ref,held,reportCheck:reportCheck(id,ref),
-   supplemental:chart.value===undefined?supplementalCheck(id,ref,inputs,files):undefined,chart:{...chart,comparison:chartComparison(id,chart,plot)}};
+   supplemental:chart.value===undefined?supplementalCheck(id,ref,inputs,files,asOf):undefined,chart:{...chart,comparison:chartComparison(id,chart,plot)}};
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }

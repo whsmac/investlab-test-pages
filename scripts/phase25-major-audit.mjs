@@ -1,3 +1,6 @@
+import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
+import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
+import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {intakeStatus,receiptStatus} from '../src/phase25/intake-status.mjs';
 import {samplePublication} from '../src/phase25/receipt-calendar.mjs';
 // node scripts/phase25-tracker-audit.mjs <saved-data-dir> --phase15-csv
@@ -46,7 +49,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -253,7 +256,13 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated]=await sourceModules();
+ for(const id of ['gpu_price','btc_etf']){
+  const belongs=r=>r.id===id;
+  assert.deepStrictEqual(curatedEditions(id),policy.curatedEditions(id),id+' 1.5 보도판 불일치');
+  assert.deepStrictEqual(CURATED_REPORT_RECEIPTS.filter(belongs),curated.CURATED_REPORT_RECEIPTS.filter(belongs),
+   id+' 1.5 수집 기록 불일치');
+ }
  for(const key of ['SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
@@ -349,6 +358,19 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
    for(const row of flowReview(d,asOf,follow,gap))review.push([release,symbol,asOf,...row]);
    const card=cards.get(id)??compareReference(d,asOf,{dashboard,follow,gap,spot,etf,xtb,sessions,cnn,chip:chips.get(id)});
    if(!layout.has(id))throw Error(id+' 1.5 지표 누락');
+   if(id==='gpu_price'&&r?.published>asOf){
+    const offer=earlierGpuOffer(asOf);
+    if(offer){
+     const [original]=policy.curatedEditions(id);
+     assert.equal(offer.date,card.date);
+     assert.equal(offer.value,r.display);
+     assert.equal(offer.url,original.url);
+     assert.equal(offer.event.published,original.published);
+     assert.equal(offer.source,card.source);
+     assert.ok(!o&&d.comparison.hold&&!d.changeAudit.supplement);
+     card.status='보관 호가 일치 · '+original.published+' 보도 · 후속 비교 보도 제외';
+    }
+   }
    const basis=id==='srf'?'RPONTSYD 국채 담보만 · ':id==='on_rrp'?'RRPONTSYD 국채 역레포만 · ':'';
    const change=changeReview(d,card,{dashboard,follow,gap,spot,sessions,history,chip:chips.get(id)},asOf);
    if(basis&&change[0])change[0]=basis+change[0];

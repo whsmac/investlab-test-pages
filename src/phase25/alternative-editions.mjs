@@ -94,6 +94,7 @@ export const chipSourceLabels=Object.freeze({
  hbmChart:'MemoryIndex · HBM3E 36GB 과거 차트',
 });
 const gpuReferences=referenceSet([
+ ...curatedEditions('gpu_price').flatMap(r=>[r.url,r.original]),
  chipSourceLabels.gpuOffer,chipSourceLabels.gpuRental,chipSourceLabels.gpuMonth,...chipReferences.gpu_price.map(r=>r.source),
  GPU_DIRECT_OFFER.source,GPU_EXECUTED_ROLLING.askComparison.source,GPU_EXECUTED_ROLLING.askComparison.later.source,
  GPU_BUYSELLRAM_SAMPLE.source,GPU_BUYSELLRAM_SAMPLE.url,

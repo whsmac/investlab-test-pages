@@ -233,7 +233,11 @@ test('SOFR 수집 시각과 재확인 보도일은 최초 발표 시각으로 �
  assert.match(read('nand_price').event.timing,/재확인/);
  assert.equal(read('fed_assets').event.published,'2026-12-28');
  const gpu=observationSplit(rows.find(r=>r.route.id==='gpu_price'),'2026-12-28');
- assert.equal(gpu.event,undefined);
+ assert.equal(gpu.event.published,'2026-12-27');
+ assert.equal(gpu.date,'2026-12-25');
+ assert.match(gpu.url,/dec27$/);
+ assert.match(gpu.value,/47,811/);
+ assert.equal(gpu.kind,'호가 추정');
  assert.equal(gpu.laterEvent.published,day);
 });
 
@@ -318,5 +322,20 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
  assert.equal(nq.value,'');
  assert.equal(nq.comparison.change,undefined);
  assert.deepEqual(nq.comparison.separate.points.map(p=>p.value),[28186.75,28247.25]);
- for(const id of ['gpu_price','institutional_buying','btc_etf'])assert.equal(read(id).date,undefined);
+ const gpu=read('gpu_price');
+ assert.equal(gpu.comparison.change,undefined);
+ assert.match(gpu.comparison.hold,/후속 보도/);
+ const offer=rows.find(r=>r.route.id==='gpu_price');
+ assert.equal(observationSplit(offer,'2026-12-27').value,undefined);
+ assert.equal(observationSplit({...offer,reference:{...offer.reference,display:'다른 호가'}},day).value,undefined);
+ for(const id of ['institutional_buying','btc_etf']){
+  const r=read(id);
+  assert.equal(r.date,undefined);
+  assert.equal(r.event,undefined);
+  assert.equal(r.value,undefined);
+  assert.ok(r.review.checked<day);
+  assert.equal(observationSplit(rows.find(x=>x.route.id===id),r.review.checked).review,undefined);
+ }
+ assert.match(read('institutional_buying').review.source,/CFTC/);
+ assert.match(read('btc_etf').review.note,/최초 게시일 미확인/);
 });

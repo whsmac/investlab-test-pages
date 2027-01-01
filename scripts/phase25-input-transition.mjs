@@ -1,3 +1,4 @@
+import {priorReview} from '../src/phase25/archived-reports.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {referenceRelease} from '../src/phase25/receipt-calendar.mjs';
 import {referenceAvailability,observationSplit,observationComparison} from '../src/phase25/input-routes.mjs';
@@ -35,6 +36,7 @@ export function publicReference(id,ref,asOf){
  const event=referenceRelease(id,ref);
  const release=event?{published:event.published,source:event.source,url:event.url,timing:event.timing}:null;
  return {date,kind,source,display,url:url?.startsWith('https://')?url:null,
+  ...(later?{priorReview:priorReview(id,asOf)}:{}),
   comparisonHold,conflict:!!ref.conflict,afterCutoff:later,timing:label,release,earlier:later?earlierObservation(id,ref,asOf):null};
 }
 const nonempty=v=>typeof v==='string'&&!!v.trim();
@@ -46,6 +48,11 @@ function validEarlier(ref,asOf){
   const event=ref.release;
   if(!validDay(event?.published)||!nonempty(event.source)||!nonempty(event.timing)||
      !nonempty(event.url)||!event.url.startsWith('https://'))return false;
+ }
+ if(ref.priorReview){
+  const {date,checked,source,url,note}=ref.priorReview;
+  if(!ref.afterCutoff||!validDay(date)||!validDay(checked)||date>checked||checked>=asOf||
+     !nonempty(source)||!nonempty(note)||!nonempty(url)||!url.startsWith('https://'))return false;
  }
  if(e===null)return true;
  if(e?.event){
@@ -85,8 +92,8 @@ function evidenceChanges(x,y){
   if(a.timing!==b.timing)changes.push('참고 발표·확인 시점 변경');
   if(['published','source','url','timing'].some(k=>a.release?.[k]!==b.release?.[k]))
    changes.push('발표·보도 근거 변경');
-  const keys=['date','source','kind','display','comparison','prior','disagreement','links'];
-  if(keys.some(k=>JSON.stringify(a.earlier?.[k])!==JSON.stringify(b.earlier?.[k])))
+  const keys=['date','source','kind','display','comparison','prior','disagreement','links','event','timing'];
+  if(JSON.stringify(a.priorReview)!==JSON.stringify(b.priorReview)||keys.some(k=>JSON.stringify(a.earlier?.[k])!==JSON.stringify(b.earlier?.[k])))
    changes.push('기준일 이내 참고 근거 변경');
  }
  if(a.display!==b.display)changes.push('참고 표시값 변경');

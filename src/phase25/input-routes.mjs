@@ -1,3 +1,4 @@
+import {earlierGpuOffer,priorReview} from './archived-reports.mjs';
 import {operationBasis} from './rate-editions.mjs';
 import {caseShares} from './case-review.mjs';
 import {levels,evidenceLevel,caseStats,shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
@@ -369,7 +370,11 @@ export function observationSplit({route,input,reference:ref},asOf){
  const p=cutoffPoint(ref,asOf);
  const later={later:ref,laterEvent:event,note:timing.label+' · 이전 관측 미확인'};
  if(!p){
-  const archived=archivedReading(route.id,asOf);
+  const review=priorReview(route.id,asOf);
+  if(review)return {...later,review,note:review.date+' 기준 · '+review.checked+' 확인 · '+review.note};
+  const archived=route.id==='gpu_price'?earlierGpuOffer(asOf):archivedReading(route.id,asOf);
+  if(archived&&route.id==='gpu_price'&&(ref.conflict||ref.date!==archived.date||
+     ref.source!==archived.source||ref.kind!==archived.kind||ref.display!==archived.value))return later;
   return archived?{...later,...archived}:later;
  }
  const other=p.alternate;
@@ -388,6 +393,7 @@ export function observationComparison(row,r,asOf,chartFor){
   return {start:input.previousDate,end:input.date,change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
  }
  if(r.later){
+  if(r.review)return {hold:'같은 기준의 수치 미확인',basis:r.review.source};
   if(r.archivedComparison)return r.archivedComparison;
   const p=ref.cutoff,a=p?.prior;
   if(r.conflict){
@@ -608,7 +614,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
    const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
    return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
-   cutoffPoint(r.later,asOf)?.detail||(r.held?rows[i].reference.note:undefined),
+   r.review?.url||cutoffPoint(r.later,asOf)?.detail||(r.held?rows[i].reference.note:undefined),
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
@@ -1256,6 +1262,11 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     if(reference.note||!input)el(provenance,'small',input?reference.note:comparisonText(selected,reference.note));
     if(!input&&!reference.cutoff){
      const reading=observationSplit(selected,asOf);
+     if(reading.review){
+      const saved=el(provenance,'p',reading.note+' · ');
+      const link=el(saved,'a',reading.review.source);
+      link.href=reading.review.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
      if(reading.archivedComparison){
       const saved=el(provenance,'p',[reading.date,reading.conflict||reading.value,reading.kind,reading.note].join(' · ')+' · ');
       const link=el(saved,'a',reading.source);

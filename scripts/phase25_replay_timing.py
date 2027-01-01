@@ -263,11 +263,24 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
         for row in rows:
             key = row['id']
             ref = refs[key] or {}
+            prior_review = ref.get('priorReview')
+            if prior_review and (not ref.get('afterCutoff') or key not in ('institutional_buying', 'btc_etf')
+                                 or not day(prior_review['date']) <= day(prior_review['checked']) < snapshot
+                                 or not prior_review['source'] or not prior_review['note']
+                                 or not prior_review['url'].startswith('https://')):
+                raise ValueError('Invalid archived review: ' + key)
             earlier = ref.get('earlier')
             if earlier and (not ref.get('afterCutoff') or day(earlier['date']) > snapshot
                             or (earlier.get('disagreement') and earlier.get('display') is not None)):
                 raise ValueError('Invalid earlier reference: ' + key)
             editions = first_windows((reports or {}).get(key, []), cutoffs, snapshot, key)
+            if key == 'gpu_price' and earlier and checks is not None:
+                event = earlier.get('event') or {}
+                matching = [e for e in editions if e['published'] == event.get('published')
+                            and e['url'] == event.get('url') and e['source'] == earlier['source']
+                            and e['kind'] == earlier['kind'] and e['observations'] == [earlier['date']]]
+                if len(matching) != 1 or earlier.get('prior') or event['published'] >= snapshot:
+                    raise ValueError('Unverified earlier GPU offer')
             held = checks[key].get('held') if checks is not None else None
             if held:
                 if (row['pair'] or key in inputs or day(held['date']) > snapshot
@@ -297,7 +310,7 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                'verifiedInput': inputs.get(key),
                                'publicationGap': None if (reports or {}).get(key) else
                                    publication_gap(key, ref, inputs.get(key), rates.get(key)),
-                               'earlierReference': earlier,
+                               'earlierReference': earlier, 'priorReview': prior_review,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
                                'snapshotReference': snapshot_reference(ref, snapshot) if checks is not None else None,
                                'referenceAfterCutoff': ref.get('afterCutoff'),
@@ -483,6 +496,13 @@ def evidence_columns(item, cutoff):
     if not source or not path:
         raise ValueError('Missing evidence provenance: ' + item['id'])
     status = evidence.get('status', '직접 입력 원자료 대조')
+    if item['id'] == 'gpu_price' and route == '그래프':
+        # The later comparison article repeats the original three listings.
+        prior = [e for e in item['datedReports'] if observed in e['observations']
+                 and e['published'] < (item['release'] or {}).get('published', '') and e['url'] != path]
+        if len(prior) == 1:
+            status += ' · 같은 호가 ' + prior[0]['published'] + ' 보도 · 재집계 제외'
+            path += ' | ' + prior[0]['url']
     if direct and route != '직접 입력만' and direct['date'] != observed:
         status += ' · 모델 입력과 관측일 다름 · 대체 제외'
     return [observed, basis, evidence['kind'], source, path, status]
@@ -586,6 +606,9 @@ def write_snapshot(results, stream):
             release = item['release'] if not late else (item.get('earlierReference') or {}).get('event')
             held = item['heldEvidence'] or {}
             timing_note = ref.get('timing') or item['publicationGap']
+            review = item.get('priorReview')
+            if review:
+                timing_note = f"{review['source']} · {review['date']} 기준 · {review['checked']} 확인 · {review['note']} · {review['url']}"
             yield [item['id'], item['label'], result['referenceAsOf'],
                    '직접 입력' if direct else '참고·보류', item['reviewRoute'],
                    direct.get('date'), pair.get('current'), pair.get('unit'), direct.get('source'),

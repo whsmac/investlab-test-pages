@@ -1310,3 +1310,17 @@ test('이전 판본의 선물 마감 보도는 금액이 일치하고 모델에�
  assert.throws(()=>compareCard({...held,role:'직접 입력'},day,card));
  assert.throws(()=>compareCard(held,day,{...card,value:28021.26}));
 });
+
+test('GPU 보관 호가와 이후 비교 보도는 다른 판본이며 주간 변화율은 소급하지 않는다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {publicReference}=await import('../scripts/phase25-input-transition.mjs');
+ const id='gpu_price',day='2026-12-28';
+ const ref=publicReference(id,trackerReference(id,null,null,day),day);
+ const verify=q=>supplementalCheck(id,q,{},new Map(),day);
+ assert.equal(verify(ref).value,47811);
+ assert.equal(ref.earlier.prior,null);
+ assert.equal(ref.release.published,'2026-12-29');
+ assert.deepEqual(datedReports(day)[id].map(p=>[p.date,p.published]),[['2026-12-25','2026-12-27']]);
+ for(const change of [{kind:'보고'},{links:[ref.url]},{event:ref.release},{display:'47,799 USD/card'}])
+  assert.throws(()=>verify({...ref,earlier:{...ref.earlier,...change}}),/판본 불일치/);
+});
