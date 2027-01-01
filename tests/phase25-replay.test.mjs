@@ -287,6 +287,10 @@ test('alternative measurements remain separate from held changes and respect cut
   return result.supplement;
  };
  assert.equal(at('btc').amount,-1.9);
+ const monday=at('btc','2026-12-28');
+ assert.equal(monday.a.date,'2026-12-27');
+ assert.equal(monday.amount,-0.55);
+ assert.equal(at('btc','2026-12-22'),undefined);
  assert.equal(at('cpi_headline').amount,1);
  assert.equal(at('cpi_core').amount,0.3);
  assert.equal(at('cpi_core','2026-12-09'),undefined);

@@ -1,3 +1,4 @@
+import {btcDaily} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow} from './fund-flow-reference.mjs';
@@ -534,7 +535,9 @@ const comparisonLimits={
 // editions remain linked in the source list and in the same CSV row.
 function sessionEvidence(id,asOf){
  if(!['btc','nasdaq100_futures'].includes(id)||!validDay(asOf))return;
- const {points,source,unit,asOf:day,change}=publicIndexReference(id,'1d');
+ const daily=id==='btc'?btcDaily(asOf):publicIndexReference(id,'1d');
+ if(!daily)return;
+ const {points,source,unit,asOf:day,change}=daily;
  if(day>asOf||points.length!==2||points[0].date>=day)return;
  const basis=id==='btc'?'일말 종가':'정규장 마감';
  const rows=points.map(p=>({source,url:p.sourceUrl,

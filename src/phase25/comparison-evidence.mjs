@@ -1,3 +1,4 @@
+import {btcDaily} from './btc-daily.mjs';
 // Side-by-side observations are not time series. Never turn disagreements,
 // repeated editions or two different metrics into a price change.
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,
@@ -73,8 +74,9 @@ export function sides(id,ref,asOf){
 // never replace the primary card, fill its history or enter a forecast.
 function alternate(id,chart,asOf,ref){
  if(id==='btc'){
-  const r=publicIndexReference(id,'1d');
-  if(r.asOf!==asOf||r.points.length!==2||!Number.isFinite(r.change))return;
+  const r=btcDaily(asOf);
+  if(!r||!r.points.every(p=>ref.comparisons?.some(c=>c.url===p.sourceUrl&&c.source===r.source&&
+    c.detail.startsWith(p.date+' 일말 종가 '+p.value.toFixed(2)+' '+r.unit+' 보고'))))return;
   return ['StatMuse 일말 보고 · 장중가 및 UTC 기준가격과 별도',r.unit,
    ...r.points.map(p=>({...p,url:p.sourceUrl})),r.change.toFixed(2)+'%'];
  }

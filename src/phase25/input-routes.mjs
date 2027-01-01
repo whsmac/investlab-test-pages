@@ -867,7 +867,9 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
    keywords[grid.children.length-1]+=' '+normalize(context);
    el(card,'span',context).className='route-prior';
   }
-  if(hold&&!input&&!context){
+  // A saved UTC fixing and a StatMuse calendar-day pair have different
+  // clocks. Keep both labels in sync with the detail view.
+  if(hold&&!input&&(!context||route.id==='btc')){
    const evidence=comparisonEvidence(route.id,reference,asOf,chart??chartFor(row));
    const note=separateReference(route.id,evidence,asOf);
    if(note){

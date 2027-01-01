@@ -1,3 +1,4 @@
+import {btcDaily} from '../src/phase25/btc-daily.mjs';
 // Read only published observations. Never reconstruct a price from a quoted rate.
 import {heldContext} from './phase25-held-evidence.mjs';
 import {stackReports} from '../src/phase25/chip-references.mjs';
@@ -39,10 +40,13 @@ function heldEvidence({id,reference:ref,connection},asOf){
   return {basis:'HKWDB · Vanda 1~11월 누적 추정 · 근삿값 · 원차트 미대조',a:point(a),b:point(b),amount,unit:'%'};
  }
  if(id==='btc'){
-  const pair=connection.separateHistory?.sessionRows;
-  if(!pair?.length||ref.date!==asOf)return;
-  const [a,b]=pair;
-  if(!b||b.date!==asOf||a.date>=b.date||a.unit!==b.unit||a.value<=0)fail();
+  const daily=btcDaily(asOf);
+  if(!daily)return;
+  const [a,b]=daily.points.map(({date,value,sourceUrl:url})=>({date,value,url,unit:daily.unit}));
+  for(const point of [a,b]){
+   if(!ref.comparisons.some(c=>c.url===point.url&&c.source===daily.source&&
+      c.detail.startsWith(point.date+' 일말 종가 '+point.value.toFixed(2)+' '+point.unit+' 보고')))fail();
+  }
   const amount=Number((100*(b.value-a.value)/a.value).toFixed(2));
   if(!ref.note.includes('일말 대비 '+amount.toFixed(2)+'%'))fail();
   return {basis:'StatMuse 일말 보고 · 장중가 제외',a,b,amount,unit:'%'};

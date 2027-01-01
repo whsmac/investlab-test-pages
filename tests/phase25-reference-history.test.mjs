@@ -830,3 +830,19 @@ test('같은 날 출처 대조는 단위와 원문, 직전 거래일을 확인�
   assert.equal(priorCnnReport(rows,c),undefined);
  assert.equal(check(cnn,{note:a.date+' 마감 2차 보고 50점'}),undefined);
 });
+
+test('BTC 일말 보고는 주말을 포함한 연속 날짜와 두 원문 표기를 요구한다',async()=>{
+ const {btcDaily}=await import('../src/phase25/btc-daily.mjs');
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const day='2026-12-28',r=trackerReference('btc',null,{},day);
+ const pair=btcDaily(day),[a,b]=pair.points;
+ assert.deepEqual(pair.points.map(p=>[p.date,p.value]),[['2026-12-27',49236.99],[day,48965.03]]);
+ const check=comparisons=>comparisonEvidence('btc',{...r,comparisons},day);
+ assert.equal(check(r.comparisons).change,'-0.55%');
+ assert.equal(check(r.comparisons.filter(c=>!c.detail.startsWith(a.date+' 일말 종가'))),undefined);
+ assert.equal(btcDaily('2026-12-22'),undefined);
+ assert.equal(btcDaily('2026-12-30'),undefined);
+ for(const points of [[a,a,b],[a,{...b,breakBefore:true}],[a,{...b,value:0}],[{...a,sourceUrl:'https://example.org/'},b]])
+  assert.equal(btcDaily(day,{...pair,points}),undefined);
+});
