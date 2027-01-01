@@ -1,3 +1,4 @@
+import {consecutiveIndexCloses} from './index-sessions.mjs';
 import {H41_RELEASES} from '../market/phase15-h41-calendar.mjs';
 // Calendar checks in the 1.5 development record, 2026-12-28/29. These
 // identify releases, not the vintage of a stored or subsequently revised row.
@@ -26,8 +27,7 @@ export function releaseSessions(rows,window=20,calendar=releases){
   const i=at+Number(!!afterClose);
   if(i<1||i>=rows.length||i<rows.length-window)continue;
   const prior=rows[i-1],current=rows[i];
-  const gap=Date.parse(current.date)-Date.parse(prior.date);
-  if(!(gap>0&&gap<=4*86400000)||![prior.close,current.close].every(v=>Number.isFinite(v)&&v>0))continue;
+  if(!consecutiveIndexCloses(prior,current))continue;
   const day=days.get(current.date)??{date:current.date,previous:prior.date,
    change:100*(current.close/prior.close-1),events:[]};
   day.events.push({ids:[...ids],period,date,source,url,afterClose:!!afterClose});

@@ -1,3 +1,4 @@
+import {consecutiveIndexCloses} from './index-sessions.mjs';
 import {MARKET_SECTORS} from '../market/market-trends-model.mjs';
 import {receiptCalendar} from './receipt-calendar.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
@@ -74,8 +75,7 @@ export function rollingBreadth(rows,path,items,coverage,peer,window=20,readCalen
  for(let i=Math.max(1,rows.length-window);i<rows.length;i++){
   const a=rows[i-1],b=rows[i],pair=peers.get(b.date);
   if(!pair||pair[0]?.date!==a.date||[a,b,...pair].some(r=>!(Number.isFinite(r.close)&&r.close>0)||r.breakBefore))continue;
-  const gap=Date.parse(b.date)-Date.parse(a.date);
-  if(!(gap>0&&gap<=4*86400000))continue;
+  if(!consecutiveIndexCloses(a,b))continue;
   const y=read(a.date,b.date);
   if(!y)continue;
   const event=observed.get(b.date);

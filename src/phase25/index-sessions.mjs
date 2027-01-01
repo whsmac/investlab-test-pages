@@ -1,3 +1,4 @@
+import {validDay} from '../market/phase15-model.mjs';
 // XNYS exchange_calendars 4.13.4, checked 2026-12-31 (https://pypi.org/project/exchange-calendars/4.13.4/).
 // Weekday closures only. Short sessions count. Never generate a price or a trading date.
 const closures=new Set([
@@ -21,6 +22,14 @@ export function indexGap(from,to){
   if(day.getUTCDay()%6!==0&&!closures.has(day.toISOString().slice(0,10)))return true;
  }
  return false;
+}
+
+// breakBefore belongs to the incoming edge. A prior break does not
+// invalidate the next intact pair. Keep the caller's existing age limit.
+export function consecutiveIndexCloses(a,b,maxDays=4){
+ return validDay(a?.date)&&validDay(b?.date)&&a.date<b.date&&!b.breakBefore&&
+  Date.parse(b.date)-Date.parse(a.date)<=maxDays*86400000&&!indexGap(a.date,b.date)&&
+  Number.isFinite(a.close)&&a.close>0&&Number.isFinite(b.close)&&b.close>0;
 }
 
 // Preserve source discontinuities through the two existing projections.

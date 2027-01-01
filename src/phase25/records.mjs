@@ -1,3 +1,4 @@
+import {consecutiveIndexCloses} from './index-sessions.mjs';
 import {issuedValue} from './public-inputs.mjs';
 import {validStability} from './year-stability.mjs';
 import {dramAvailableAt} from './dram-confirmation.mjs';
@@ -74,7 +75,7 @@ export function evaluate(record,rows){
  const results=[];
  for(let i=1;i<record.values.length&&rows[start+i];i++){
   const {date,close}=rows[start+i];
-  if(rows[start+i].breakBefore||!validDay(date)||date<=rows[start+i-1].date||!price(close)||Date.parse(date)-Date.parse(rows[start+i-1].date)>7*86400000)break;
+  if(!consecutiveIndexCloses(rows[start+i-1],rows[start+i],7))break;
   // Only score closes still in the future at issue. A conservative cutoff
   // precedes both standard-time and daylight-time US regular closes.
   if(record.created>=date+'T17:00:00.000Z')continue;

@@ -1,3 +1,4 @@
+import {consecutiveIndexCloses} from './index-sessions.mjs';
 import {el,fold,fmt,select} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 
@@ -12,13 +13,12 @@ export function releaseOutcomes(sessions,history,asOf){
  for(const day of sessions){
   if(!Array.isArray(day?.events)||![-1,0,1].includes(day.direction))continue;
   const i=rows.findIndex(r=>r.date===day.date);
-  if(i<1||rows[i-1].date!==day.previous)continue;
+  if(i<1||rows[i-1].date!==day.previous||!consecutiveIndexCloses(rows[i-1],rows[i]))continue;
   const base=rows[i].close;
-  if(!Number.isFinite(base)||base<=0)continue;
   const outcomes=[];
   for(let j=1;j<=10&&i+j<rows.length;j++){
-   const end=rows[i+j],gap=Date.parse(end.date)-Date.parse(rows[i+j-1].date);
-   if(!(gap>0&&gap<=4*86400000)||end.breakBefore||!Number.isFinite(end.close)||end.close<=0)break;
+   const end=rows[i+j];
+   if(!consecutiveIndexCloses(rows[i+j-1],end))break;
    if(horizons.includes(j))outcomes.push({session:j,date:end.date,close:end.close,change:(end.close/base-1)*100});
   }
   const ids=[...new Set(day.events.flatMap(e=>e?.ids??[]))].filter(id=>names.has(id));

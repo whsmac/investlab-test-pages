@@ -159,3 +159,22 @@ test('직접 입력 차트는 휴장일을 건너뛰고 실제 거래일 누락�
   assert.equal(plot([23,24,29]),null);
  }
 });
+
+test('publication and issued outcomes cannot bridge a missing or explicitly broken session',async()=>{
+ const {releaseSessions}=await import('../src/phase25/release-calendar.mjs');
+ const {releaseOutcomes}=await import('../src/phase25/release-outcomes.mjs');
+ const rows=[24,28,29,30].map((d,i)=>({date:'2026-12-'+d,close:100+i}));
+ const calendar=[[['fed_assets'],'2026-12-23',rows[0].date,'Board','https://www.federalreserve.gov/',true]];
+ const [event]=releaseSessions(rows,20,calendar);
+ assert.equal(event.date,rows[1].date);
+ event.direction=1;
+ const issue={symbol:'NDX',model:'legacy',created:'2026-12-28T21:30:00.000Z',date:rows[1].date,values:[101,102,103]};
+ const gap=[rows[0],rows[1],rows[3]];
+ assert.deepEqual(evaluate(issue,gap),[]);
+ assert.deepEqual(releaseOutcomes([event],gap,rows[3].date)[0].outcomes,[]);
+ assert.deepEqual(releaseSessions(gap.slice(1),20,[[['fed_assets'],'2026-12-23',rows[1].date,'Board','',true]]),[]);
+ rows[1].breakBefore=true;
+ assert.deepEqual(releaseSessions(rows,20,calendar),[]);
+ assert.deepEqual(releaseOutcomes([event],rows,rows[3].date),[]);
+ assert.equal(evaluate(issue,rows).length,2);
+});
