@@ -10,7 +10,7 @@ import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {historyReferences,indexReferences,policyMove} from './public-history-reference.mjs';
-import {cnnTracker,priorCnnReport} from './cnn-tracker.mjs';
+import {cnnTracker,priorCnnReport,cnnClosePairs} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
@@ -171,22 +171,36 @@ function pensionReports(asOf){
  ];
 }
 
+const closePairs=cnnClosePairs(CNN_BENZINGA_HISTORY.points,CNN_CLOSE_REFERENCE);
+const closeByDate=new Map(closePairs.map(p=>[p.date,p]));
+function closeSummary(asOf){
+ const through=validDay(asOf)&&asOf<CNN_CLOSE_REFERENCE.asOf?asOf:CNN_CLOSE_REFERENCE.asOf;
+ const shared=closePairs.filter(p=>p.date<=through);
+ const intervals=shared.filter(p=>p.interval);
+ const different=intervals.filter(({interval:i})=>i.left!==i.right);
+ return through+'까지 '+pairSummary(shared)+(intervals.length?' · 연속 '+intervals.length+'구간 중 방향 불일치 '+
+  different.length+'구간 · 출처별 표시값 대조용 · 모델 제외':'');
+}
 function cnnReports(asOf){
  const latest=CNN_CLOSE_CORROBORATION;
  const prior=priorCnnReport(CNN_BENZINGA_HISTORY.points,latest);
- const other=new Map(CNN_CLOSE_REFERENCE.points.map(p=>[p.date,p.value]));
  return CNN_BENZINGA_HISTORY.points.slice().reverse().map(p=>{
   const current=p.url===latest.url;
   const revision=p===prior&&p.value!==latest.prior;
-  const alternate=other.get(p.date);
+  const pair=closeByDate.get(p.date);
+  const interval=pair?.interval;
+  const contrast=interval&&interval.left!==interval.right?
+   ' · '+interval.from+' 대비 Benzinga '+interval.left+' / The Stock Check '+interval.right:'';
   return {source:current?latest.source:CNN_BENZINGA_HISTORY.source,url:p.url,
+   ...(pair?{comparisonSource:CNN_CLOSE_REFERENCE.source,comparisonUrl:CNN_CLOSE_REFERENCE.url}:{}),
    detail:p.date+' 마감 '+p.value+'점'+(current?' · 전일 '+latest.prior+'점':'')+
     ' · '+p.published+' 보도 · '+CNN_BENZINGA_HISTORY.kind+' · 공식 종가 미확인'+publicationNote(p.published,asOf)+
     (p.basis?' · '+p.basis:'')+
     (p.breakBefore?' · 직전 마감과 연결 제외':'')+
     (p.date==='2026-11-10'&&p.published===p.date?' · 23:37 ET 장 마감 후 보도':'')+
     (revision?' · '+latest.published+' 후속 보도 전일값 '+latest.prior+'점과 불일치'+publicationNote(latest.published,asOf):'')+
-    (alternate!=null&&alternate!==p.value?' · The Stock Check '+alternate+'점과 불일치 ('+CNN_CLOSE_REFERENCE.checked+' 확인)'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf):'')};
+    (pair?' · The Stock Check '+pair.second.value+'점'+(pair.difference?'과 불일치 · 절대 차이 '+pair.difference+'점':'과 일치')+
+     contrast+' ('+CNN_CLOSE_REFERENCE.checked+' 확인)'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf):'')};
  });
 }
 
@@ -244,7 +258,6 @@ function referenceComparisons(id,asOf){
  if(id==='cnn_fear_greed'){
   const excluded=CNN_BENZINGA_HISTORY.excluded;
   const secondary=SENTIMENT_PUBLIC.cnn_fear_greed;
-  const common=pairedReports(CNN_BENZINGA_HISTORY.points,CNN_CLOSE_REFERENCE.points,CNN_CLOSE_REFERENCE.asOf);
   return [
    {source:secondary.source,url:secondary.url,date:secondary.date,
     detail:secondary.date+' '+secondary.value+'점 · '+secondary.kind+' · 1주 전 '+secondary.week+'점 · 직전 마감 '+secondary.prior+'점 · 트래커 화면과 별도 · 공식 종가 미확인 · 마감 이력 제외'+publicationNote(secondary.date,asOf)},
@@ -256,8 +269,8 @@ function referenceComparisons(id,asOf){
    },{
     source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
     detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
-     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+
-     ' · Benzinga와 '+pairSummary(common)+' · 공식 종가 미확인 · 장중값과 분리'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)
+     CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점'+observationTiming(p.date,asOf)).join(' / ')+
+     ' · Benzinga와 '+closeSummary(asOf)+' · 공식 종가 미확인 · 장중값과 분리'+reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)
   }];
  }
  if(id==='gpu_price'){
@@ -943,7 +956,7 @@ function sentimentCutoff(id,r,asOf){
   const p=CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<=asOf&&validDay(p.published)&&p.published<asOf);
   if(!p)return;
   point={...p,source:CNN_BENZINGA_HISTORY.source};
-  const other=CNN_CLOSE_REFERENCE.points.find(q=>q.date===p.date);
+  const other=closeByDate.get(p.date)?.second;
   if(other&&other.value!==p.value){
    alternate={checked:CNN_CLOSE_REFERENCE.checked,source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,value:other.value};
    hold='같은 날 The Stock Check '+other.value+'점과 불일치 · '+CNN_CLOSE_REFERENCE.checked+' 확인'+
@@ -1040,13 +1053,27 @@ export function trackerReference(id,input,fx,asOf){
   comparisons.push({source:r.source,url:prev.sourceUrl,detail:prev.date+' 보고 종가 '+prev.value.toFixed(2)+' pt · '+r.changeBasis+' 비교 기준'+observationTiming(prev.date,asOf)});
  }
  if(nq&&other){
-  const sameDay=date+' 정규장 마감 보고 '+other.value.toFixed(2)+' pt · '+r.source+' '+r.value.toFixed(2)+' pt';
-  const latest=nq.asOf>date?' · '+nq.asOf+' '+nq.value.toFixed(2)+' pt'+
-   (validDay(asOf)&&nq.asOf>asOf?' (전망 기준일 이후)':''):'';
-  const shared=pairedReports(publicIndexReference(id,'3y').points,nq.points,date);
-  comparisons.push({source:nq.source,url:nq.url,detail:sameDay+latest+
-   ' · '+date+'까지 '+pairSummary(shared)+' · 당일 출처 간 절대 차이 '+Math.abs(r.value-other.value).toFixed(2)+' pt'+
-   ' · 월물·롤 기준 및 CME 정산가 미확인 · 수익률과 모델 입력 제외'});
+  // Keep the next day's report visible as a later citation, but do not
+  // include it in the count or maximum for the selected forecast date.
+  const through=validDay(asOf)&&asOf<date?asOf:date;
+  const history=publicIndexReference(id,'3y');
+  const shared=pairedReports(history.points,nq.points,through);
+  const peak=shared.reduce((best,p)=>!best||p.difference>best.difference?p:best,null);
+  const timing=' · '+reviewDay+' 대조 · 모델 입력 제외'+reviewNote(reviewDay,asOf);
+  for(const {date:day,first,second,difference} of shared.slice().reverse()){
+   const row=session?.rows.find(p=>p.url===first.sourceUrl&&p.detail.startsWith(day+' '));
+   const detail=day+' 정규장 마감 '+first.value.toFixed(2)+' pt 보고 · Little Bird Trading '+
+    second.value.toFixed(2)+' pt · 출처 간 절대 차이 '+difference.toFixed(2)+' pt · 등락폭 아님'+timing;
+   const entry={detail,comparisonSource:nq.source,comparisonUrl:second.sourceUrl??nq.url};
+   if(row)Object.assign(row,entry);
+   else comparisons.push({source:history.source,url:first.sourceUrl,...entry});
+  }
+  const later=nq.points.filter(p=>p.date>through&&(p.date===date||p.date===nq.asOf))
+   .map(p=>p.date+' 정규장 마감 보고 '+p.value.toFixed(2)+' pt'+observationTiming(p.date,asOf));
+  comparisons.push({source:nq.source,url:nq.url,detail:[through+'까지 '+pairSummary(shared),
+   peak&&'최대 절대 차이 '+peak.date+' '+peak.difference.toFixed(2)+' pt',
+   '월물·롤 기준 및 CME 정산가 미확인 · 수익률과 모델 입력 제외 · '+reviewEdition+reviewNote(reviewDay,asOf),
+   ...later].filter(Boolean).join(' · ')});
  }
  const later=laterClose(id,asOf);
  if(later)comparisons.push(later);

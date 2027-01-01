@@ -1250,3 +1250,15 @@ test('DDR5 proof uses the preceding session, never a matching price on another d
   assert.equal(ref.comparisons.filter(c=>c.detail.includes('세션 변동률 검산')).length,count);
  }
 });
+
+test('CNN direction checks skip duplicate dates, missing sessions and later editions',async()=>{
+ const {cnnClosePairs}=await import('../src/phase25/cnn-tracker.mjs');
+ const {CNN_BENZINGA_HISTORY:h,CNN_CLOSE_REFERENCE:r}=await import('../src/market/phase15-use-followup.mjs');
+ const pairs=cnnClosePairs(h.points,r);
+ assert.deepEqual(pairs.filter(p=>p.interval&&p.interval.left!==p.interval.right).map(p=>p.date),['2026-12-21','2026-12-24']);
+ const row=r.points.find(p=>p.date==='2026-12-23');
+ const duplicate=cnnClosePairs(h.points,{...r,points:[...r.points,row]});
+ assert.ok(!duplicate.some(p=>p.date===row.date));
+ assert.equal(duplicate.find(p=>p.date==='2026-12-24').interval,undefined);
+ assert.equal(cnnClosePairs(h.points,{...r,checked:r.asOf}).at(-1).date,'2026-12-28');
+});

@@ -903,7 +903,7 @@ test('1.5 closes stay separate from the intraday BTC quote and CME settlement',(
   const r=trackerReference(id,null,null,'2026-12-29');
   assert.ok(r.comparisonHold);
   assert.match(r.note,id==='btc'?/일말 대비 -1.90%/:/월물·정산 기준 미확인/);
-  assert.equal(r.comparisons.filter(c=>c.detail.includes('2026-12-31 대조 · 모델 입력 제외')).length,2);
+  assert.equal(r.comparisons.filter(c=>c.detail.includes('2026-12-31 대조 · 모델 입력 제외')).length,id==='btc'?2:6);
   const earlier=trackerReference(id,null,null,'2026-12-28');
   if(id==='btc'){
    assert.match(earlier.note,/2026-12-27 49236.99 \/ 2026-12-28 48965.03 USD\/BTC · 일말 대비 -0.55% .*종가 전 공개 미확인.*기준일 이후 확인/);
@@ -1443,4 +1443,19 @@ test('게시판 변경은 각 전망 기준일 및 파일·종목·직전값까�
  assert.deepEqual(r.rows.map(x=>x.side),[null,'prior','current',null,null]);
  assert.equal(read('2026-12-30').afterCutoff,0);
  assert.throws(()=>read('2026-12-28'),/기준일 이후/);
+});
+
+test('source pairs use session cutoffs and keep subsequent checks out of v3',()=>{
+ for(const [day,nqCount,cnnCount] of [['2026-12-28',5,8],['2026-12-29',6,9]]){
+  const nq=trackerReference('nasdaq100_futures',null,null,day);
+  const pairs=nq.comparisons.filter(c=>c.comparisonUrl);
+  assert.equal(new Set(pairs.map(p=>p.url)).size,nqCount);
+  assert.equal(pairs.length,nqCount);
+  assert.ok(pairs.every(p=>p.detail.slice(0,10)<=day&&p.comparisonUrl.includes('littlebirdtrading.com')&&p.detail.includes('등락폭 아님')));
+  assert.ok(nq.comparisons.some(c=>c.detail.includes(day+'까지 공통 관측 '+nqCount+'일')&&c.detail.includes('2026-12-17 1135.25 pt')));
+  const cnn=trackerReference('cnn_fear_greed',null,null,day);
+  assert.ok(cnn.comparisons.some(c=>c.detail.includes(day+'까지 공통 관측 '+cnnCount+'일 중 8일 불일치')&&c.detail.includes('방향 불일치 2구간')));
+  assert.equal(cnn.comparisons.filter(c=>c.comparisonUrl?.includes('thestockcheck.com')&&c.detail.includes('전망 기준일 이후 확인')).length,9);
+  assert.ok(cnn.comparisonHold&&nq.comparisonHold);
+ }
 });
