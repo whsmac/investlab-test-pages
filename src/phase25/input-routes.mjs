@@ -316,9 +316,53 @@ export function observationSplit({route,input,reference:ref},asOf){
   note:other?'출처 불일치 · 수치 보류': '관측일 기준 · 종가 전 공개 미확인'};
 }
 
-function observationPanel(overview,rows,asOf,symbol,selectRow){
+// Compare only the observation selected for this cutoff. A newer headline
+// and any separate series keep their own changes, units and provenance.
+export function observationComparison(row,r,asOf,chartFor){
+ const {input,reference:ref,route:{id}}=row;
+ if(input){
+  const pair=r.value&&inputPairSource(input,asOf);
+  if(!pair||!input.changeLabel)return {hold:'직전 공개 입력값 확인 보류'};
+  return {change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
+ }
+ if(r.later){
+  const p=ref.cutoff,a=p?.prior;
+  if(r.conflict)return {hold:'같은 날 출처 불일치 · 변화량 보류'};
+  if(!r.value||!validDay(a?.date)||a.date>=r.date||!Number.isFinite(a.value)||
+     !a.url?.startsWith('https://')||Number((p.value-a.value).toFixed(2))!==p.delta)
+   return {hold:'기준일 이내 비교 쌍 미확인'};
+  return {change:a.date+' 대비 '+(p.delta>0?'+':'')+p.delta+'점 (계산)',prior:a.date+' '+a.value+'점',url:a.url};
+ }
+ const {change,hold}=routeComparison(row);
+ if(hold||!r.value){
+  const evidence=ref?.comparisonHold&&comparisonEvidence(id,ref,asOf,chartFor?.(row));
+  const separate=evidence&&evidence.points.every(p=>!p.published||p.published<=asOf)?evidence:undefined;
+  return {hold:hold||'관측값 확인 보류',separate};
+ }
+ const chart=chartFor?.(row);
+ const prior=observationContext(row,asOf,chart);
+ const [a,b]=chart?.samples?.slice(-2)??[];
+ const [start,end]=chart?.labels?.slice(-2)??[];
+ const pair=b?.daily??b?.balance??b?.estimateChange;
+ // Only a validated comparison edge can supply a previous quote. In
+ // particular, adjacent chart points can span a gap or another contract.
+ if(!a||!b||!start||!end||start>=end||!a.date.startsWith(start)||!b.date.startsWith(end)||
+    !r.date.startsWith(end)||!Number.isFinite(a.value)||!Number.isFinite(b.value)||
+    !a.url?.startsWith('https://')||a.published>asOf||b.published>asOf||
+    Object.keys(chart.lines).length!==1)return {change,prior};
+ if(b.monthly?.label===change&&!b.monthly.gap&&b.monthly.note?.startsWith(start+' '))
+  return {change,prior:b.monthly.note.split(' · ')[0],url:a.url};
+ if(!pair||(pair.gap&&!change.startsWith(start+' 대비 '))||pair.prior!==start||pair.value!=null&&pair.value!==a.value||
+    pair.url&&pair.url!==a.url)return {change,prior};
+ const unit=Object.keys(chart.lines)[0];
+ const label=prior||start+' '+a.value.toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+unit;
+ return {change,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
+}
+
+function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
  if(!validDay(asOf))return;
  const records=rows.map(row=>observationSplit(row,asOf));
+ const comparisons=records.map((r,i)=>observationComparison(rows[i],r,asOf,chartFor));
  const count=records.filter(r=>r.later).length;
  const held=records.filter(r=>r.held||r.conflict).length;
  if(!records.some(r=>r.date||r.later))return;
@@ -329,6 +373,9 @@ function observationPanel(overview,rows,asOf,symbol,selectRow){
   ['review','사후 자료 또는 수치 보류',r=>r.later||r.held],
   ['later','사후 자료',r=>r.later],
   ['held','수치 보류',r=>r.held||r.conflict],
+  ['change','기준 관측값 변화',(_,i)=>comparisons[i].change],
+  ['hold','변화 비교 보류',(_,i)=>comparisons[i].hold],
+  ['extra','별도 자료 변화',(_,i)=>comparisons[i].separate?.change],
   ['estimate','추정·전망 포함',r=>/추정|전망/.test(r.kind)],
   ['release','발표·보도일 연결',r=>r.event],
   ['same','기준일 당일 발표·보도',r=>r.event?.published===asOf],
@@ -346,6 +393,15 @@ function observationPanel(overview,rows,asOf,symbol,selectRow){
    b.type='button';
    el(b,'strong',rows[i].route.label);
    el(b,'b',r.conflict||r.value||'비교 보류');
+   const {change,hold,prior,separate}=comparisons[i];
+   if(change)el(b,'span',change).className='split-change';
+   if(prior)el(b,'span',prior);
+   if(hold&&!r.note.includes(hold))el(b,'span',hold);
+   if(separate?.change){
+    const [a,z]=separate.points;
+    el(b,'span',separateReference(rows[i].route.id,separate,asOf)||
+     '별도 참고 · '+a.date+' ~ '+z.date+' · '+separate.basis+' '+separate.change).className='split-extra';
+   }
    el(b,'span',[r.date,r.kind,r.note].filter(Boolean).join(' · '));
    el(b,'span',[r.source,r.other?.source].filter(Boolean).join(' / '));
    if(r.event)el(b,'span',r.event.published+' '+r.event.timing+' · '+r.event.source);
@@ -360,18 +416,23 @@ function observationPanel(overview,rows,asOf,symbol,selectRow){
  download.type='button';
  download.onclick=()=>saveRouteCsv(publicCsv([
   ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약',
-   '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문'],
-  ...records.map((r,i)=>[symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
+   '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문',
+   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문'],
+  ...records.map((r,i)=>{
+   const {change,hold,prior,url,separate:e}=comparisons[i];
+   return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
    r.later?.cutoff?.detail||(r.held?rows[i].reference.note:undefined),
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
-   r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url])
+   r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
+   change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url];
+  })
  ]),'InvestLab-'+symbol+'-'+asOf+'-observations.csv');
 }
 
 function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,market){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
- observationPanel(overview,rows,asOf,symbol,selectRow);
+ observationPanel(overview,rows,asOf,symbol,selectRow,chartFor);
  const finder=el(overview,'div');
  finder.className='route-finder';
  indexButtons(finder,symbol,state,'list');

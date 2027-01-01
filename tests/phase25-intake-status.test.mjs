@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {intakeStatus,restoredIntake} from '../src/phase25/intake-status.mjs';
-import {inputRoutes,routeCsv,observationSplit} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeCsv,observationSplit,observationComparison} from '../src/phase25/input-routes.mjs';
 import {ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 
 test('dated receipt join keeps late observations, estimates and excluded sources separate',()=>{
@@ -235,4 +235,17 @@ test('SOFR 수집 시각과 재확인 보도일은 최초 발표 시각으로 �
  const gpu=observationSplit(rows.find(r=>r.route.id==='gpu_price'),'2026-12-28');
  assert.equal(gpu.event,undefined);
  assert.equal(gpu.laterEvent.published,day);
+});
+
+test('기준일 이전의 관측 쌍만 사용하며 사후 변화량과 비교 불가 수치는 제외한다',()=>{
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'));
+ const read=row=>observationComparison(row,observationSplit(row,day),day);
+ const find=id=>rows.find(row=>row.route.id===id);
+ const vix=find('vix');
+ assert.match(read(vix).change,/\+0\.12점/);
+ assert.match(read(find('fear_greed')).change,/-1점/);
+ assert.equal(read(find('cnn_fear_greed')).change,undefined);
+ const cutoff={...vix.reference.cutoff,delta:1.27};
+ assert.equal(read({...vix,reference:{...vix.reference,cutoff}}).change,undefined);
 });
