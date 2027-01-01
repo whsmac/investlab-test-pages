@@ -248,3 +248,13 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .direction-counts button:disabled{opacity:1;cursor:default}
 .case-directions li[hidden]{display:none}
 .case-directions span.offset-days{color:#ffcf85}
+.case-date:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;margin:12px 0}
+#app .case-date label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+#app .case-date select{margin:0;max-width:100%;width:auto}
+.case-date output{font-size:15px;color:#d0e3f9}
+.case-day-card,.by-case-date .route-overview button>:not(:first-child):not(.case-day-card){display:none}
+.by-case-date .route-overview button .case-day-card{display:grid;gap:5px;font-size:14px;color:#c3d2e8;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.case-day-card strong{color:#9fd1ff}
+.case-day-card .case-numbers{color:white;font-size:19px;line-height:1.35;font-weight:700}
+.by-case-date .route-filters button[hidden]{display:none}
+#app .case-day-card strong{font-size:15px}

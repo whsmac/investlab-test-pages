@@ -7,8 +7,8 @@ import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
 import {caseDifference} from './case-reports.mjs';
-import {quoteBreak} from './public-breaks.mjs';
-import {reportedClose,matchesInputSeries,publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
+import {directReader,directionLabels,dateReview} from './case-date.mjs';
+import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -282,7 +282,7 @@ export function observationContext({input,reference:ref,route},asOf,chart){
  }
 }
 
-function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
+function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,market){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
  const finder=el(overview,'div');
@@ -296,7 +296,13 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  const total=el(finder,'output');
  const controls=el(overview,'div');
  controls.className='route-filters';
- const history=caseOverview(overview,rows,state,refresh);
+ const dated=cases?.length&&rows.every(r=>r.caseCounts||r.input?.caseDirections);
+ if(state.caseMode==='date'&&state.caseEnd&&!cases?.some(s=>s.end===state.caseEnd)){
+  state.caseMode='history';
+  delete state.caseEnd;
+ }
+ const history=caseOverview(overview,rows,state,refresh,dated);
+ const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh):null;
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
@@ -315,15 +321,22 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
    input?.date??reference?.date,input?(input.estimated?'추정':'보고'):reference?.kind,
    reference?.cutoff?.source,reference?.cutoff?.alternate?.source,reference?.cutoff?.date].join(' ')));
  const trends=new Set(),contexts=new Set(),separate=new Set();
+ const dateFilter=f=>['전체','직접 입력','그 외'].includes(f.name);
  let active;
  function refresh(){
+  dates?.sync();
+  const byDate=dates&&state.caseMode==='date';
+  if(byDate&&filters.some(f=>!dateFilter(f)&&f.members===active)){
+   filters[0].button.click();return;
+  }
   const terms=search.value.toLowerCase().trim().split(/\s+/);
   const matches=keywords.map((text,i)=>{
-   if(history&&!history.include(i))return false;
-   const index=history?.active()?text+' '+normalize(history.text(i)):text;
+   if((byDate&&!dates.include(i))||(history&&!history.include(i)))return false;
+   const index=byDate?normalize([rows[i].route.id,rows[i].route.label,dates.text(i)].join(' ')):history?.active()?text+' '+normalize(history.text(i)):text;
    return terms.every(term=>index.includes(term));
   });
   for(const {name,button,members} of filters){
+   button.hidden=!!byDate&&!dateFilter({name});
    const count=members.filter(i=>matches[i]).length;
    button.textContent=name+' '+count;
    button.disabled=!count&&name!=='전체'&&active!==members;
@@ -462,21 +475,15 @@ function caseDirectionList(parent,input,item){
   el(filter,'span','관측일 차이');
   el(filter,'strong',offsets.size+'건');
  }
- const series=new Map();
- if(item?.id===input.id&&!item.private&&item.unit===input.unit){
-  for(const p of item.rows??[]){
-   if(input.id==='usdkrw'&&p.source!=='Federal Reserve H.10 DEXKOUS')continue;
-   series.set(p.date,series.has(p.date)?null:p);
-  }
- }
+ const read=directReader(input,item);
  const format=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6});
- const labels={same:'같은 방향',opposite:'반대 방향',flat:'보합 포함',
-  short:'관측 쌍 부족',stale:'허용 간격 초과',break:'출처·기준 또는 시계열 단절'};
+ const labels=directionLabels;
  const drawer=fold(parent,'사례 종료일별 비교 · '+rows.length+'건');
  const list=el(drawer,'ol');
  list.className='case-directions';
  for(const {end,from,to,status} of [...rows].sort((a,b)=>b.end.localeCompare(a.end))){
   const cell=el(list,'li');
+  cell.dataset.end=end;
   cell.dataset.result=status;
   cell.dataset.group=from?status:'excluded';
   el(cell,'time',end).dateTime=end;
@@ -488,10 +495,10 @@ function caseDirectionList(parent,input,item){
    cell.dataset.offset='true';
    el(cell,'span','지수 거래일 '+offset.indexPrior+' → '+end).className='offset-days';
   }
-  const a=series.get(from),b=series.get(to);
-  if(![a,b].every(p=>p&&reportedClose(p)&&matchesInputSeries(input.id,p))||quoteBreak(a,b))continue;
-  const delta=caseDifference(input.id,{from,to,fromValue:a.value,toValue:b.value,unit:input.unit});
-  if(delta)el(cell,'span','보고 '+format.format(a.value)+' → '+format.format(b.value)+' '+input.unit+
+  const pair=read({from,to,end});
+  if(!pair)continue;
+  const delta=caseDifference(input.id,pair);
+  if(delta)el(cell,'span','보고 '+format.format(pair.fromValue)+' → '+format.format(pair.toValue)+' '+input.unit+
    ' · 증감 '+(delta.value>0?'+':'')+format.format(delta.value)+' '+delta.unit);
  }
  const summary=drawer.querySelector('summary');
@@ -507,6 +514,17 @@ function caseDirectionList(parent,input,item){
   drawer.open=true;
  };
  drawer.ontoggle=()=>{if(!drawer.open)filterCases(null);};
+ return (mode,end)=>{
+  if(mode!=='date'){
+   if(summary.textContent.endsWith(' · 선택 사례'))filterCases(null);
+   return;
+  }
+  parent.open=drawer.open=true;
+  filterCases(null);
+  for(const cell of list.children)cell.hidden=cell.dataset.end!==end;
+  summary.textContent=end+' · 선택 사례';
+ };
+
 }
 
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut,state={}){
@@ -541,7 +559,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
   selectRow(row);
   picker.focus({preventScroll:true});
   back.scrollIntoView({block:'start'});
- });
+ },cases,market);
  if(!asOf)el(box,'p','게시 지수와 전망 기준일을 확인할 수 없어 보관된 공개 참고자료만 표시합니다.');
  else el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  el(box,'small','1.5 공개 참고 · '+reviewEdition+' 및 게시 보조 환율 · 전망 기준일 이후 자료가 포함될 수 있으며 계산에서 제외합니다.');
@@ -625,8 +643,9 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
   }else if(state.id!==row.route.id){
    picker.value=row.route.id;
    picker.onchange();
+   if(state.caseMode==='date')return;
   }
-  openCase?.(state.caseMode);
+  openCase?.(state.caseMode,state.caseEnd);
  }
  function updateSteps(){
   const i=matches.findIndex(row=>row.route.id===state.id);
@@ -652,6 +671,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
   for(const {route} of list)picker.add(new Option(route.label,route.id));
   if(selectedId)picker.value=selectedId;
   function show(){
+   openCase=undefined;
    section.replaceChildren();
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
@@ -803,7 +823,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    if(pair){
     if(pair.directions){
      const stats=fold(section,'과거 '+input.windows.total+'개 사례 · 지표 방향 비교');
-     caseDirectionList(stats,input,market?.items?.get(input.id));
+     openCase=caseDirectionList(stats,input,market?.items?.get(input.id));
      el(stats,'small','두 시점의 지표 변화 방향을 비교합니다. 보합과 비교 제외 사례는 가중치 조정에 기여하지 않습니다.');
     }
     const receipt=fold(provenance,'직접 입력 근거 · '+pair.ticker);
@@ -878,13 +898,17 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     }
    }
   }
-  picker.onchange=show;show();
+  picker.onchange=()=>{show();if(state.caseMode==='date')openCase?.(state.caseMode,state.caseEnd);};show();
  }
- filter.onchange=()=>draw();
+ filter.onchange=()=>{
+  draw();
+  if(state.caseMode==='date')openCase?.(state.caseMode,state.caseEnd);
+ };
  const restored=rows.find(row=>row.route.id===state.id);
  if(restored)filter.value=restored.role;
  draw(restored?.route.id);
  const position=state.position;
+ if(position==='detail'&&state.caseMode==='date')openCase?.(state.caseMode,state.caseEnd);
  delete state.position;
  if(position){
   box.open=true;

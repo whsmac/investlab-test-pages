@@ -49,11 +49,12 @@ export function caseSummary(card,s){
  for(const line of notes(s))el(panel,'div',line);
 }
 
-export function caseOverview(parent,rows,state,refresh){
+export function caseOverview(parent,rows,state,refresh,dated=false){
  const items=rows.map(caseStats);
  if(!items.some(s=>s?.total))return;
  const modes={
   current:['현재값',()=>true],
+  ...(dated?{date:['사례 종료일별 대조',()=>true]}:{}),
   history:['과거 사례 전체',s=>!!s],
   complete:['모든 사례에서 두 값 대조',s=>s&&s.pairs===s.total],
   partial:['일부 사례에서 두 값 대조',s=>s?.pairs>0&&s.pairs<s.total],

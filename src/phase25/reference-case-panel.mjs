@@ -138,9 +138,10 @@ export function referenceCasePanel(parent,row,cases,asOf){
     draw();
    };
   }
-  choose=mode=>{
+  choose=(mode,end)=>{
    showCitations=mode==='citation';
    const item=entries.find(({session,record,group,points})=>{
+    if(mode==='date')return session.end===end;
     if(showCitations)return points.some(p=>p.unconfirmed);
     if(mode==='late')return caseTiming(id,record,session.end).startsWith('종료일 이후');
     return group===mode;
@@ -153,10 +154,10 @@ export function referenceCasePanel(parent,row,cases,asOf){
   tabs.querySelector('button:enabled')?.click();
  };
  // Keep the chart first. Only a targeted historical filter preselects a case.
- return mode=>{
-  if(!['citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
+ return (mode,end)=>{
+  if(!['date','citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
   box.open=true;
   box.ontoggle?.();
-  choose?.(mode);
+  choose?.(mode,end);
  };
 }

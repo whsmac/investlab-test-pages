@@ -717,3 +717,15 @@ test('case export separates direct direction votes from retrospective evidence a
  assert.deepEqual(ref.slice(9),[0,1,0,1,0,1,1,undefined]);
  assert.ok(caseFields({}).every(v=>v===''));
 });
+
+test('선택한 과거 사례에 관측이 빠진 경우 별도 근거를 당일 수치로 대체하지 않는다',async()=>{
+ const {sessionRecord}=await import('../src/phase25/case-date.mjs');
+ const {referenceCoverage}=await import('../src/phase25/case-coverage.mjs');
+ const session={start:'2026-10-16',end:'2026-11-12'},asOf='2026-12-29',id='us2y';
+ const previous=new Map([[session.end,'2026-11-11'],['2026-11-11','2026-11-10']]);
+ const separateHistory=referenceCoverage(id,previous,[session],asOf);
+ const record=sessionRecord({route:{id},separateHistory},session,asOf);
+ assert.equal(record.role,'참고 보류');
+ assert.equal(record.points.length,2);
+ assert.equal(record.fromValue,undefined);
+});
