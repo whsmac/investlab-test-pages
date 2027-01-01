@@ -804,3 +804,29 @@ test('월간 사례는 종료월을 제외하고 연속 두 달의 자료와 인
  }
  assert.match(check('ppi_core','2026-05-08','2026-12-29').missing[0].reason,/2026-05-13 최초 발표/);
 });
+
+test('같은 날 출처 대조는 단위와 원문, 직전 거래일을 확인한다',async()=>{
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {priorCnnReport}=await import('../src/phase25/cnn-tracker.mjs');
+ const {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION:c}=await import('../src/market/phase15-use-followup.mjs');
+ const day='2026-12-29';
+ const nq='nasdaq100_futures',cnn='cnn_fear_greed';
+ const check=(id,patch)=>comparisonEvidence(id,{...trackerReference(id,null,{},day),...patch},day);
+ for(const id of [nq,cnn])assert.equal(check(id,{conflict:false}),undefined);
+ for(const display of ['28021.25 USD','28,021.25 pt','28021.25 pt extra'])
+  assert.equal(check(nq,{display}),undefined);
+ assert.equal(check(nq,{url:'https://example.org/'}),undefined);
+ const [a,b]=CNN_BENZINGA_HISTORY.points.slice(-2);
+ assert.equal(priorCnnReport([a,b],c),a);
+ const monday={...b,date:'2026-12-28',published:'2026-12-29'};
+ const report={...c,asOf:monday.date,published:monday.published};
+ const thursday={...a,date:'2026-12-24',published:'2026-12-25'};
+ assert.equal(priorCnnReport([thursday,monday],report),thursday);
+ for(const date of ['2026-12-25','2026-12-27'])
+  assert.equal(priorCnnReport([{...a,date,published:'2026-12-28'},monday],report),undefined);
+ for(const rows of [[a,a,b],[a,b,b],[{...a,date:'2026-12-24'},b],[a,{...b,breakBefore:true}],
+  [a,{...b,value:50}],[{...a,url:b.url},b],[{...a,published:b.published},b]])
+  assert.equal(priorCnnReport(rows,c),undefined);
+ assert.equal(check(cnn,{note:a.date+' 마감 2차 보고 50점'}),undefined);
+});

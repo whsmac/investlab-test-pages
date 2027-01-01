@@ -10,18 +10,27 @@ import {stackReports} from './chip-references.mjs';
 import {annual} from './earnings.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+import {priorCnnReport} from './cnn-tracker.mjs';
+
 export function sides(id,ref,asOf){
  if(id==='nasdaq100_futures'){
-  const p=NQ_RTH_REFERENCE.points.find(p=>p.date===ref.date);
-  if(!p||ref.date>asOf||!ref.conflict)return;
+  const primary=publicIndexReference(id,'3y');
+  const onDate=series=>series.points.filter(p=>p.date===ref.date);
+  const left=onDate(primary),right=onDate(NQ_RTH_REFERENCE);
+  if(left.length!==1||right.length!==1||ref.date>asOf||!ref.conflict)return;
+  const a=left[0],p=right[0];
+  if(primary.unit!=='pt'||NQ_RTH_REFERENCE.unit!=='pt'||ref.kind!=='보고/참고'||
+     ref.display!==a.value+' pt'||ref.url!==a.sourceUrl||a.sourceUrl===p.sourceUrl||
+     p.sourceUrl!==NQ_RTH_REFERENCE.url)return;
   return ['정규장 마감 보고 · 월물·정산가 미확인','pt',
-   {label:'Profitabul',date:ref.date,value:parseFloat(ref.display),url:ref.url},
+   {label:'Profitabul',date:ref.date,value:a.value,url:a.sourceUrl},
    {label:'Little Bird Trading',date:p.date,value:p.value,url:p.sourceUrl}];
  }
  if(id==='cnn_fear_greed'){
   const c=CNN_CLOSE_CORROBORATION;
-  const p=CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<c.asOf);
-  if(!p||c.asOf>asOf||p.value===c.prior||!ref.note?.includes(p.date+' 마감 2차 보고'))return;
+  const p=priorCnnReport(CNN_BENZINGA_HISTORY.points,c);
+  if(!p||!ref.conflict||c.asOf>asOf||p.value===c.prior||
+     !ref.note?.includes(p.date+' 마감 2차 보고 '+p.value+'점 / '+c.published+' 후속 보도 전일값 '+c.prior+'점'))return;
   return ['Benzinga 마감 2차 보고 불일치 · 공식 종가 미확정','점',
    {...p,label:'최초 기사 마감값'},
    {label:'후속 기사 전일값',date:p.date,published:c.published,value:c.prior,url:c.url}];

@@ -294,7 +294,7 @@ function conflictLinks(entry,row,asOf,chartFor){
  if(!evidence?.points.some(point=>point.url===ref.url))
   cite(id==='btc_etf'?'Farside':ref.source,ref.url);
  if(evidence){
-  el(entry,'small',evidence.timing);
+  el(entry,'small',[evidence.basis,evidence.timing].filter(Boolean).join(' · '));
   for(const point of evidence.points)cite(point.text,point.url);
  }else if(ref.cutoff?.alternate){
   el(entry,'small',ref.cutoff.detail);

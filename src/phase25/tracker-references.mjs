@@ -6,7 +6,7 @@ import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {historyReferences,indexReferences,policyMove} from './public-history-reference.mjs';
-import {cnnTracker} from './cnn-tracker.mjs';
+import {cnnTracker,priorCnnReport} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
@@ -140,7 +140,7 @@ function pensionReports(asOf){
 
 function cnnReports(asOf){
  const latest=CNN_CLOSE_CORROBORATION;
- const prior=CNN_BENZINGA_HISTORY.points.filter(p=>p.date<latest.asOf).at(-1);
+ const prior=priorCnnReport(CNN_BENZINGA_HISTORY.points,latest);
  const other=new Map(CNN_CLOSE_REFERENCE.points.map(p=>[p.date,p.value]));
  return CNN_BENZINGA_HISTORY.points.slice().reverse().map(p=>{
   const current=p.url===latest.url;
@@ -562,7 +562,7 @@ function supplementalBasis(id,r,asOf,gap){
  if(!validDay(asOf))return;
  if(id==='cnn_fear_greed'){
   const latest=CNN_CLOSE_CORROBORATION;
-  const prior=CNN_BENZINGA_HISTORY.points.filter(p=>p.date<latest.asOf).at(-1);
+  const prior=priorCnnReport(CNN_BENZINGA_HISTORY.points,latest);
   if(prior&&prior.value!==latest.prior&&latest.asOf<=asOf)
    return 'Benzinga '+prior.date+' 마감 2차 보고 '+prior.value+'점 / '+latest.published+' 후속 보도 전일값 '+latest.prior+'점 · '+(latest.published>asOf?'전망 기준일 이후 대조 · ':'')+'변화량 제외';
  }

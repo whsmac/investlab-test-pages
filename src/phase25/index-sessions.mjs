@@ -13,6 +13,11 @@ const closures=new Set([
  '2029-01-01','2029-01-15','2029-02-19','2029-03-30','2029-05-28','2029-06-19','2029-07-04','2029-09-03','2029-11-22','2029-12-25',
 ]);
 
+export function isKnownIndexSession(date){
+ return validDay(date)&&date>='2021-01-01'&&date<='2029-12-31'&&
+  new Date(date).getUTCDay()%6!==0&&!closures.has(date);
+}
+
 export function indexGap(from,to){
  const span=Date.parse(to)-Date.parse(from);
  if(span>7*86400000)return true;
