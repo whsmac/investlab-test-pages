@@ -19,6 +19,10 @@ import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
 
 // These are differences between published estimates, never daily returns.
 // The chart may contain more history than the pair used by the summary.
+export const estimateSeries={
+ retail_buying:{basis:'Vanda 1~11월 누적 · 원차트 미대조',unit:'십억 USD',source:RETAIL_REPORT.source},
+ hbm_price:{basis:'HBM3E 36GB 12-Hi 장기 계약가 · 보도일 기준',unit:'USD/스택',source:'VLSI Korea Market'}
+};
 const estimateBasis=new Map([
  ['nasdaq100_forward_pe','Nasdaq 발표판 간 차이'],
  ['sox_forward_pe','Nasdaq 발표판 간 차이'],
@@ -80,7 +84,7 @@ export function reportSamples(id,asOf){
    }),
     'FINRA 월말 잔고 · 게시일 미확인',FINRA_REFERENCE.unit,'보고',FINRA_REFERENCE,31);
   case 'retail_buying':
-   return series(RETAIL_REPORT.points,'Vanda 1~11월 누적 · 원차트 미대조','십억 USD','보도 추정',RETAIL_REPORT);
+   return series(RETAIL_REPORT.points,estimateSeries[id].basis,estimateSeries[id].unit,'보도 추정',RETAIL_REPORT);
   case 'institutional_buying':
    return series(ICI_DOMESTIC.points,'ICI 미국 주식 ETF 주간 순발행 · 기관 순매수와 별도','십억 USD','추정',ICI_DOMESTIC,7);
   case 'algo_buying':
@@ -104,7 +108,7 @@ export function reportSamples(id,asOf){
   }
   case 'hbm_price':
    return series(stackHistory(asOf).map(p=>({...p,published:p.date})),
-    'HBM3E 36GB 12-Hi 장기 계약가 · 보도일 기준','USD/스택','보도 추정',{source:'VLSI Korea Market'});
+    estimateSeries[id].basis,estimateSeries[id].unit,'보도 추정',estimateSeries[id]);
   case 'dram_price':{
    const points=spotSamples(id);
    // One dated snapshot per day. Label the session, never imply execution.

@@ -397,6 +397,21 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
   Object.assign(chart.samples.find(p=>p.date==='2025-11-01'),patch);
   assert.equal(compare(chart),undefined);
  }
+ const saved=referencePlot('cpi_core',day);
+ assert.match(compare(saved).timing,/2025-11 최초 발표일 미확인/);
+ const i=saved.samples.findIndex(p=>p.date==='2025-11-01');
+ for(const change of [
+  c=>{c.lines['%'][i]=c.samples[i].value=3.2},
+  c=>c.samples.splice(i,0,c.samples[i]),
+  c=>c.samples.push(c.samples.at(-1)),
+  c=>{c.samples[i].release=c.samples.at(-1).release},
+  c=>{c.samples.at(-1).release=null},
+  c=>{c.samples[i].editionDate='2026-12-09'}
+ ]){
+  const chart=structuredClone(saved);
+  change(chart);
+  assert.equal(compare(chart),undefined);
+ }
  assert.equal(at('sofr'),undefined);
  const btc=trackerReference('btc',null,{},day);
  assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);
@@ -412,6 +427,9 @@ test('Vanda 공통 인용판과 HBM 스택당 추정치는 보관본과 일치�
   const chart=referencePlot(id,day);
   const evidence=read(chart);
   const note=separateReference(id,evidence,day);
+  assert.equal(read({...chart,basis:'다른 계약 또는 누적 기간'}),undefined);
+  assert.equal(read({...chart,samples:chart.samples.map(p=>({...p,source:'다른 출처'}))}),undefined);
+  assert.equal(read({...chart,samples:[chart.samples[0],...chart.samples]}),undefined);
   assert.ok(evidence.points.every(p=>p.text.includes(chart.samples.at(-1).source)));
   if(id==='retail_buying'){
    assert.match(note,/2025년 약 175 → 2026년 약 55 십억 USD/);

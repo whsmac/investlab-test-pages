@@ -1,3 +1,7 @@
+import {estimateSeries} from './report-samples.mjs';
+import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
+import {priceEdition,priorYear} from './inflation-editions.mjs';
+import {reportingCalendar} from './receipt-calendar.mjs';
 import {dashboardReports} from './dashboard-valuation.mjs';
 import {ndxAnnualReport,spAnnualReport,citesAnnualReport} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
@@ -97,15 +101,24 @@ function alternate(id,chart,asOf,ref){
  const b=chart.samples.at(-1);
  if(id==='cpi_core'||id==='cpi_headline'){
   if(!validDay(b?.date))return;
-  const prior=(Number(b.date.slice(0,4))-1)+b.date.slice(4);
+  const prior=priorYear(b.date),saved=PUBLIC_GAP_REFS[id];
   // A missing month permits only a separate comparison of two reported
   // year-over-year rates. Never substitute another CPI series or vintage.
-  const priorIndex=chart.samples.findIndex(p=>p.date===prior);
+  const priorIndex=chart.samples.findIndex(p=>p?.date===prior);
   const a=chart.samples[priorIndex];
   if(!a||!b.monthly?.gap||ref.conflict||ref.date!==b.date.slice(0,7)||ref.url!==b.url||
      !Number.isFinite(b.value)||ref.display!==b.value.toFixed(1)+' %'||chart.basis!=='전년 동월 대비'||
      ![priorIndex,chart.samples.length-1].every(i=>{
-      const p=chart.samples[i];
+      const p=chart.samples[i],month=p.date.slice(0,7);
+      const matches=row=>row?.date?.slice(0,7)===month;
+      const rows=saved.points.filter(matches);
+      if(chart.samples.filter(matches).length!==1||rows.length!==1||rows[0].date!==p.date||
+         rows[0].value!==p.value||p.url!==(rows[0].sourceUrl??saved.url)||p.source!==saved.source)return false;
+      // A later table can reproduce a rate without dating its first release.
+      const edition=priceEdition(id,p.url,asOf,p.date);
+      const events=reportingCalendar.filter(([ids,key])=>ids.includes(id)&&key===month);
+      if(events.length>1||p.release?.day!==events[0]?.[2]||p.release?.link!==events[0]?.[4]||
+         p.editionDate!==edition?.editionDate||p.edition!==edition?.edition)return false;
       return !p.estimated&&p.source&&p.source===ref.source&&p.date.endsWith('-01')&&
        Number.isInteger(p.value*10)&&
        chart.labels?.[i]===p.date.slice(0,7)&&chart.lines?.['%']?.[i]===p.value&&
@@ -120,17 +133,18 @@ function alternate(id,chart,asOf,ref){
  const retail=id==='retail_buying';
  if(!retail&&id!=='hbm_price')return;
  const reports=retail?RETAIL_REPORT.points:stackReports(asOf);
- const unit=retail?'십억 USD':'USD/스택';
+ const {unit,basis,source}=estimateSeries[id];
+ if(chart.basis!==basis||chart.samples.some((p,i)=>!validDay(p?.date)||i>0&&p.date<=chart.samples[i-1].date))return;
  const a=chart.samples.at(-2),move=b.estimateChange;
  if(reports.length!==2||(retail&&chart.samples.length!==2)||!a||!move||
     move.unit!==unit||move.prior!==a.date||
     move.url!==a.url||move.value!==a.value||move.delta!==b.value-a.value||
-    chart.kind!=='보도 추정'||!a.source||a.source!==b.source)return;
+    chart.kind!=='보도 추정'||a.source!==source||b.source!==source)return;
  if(!reports.every((report,i)=>{
   const p=i===0?a:b;
   return !p.excludeChange&&!p.comparisonHold&&p.date===report.date&&p.value===report.value&&
    chart.labels?.at(i-2)===p.date&&chart.lines?.[unit]?.at(i-2)===p.value&&
-   (retail?p.source===RETAIL_REPORT.source&&p.url===RETAIL_REPORT.url&&
+   (retail?p.url===RETAIL_REPORT.url&&
     p.publicationKind==='공통 인용판'&&p.published===RETAIL_REPORT.published:
     p.url===report.url&&p.published===report.date);
  }))return;
@@ -157,6 +171,7 @@ export function comparisonStatus(id,points,asOf){
   id==='btc'&&points.some(p=>p.date===asOf)?'당일 일말 · 미국 증시 종가 전 공개 미확인 · 참고 전용':
   id==='btc_etf'?'대조일 '+FARSIDE_B174.checkedOn+' · 순유입 산출 제외':
   points.every(p=>!p.published)?'발표일 미확인 · 참고 전용':
+  id.startsWith('cpi_')&&points.some(p=>!p.published)?points.find(p=>!p.published).date+' 최초 발표일 미확인 · 참고 전용':
   points.some(p=>!p.published)?'일부 발표일 미확인 · 참고 전용':'참고 전용';
  return {kind,timing};
 }
