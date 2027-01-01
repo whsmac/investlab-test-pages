@@ -1,4 +1,4 @@
-import {etfTotals} from '../src/phase25/comparison-evidence.mjs';
+import {etfTotals,etfReadNote,verifiedEtfReads} from '../src/phase25/etf-reconciliation.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {pairedReports} from '../src/phase25/paired-reports.mjs';
@@ -35,6 +35,7 @@ export function conflictEvidence(d,asOf,modules){
  const {BTC_ETF_HISTORY_RECEIPT:receipt,BTC_ETF_HISTORY_URL:url}=modules.coin;
  const n=f.commonDateRows-blank.length;
  const totals=etfTotals(f);
+ if(!verifiedEtfReads||etfReadNote(receipt,review)!==verifiedEtfReads)fail();
  if(!totals||receipt.zeroRows!==blank.length||f.checkedOn!==review.reviewedOn||
     review.lastValidDate!==f.last||review.coinBossRows!==receipt.count||review.coinBossBytes!==receipt.bytes)fail();
  if(receipt.sha!==f.coinBossSha||receipt.sha!==review.coinBossSha||!review.exactReceiptUnchanged||

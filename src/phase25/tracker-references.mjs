@@ -3,7 +3,8 @@ import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
 import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
-import {verifiedEtfTotals,etfSessions} from './etf-reconciliation.mjs';
+import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
+import {verifiedEtfTotals,etfSessions,verifiedEtfReads} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
@@ -221,8 +222,11 @@ function referenceComparisons(id,asOf){
  if(id==='dram_price'||id==='nand_price')return chip;
  if(id==='btc_etf'&&etfSessions&&validDay(asOf)&&asOf>=FARSIDE_B174.checkedOn){
   const {source,url,checked,note,windowNote}=etfSessions;
-  return [{source,url,comparisonSource:etfComparisonSource,comparisonUrl:FARSIDE_B174.sourceUrl,
+  const records=[{source,url,comparisonSource:etfComparisonSource,comparisonUrl:FARSIDE_B174.sourceUrl,
    detail:checked+' 달력 대조 · '+note+' · '+windowNote+' · 모델 입력 제외'+reviewNote(checked,asOf)}];
+  if(verifiedEtfReads)records.push({source:'CoinBoss · API 설명',url:BTC_ETF_HISTORY_DOC,
+   detail:verifiedEtfReads+' · 모델 입력 제외'});
+  return records;
  }
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;

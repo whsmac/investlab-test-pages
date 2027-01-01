@@ -1,6 +1,7 @@
 import {isKnownIndexSession,indexCalendar} from './index-sessions.mjs';
 import {BTC_ETF_HISTORY_RECEIPT as receipt} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES as blanks,FARSIDE_B186 as review} from '../market/phase15-btc-farside-audit.mjs';
+import {closeBoundaryDay,collectionDayKst,timestampDay} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // B174 retained the displayed mismatch window and maximum, but no
@@ -19,7 +20,7 @@ function etfWindow(f){
  if(!Number.isFinite(gap)||gap>days*Math.round(max*1000))return;
  return {first,last,days,max,remaining,roundingLimit:roundingLimit/1000,
   note:first+'~'+last+' 표시값 불일치 '+days+'일 · 하루 최대 절대 차이 '+max+'백만 USD'+
-   (gap>roundingLimit?' · 매일 0.1백만 USD 단위 반올림만 가정한 오차 한도 '+roundingLimit/1000+'백만 USD 초과':'')+
+   (gap>roundingLimit?' · 매일 0.1백만 USD 단위 반올림만 가정한 오차 한도 '+roundingLimit/1000+'백만 USD 초과 · 누계 차이 중 반올림만으로 설명되지 않는 금액은 최소 '+(gap-roundingLimit)/1000+'백만 USD (계산)':'')+
    ' · 반올림 후 남은 '+remaining+'일의 개별 날짜와 차이 원인은 미확인'};
 }
 
@@ -92,3 +93,28 @@ export function etfSessionReview(f=FARSIDE_B174,empty=blanks){
   windowNote:f.differentFirst+'~'+f.differentLast+' 거래일 '+window+'일과 표시 합계 불일치 건수가 같음 · 날짜별 원표 미보관 · 반올림 후 불일치 날짜 추정 제외'});
 }
 export const etfSessions=etfSessionReview();
+
+// B147 and B186 are two reads of one edition. A post-close read does
+// not establish publication time or a completed flow for that session.
+export function etfReadNote(first=receipt,second=review){
+ if(!verifiedEtfTotals||!etfSessions||!first||!second||first.sha!==second.coinBossSha||
+    first.sha!==FARSIDE_B174.coinBossSha||first.count!==second.coinBossRows||
+    first.first!==FARSIDE_B174.first||first.count!==FARSIDE_B174.commonDateRows||first.bytes!==second.coinBossBytes||
+    first.bytes!==receipt.bytes||first.last!==FARSIDE_B174.last||first.last!==second.lastValidDate||
+    second.pendingDate!==etfSessions.pending||second.reviewedOn!==FARSIDE_B174.checkedOn||
+    second.newRows!==0||second.exactReceiptUnchanged!==true)return;
+ const day=second.pendingDate,a=first.retrievedAt,b=second.readAtKst;
+ if(!timestampDay(a)||!timestampDay(b)||!b.endsWith('+09:00')||
+    collectionDayKst(b)!==second.reviewedOn||closeBoundaryDay(a)!==day||closeBoundaryDay(b)<=day)return;
+ const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',
+  day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const times=[a,b].map(at=>{
+  const {year,month,day,hour,minute}=Object.fromEntries(clock.formatToParts(new Date(at)).map(p=>[p.type,p.value]));
+  return year+'-'+month+'-'+day+' '+hour+':'+minute;
+ });
+ if(!times.every(t=>t.startsWith(day+' ')))return;
+ return 'CoinBoss 조회 기록 · 뉴욕 '+times[0]+' → '+times[1].slice(11)+' (장 마감 후) · 한국 '+
+  b.slice(0,16).replace('T',' ')+' 재확인 · 동일 판본 '+first.count+'행 · 마지막 수록일 '+first.last+
+  ' · 신규 행 없음 · 조회 시각은 발표 시각이 아님 · 순유입 미확정';
+}
+export const verifiedEtfReads=etfReadNote();

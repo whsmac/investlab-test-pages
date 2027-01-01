@@ -35,6 +35,8 @@ test('ETF discrepancies are counts, blank days are excluded, receipt must match'
   assert.throws(()=>conflictEvidence(d,day,{flows:{...flows,FARSIDE_B174:{...f,...patch}},coin}),/불일치/);
  }
  assert.throws(()=>conflictEvidence(d,day,{flows,coin:{...coin,BTC_ETF_HISTORY_RECEIPT:{...coin.BTC_ETF_HISTORY_RECEIPT,sha:'other'}}}),/불일치/);
+ const later={...flows.FARSIDE_B186,readAtKst:'2026-12-29T06:51:00+09:00'};
+ assert.throws(()=>conflictEvidence(d,day,{flows:{...flows,FARSIDE_B186:later},coin}),/불일치/);
  assert.throws(()=>conflictEvidence({...d,used:true},day,{flows,coin}),/불일치/);
 });
 test('older sparse references remain excluded when only the URL survives import',()=>{
@@ -133,4 +135,21 @@ test('ETF blank dates overlap closures but the pending row is a session, never a
  checkEtfSessions(indices);
  indices.get('SPX')[1]=rows[0];
  assert.throws(()=>checkEtfSessions(indices),/SPX.*거래일 불일치/);
+});
+
+test('BTC ETF reads bracket one close without converting a missing session into a zero',async()=>{
+ const {etfReadNote,verifiedEtfWindow}=await import('../src/phase25/etf-reconciliation.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const first=coin.BTC_ETF_HISTORY_RECEIPT,second=flows.FARSIDE_B186;
+ assert.match(verifiedEtfWindow.note,/최소 13\.426백만 USD/);
+ assert.match(etfReadNote(),/뉴욕 2026-12-28 09:21 → 16:21 .*한국 2026-12-29 06:21 .*동일 판본 758행.*신규 행 없음/);
+ for(const patch of [{newRows:1},{coinBossSha:'other'},{pendingDate:'2026-12-29'},
+   {readAtKst:'2026-12-29T06:00:00+09:00'},{readAtKst:'2026-12-29T14:00:00+09:00'}])
+  assert.equal(etfReadNote(first,{...second,...patch}),undefined);
+ assert.equal(etfReadNote({...first,retrievedAt:'2026-12-28T21:10:00Z'},second),undefined);
+ const notes=date=>trackerReference('btc_etf',null,null,date).comparisons.filter(c=>c.url===coin.BTC_ETF_HISTORY_DOC);
+ assert.equal(notes('2026-12-28').length,0);
+ assert.equal(notes(day).length,1);
+ assert.match(notes(day)[0].detail,/순유입 미확정 · 모델 입력 제외/);
+ assert.ok(alternativeInput({id:'btc_etf',rows:[{sourceUrl:coin.BTC_ETF_HISTORY_DOC}]}));
 });

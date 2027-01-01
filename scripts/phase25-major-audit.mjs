@@ -14,6 +14,7 @@ import {comparisonEvidence} from '../src/phase25/comparison-evidence.mjs';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot,chartTiming} from '../src/phase25/reference-history.mjs';
 import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
+import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../src/market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES,FARSIDE_B186} from '../src/market/phase15-btc-farside-audit.mjs';
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
@@ -377,6 +378,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  assert.deepStrictEqual(FARSIDE_B174,flows.FARSIDE_B174);
  assert.deepStrictEqual(FARSIDE_B174_BLANK_DATES,flows.FARSIDE_B174_BLANK_DATES);
  assert.deepStrictEqual(FARSIDE_B186,flows.FARSIDE_B186);
+ assert.deepStrictEqual(BTC_ETF_HISTORY_RECEIPT,coin.BTC_ETF_HISTORY_RECEIPT);
+ assert.equal(BTC_ETF_HISTORY_DOC,coin.BTC_ETF_HISTORY_DOC);
  assert.deepStrictEqual(ICI_DOMESTIC,gap.ICI_DOMESTIC);
  assert.deepStrictEqual(localPreview,preview2027);
  assert.deepStrictEqual(MEMORY_SPOT,spot);
