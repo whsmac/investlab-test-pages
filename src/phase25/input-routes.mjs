@@ -1,4 +1,4 @@
-import {caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
+import {shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
@@ -475,7 +475,7 @@ function caseDirectionList(parent,input,item){
   el(button,'span',label);
   el(button,'strong',n+'건');
  }
- if(input.windows.short)el(parent,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
+ for(const [reason,n] of shortReasons(input))el(parent,'p','비교 제외 · '+reason+' '+n+'건');
  if(!ready)return;
  const offsets=new Map((input.sessionOffsets??[]).map(o=>[o.end,o]));
  if(offsets.size){

@@ -1,3 +1,5 @@
+import {indexEvidence,indexedEvidenceRows} from '../src/phase25/case-supplements.mjs';
+export {indexEvidence};
 import {evidenceLabel} from '../src/phase25/case-overview.mjs';
 import {caseSupplements,relatedEvidence,heldEvidenceType,evidenceValue} from '../src/phase25/case-supplements.mjs';
 import {caseReports,caseTiming,caseDifference,reviewColumns} from '../src/phase25/case-reports.mjs';
@@ -336,33 +338,11 @@ export function caseSupplementsCsv(results){
    p.unit,p.kind,p.source,p.url,p.scope,[...uses].join(' | ')])]);
 }
 
-// A public observation may support several cases. Keep timing per use.
-export function indexEvidence(unique,symbol,asOf,end,d,p){
- // One source can quote multiple maturities or customer prices on the same day.
- const key=JSON.stringify([d.id,p.metric,p.date,p.published,p.vintage,p.url]);
- const fields=[d.id,d.label,p.metric,p.date,p.published||'발표일 미확인',evidenceValue(p.value),p.unit,p.kind,p.source,p.url];
- if(!unique.has(key))unique.set(key,{fields,vintage:p.vintage,uses:new Map()});
- const row=unique.get(key);
- if(!fields.every((v,i)=>v===row.fields[i]))throw Error(d.id+' 별도 근거 불일치 '+p.date);
- const ref=symbol+' '+asOf+' / '+end;
- const text=[ref,p.timing,p.scope].filter(Boolean).join(' · ');
- if(row.uses.has(ref)&&row.uses.get(ref).text!==text)throw Error(d.id+' 사례별 근거 불일치 '+ref);
- row.uses.set(ref,{symbol,end,timing:p.timing,text});
-}
-
 export function relatedEvidenceCsv(results){
  const unique=new Map();
  caseMatrixRows(results,(symbol,asOf,end,d,w,extra,points)=>{
   for(const p of points)indexEvidence(unique,symbol,asOf,end,d,p);
  });
  const symbols=Object.keys(results).sort();
- return encodeCsv([['지표 ID','지표','자료 구분','관측 기준일','발표·보도 또는 판본','값','단위','보고·추정','출처','원문',
-  '참조 사례 수','지수·전망 기준일 / 사례 종료일·참고 범위(모델 제외)','인용판','참조 지수 수','공개 시점 판정 차이',
-  ...symbols.map(s=>s+' 사례 종료일 · 공개 시점')],
-  ...Array.from(unique.values(),({fields,vintage,uses})=>{
-   const list=[...uses.values()];
-   return [...fields,list.length,list.map(u=>u.text).join(' | '),vintage,new Set(list.map(u=>u.symbol)).size,
-    new Set(list.map(u=>u.timing)).size>1?'판정 다름':'',
-    ...symbols.map(s=>list.filter(u=>u.symbol===s).map(u=>u.end+' · '+u.timing).join(' | '))];
-  })]);
+ return encodeCsv(indexedEvidenceRows(unique,symbols));
 }

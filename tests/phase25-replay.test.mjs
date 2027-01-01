@@ -770,3 +770,14 @@ test('화면 11은 선택한 과거 수치 분류와 일치하는 사례를 열�
  assert.equal(matchingCase(entries,'date','2026-10-31'),undefined);
  assert.equal(matchingCase(entries.slice(0,1),'noValue'),entries[0]);
 });
+
+test('SOFR 종료일 적용분은 다음 영업일 공표이며 선행 거래일과 겹치는 값은 한 번만 센다',async()=>{
+ const {relatedEvidence,evidenceTiming}=await import('../src/phase25/case-supplements.mjs');
+ const end='2026-11-12';
+ const points=relatedEvidence({reason:'공동 미관측',unit:'%',kind:'보고',source:'SOFR',
+  alternateSession:{nextBusinessDay:true,from:'2026-11-10',fromValue:3.89,to:end,toValue:3.9},
+  earlier:{from:'2026-11-09',fromValue:3.9,to:'2026-11-10',toValue:3.89}},[],end);
+ assert.deepEqual(evidenceTiming(points,end),{before:0,same:0,after:1,unknown:2});
+ assert.equal(points.find(p=>p.date===end).published,undefined);
+ assert.match(points.find(p=>p.date===end).timing,/다음 영업일/);
+});

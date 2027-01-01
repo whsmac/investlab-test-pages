@@ -1,9 +1,23 @@
+import {directionReason} from './case-date.mjs';
 import {el,select} from './ui.mjs';
+
+export function shortReasons(input){
+ const short=input.windows.short;
+ const ends=input.shortHistory?.ends;
+ if(!short)return [];
+ if(!Array.isArray(ends)||ends.length!==short||new Set(ends).size!==short)return [['관측 쌍 부족',short]];
+ const counts=new Map();
+ for(const end of ends){
+  const reason=directionReason(input,end,'short');
+  counts.set(reason,(counts.get(reason)??0)+1);
+ }
+ return [...counts];
+}
 
 export function caseStats({input,caseCounts:c}){
  if(input?.windows){
-  const {total,short,discontinuous,stale}=input.windows;
-  const reasons=[['관측 쌍 부족',short],['출처·기준 또는 시계열 단절',discontinuous],['허용 간격 초과',stale]];
+  const {total,discontinuous,stale}=input.windows;
+  const reasons=[...shortReasons(input),['출처·기준 또는 시계열 단절',discontinuous],['허용 간격 초과',stale]];
   const [topReason,topCount]=reasons.sort((a,b)=>b[1]-a[1])[0];
   return {total,pairs:input.comparable,singles:0,held:total-input.comparable,directions:input.directions,offsets:input.sessionOffsets?.length??0,topReason,topCount,direct:true};
  }

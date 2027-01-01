@@ -1,9 +1,9 @@
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
-import {el,select} from './ui.mjs';
+import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming} from './case-supplements.mjs';
+import {relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {quoteBreak} from './public-breaks.mjs';
@@ -159,6 +159,16 @@ export function historyCsv(symbol,asOf,sessions,readers){
  return publicCsv(data,true);
 }
 
+export function historyEvidence(symbol,asOf,sessions,readers){
+ const unique=new Map();
+ for(const session of sessions)for(const reader of readers){
+  for(const point of reader.read(session).points??[]){
+   indexEvidence(unique,symbol,asOf,session.end,reader,point);
+  }
+ }
+ return indexedEvidenceRows(unique,[symbol]);
+}
+
 // One row per related observation, separate from the primary comparison.
 export function evidenceCsv(symbol,asOf,session,entries){
  const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','기본 비교','보류 사유','별도 근거','관측 기준','값 또는 하한','상한','단위','보고·추정','출처','원문','발표·보도일','인용판','공개 시점','비교 범위','모델 반영']];
@@ -204,12 +214,32 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  const bulk=el(wrap,'button');
  bulk.type='button';
  bulk.className='case-history-save';
+ const more=fold(wrap,'전체 사례의 별도 근거');
+ const result=el(more,'output');
+ const evidenceSave=el(more,'button','근거 CSV');
+ evidenceSave.type='button';
+ evidenceSave.disabled=true;
+ let evidenceRows,selection;
+ function showEvidence(){
+  if(!more.open||wrap.hidden)return;
+  const selected=selectedReaders(visibleEntries());
+  const key=JSON.stringify(selected.map(r=>r.id));
+  if(key===selection)return;
+  evidenceRows=historyEvidence(symbol,asOf,sessions.values(),selected);
+  selection=key;
+  const n=evidenceRows.length-1;
+  const docs=evidenceRows.slice(1).filter(row=>row[5]==null).length;
+  result.textContent=n?'중복 제외 · 수치 '+(n-docs)+'건 · 문서 위치 '+docs+'건 · 모델 제외':'선택 지표에 별도 근거 없음';
+  evidenceSave.disabled=!n;
+ }
+ more.ontoggle=showEvidence;
  const readers=rows.map(row=>({id:row.route.id,label:row.route.label,
   read:sessionReader(row,asOf,market?.items?.get(row.route.id))}));
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
  const updateCount=count=>{
   bulk.disabled=save.disabled=!count;
+  showEvidence();
   bulk.textContent='표시 지표 '+count+'개 × 전체 '+sessions.size+'개 사례 CSV';
   save.textContent='선택 사례 CSV · '+count+'개';
   const n=visibleEntries().reduce((sum,e)=>sum+(e.record.points?.length??0),0);
@@ -221,15 +251,19 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
   if(!visible.length||wrap.hidden)return;
   const a=document.createElement('a');
   const csv=build(symbol,asOf,sessions.get(rendered),visible);
+  if(!csv)return;
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='InvestLab-'+symbol+'-'+name+'-'+rendered+'-'+visible.length+'.csv';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  }
- bulk.onclick=()=>download((_symbol,_asOf,_session,visible)=>{
+ function selectedReaders(visible){
   const ids=new Set(visible.map(e=>e.id));
-  const selected=readers.filter(r=>ids.has(r.id));
-  return historyCsv(symbol,asOf,sessions.values(),selected);
+  return readers.filter(r=>ids.has(r.id));
+ }
+ evidenceSave.onclick=()=>download(()=>publicCsv(evidenceRows,true),'evidence-history-'+sessions.size+'-selected-on');
+ bulk.onclick=()=>download((_symbol,_asOf,_session,visible)=>{
+  return historyCsv(symbol,asOf,sessions.values(),selectedReaders(visible));
  },'history-'+sessions.size+'-selected-on');
  save.onclick=()=>download(selectedCaseCsv,'case');
  supplemental.onclick=()=>download(evidenceCsv,'evidence');
