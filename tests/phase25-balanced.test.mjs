@@ -1461,3 +1461,42 @@ test('source pairs use session cutoffs and keep subsequent checks out of v3',()=
   assert.ok(cnn.comparisonHold&&nq.comparisonHold);
  }
 });
+
+test('v3 입력 변환 뒤에도 원행의 종가·거래일·통화·가격 기준이 일치해야 한다',async()=>{
+ const {reportedClose}=await import('../src/phase25/public-inputs.mjs');
+ for(const id of ['nasdaq100','sp500','us10y','wti','usdkrw']){
+  const item=series(id);
+  const run=()=>weigh(new Map([[id,item]]),matches,date(29),true);
+  for(const i of [5,28,29]){
+   const original=item.rows[i];
+   const row={...original,close_price:String(original.value),trading_date:original.date};
+   item.rows[i]=row;
+   assert.equal(run().used.length,1,id);
+   for(const change of [{close:1},{close_price:1},{close_price:[row.value]},
+     {trading_date:date(10)},{currency:'EUR'},{price_basis:'adjusted_close'}]){
+    item.rows[i]={...row,...change};
+    assert.equal(run().used.length,0,id);
+    assert.equal(reportedClose({...item.rows[i],ticker:item.binding.symbol}),false,id);
+   }
+   item.rows[i]=original;
+  }
+  assert.equal(reportedClose({ticker:item.binding.symbol,date:date(1),close:1,value:2}),false);
+ }
+});
+
+test('기준일 이후 정정·참고 링크는 앞선 v3 판단을 바꾸지 않으며 날짜 충돌은 보류한다',()=>{
+ for(const id of ['nasdaq100','sp500','us10y','wti','usdkrw']){
+  const item=series(id),items=new Map([[id,item]]);
+  const run=i=>weigh(items,matches,date(i),true);
+  const before=run(29);
+  assert.equal(before.used.length,1);
+  for(const change of [{state:'revision'},{close:1},{sourceUrl:'https://fred.stlouisfed.org/data/DGS2'}]){
+   item.rows.push({...item.rows[29],date:date(30),...change});
+   assert.deepEqual(run(29),before);
+   assert.equal(run(30).used.length,0);
+   item.rows.pop();
+  }
+  item.rows.push({...item.rows[29],date:date(30),trading_date:date(29)});
+  assert.equal(run(29).used.length,0);
+ }
+});

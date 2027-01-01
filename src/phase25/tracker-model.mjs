@@ -1,4 +1,4 @@
-import {matchesInputSeries} from './public-inputs.mjs';
+import {matchesInputSeries,consistentInputQuote} from './public-inputs.mjs';
 import {sameQuoteMethod} from './public-breaks.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
 import {afterCloseDay,nonReportedClose,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
@@ -37,6 +37,13 @@ function signal(def,item,balanced,asOf){
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
  if(publicClose&&nonReportedClose(item))return '게시 종가 보고값 확인 필요';
+ // A subsequent session must not invalidate an earlier forecast through
+ // either a changed source or a correction marker on that later row.
+ if(publicClose&&validDay(asOf)){
+  const later=r=>r?.date>asOf&&validDay(r.date)&&(r.trading_date==null||r.trading_date===r.date);
+  if(item.rows.some(later))item={...item,rows:item.rows.filter(r=>!later(r))};
+  if(!item.rows.length)return '이력 없음';
+ }
  if(alternativeInput(item))return '대안 통계·집계 범위 확인 필요';
  if((def.id==='on_rrp'||def.id==='srf')&&
     (operationProxy(item)||operationProxy(item.binding)||item.rows.some(operationProxy)))
@@ -58,6 +65,7 @@ function signal(def,item,balanced,asOf){
   if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
   if(r.historicalPointInTimeEligible===false)return '전망·잠정·정정 확인 대기';
   if(publicClose&&!matchesInputSeries(def.id,r))return '게시 경로·종목 불일치';
+  if(publicClose&&!consistentInputQuote(def.id,r))return '게시 종가·거래일·단위 대조 필요';
   if(publicClose&&nonReportedClose(r))return '게시 종가 보고값 확인 필요';
   const pending=pendingReason(r);
   if(pending)return pending;

@@ -22,7 +22,7 @@ function consistentQuote(row){
  for(const value of [row.close,row.close_price]){
   if(value===undefined)continue;
   if(typeof value!=='number'&&!(typeof value==='string'&&value.trim()))return false;
-  if(!Number.isFinite(Number(value)))return false;
+  if(!Number.isFinite(Number(value))||row.value!==undefined&&Number(value)!==row.value)return false;
  }
  return row.close===undefined||row.close_price===undefined||Number(row.close)===Number(row.close_price);
 }
@@ -46,10 +46,19 @@ export function matchesInputSeries(id,row){
  return row.source_symbol===undefined||row.source_symbol===(benchmarkSourceSymbol(ticker)??ticker);
 }
 
-function consistentInstrument(row){
- const {ticker,unit,currency,price_basis,source_symbol}=row;
+// The adapter can omit a ticker and translate index_points to the registry unit.
+// Validate any retained raw fields against the implied series before scoring.
+export function consistentInputQuote(id,row){
+ const def=byId.get(id);
+ if(!def?.binding||!row)return false;
+ const ticker=def.binding.symbol;
+ const unit=benchmarkSymbols.has(ticker)&&row.unit===def.unit?'index_points':row.unit;
+ return consistentQuote(row)&&consistentInstrument(row,ticker,unit);
+}
+function consistentInstrument(row,ticker=row.ticker,unit=row.unit){
+ const {currency,price_basis,source_symbol}=row;
  if(ticker==='USDKRW')return (unit===undefined||unit===byId.get('usdkrw').unit)&&
-  (currency===undefined||currency==='KRW');
+  (currency===undefined||currency==='KRW')&&price_basis!=='adjusted_close'&&price_basis!=='index_close';
  const index=benchmarkSymbols.has(ticker);
  if(!index&&!trendUnits.has(ticker))return true;
  return (currency===undefined||currency==='USD')&&
@@ -96,8 +105,7 @@ export function reportedChartPoint(id,row){
  if(row.source!==undefined&&row.source!==binding.source&&row.source!=='Yahoo Finance')return false;
  const index=benchmarkSymbols.has(binding.symbol);
  const rawUnit=index&&row.unit===unit?'index_points':row.unit;
- return [row.close,row.close_price].every(v=>v===undefined||Number(v)===row.value)&&
-  reportedClose({...row,ticker:binding.symbol,unit:rawUnit});
+ return reportedClose({...row,ticker:binding.symbol,unit:rawUnit});
 }
 
 // Projected FX rows can omit the ticker. Validate the implied instrument
@@ -106,7 +114,6 @@ export function reportedFxQuote(row,source){
  if(!row||row.source!==source||!validDay(row.date)||!matchesInputSeries('usdkrw',row))return false;
  const value=row.value===undefined?row.close:row.value;
  return Number.isFinite(value)&&value>0&&
-  [row.close,row.close_price].every(v=>v===undefined||Number(v)===value)&&
   reportedClose({...row,ticker:'USDKRW'});
 }
 
