@@ -178,3 +178,33 @@ test('v128 paired multiples stay separate from dated observations',async()=>{
  assert.match(pair.text,/17배.*16.6배.*0.4배.*기준일/);
  assert.equal(pair.asOf,undefined);
 });
+
+test('public comparison separates same-date price corrections from later reference reports',async()=>{
+ const {compareRoles,publicRoles}=await import('../scripts/phase25-input-transition.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const definitions=trackerDefinitions.map(({id})=>({id,role:'미사용',sessions:[]}));
+ const fx=definitions.find(d=>d.id==='usdkrw');
+ fx.role='직접 입력';
+ fx.observation={date:'2026-12-24',previousDate:'2026-12-23',source:'H.10',classification:'보고',
+  values:[1333.06],unit:'KRW/USD',publishedPair:{previousValue:1339.2}};
+ fx.reference={date:'2026-12-29',display:'1337.14 KRW/USD',source:'Yahoo',kind:'보고',note:'NOT_EXPORTED'};
+ const vix=definitions.find(d=>d.id==='vix');
+ vix.reference={date:'2026-12-30',source:'Yahoo',kind:'보고',display:'16.82 점'};
+ const r={asOf:'2026-12-29',model:'v3',definitions};
+ const a=publicRoles({date:'2026-12-31',results:{NDX:r,SPX:r}});
+ assert.ok(!JSON.stringify(a).includes('NOT_EXPORTED'));
+ assert.equal(a.results.NDX.rows.find(d=>d.id==='vix').reference.afterCutoff,true);
+ const b=structuredClone(a),row=b.results.NDX.rows.find(d=>d.id==='usdkrw');
+ row.pair.current+=1;
+ row.reference.kind='추정';
+ row.reference.display='1338.00 KRW/USD';
+ const report=compareRoles(a,b);
+ for(const key of ['직접 입력 관측값·단위 변경','참고 출처·분류 변경','참고 표시값 변경'])assert.ok(report.includes(key+' 1개'));
+ assert.doesNotMatch(report,/- 수치 입력 (추가|제외)/);
+ const old=structuredClone(a);
+ old.format='InvestLab-public-roles-1';
+ for(const result of Object.values(old.results))for(const d of result.rows){delete d.reference;delete d.pair;}
+ assert.match(compareRoles(old,b),/이전 형식 포함/);
+ row.reference.date='2026-12-30';
+ assert.throws(()=>compareRoles(a,b),/usdkrw/);
+});

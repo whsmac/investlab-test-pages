@@ -1,11 +1,47 @@
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-const format='InvestLab-public-roles-1';
+const legacy='InvestLab-public-roles-1',format='InvestLab-public-roles-2';
 const symbols=['NDX','SPX'];
 const numeric=new Set(['직접 입력','혼합 ASP 가정','선행 배수 가정']);
 const roles=new Set([...numeric,'변경 효력일 사용','발표일만 사용','미사용']);
 const check=ok=>{if(!ok)throw Error('공개 입력 비교판의 시점·역할·47개 ID 확인 필요');};
+
+// A reference may accompany a direct input (e.g. Yahoo versus H.10).
+// Preserve its own precision and date, never substitute it for the model value.
+function publicReference(ref,asOf){
+ if(!ref||ref.private||ref.scope==='private-descriptive-only')return null;
+ const {date,kind,source,display,url,comparisonHold=null}=ref;
+ check(nonempty(date));
+ return {date,kind,source,display,url:url?.startsWith('https://')?url:null,
+  comparisonHold,conflict:!!ref.conflict,afterCutoff:!!ref.lateRelease||date.slice(0,10)>asOf};
+}
+const nonempty=v=>typeof v==='string'&&!!v.trim();
+function validReference(ref,asOf){
+ if(ref===null)return true;
+ if(!ref||![ref.date,ref.kind,ref.source,ref.display].every(nonempty))return false;
+ const day=ref.date.length===7?ref.date+'-01':ref.date.slice(0,10);
+ return validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
+  (ref.url===null||ref.url?.startsWith?.('https://'))&&
+  (ref.comparisonHold===null||nonempty(ref.comparisonHold))&&typeof ref.conflict==='boolean'&&
+  typeof ref.afterCutoff==='boolean'&&(day<=asOf||ref.afterCutoff);
+}
+function evidenceChanges(x,y){
+ const changes=[];
+ if(x.pair&&y.pair){
+  if(['previous','current','unit'].some(k=>x.pair[k]!==y.pair[k]))changes.push('직접 입력 관측값·단위 변경');
+ }else if(x.pair!==y.pair)changes.push('직접 입력 관측쌍 연결 변경');
+ const a=x.reference,b=y.reference;
+ if(!a||!b){
+  if(a!==b)changes.push(b?'참고 근거 추가':'참고 근거 누락');
+  return changes;
+ }
+ if(a.date!==b.date||a.afterCutoff!==b.afterCutoff)changes.push('참고 기준일·시점 변경');
+ if(a.source!==b.source||a.url!==b.url||a.kind!==b.kind)changes.push('참고 출처·분류 변경');
+ if(a.display!==b.display)changes.push('참고 표시값 변경');
+ if(a.conflict!==b.conflict||a.comparisonHold!==b.comparisonHold)changes.push('참고 충돌·비교 보류 변경');
+ return changes;
+}
 
 // Project only public coordinates, excluding file names and account coverage.
 // Compare input status, never returns, model performance or raw private data.
@@ -15,7 +51,8 @@ export function publicRoles(audit){
   const {asOf,model,definitions}=audit.results[symbol];
   results[symbol]={asOf,model,rows:definitions.map(d=>{
    const o=d.observation;
-   return {id:d.id,role:d.role,date:o?.date??d.window?.effective??null,
+   const pair=o?.publishedPair&&d.role==='직접 입력'?{previous:o.publishedPair.previousValue,current:o.values[0],unit:o.unit}:null;
+   return {id:d.id,label:d.label,role:d.role,pair,reference:publicReference(d.reference,asOf),date:o?.date??d.window?.effective??null,
     previous:o?.previousDate??null,source:o?.source??d.window?.source??d.intake?.source??null,
     kind:o?.classification??(d.role==='미사용'?null:'보고 일정'),
     events:d.sessions.map(s=>s.split(' · ')[0]),basis:o?.description??null};
@@ -26,7 +63,7 @@ export function publicRoles(audit){
  return result;
 }
 function validate(data){
- check(data?.format===format&&validDay(data.reviewed));
+ check([format,legacy].includes(data?.format)&&validDay(data.reviewed));
  const maps={};
  for(const symbol of symbols){
   const r=data.results?.[symbol];
@@ -38,6 +75,11 @@ function validate(data){
    check(roles.has(d?.role)&&Array.isArray(d.events)&&d.events.every(e=>typeof e==='string')&&
     [d.date,d.previous,d.source,d.kind,d.basis].every(s=>s===null||typeof s==='string')&&
     (!numeric.has(d.role)||d.date&&d.source&&['보고','추정'].includes(d.kind)));
+   if(data.format===format){
+    if(!validReference(d.reference,r.asOf))throw Error(id+" 참고 근거 확인 필요");
+    check(d.pair===null||d.role==='직접 입력'&&nonempty(d.pair?.unit)&&
+     Number.isFinite(d.pair.previous)&&Number.isFinite(d.pair.current));
+   }
   }
   maps[symbol]=byId;
  }
@@ -61,6 +103,19 @@ export function compareRoles(before,after){
    }).join(' · ');
    lines.push('- 이전 검토판 · '+count(a),'- 현재 검토판 · '+count(b),'');
   }
+  if(after.format===format){
+   const paired=b.rows.filter(d=>d.pair).length;
+   const refs=b.rows.filter(d=>!d.pair&&d.reference).length;
+   const late=b.rows.filter(d=>d.reference?.afterCutoff).map(d=>d.id);
+   lines.push('게시 관측쌍 '+paired+'개 · 별도 참고만 '+refs+'개 · 두 근거 모두 없음 '+(47-paired-refs)+'개');
+   if(late.length)lines.push('기준일 이후 참고 · '+trackerDefinitions.filter(d=>late.includes(d.id)).map(d=>d.label).join(', '));
+   for(const {id,label} of trackerDefinitions){
+    const ref=next[symbol].get(id).reference;
+    if(ref?.conflict)lines.push('- '+label+' · '+(ref.comparisonHold||'출처 대조 보류'));
+   }
+  }
+  const full=before.format===format&&after.format===format;
+  if(!full)lines.push('이전 형식 포함 · 참고 근거와 직접 입력 관측쌍의 값은 비교하지 않았습니다.');
   const changes=new Map();
   for(const {id,label} of trackerDefinitions){
    const x=old[symbol].get(id),y=next[symbol].get(id);
@@ -70,11 +125,14 @@ export function compareRoles(before,after){
     x.kind!==y.kind||x.source!==y.source?'출처·분류 변경':
     JSON.stringify(x.events)!==JSON.stringify(y.events)?'발표 대응 변경':
     x.basis!==y.basis?'입력 설명 변경':null;
-   if(!reason)continue;
-   if(!changes.has(reason))changes.set(reason,[]);
-   changes.get(reason).push(label+' ('+x.role+' → '+y.role+')');
+   const reasons=full?evidenceChanges(x,y):[];
+   if(reason)reasons.unshift(reason);
+   for(const key of reasons){
+    if(!changes.has(key))changes.set(key,[]);
+    changes.get(key).push(key===reason?label+' ('+x.role+' → '+y.role+')':label);
+   }
   }
-  if(!changes.size)lines.push('47개 지표의 역할과 근거 표기가 같습니다.');
+  if(!changes.size)lines.push(!full?'기존 형식의 역할·일정 표기가 같습니다.':'47개 지표의 역할과 근거 표기가 같습니다.');
   for(const [key,list] of changes)lines.push('- '+key+' '+list.length+'개 · '+list.join(', '));
  }
  return lines.join('\n');
