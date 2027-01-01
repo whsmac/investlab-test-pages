@@ -1061,3 +1061,29 @@ test('a public pair one comparison short is reconciled but does not change weigh
  d.shortage.comparable++;
  assert.throws(verify,/비교 이력 부족 집계 불일치/);
 });
+
+test('retained trend review deduplicates shared gaps without mixing editions or accepting rolls',async()=>{
+ const {savedTrendGaps}=await import('../scripts/phase25-saved-trends.mjs');
+ const ticker='CL=F';
+ const observations=['2023-11-08','2023-11-09','2023-11-10'].map((trading_date,i)=>({
+  ticker,source_symbol:ticker,currency:'USD',trading_date,price_basis:'unadjusted_close',close_price:70+i
+ }));
+ const saved={mode:'MARKET_TRENDS_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,
+  generated_on:'2023-11-10',row_count:3,observations};
+ const entry={indicators:[{id:'wti',shortages:[{ticker,first:'2023-11-16',asOf:'2025-12-30',short:3,
+  ends:observations.map(o=>o.trading_date)}]}]};
+ const check=()=>savedTrendGaps([{NDX:entry,SPX:entry},{NDX:entry}],saved);
+ const result=check();
+ assert.equal(result.unique,3);
+ assert.equal(result.occurrences,6);
+ assert.equal(result.rows[0].pair.to,'2023-11-09');
+ assert.equal(result.rows[1].pair.previous,70);
+ assert.equal(result.rows[2].hold,'직전 관측 없음');
+ observations[1].expiration='other';
+ assert.equal(check().rows[1].pair,undefined);
+ delete observations[1].expiration;
+ observations[0].estimated=true;
+ assert.equal(check().rows[1].pair,undefined);
+ observations[1].source_symbol='GC=F';
+ assert.throws(check,/출처/);
+});

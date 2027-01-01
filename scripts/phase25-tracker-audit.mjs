@@ -145,7 +145,7 @@ export function verifyChartRows(id,plot,files,end){
 
 // Reconcile historical windows against the same raw files, independently
 // of adapter projections. Missing pairs stay neutral in the original group.
-export function verifyConsensusWindows({cases,coverage},files,ledger,previous,caseInputs){
+export function verifyConsensusWindows({cases,coverage},files,ledger,previous,caseInputs,shortfalls){
  const {weights,used}=coverage;
  const groups=new Map();
  for(const {group} of used)groups.set(group,(groups.get(group)??0)+1);
@@ -214,6 +214,7 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
    if(count!==shortage.comparable||shortage.total!==cases.length||shortage.required!==minimumComparisons(cases.length)||
       count>=shortage.required||shortage.short!==shortEnds.length||shortage.stale!==stale||
       shortage.discontinuous!==discontinuous)throw Error(input.id+' 비교 이력 부족 집계 불일치');
+   shortfalls?.set(input.id,{ticker,first:rows[0].date,ends:shortEnds.sort()});
    continue;
   }
   if(previous&&JSON.stringify(offsets)!==JSON.stringify(input.sessionOffsets??[]))

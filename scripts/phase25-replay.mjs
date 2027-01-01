@@ -1,3 +1,5 @@
+import {readFile} from 'node:fs/promises';
+import {savedTrendGaps} from './phase25-saved-trends.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
@@ -56,12 +58,13 @@ export function replay(rows,items,publication){
   if(outcomes.some((r,i)=>r.breakBefore||indexGap(rows[end+i].date,r.date))){
    held.push({asOf,reason:'거래일 공백'});continue;
   }
+  const shortfalls=new Map();
   let verifiedPath;
   if(publication){
    verifyOutcomes(publication,asOf,outcomes,latest.close);
    const {symbol,files}=publication;
    for(const input of f.coverage.used)verifyPublishedPair(input,files,asOf);
-   verifyConsensusWindows(f,files);
+   verifyConsensusWindows(f,files,undefined,undefined,undefined,shortfalls);
    verifiedPath=verifyConsensusPath(symbol,f,files,asOf);
   }
   // Only count scored windows, using the candidate's actual input decisions.
@@ -73,7 +76,7 @@ export function replay(rows,items,publication){
    if(f.coverage.used.includes(d)){entry.used++;continue;}
    if(!d.reason)throw Error(asOf+' '+d.id+' 제외 사유 누락');
    entry.exclusions[d.reason]=(entry.exclusions[d.reason]??0)+1;
-   if(d.shortage)entry.shortages.push({asOf,...d.shortage,kind:'보고'});
+   if(d.shortage)entry.shortages.push({asOf,...d.shortage,...shortfalls.get(d.id),kind:'보고'});
   }
   if(seen.size!==indicators.size)throw Error(asOf+' 지표 누락');
   windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath});
@@ -88,9 +91,15 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
  const {indices,items,reads}=await publishedSnapshot(process.argv[2],new Date(),files);
- const previous=process.argv[3]==='--previous';
- if(process.argv[3]&&!previous)throw Error('지원 옵션은 --previous 입니다.');
- const results=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items,{symbol,files})]));
+ const args=process.argv.slice(3);
+ const period=['--previous','--both'].includes(args[0])?args.shift():'--recent';
+ if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both] [--saved-trends 보관본.json]');
+ const saved=args.length?JSON.parse(await readFile(args[1],'utf8')):null;
+ const run=previous=>Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items,{symbol,files})]));
+ const periods=period==='--both'?{recent:run(false),prior:run(true)}:null;
+ const results=periods?null:run(period==='--previous');
+ const output=periods?{periods}:{results};
+ if(saved)output.savedTrends=savedTrendGaps(periods?Object.values(periods):[results],saved);
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',
-  source:'Yahoo Finance 보고 · 연준 H.10 DEXKOUS 보고',reads:Object.fromEntries(reads),results},null,2));
+  source:'Yahoo Finance 보고 · 연준 H.10 DEXKOUS 보고',reads:Object.fromEntries(reads),...output},null,2));
 }
