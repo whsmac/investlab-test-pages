@@ -986,3 +986,20 @@ test('v3 공개 종가의 방향과 출처가 저장된 사례에 일치해야 �
  assert.equal(read(input.source,'same'),undefined);
  assert.equal(read('other','opposite'),undefined);
 });
+
+test('한쪽만 남은 보고값은 빠진 날짜만 묶고 확인된 쪽의 출처를 구분한다',async()=>{
+ const {partialGap,gapRows}=await import('../src/phase25/case-gaps.mjs');
+ const index=new Map(),r={partial:'to',reason:'보관 시작일 이전',from:'2024-11',to:'2024-12',
+  toValue:0,toUrl:'https://example.org/series',toEdition:'2025-01-13',source:'공개 월보',kind:'보고'};
+ for(const end of ['2025-01-10','2025-01-17'])partialGap(index,{start:'2024-12-20',end},r);
+ partialGap(index,{}, {...r,fromValue:1});
+ partialGap(index,{}, {...r,toValue:null});
+ const targets=[...index.values()];
+ assert.equal(targets.length,1);
+ assert.equal(targets[0].uses.length,2);
+ const [,row]=gapRows('NDX','2026-12-29',new Map([[{id:'cpi_headline'},targets]]));
+ assert.equal(row[4],'2024-11');
+ assert.equal(row[9],undefined);
+ assert.equal(row[10],r.toUrl);
+ assert.match(row[12],/2024-12만 확인/);
+});

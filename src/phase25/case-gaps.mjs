@@ -2,6 +2,20 @@
 import {reviewColumns,reviewRange} from './case-reports.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// The retained side identifies the series, never the missing value or its release.
+export function partialGap(index,{start,end},record){
+ const kept=record.partial||record.singleDay;
+ if(!record.reason||!['from','to'].includes(kept)||record[kept+'Value']==null)return;
+ const side=kept==='from'?'to':'from';
+ const date=record[side],url=record[kept+'Url'],source=record.source;
+ if(!date||(!validDay(date)&&!validDay(date+'-01'))||record[side+'Value']!=null)return;
+ const status=record.reason+(record.alternateSession?' · 4개 시계열 공동 미관측 · 휴무 여부 미확인':'');
+ const key=JSON.stringify([date,url,source,status,record.kind]);
+ if(!index.has(key))index.set(key,{date,url,source,status,uses:[],kind:record.kind,
+  note:'확인된 한쪽 값의 출처 · 미확인 값과 발표일은 보충하지 않음'});
+ index.get(key).uses.push({start,end,position:(side==='from'?'A':'B')+' 미확인 · '+record[kept]+'만 확인'});
+}
+
 export function caseGaps(reader,sessions,windows){
  const {id}=reader;
  if(!['vix','hy_spread','btc_etf','sp500_growth_margin'].includes(id))return [];
@@ -36,7 +50,7 @@ export function gapRows(symbol,asOf,groups){
  const rows=[['지수','검토 기준일','코드','지표','확인 대상일 또는 구간','구분','상태','출처','출처 확인일','문서 발표일','URL','대조 범위','관련 사례 시작 → 종료 (용도)']];
  for(const [reader,targets] of groups)for(const t of targets){
   const estimate=reader.id==='sp500_growth_margin';
-  rows.push([symbol,asOf,reader.id,reader.label,t.date,estimate?'추정 대상':'보고 대상',t.status,
+  rows.push([symbol,asOf,reader.id,reader.label,t.date,t.kind?'확인된 쪽 · '+t.kind:estimate?'추정 대상':'보고 대상',t.status,
    estimate?(t.url?'FactSet Earnings Insight':'출처 미확인'):t.source,estimate?'':t.checked,t.published,t.url,
    estimate?'동일 연도 전망판':t.note,t.uses.map(u=>u.start+' → '+u.end+' ('+u.position+')').join(' / ')]);
  }

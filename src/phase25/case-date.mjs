@@ -1,4 +1,4 @@
-import {caseGaps,gapRows} from './case-gaps.mjs';
+import {caseGaps,gapRows,partialGap} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {indexObservations,observationRows,caseUseGrid,caseUseRows,usePeriods,pairLabels} from './case-observations.mjs';
@@ -626,10 +626,11 @@ function saveCsv(csv,name){
 
 function missingObservation(parent,reader,sessions,targets,openCase){
  const {id,label}=reader;
- const [checked,source,note,urls]=reviewColumns(id);
+ const partial=targets[0]?.kind;
+ const [checked,source,note,urls]=partial?['','',targets[0].note,'']:reviewColumns(id);
  const documents=new Map();
  let reason;
- for(const session of sessions.values()){
+ if(!partial)for(const session of sessions.values()){
   const record=reader.read(session);
   reason??=record.reason;
   for(const p of record.points??[]){
@@ -657,6 +658,13 @@ function missingObservation(parent,reader,sessions,targets,openCase){
     const li=el(ul,'li');
     el(li,'b',t.date);
     el(li,'p',t.status);
+    if(t.kind){
+     const text=t.source+' · '+t.kind;
+     if(t.url?.startsWith('https://')){
+      const a=el(li,'a',text+' ↗');
+      a.href=t.url;a.target='_blank';a.rel='noopener noreferrer';
+     }else el(li,'span',text);
+    }
     for(const {end,position} of t.uses){
      const go=el(li,'button',end+' 사례 · '+position);
      go.type='button';
@@ -869,9 +877,10 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
   const readers=selected();
   const key=JSON.stringify(readers.map(r=>r.id));
   if(previous===key)return;
-  const unique=new Map();
+  const unique=new Map(),partial=new Map(readers.map(reader=>[reader,new Map()]));
   for(const session of sessions.values())for(const reader of readers){
    const record=reader.read(session);
+   partialGap(partial.get(reader),session,record);
    indexObservations(unique,symbol,asOf,session.end,reader,record,record.extra,record.points);
   }
   const ids=new Set();
@@ -889,6 +898,13 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
    const targets=caseGaps(reader,sessions.values(),windows);
    if(targets.length)groups.set(reader,targets);
    missingObservation(missing,reader,sessions,targets,openCase);
+  }
+  let partialList;
+  for(const [reader,index] of partial)if(index.size&&ids.has(reader.id)){
+   partialList??=fold(missing,'한쪽 값만 확인된 비교 · 미확인 날짜와 출처');
+   const targets=[...index.values()].sort((a,b)=>b.date.localeCompare(a.date));
+   groups.set(reader,targets);
+   missingObservation(partialList,reader,sessions,targets,openCase);
   }
   gaps.hidden=!groups.size;
   gaps.onclick=()=>saveCsv(publicCsv(gapRows(symbol,asOf,groups)),'InvestLab-'+symbol+'-gaps-'+asOf+'.csv');
