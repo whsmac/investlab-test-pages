@@ -1,8 +1,22 @@
 import unittest
-from scripts.phase25_replay_timing import reconcile_editions, held_source_timing, paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import rate_history, reconcile_editions, held_source_timing, paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_rate_receipt_must_match_series_and_effective_day(self):
+        cutoff = '2026-12-28'
+        url = ('https://markets.newyorkfed.org/api/rates/secured/sofr/search.json'
+               '?startDate=2026-12-24&endDate=2026-12-24&type=rate')
+        receipt = dict(date='2026-12-24', url=url, kind='보고', afterSnapshotClose=True,
+                       collectedAt='2026-12-28T22:31:30.640Z')
+        def check(link):
+            return rate_history(dict(asOf=cutoff, records={'sofr': [dict(receipt, url=link)]}), cutoff)
+        self.assertEqual(check(url)['sofr'][0]['date'], '2026-12-24')
+        for bad in (url.replace('2026-12-24', cutoff), url + '&startDate=' + cutoff,
+                    url.replace('rates/secured/sofr', 'rp/results')):
+            with self.assertRaises(ValueError):
+                check(bad)
+
     def test_saved_wti_is_not_a_revision_until_the_close_is_final(self):
         meta = dict(file='quotes.json', ticker='CL=F', generatedOn='2026-12-30',
                     source='Yahoo Finance', kind='보고')

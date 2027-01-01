@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from math import isclose
 from statistics import fmean
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 def day(value):
@@ -151,7 +151,11 @@ def rate_history(receipts, snapshot):
         seen = set()
         for row in rows:
             observed = day(row['date'])
-            if (observed > snapshot or observed in seen or 'published' in row
+            link = urlparse(row['url'])
+            params = parse_qs(link.query, keep_blank_values=True)
+            path = '/api/rates/secured/sofr/search.json' if key == 'sofr' else '/api/rp/results/search.json'
+            if (link.path != path or any(params.get(k) != [observed] for k in ('startDate', 'endDate'))
+                    or observed > snapshot or observed in seen or 'published' in row
                     or not isinstance(row['afterSnapshotClose'], bool) or row['kind'] != '보고'
                     or not row['url'].startswith('https://markets.newyorkfed.org/api/')
                     or not observed <= day(row['collectedAt'][:10])
@@ -270,6 +274,16 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                  or not prior_review['url'].startswith('https://')):
                 raise ValueError('Invalid archived review: ' + key)
             earlier = ref.get('earlier')
+            if key == 'sofr' and ref and checks is not None:
+                selected = earlier if ref.get('afterCutoff') else ref
+                if selected and day(selected['date']) >= snapshot:
+                    raise ValueError('Same-day SOFR is not yet published')
+                event = (earlier or {}).get('event')
+                if event and not any(e['date'] == earlier['date'] and e['url'] == event['url']
+                                     and e['published'] == event['published']
+                                     and e.get('observationUrl') in earlier['links']
+                                     for e in (reports or {}).get(key, [])):
+                    raise ValueError('SOFR observation and release mismatch')
             if earlier and (not ref.get('afterCutoff') or day(earlier['date']) > snapshot
                             or (earlier.get('disagreement') and earlier.get('display') is not None)):
                 raise ValueError('Invalid earlier reference: ' + key)
@@ -648,6 +662,11 @@ def write_snapshot(results, stream):
             disagreement = (item.get('earlierReference') or {}).get('disagreement')
             if disagreement:
                 timing_note += ' · 수치 보류 · ' + ' / '.join(disagreement)
+            if item['id'] == 'sofr' and late:
+                timing_note = (timing_note or '') + ' · 사후 자료는 유효일 다음 영업일 공표'
+            for receipt in item.get('collectionReceipts', []):
+                if receipt['date'] == ref.get('date') and not held:
+                    timing_note = (timing_note or '') + f" · {receipt['date']} 관측분 수집 {receipt['collectedAt']} (발표 시각과 별도)"
             if item.get('editionNote'):
                 timing_note += ' · ' + item['editionNote']
             late_release = late.get('release') or {}

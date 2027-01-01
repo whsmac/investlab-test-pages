@@ -308,6 +308,14 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
   assert.ok(r.later);
   return {...r,comparison:observationComparison(row,r,day)};
  };
+ const sofr=read('sofr');
+ assert.equal(sofr.date,'2026-12-24');
+ assert.equal(sofr.event.published,day);
+ assert.equal(sofr.receipt.collectedAt,'2026-12-28T22:31:30.640Z');
+ assert.equal(sofr.later.date,day);
+ assert.match(laterCaption(sofr),/다음 영업일 공표/);
+ assert.equal(sofr.laterEvent,null);
+ assert.match(sofr.comparison.change,/2026-12-23 대비 \+3 bp/);
  assert.equal(read('fed_assets').event.published,'2026-12-17');
  assert.equal(read('fed_assets').date,'2026-12-16');
  assert.equal(read('dow').date,'2026-12-24');

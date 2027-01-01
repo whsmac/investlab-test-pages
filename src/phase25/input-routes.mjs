@@ -110,6 +110,10 @@ export function referenceTiming(reference,asOf){
 // Observation, publication and ingestion are separate clocks. Only confirmed
 // later observations or releases belong in the after-close filter.
 export function referenceAvailability(id,ref,asOf){
+ // SOFR is dated by transaction day and published the next business day.
+ // Do not infer that day's date or publication time from a retrieval log.
+ if(id==='sofr'&&validDay(asOf)&&ref?.date===asOf)
+  return {label:'유효일 다음 영업일 공표 · 기준 종가 이후',later:true};
  const label=referenceTiming(ref,asOf);
  if(label)return {label,later:true};
  const event=referenceRelease(id,ref);
@@ -305,7 +309,7 @@ function saveRouteCsv(csv,name){
 // Recover only public, reported chart observations. A later headline keeps
 // its own timestamp and never supplies a value or delta for this selection.
 const archivedUnits=new Map([
- ['on_rrp','USD 백만'],['srf','USD 백만'],['us2y','%'],
+ ['on_rrp','USD 백만'],['srf','USD 백만'],['sofr','%'],['us2y','%'],
  ['fed_assets','USD 백만'],['fed_treasuries','USD 백만'],['bank_reserves','USD 백만'],['tga','USD 백만'],
  ['dow','pt'],['nasdaq','pt'],['sox','pt'],['cdx_ig','bp'],['cdx_hy','가격 포인트'],
  ['btc','USD/BTC'],['dram_price','USD/칩'],['nasdaq100_futures','pt']
@@ -316,7 +320,7 @@ function archivedReading(id,asOf){
  const plot=referencePlot(id,asOf);
  if(!plot?.kind?.startsWith('보고')||!plot.lines[unit])return;
  // UTC day-end is later than the US equity close on the same date.
- const eligible=p=>validDay(p.date)&&p.date<=asOf&&(id!=='btc'||p.date<asOf)&&
+ const eligible=p=>validDay(p.date)&&p.date<=asOf&&(!['btc','sofr'].includes(id)||p.date<asOf)&&
   samplePublication(p,asOf).status!=='later'&&!p.estimated&&Number.isFinite(p.value)&&
   p.source&&p.url?.startsWith('https://');
  const i=plot.samples.findLastIndex(eligible);
@@ -368,7 +372,7 @@ export function observationSplit({route,input,reference:ref},asOf){
    event,receipt,held,note:[held&&(ref.comparisonHold||'출처 불일치 · 수치 보류'),timing.label,'참고'].filter(Boolean).join(' · ')};
  }
  const p=cutoffPoint(ref,asOf);
- const later={later:ref,laterEvent:event,note:timing.label+' · 이전 관측 미확인'};
+ const later={later:ref,laterEvent:event,laterTiming:route.id==='sofr'?'유효일 다음 영업일 공표':undefined,note:timing.label+' · 이전 관측 미확인'};
  if(!p){
   const review=priorReview(route.id,asOf);
   if(review)return {...later,review,note:review.date+' 기준 · '+review.checked+' 확인 · '+review.note};
@@ -393,7 +397,7 @@ export function laterCaption(r){
  if(!later)return;
  const repeated=r.date===later.date&&r.value===later.display&&r.source===later.source&&
   r.kind===later.kind&&r.event?.published&&event?.published>r.event.published;
- return ['사후',later.date+' 기준',repeated?'동일 관측 재보도':later.display,later.kind,
+ return ['사후',later.date+' 기준',r.laterTiming,repeated?'동일 관측 재보도':later.display,later.kind,
   event?.published,event?.timing,later.source].filter(Boolean).join(' · ');
 }
 
