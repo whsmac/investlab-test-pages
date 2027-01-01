@@ -1,3 +1,4 @@
+import {directSeries} from '../src/phase25/alternative-editions.mjs';
 import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {yahooBase,yahooHistory} from '../src/market/phase15-yahoo-vix.mjs';
 import {isDeepStrictEqual} from 'node:util';
@@ -58,6 +59,35 @@ export function verifyOutcomes({files,symbol},asOf,outcomes,baseClose){
    rows.some((r,i)=>!validDay(r.date)||r.date<=(i?rows[i-1].date:asOf)||!reportedMarketClose(r)||quoteBreak(i?rows[i-1]:anchor,r)||r.date!==outcomes[i].date||
     !(outcomes[i].close>0)||Number(r.close)!==outcomes[i].close||
     indexGap(i?rows[i-1].date:asOf,r.date)))throw Error(symbol+' 사후 평가 종가·거래일 불일치 '+asOf);
+}
+
+// Offline integrity check only. Keep the same snapshot and candidate, and
+// remove later public closes without changing any release or reference rows.
+export function checkCutoffs(symbol,rows,items){
+ const sessions=[];
+ for(let i=Math.max(0,rows.length-30);i<rows.length;i++){
+  const history=rows.slice(0,i+1),asOf=rows[i].date;
+  const clipped=new Map(items);
+  for(const id of directSeries){
+   const item=items.get(id);
+   if(!item?.rows?.length)throw Error(symbol+' '+asOf+' 게시 이력 없음 '+id);
+   clipped.set(id,{...item,rows:item.rows.filter(r=>r.date<=asOf)});
+  }
+  const full=forecast(history,focusModel,items,true);
+  if(!isDeepStrictEqual(full,forecast(history,focusModel,clipped,true)))
+   throw Error(symbol+' '+asOf+' 이후 종가 제외 전후 전망·근거 불일치');
+  const {used,excluded}=full.coverage;
+  const ids=new Set([...used,...excluded].map(r=>r.id));
+  if(used.length+excluded.length!==trackerDefinitions.length||trackerDefinitions.some(d=>!ids.has(d.id)))
+   throw Error(symbol+' '+asOf+' 지표 누락·중복');
+  if(full.estimates.length!==proposal.horizon||full.estimates.some(r=>!Number.isFinite(r.close)))
+   throw Error(symbol+' '+asOf+' 전망 경로 미완성');
+  sessions.push({asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
+   caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
+   evidence:used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,kind:estimated?'추정':'보고'}))});
+ }
+ if(!sessions.length)throw Error(symbol+' 기준일 없음');
+ return sessions;
 }
 
 export function replay(rows,items,publication){
@@ -564,17 +594,24 @@ export function trackerComparison({id,comparison,changeAudit:a},bindings){
  return {display:comparison.change,basis,old,date,before,after,valueUnit,priorUrl,afterCutoff,alignment};
 }
 
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+async function main(){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
  const today=new Date();
  const data=await publishedSnapshot(process.argv[2],today,files);
  const {indices,items,reads,fx}=data;
  const args=process.argv.slice(3);
+ if(args.length===1&&args[0]==='--cutoff'){
+  const historyStarts=Object.fromEntries(directSeries.map(id=>[id,items.get(id)?.rows?.[0]?.date]));
+  const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items)]));
+  console.log(JSON.stringify({scope:'저장본 기준일 이후 종가 제외 대조 · 실제 발행 실적 제외',
+   model:focusModel,reads:Object.fromEntries(reads),historyStarts,sessions},null,2));
+  return;
+ }
  const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';
  const bundle=period==='--bundle';
  const edition=bundle&&args[0]==='--saved-edition';
- if(args.length&&(args.length!==2||(!edition&&args[0]!=='--saved-trends')))throw Error('[--previous|--both|--bundle] [--saved-trends 보관본.json | --bundle 사용 시 --saved-edition 보관폴더]');
+ if(args.length&&(args.length!==2||(!edition&&args[0]!=='--saved-trends')))throw Error('--cutoff 또는 [--previous|--both|--bundle] [--saved-trends 보관본.json | --bundle 사용 시 --saved-edition 보관폴더]');
  let saved=null;
  if(args.length){
   const active=resolve(process.argv[2],'market-trends-public-review.json');
@@ -631,3 +668,5 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',
   source:'Yahoo Finance 보고 · 연준 H.10 DEXKOUS 보고',reads:Object.fromEntries(reads),...output},null,2));
 }
+
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)await main();

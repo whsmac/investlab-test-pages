@@ -44,7 +44,12 @@ function signal(def,item,balanced,asOf){
   if(item.rows.some(later))item={...item,rows:item.rows.filter(r=>!later(r))};
   if(!item.rows.length)return '이력 없음';
  }
- if(alternativeInput(item))return '대안 통계·집계 범위 확인 필요';
+ // Only the primary H.10 series has the multi-year history. The later
+ // KRW=X quote remains available separately for portfolio valuation.
+ const primaryFx=balanced&&def.id==='usdkrw'&&item.binding?.route==='portfolio-fx';
+ const rows=primaryFx?item.rows.filter(r=>r?.source==='Federal Reserve H.10 DEXKOUS'):item.rows;
+ if(primaryFx&&!rows.length)return 'H.10 원천 이력 없음';
+ if(alternativeInput(primaryFx?{...item,rows}:item))return '대안 통계·집계 범위 확인 필요';
  if((def.id==='on_rrp'||def.id==='srf')&&
     (operationProxy(item)||operationProxy(item.binding)||item.rows.some(operationProxy)))
   return '낙찰 합계와 잔액·정규 사용액 구분 필요';
@@ -52,11 +57,6 @@ function signal(def,item,balanced,asOf){
  if(def.kind==='inflation'&&(item.valueBasis==='monthly-index-level'||item.unit!==def.unit||
     item.rows.some(r=>r?.valueBasis==='monthly-index-level')))return '물가 지수 수준과 상승률 구분 필요';
  if(item.status!=='정상')return '부분·지연 자료';
- // Only the primary H.10 series has the multi-year history. The later
- // KRW=X quote remains available separately for portfolio valuation.
- const primaryFx=balanced&&def.id==='usdkrw'&&item.binding?.route==='portfolio-fx';
- const rows=primaryFx?item.rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS'):item.rows;
- if(primaryFx&&!rows.length)return 'H.10 원천 이력 없음';
  const maxAge=trackerAges[item.cadence]??item.maxAgeDays;
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
  const values=[];
@@ -152,8 +152,12 @@ function signal(def,item,balanced,asOf){
 // Reuse all eligibility and availability checks from historical matching.
 // Never forward-fill a bond market holiday with the last quoted yield.
 export function yieldPairReader(items){
- const read=signal(trackerDefinitions.find(d=>d.id==='us10y'),items.get('us10y'),true);
+ const def=trackerDefinitions.find(d=>d.id==='us10y'),item=items.get('us10y');
+ const history=signal(def,item,true);
  return (previous,date)=>{
+  // A later correction can invalidate the full series. Recheck only
+  // through the requested session, retaining all earlier rejection rules.
+  const read=typeof history==='function'?history:signal(def,item,true,date);
   if(typeof read!=='function')return null;
   const a=read(previous),b=read(date);
   if(!a||!b||a.date!==previous||b.date!==date||b.previousDate!==previous||

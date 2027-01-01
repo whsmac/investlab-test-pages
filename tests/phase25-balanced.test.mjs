@@ -2,7 +2,7 @@ import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inputRoutes,routeCsv,routeComparison} from '../src/phase25/input-routes.mjs';
-import {weigh,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {weigh,trackerDefinitions,yieldPairReader} from '../src/phase25/tracker-model.mjs';
 import {forecast,readForecast} from '../src/analysis/phase25-market-forecast.mjs';
 
 const date=i=>new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);
@@ -1499,4 +1499,26 @@ test('기준일 이후 정정·참고 링크는 앞선 v3 판단을 바꾸지 �
   item.rows.push({...item.rows[29],date:date(30),trading_date:date(29)});
   assert.equal(run(29).used.length,0);
  }
+});
+
+test('평가용 환율의 참고 링크는 H.10 입력과 분리하고 원천 충돌은 보류한다',()=>{
+ const fx=series('usdkrw'),items=new Map([[fx.id,fx]]);
+ const run=()=>weigh(items,matches,date(30),true);
+ const before=run();
+ assert.equal(before.used.length,1);
+ const sourceUrl='https://fred.stlouisfed.org/data/DGS2';
+ fx.rows.push({date:date(30),source:'Yahoo Finance KRW=X',value:1300,sourceUrl});
+ assert.deepEqual(run(),before);
+ assert.equal(fx.rows.length,31);
+ fx.rows[29].sourceUrl=sourceUrl;
+ assert.equal(run().used.length,0);
+});
+
+test('금리 대조는 후속 정정 이전의 관측쌍만 유지한다',()=>{
+ const bond=series('us10y'),items=new Map([[bond.id,bond]]);
+ bond.rows[29].state='revision';
+ const pair=yieldPairReader(items);
+ assert.deepEqual(pair(date(27),date(28)),{source:'test',bp:100});
+ assert.equal(pair(date(28),date(29)),null);
+ assert.equal(pair(date(26),date(28)),null);
 });
