@@ -1,3 +1,4 @@
+import {reviewReceipts} from './review-receipts.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {cftcArchive,cftcCurrentUrl} from './archived-reports.mjs';
@@ -168,7 +169,9 @@ const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>{
 function closeLinks(id){
  const pairs=[dashboardReference({id},'1Y'),publicIndexReference(id,'1d'),
   hostedIndexReference(id,'1d'),publicIndexReference(id,'3y')];
- return referenceSet([...(closePages[id]??[]),...pairs.flatMap(r=>[r?.url,...(r?.points??[]).map(p=>p.sourceUrl)]),
+ // A comparison URL alone is not proof of a verified local history file.
+ return referenceSet([...(closePages[id]??[]),
+  ...indexSourceReviews(id).flatMap(r=>[r.url,r.comparisonUrl]),...pairs.flatMap(r=>[r?.url,...(r?.points??[]).map(p=>p.sourceUrl)]),
   publicIndexReference(id,'1w').points[0]?.sourceUrl,
   id==='dow'?publicIndexReference(id,'1m').points[0]?.sourceUrl:null]);
 }
@@ -220,7 +223,7 @@ const tracker=INDICATORS.filter(d=>d.tracker);
 export const directSeries=Object.freeze(['nasdaq100','sp500','us10y','wti','usdkrw']);
 const ndxHistory=referenceKey(dashboardReference({id:'nasdaq100'},'1Y')?.url);
 const comparisonUrls=referenceSet([cftcArchive.url,cftcCurrentUrl,SENTIMENT_PUBLIC.vix.url,
- ...tracker.flatMap(d=>indexSourceReviews(d.id).flatMap(r=>[r.url,r.comparisonUrl])),
+ ...reviewReceipts.filter(r=>!directSeries.includes(r.id)).map(r=>r.url),
  ...tracker.filter(d=>!directSeries.includes(d.id)).map(d=>dashboardReference(d,'1Y')?.url)]);
 for(const links of [...Object.values(excludedReferences),...historyLinks.values(),...chipLinks.values(),
  clientReferences,fundReferences,forecastArticles]){

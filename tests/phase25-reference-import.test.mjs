@@ -93,3 +93,37 @@ test('GIW 판본 대조와 Nasdaq Trader 출처 대조는 기간과 정밀도를
   for(const text of [c.detail,c.url,c.comparisonUrl])assert.ok(csv.includes(text),text);
  }
 });
+
+test('1.5 점검 원문을 종목 코드만 바꿔 직접 종가로 복원하지 않는다',async()=>{
+ const {reviewReceipts}=await import('../src/phase25/review-receipts.mjs');
+ const urls=new Set(reviewReceipts.filter(r=>!ids.includes(r.id)).map(r=>r.url));
+ assert.ok(urls.size);
+ for(const url of urls){
+  for(const id of ids){
+   assert.equal(reportedClose(quote(id,url)),false,id+' '+url);
+   const copy=new URL(url);
+   copy.searchParams.set('utm_source','tracker');
+   assert.equal(alternativeInput({id,binding:{url:copy.href}}),true,id+' '+url);
+  }
+ }
+});
+
+test('47개 지표 대조 내역의 출처 번호는 실제 원문을 가리키며 같은 주소를 반복하지 않는다',async()=>{
+ const {comparisonSources}=await import('../scripts/phase25-reference-coverage.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ for(const {route:{id},reference} of rows){
+  const {notes,urls}=comparisonSources(reference,id);
+  const links=urls.split(' ').filter(Boolean);
+  assert.equal(links.length,new Set(links).size);
+  for(const c of reference?.comparisons??[]){
+   assert.ok(notes.includes(c.detail),id);
+   for(const [label,url] of [[c.source,c.url],[c.comparisonSource,c.comparisonUrl]]){
+    if(!url)continue;
+    assert.ok(links.includes(url),id);
+    assert.ok(notes.includes(label+' ['+(links.indexOf(url)+1)+']'),id);
+   }
+  }
+ }
+ const bad={source:'a',url:'https://a.test',detail:'보고',comparisonSource:'b'};
+ assert.throws(()=>comparisonSources({comparisons:[bad]},'nasdaq'),/대조 원문/);
+});

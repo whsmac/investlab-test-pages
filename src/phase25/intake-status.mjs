@@ -1,8 +1,5 @@
-import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
-import {TRACKER_FACT_RECEIPTS} from '../market/phase15-tracker-fact-receipts.mjs';
-import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
+import {reviewReceipts} from './review-receipts.mjs';
 import {dailyReviewHistory} from '../market/phase15-daily-review.mjs';
-import {CURATED_REPORT_RECEIPTS} from '../market/phase15-curated-report-receipts.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from '../market/phase15-account-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {closeBoundaryDay} from './observation-status.mjs';
@@ -33,8 +30,7 @@ function receiptDates(record,item,completedAt,asOf){
 
 // Only the representative receipts validated by the 1.5 daily ledger.
 // Repeated reviews of the same receipt are not additional observations.
-const manifest=new Map([...ACCOUNT_DAY_RECEIPTS,...CURATED_REPORT_RECEIPTS,...RECURRING_RECEIPTS,
- ...OFFICIAL_GAP_KEYS,...TRACKER_FACT_RECEIPTS].map(r=>[r.id+'|'+r.key,r]));
+const manifest=new Map(reviewReceipts.map(r=>[r.id+'|'+r.key,r]));
 const labels={
  cdx_hy:'등가 스프레드 환산 추정',cdx_ig:'거래 중앙값 보고',
  nasdaq100_futures:'보고 · 공식 정산 미확인',hy_spread:'추정 · 전달 자료',vix:'종가 보도 · 보고',

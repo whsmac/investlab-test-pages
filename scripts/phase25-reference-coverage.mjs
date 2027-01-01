@@ -35,6 +35,23 @@ function sessionValue(value,unit){
  return typeof value==='number'?value+' '+unit:value.lower+'~'+value.upper+'%';
 }
 
+// Retain the original link order, then append any second sources.
+// An observation may have independent checks even when used directly.
+export function comparisonSources(reference,id){
+ const comparisons=reference?.comparisons??[];
+ const links=[...new Set([reference?.comparisonUrl,...comparisons.map(x=>x.url),
+  ...comparisons.map(x=>x.comparisonUrl)].filter(Boolean))];
+ const notes=comparisons.map(x=>{
+  if(!x.source||!x.url||!x.detail||!!x.comparisonSource!==!!x.comparisonUrl)
+   throw Error(id+' 대조 원문·근거 확인 필요');
+  const other=x.comparisonUrl?' / '+x.comparisonSource+' ['+(links.indexOf(x.comparisonUrl)+1)+']':'';
+  return x.source+' ['+(links.indexOf(x.url)+1)+']'+other+' · '+x.detail;
+ }).join(' | ');
+ const urls=links.join(' ');
+ if(Math.max(urls.length,notes.length)>32767)throw Error(id+' 대조 자료 CSV 셀 길이 초과');
+ return {urls,notes};
+}
+
 export function coverageCsv(results){
  const rows=[['지수','전망 기준일','지표 ID','지표','모델 활용','공개 입력 경로','전달 행 수','모델 입력 제외 사유',
   '표시값','관측·발표일','보고·추정','출처','출처 링크','변화량 또는 비교 보류 사유',
@@ -49,7 +66,7 @@ export function coverageCsv(results){
   '별도 참고 비교(기본 비교 보류·모델 제외)','별도 시작','별도 종료','별도 이전 값','별도 이후 값','별도 값 단위','별도 차이','별도 차이 단위','별도 이전 근거','별도 이후 근거',
   '별도 근거 보고·추정','별도 근거 시점 주의','이전 또는 A 발표·보도일','이후 또는 B 발표·보도일',
   '병렬 대조 기준(차이 산출 제외)','A 항목·기준일·값','A 원문','B 항목·기준일·값','B 원문',
-  '전망일까지 별도 관측(모델 제외)','관측값(점)','직전 관측일','직전값(점)','별도 변화량(점)','시점과 대조 근거','별도 출처','별도 원문','직전 원문','같은 날 상충 보고값(점)','상충 출처','상충 원문','별도 사례 대조(모델 제외)','대조 원문','상한 원문','지수 직전일→종료일 / 지표 대조일 및 값','사례 종료일별 미대조 사유','사례별 관측월·판본·원문(사후 대조)']];
+  '전망일까지 별도 관측(모델 제외)','관측값(점)','직전 관측일','직전값(점)','별도 변화량(점)','시점과 대조 근거','별도 출처','별도 원문','직전 원문','같은 날 상충 보고값(점)','상충 출처','상충 원문','별도 사례 대조(모델 제외)','대조 원문','상한 원문','지수 직전일→종료일 / 지표 대조일 및 값','사례 종료일별 미대조 사유','사례별 관측월·판본·원문(사후 대조)','출처별 대조 내역(비교 추가 출처 번호 · 입력값과 별도)']];
  for(const [symbol,{asOf,definitions}] of Object.entries(results)){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 지표 목록 확인 필요');
   for(const d of definitions){
@@ -63,6 +80,7 @@ export function coverageCsv(results){
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
    // A single feed can cover both the cutoff and the holiday review.
+   const evidence=comparisonSources(r,d.id);
    const sources=[...new Set(c.reviewLinks?.map(link=>link.url))];
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
@@ -77,7 +95,7 @@ export function coverageCsv(results){
     sources.join(' / '),
     routeDisplay(o&&{id:d.id,fields:o.values,unit:o.unit},r),
     o?o.description:r?.note,
-    o?'':[...new Set([r?.comparisonUrl,...(r?.comparisons??[]).map(p=>p.url)].filter(Boolean))].join(' '),
+    evidence.urls,
     h?.pairBasis,...[0,1].flatMap(i=>{
      const point=h?.sessionRows?.[i];
      return point?[point.date+' '+point.value+' '+point.unit,point.published,point.url]:['','',''];
@@ -93,7 +111,7 @@ export function coverageCsv(results){
     c.sessionEvidence?.windows.map(w=>w.prior+'→'+w.end+' / '+w.from+' '+sessionValue(w.fromValue,c.sessionEvidence.unit)+'→'+w.to+' '+sessionValue(w.toValue,c.sessionEvidence.unit)).join(' · '),
     c.sessionEvidence?.missing.map(w=>w.end+' '+w.reason).join(' · '),
     c.sessionEvidence?.windows.filter(w=>w.fromUrl).map(w=>
-     w.end+' / '+w.from+' '+w.fromEdition+' '+w.fromUrl+' → '+w.to+' '+w.toEdition+' '+w.toUrl).join(' · ')]);
+     w.end+' / '+w.from+' '+w.fromEdition+' '+w.fromUrl+' → '+w.to+' '+w.toEdition+' '+w.toUrl).join(' · '),evidence.notes]);
   }
  }
  return encodeCsv(rows);
