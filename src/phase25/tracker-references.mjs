@@ -6,7 +6,7 @@ import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from 
 import {btcReview} from './btc-daily.mjs';
 import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {verifiedEtfTotals,etfSessions,verifiedEtfReads} from './etf-reconciliation.mjs';
-import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
+import {cftcArchive,cftcCurrentUrl,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
@@ -549,7 +549,7 @@ function referenceComparisons(id,asOf){
  // Public review metadata only. A rotating URL is not a dated report.
  if(id==='institutional_buying'){
   const source=cftcArchive.source;
-  const current='https://www.cftc.gov/dea/futures/financial_lf.htm';
+  const current=cftcCurrentUrl;
   for(const [date,review,url,note] of [
    ['2026-12-08','2026-12-15',current,'보고 표본 · 5개 분류 매수·매도별 합계와 미결제약정 일치'],
    [cftcArchive.date,cftcArchive.checked,cftcArchive.url,'보고 · 5개 주체'],

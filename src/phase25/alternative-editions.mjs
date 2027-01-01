@@ -1,3 +1,6 @@
+import {INDICATORS} from '../market/phase15-registry.mjs';
+import {cftcArchive,cftcCurrentUrl} from './archived-reports.mjs';
+import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {indexCalendar} from './index-sessions.mjs';
 import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -17,7 +20,7 @@ import {Z1_MARGIN_ALTERNATIVE,Z1_MARGIN_SOURCE,Z1_MARGIN_SERIES,quarterOrdinal} 
 import {Z1_FLOWS,Z1_FLOW_DISPLAY_UNIT,Z1_FLOW_UNIT} from '../market/phase15-z1-flow-policy.mjs';
 import {BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market/phase15-bok-memory-policy.mjs';
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {PUBLIC_GAP_REFS,TF_SERVER_CONTRACT_SECONDARY as tf,CFM_SERVER_CONTRACT_FORECAST,NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE as bnp,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
+import {NDX_Q3_REFERENCE,PUBLIC_GAP_REFS,TF_SERVER_CONTRACT_SECONDARY as tf,CFM_SERVER_CONTRACT_FORECAST,NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC,ICI_COMBINED_DOMESTIC,BNP_FORWARD_PE_REFERENCE as bnp,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,RETAIL_REPORT,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {HBM4_PRIOR_CONTRACT_REPORT,SENTIMENT_PUBLIC,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_BUYSELLRAM_SAMPLE,GPU_SOLD_SAMPLE_MONTHS,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MONTHS,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
@@ -84,10 +87,10 @@ export const valuationLinks=Object.freeze({
 export const gpuRentalUrl='https://gpuledger.dev/gpus/h100-pcie/';
 const valuationEditions=[WTS_SOX_REPORT,...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,
  NDX_CY_ESTIMATE,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE];
-const valuationReports=referenceSet([SOX_PE_REPORT_SOURCES.corgi.url,bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
+const valuationReports=referenceSet([NDX_XTB_REPORT.source,SOX_PE_REPORT_SOURCES.corgi.url,bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
  ...Object.values(valuationLinks),...valuationEditions.flatMap(r=>[r.url,r.source])]);
 // The Longbridge headline is EPS growth only, not a growth/margin pair.
-const earningsReports=referenceSet([NDX_Q3_PRESEASON.url,NDX_KRUNGSRI_EPS.url,dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
+const earningsReports=referenceSet([NDX_Q3_REFERENCE.url,NDX_Q3_PRESEASON.url,NDX_KRUNGSRI_EPS.url,dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
  NDX_NET_INCOME_Q_REPORT.url,NDX_Q3_BREADTH.url,...NDX_Q2_EARNINGS_RELEASES.map(r=>r.url),...NDX_Q3_OFFICIAL_REPORTS.map(r=>r.url),NDX_STERLING_EPS.url,NDX_STERLING_EPS.source,NDX_NTM_EARNINGS_FORECAST.url,NDX_NTM_EARNINGS_FORECAST.source]);
 export const chipSourceLabels=Object.freeze({
  gpuOffer:'Aliteq / GPU Poet',
@@ -201,8 +204,8 @@ const excludedReferences=Object.freeze({
  us2y:referenceSet([...rateDisplays,publicIndexReference('us2y','1d').url]),
  dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
  hy_spread:referenceSet(HY_BOUNDARY_SOURCES.filter(r=>r.asOf==='2026-12-24').map(r=>r.url)),
- sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),
- sp500_growth_margin:referenceSet([annual.url]),
+ sp500_forward_pe:referenceSet([spxBoyce.sourceUrl,PUBLIC_GAP_REFS.sp500_forward_pe.url]),
+ sp500_growth_margin:referenceSet([annual.url,dashboardReference({id:'sp500_growth_margin'},'1Y')?.url]),
  btc:sessionLinks('btc'),nasdaq100_futures:sessionLinks('nasdaq100_futures'),
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,
@@ -210,6 +213,25 @@ const excludedReferences=Object.freeze({
  fear_greed:referenceSet([SENTIMENT_PUBLIC.fear_greed.crosscheck,SENTIMENT_PUBLIC.fear_greed.url]),
  hbm_price:hbmReferences,gpu_price:gpuReferences
 });
+// A restored comparison can carry the destination ticker but lose its
+// reference flag. Match only known URLs, never a provider name alone.
+const tracker=INDICATORS.filter(d=>d.tracker);
+export const directSeries=Object.freeze(['nasdaq100','sp500','us10y','wti','usdkrw']);
+const ndxHistory=referenceKey(dashboardReference({id:'nasdaq100'},'1Y')?.url);
+const comparisonUrls=referenceSet([cftcArchive.url,cftcCurrentUrl,SENTIMENT_PUBLIC.vix.url,
+ ...tracker.filter(d=>!directSeries.includes(d.id)).map(d=>dashboardReference(d,'1Y')?.url)]);
+for(const links of [...Object.values(excludedReferences),...historyLinks.values(),...chipLinks.values(),
+ clientReferences,fundReferences,forecastArticles]){
+ for(const key of links)if(/^https?:/.test(key))comparisonUrls.add(key);
+}
+// A bare CSV path no longer identifies the instrument on a search page.
+// Reject that path as direct price evidence, but keep distinct queries separate.
+const strippedUrls=new Set([...comparisonUrls].filter(key=>key.includes('?')).map(articleKey));
+// The filenames of the saved valuation reports also survive CSV export.
+const valuationIds=new Set(['nasdaq100_forward_pe','sox_forward_pe','sp500_forward_pe','nasdaq100_growth_margin','sp500_growth_margin']);
+const reportPdfs=new Set([...valuationIds].flatMap(id=>[...excludedReferences[id]])
+ .map(articleKey).filter(path=>/\.pdf$/i.test(path)));
+
 // The owner CSV removes query strings, including the article identifier.
 // Match the shortened path only together with the original provider and day.
 const archivedReports=[
@@ -228,6 +250,7 @@ function archivedObservation(row){
 export function alternativeInput(item){
  const spec=definition(item.id);
  const excluded=excludedReferences[item.id];
+ const direct=directSeries.includes(item.id);
  const flowReport=item.id==='institutional_buying'||item.id==='algo_buying'||item.id==='pension_buying'||item.id==='retail_buying';
  function differs(r){
   if(!r)return false;
@@ -236,6 +259,13 @@ export function alternativeInput(item){
   if(archivedObservation(r)||ndxEstimateOrigin(r)||r.source===BOK_MEMORY_PROVIDER||[r.series,r.seriesId,r.source,r.url,r.sourceUrl,r.basis].some(v=>
     typeof v==='string'&&(v.startsWith(Z1_MARGIN_SOURCE)||v.startsWith(BOK_MEMORY_SOURCE)||
      alternativeSeries.some(code=>v.includes(code)))))return true;
+  if(direct||valuationIds.has(item.id))for(const value of [r.sourceUrl,r.url,r.source]){
+   if(typeof value!=='string'||!/^\s*https?:/i.test(value))continue;
+   const key=referenceKey(value);
+   if(direct&&(comparisonUrls.has(key)||strippedUrls.has(key)))return true;
+   if(direct&&key===ndxHistory&&item.id!=='nasdaq100')return true;
+   if(reportPdfs.has(key.split('?',1)[0]))return true;
+  }
   const history=historyLinks.get(item.id);
   if(history&&[r.source,r.sourceUrl,r.url].some(v=>history.has(referenceKey(v))))return true;
   if(!spec&&!excluded&&!flowReport)return false;

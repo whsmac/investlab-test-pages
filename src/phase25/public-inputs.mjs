@@ -1,5 +1,5 @@
 import {PORTFOLIO_PRICE_URL,fxSourceMatches} from '../market/load-published-portfolio-history.mjs';
-import {alternativeInput} from './alternative-editions.mjs';
+import {alternativeInput,directSeries} from './alternative-editions.mjs';
 import {nonReportedClose,pendingReason,closeReleaseDatesMatch,knownByClose} from './observation-status.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -60,7 +60,7 @@ function consistentInstrument(row){
 
 // A published reader drops reference flags, links and series identifiers.
 // Apply the same origin check as restored inputs before that projection.
-const directTickers=new Map(['nasdaq100','sp500','us10y','wti','usdkrw'].map(id=>[byId.get(id).binding.symbol,id]));
+const directTickers=new Map(directSeries.map(id=>[byId.get(id).binding.symbol,id]));
 function referenceOnly(row){
  if(row.curatedReport===true||row.trackerFact===true)return true;
  const id=directTickers.get(row.ticker);
