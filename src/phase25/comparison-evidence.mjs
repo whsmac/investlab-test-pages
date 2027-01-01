@@ -1,8 +1,9 @@
+import {pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 // Side-by-side observations are not time series. Never turn disagreements,
 // repeated editions or two different metrics into a price change.
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,
- PENSION_MID_REVISION,SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
+ SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
 import {NQ_RTH_REFERENCE,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 export {etfTotals} from './etf-reconciliation.mjs';
@@ -37,8 +38,14 @@ export function sides(id,ref,asOf){
    {label:'후속 기사 전일값',date:p.date,published:c.published,value:c.prior,url:c.url}];
  }
  if(id==='pension_buying'){
-  const a=PENSION_MID_REVISION,b=a.alternate;
-  if(a.target!==b.target||[a.published,a.modelDateSource.published,b.published].some(day=>day>asOf))return;
+  const pair=pensionEditions(asOf);
+  // The later Goldman revision has its own same-provider comparison.
+  if(!pair?.proof)return;
+  const {a,b,proof}=pair;
+  if(ref.date!==a.date||ref.modelDateProof?.url!==proof.url||ref.modelDateProof.published!==proof.published||
+     ref.display!==a.value+' 십억 USD'||ref.kind!=='추정'||
+     !ref.comparisons?.some(c=>c.url===proof.url&&c.source===proof.source&&
+      c.detail.startsWith(proof.published+' 보도 · '+a.date+' 모델 기준일 확인')))return;
   return [a.target+' 매수 전망 · 2차 인용 추정 · 합산 제외','십억 USD',
    {...a,label:'Goldman 모델'},{...b,label:'BofA 모델'}];
  }
@@ -137,7 +144,9 @@ const kinds={
 };
 export function comparisonStatus(id,points,asOf){
  const kind=kinds[id];
+ const proof=id==='pension_buying'&&pensionEditions(asOf)?.proof;
  const timing=points.some(p=>p.published>asOf)?'기준일 이후 보도 포함 · 사후 참고':
+  proof?.published===asOf?'모델 기준일 확인 보도 당일 · 공개 시각 미확인 · 참고 전용':
   points.some(p=>p.published===asOf)?'당일 발표·보도 · 종가 전 공개 미확인 · 참고 전용':
   id==='btc'&&points.some(p=>p.date===asOf)?'당일 일말 · 미국 증시 종가 전 공개 미확인 · 참고 전용':
   id==='btc_etf'?'대조일 '+FARSIDE_B174.checkedOn+' · 순유입 산출 제외':

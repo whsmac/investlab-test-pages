@@ -846,3 +846,30 @@ test('BTC 일말 보고는 주말을 포함한 연속 날짜와 두 원문 표�
  for(const points of [[a,a,b],[a,{...b,breakBefore:true}],[a,{...b,value:0}],[{...a,sourceUrl:'https://example.org/'},b]])
   assert.equal(btcDaily(day,{...pair,points}),undefined);
 });
+
+test('Goldman 전망 보도와 모델 기준일 확인, 후속 수정판을 시점별로 분리한다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {referenceAvailability}=await import('../src/phase25/input-routes.mjs');
+ const day='2026-12-27',pension='pension_buying';
+ const at=(id,d)=>trackerReference(id,null,{},d);
+ for(const id of ['algo_buying',pension]){
+  const before=at(id,'2026-12-26'),on=at(id,day);
+  assert.equal(before.date,'2026-12-22');
+  assert.equal(before.modelDateProof,undefined);
+  assert.equal(on.date,'2026-12-18');
+  assert.equal(on.published,'2026-12-22');
+  assert.equal(on.modelDateProof.published,day);
+  assert.equal(before.display,on.display);
+  assert.match(referenceAvailability(id,on,day).label,/확인 보도 당일/);
+ }
+ const ref=at(pension,day);
+ assert.match(comparisonEvidence(pension,ref,day).timing,/확인 보도 당일/);
+ for(const patch of [{modelDateProof:undefined},{display:'12 십억 USD'},
+  {comparisons:ref.comparisons.filter(c=>c.url!==ref.modelDateProof.url)}])
+  assert.equal(comparisonEvidence(pension,{...ref,...patch},day),undefined);
+ assert.equal(comparisonEvidence(pension,ref,'2026-12-30'),undefined);
+ const revised=at(pension,'2026-12-30');
+ assert.equal(revised.modelDateProof,undefined);
+ assert.match(revised.changeLabel,/-20 십억 USD/);
+});

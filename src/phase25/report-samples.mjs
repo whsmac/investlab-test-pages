@@ -1,3 +1,4 @@
+import {pensionEditions} from './flow-editions.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 // Display-only observations from existing 1.5 reports. Never infer a close
 // or a release time from an observation date.
@@ -9,7 +10,7 @@ import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
+import {RETAIL_REPORT,ctaComparablePoints,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
@@ -149,14 +150,13 @@ export function reportFacts(id,asOf){
    links:[a.sourceUrl,BTC_ETF_HISTORY_DOC],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공통 기간 공란',a.allBlankCommonRows+'일']]};
  }
  if(id==='pension_buying'){
-  const mid=PENSION_MID_REVISION,b=mid.alternate;
-  const revised=PENSION_REVISION_REFERENCE.published<=asOf;
-  const a=revised?PENSION_REVISION_REFERENCE:mid;
-  if(a.target!==b.target||![a.published,b.published,mid.modelDateSource.published].every(d=>validDay(d)&&d<=asOf))return null;
+  const pair=pensionEditions(asOf);
+  if(!pair)return null;
+  const {a,b,proof}=pair;
   const facts=[['Goldman · '+a.date,a.value+' 십억 USD'],['BofA · '+b.date,b.value+' 십억 USD']];
   return {basis:a.target+'까지 매수 전망 · 기관별 기준일 다름',kind:'보도 추정 · 합산 제외',links:[a.url,b.url],
-   timing:[a,b].map((p,i)=>facts[i][0]+' 기준 → '+p.published+' 보도').join(' · ')+' · 동일 기관의 전망 수정 아님',
-   citations:[a,b,...(revised?[]:[mid.modelDateSource])].map((p,i)=>({
+   timing:[a,b].map((p,i)=>facts[i][0]+' 기준 → '+p.published+' 보도').join(' · ')+(proof?' · Goldman 기준일 확인 '+proof.published:'')+' · 동일 기관의 전망 수정 아님',
+   citations:[a,b,...(proof?[proof]:[])].map((p,i)=>({
     label:[facts[i]?.join(' '),p.source,p.published+' 보도'].filter(Boolean).join(' · '),url:p.url})),
    facts,perSource:true};
  }

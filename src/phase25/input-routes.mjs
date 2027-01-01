@@ -116,6 +116,9 @@ export function referenceAvailability(id,ref,asOf){
   return {label:'유효일 다음 영업일 공표 · 기준 종가 이후',later:true};
  const label=referenceTiming(ref,asOf);
  if(label)return {label,later:true};
+ const proof=ref?.modelDateProof;
+ if(proof&&proof.date===ref.date&&proof.published===asOf)
+  return {label:'모델 기준일 확인 보도 당일 · 공개 시각 미확인',later:false};
  const event=referenceRelease(id,ref);
  const boundary=releaseBoundary(event,asOf);
  if(boundary){
@@ -1395,6 +1398,9 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     const line=el(provenance,'p','1.5 공개 참고 (입력 제외) · '+[referenceAvailability(r.id,reference,asOf).label,reference.date].filter(Boolean).join(' · ')+' · '+reference.display+' · '+reference.kind+' · ');
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
+    const proof=reference.modelDateProof;
+    if(proof&&proof.date===reference.date&&proof.published<=asOf)
+     sourceLink(line,' · 모델 기준일 근거 · '+proof.source+' ↗',proof.url);
     if(reference.note||!input)el(provenance,'small',input?reference.note:comparisonText(selected,reference.note));
     if(!input&&!reference.cutoff){
      const reading=observationSplit(selected,asOf);

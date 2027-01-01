@@ -1,3 +1,4 @@
+import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
@@ -579,9 +580,10 @@ function supplementalBasis(id,r,asOf,gap){
    '일 중 표시 합계 일치 '+a.matchedNonblank+'일 · 소수 첫째 자리 일치 '+a.matchedNonblankAtOneDecimal+'일 · 순유입 추정 제외';
  }
  if(id==='pension_buying'){
-  const a=PENSION_MID_REVISION,b=a.alternate;
-  if(a.published<=asOf&&a.modelDateSource.published<=asOf&&b.published<=asOf&&a.target===b.target)
-   return a.target+' 매수 추정 · Goldman '+a.date+' 기준 '+a.value+' / BofA '+b.date+' 기준 '+b.value+' 십억 USD · 기관별 전망으로 합산 제외';
+  const pair=pensionEditions(asOf);
+  if(!pair)return;
+  const {a,b}=pair;
+  return a.target+' 매수 추정 · Goldman '+a.date+' 기준 '+a.value+' / BofA '+b.date+' 기준 '+b.value+' 십억 USD · 기관별 전망으로 합산 제외';
  }
  if(id==='algo_buying'){
   const a=CTA_PUBLIC_REFERENCE.separate;
@@ -837,9 +839,9 @@ export function publicSnapshot(id,asOf){
  const flow={algo_buying:['ctaWeek','CTA 1주 횡보 가정'],retail_buying:['retail','연간 누적 · 종료일 미확인'],pension_buying:['pension','연말 매수 전망']}[id];
  if(flow&&id!=='retail_buying'){
   const report=id==='algo_buying'?CTA_CORROBORATED_REFERENCE:PENSION_MID_REVISION;
-  const confirmed=asOf>=report.modelDateSource.published;
-  return {source:GS_FLOW.source,url:GS_FLOW.url,published:GS_FLOW.date,asOf:confirmed?(report.modelAsOf??report.date):GS_FLOW.date,
-   kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:(confirmed?'모델 기준 · '+GS_FLOW.date+' 보도':'보도일 기준')+' · '+flow[1]+' · 일별 실거래 아님'};
+  const proof=modelDateReceipt(report,asOf);
+  return {source:GS_FLOW.source,url:GS_FLOW.url,published:GS_FLOW.date,asOf:proof?.date??GS_FLOW.date,modelDateProof:proof,
+   kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:(proof?'모델 기준 · '+GS_FLOW.date+' 보도 · '+proof.published+' 모델 기준일 확인':'보도일 기준')+' · '+flow[1]+' · 일별 실거래 아님'};
  }
  if(flow)return {source:GS_FLOW.source,url:GS_FLOW.url,published:GS_FLOW.date,asOf:GS_FLOW.date,kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:'보도일 기준 · '+flow[1]+' · 일별 실거래 아님'};
  if(id==='institutional_buying'){
@@ -1036,5 +1038,6 @@ export function trackerReference(id,input,fx,asOf){
  const priorLabel=closePair?.priorLabel??periodChange?.priorLabel;
  const priorEvidence=closePair?.priorEvidence??periodChange?.priorEvidence;
  return {...(priorLabel?{priorLabel}:{}),...(priorEvidence?{priorEvidence}:{}),cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),
+  ...(r.modelDateProof?{modelDateProof:r.modelDateProof}:{}),
   ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }
