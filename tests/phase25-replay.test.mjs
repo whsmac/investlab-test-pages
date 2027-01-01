@@ -1170,6 +1170,8 @@ test('same-source display audit checks units, actual graph values and release ti
  const ref={url,date:'2026-11',display:'3.8 %'};
  const point={url,date,value:3.750244};
  const plot={samples:[point],lines:{'%':[point.value]}};
+ plot.kind='보고/계산';
+ ref.kind='보고/계산';
  const check=patch=>checkReferencePoint('pce_headline',{...ref,...patch},plot);
  assert.equal(check().value,point.value);
  assert.throws(()=>check({display:'3.8 bp'}),/단위/);
@@ -1181,17 +1183,19 @@ test('same-source display audit checks units, actual graph values and release ti
 
 test('CTA reporting date is distinct from calculation date',()=>{
  const url='https://example.org/cta';
- const ref={url,date:'2026-12-18',display:'2.75 십억 USD',release:{published:'2026-12-22'}};
- const plot={samples:[{url,date:'2026-12-22',value:2.75}],lines:{'십억 USD':[2.75]}};
+ const ref={url,kind:'추정',date:'2026-12-18',display:'2.75 십억 USD',release:{published:'2026-12-22'}};
+ const plot={kind:'추정',samples:[{url,date:'2026-12-22',value:2.75}],lines:{'십억 USD':[2.75]}};
+ assert.throws(()=>checkReferencePoint('algo_buying',ref,{...plot,kind:'보고'}),/구분 불일치/);
  assert.equal(checkReferencePoint('algo_buying',ref,plot).basis,'보도일');
  assert.equal(checkReferencePoint('algo_buying',{...ref,release:null},plot).value,undefined);
 });
 
 test('SOX matches only the exact Nasdaq quote and history paths with point units',()=>{
  const date='2026-12-29',url='https://indexes.nasdaq.com/Index/History/SOX';
- const ref={date,display:'9634.80 pt',url:'https://indexes.nasdaq.com/index/overview/SOX'};
+ const ref={date,kind:'보고',display:'9634.80 pt',url:'https://indexes.nasdaq.com/index/overview/SOX'};
  const point={date,url,value:9634.8};
  const plot={samples:[point],lines:{pt:[point.value]}};
+ plot.kind='보고';
  assert.equal(checkReferencePoint('sox',ref,plot).value,point.value);
  assert.equal(checkReferencePoint('sox',{...ref,url:ref.url+'X'},plot).value,undefined);
  assert.throws(()=>checkReferencePoint('sox',ref,{...plot,lines:{bp:[point.value]}}),/단위/);

@@ -224,6 +224,16 @@ const chartRoutes=new Map([
 // Compare only like-for-like chart points. A shared calendar day alone
 // cannot establish the same quote, session or instrument.
 export function checkReferencePoint(id,ref,plot){
+ const result=matchPoint(id,ref,plot);
+ if(result.value===undefined)return result;
+ const selected=ref.afterCutoff?ref.earlier:ref;
+ const classify=kind=>['추정','계산','보고'].find(label=>kind?.includes(label));
+ if(!classify(plot.kind)||classify(plot.kind)!==classify(selected.kind))
+  throw Error(id+' 그래프 보고·추정·계산 구분 불일치');
+ return {...result,kind:plot.kind};
+}
+
+function matchPoint(id,ref,plot){
  if(!ref)return {status:'별도 참고값 없음'};
  if(ref.conflict)return {status:'출처 충돌 · 수치 대조 보류'};
  const selected=ref.afterCutoff?ref.earlier:ref;

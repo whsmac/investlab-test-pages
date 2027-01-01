@@ -1,8 +1,23 @@
 import unittest
-from scripts.phase25_replay_timing import snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_fx_reference_and_monthly_graph_keep_their_own_dates(self):
+        cutoff = '2026-12-29'
+        quote = dict(date=cutoff, source='Yahoo Finance KRW=X', path='recent-usdkrw-history.json',
+                     kind='보고', status='참고값 대조')
+        item = dict(id='usdkrw', verifiedInput=dict(date='2026-12-24'), reviewRoute='별도 보관값',
+                    supplementalCheck=quote, snapshotReference=dict(date=cutoff))
+        self.assertIn('대체 제외', evidence_columns(item, cutoff)[-1])
+        quote['date'] = '2026-12-24'
+        with self.assertRaises(ValueError):
+            evidence_columns(item, cutoff)
+        item.update(id='cpi_core', verifiedInput=None, reviewRoute='그래프',
+                    chartCheck=dict(quote, date='2026-11-01', source='BLS', path='https://www.bls.gov/'),
+                    snapshotReference=dict(date='2026-11'))
+        self.assertEqual(evidence_columns(item, cutoff)[:2], ['2026-11', '관측월'])
+
     def test_cutoff_separates_disputed_and_future_quotes(self):
         cutoff = '2026-12-29'
         old = dict(date=cutoff, kind='보고', display='12점', source='A', links=['https://a.org/'])

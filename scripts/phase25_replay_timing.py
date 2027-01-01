@@ -428,6 +428,42 @@ def retained_windows(periods, saved):
                 windows=[windows[k] for k in sorted(windows)])
 
 
+def evidence_columns(item, cutoff):
+    """Preserve the basis of a match, including dates different from the input."""
+    direct = item['verifiedInput'] or {}
+    route = item['reviewRoute']
+    evidence = item[{'그래프': 'chartCheck', '별도 보관값': 'supplementalCheck',
+                     '저장 보고서': 'reportCheck', '직접 입력만': 'verifiedInput',
+                     '비교 보류': 'heldEvidence'}[route]]
+    observed = evidence['date']
+    if day(observed[:10]) > cutoff or not evidence['kind']:
+        raise ValueError('Invalid observation or kind: ' + item['id'])
+    if route == '비교 보류':
+        sources = evidence['sources']
+        return [observed, '비교 보류', evidence['kind'],
+                ' | '.join(s['source'] for s in sources), ' | '.join(s['url'] for s in sources),
+                evidence['reason']]
+    basis = evidence.get('basis', '관측일')
+    if route in ('그래프', '별도 보관값'):
+        expected = item['snapshotReference']['date'][:10]
+        if route == '그래프' and item['id'] == 'algo_buying':
+            expected = item['release']['published']
+        if observed[:len(expected)] != expected:
+            raise ValueError('Evidence date mismatch: ' + item['id'])
+    if route == '그래프' and len(item['snapshotReference']['date']) == 7:
+        # Month-start and month-end plot anchors are not publication dates.
+        observed = observed[:7]
+        basis = '관측월'
+    source = evidence['source']
+    path = evidence.get('path') or evidence.get('url') or evidence.get('file')
+    if not source or not path:
+        raise ValueError('Missing evidence provenance: ' + item['id'])
+    status = evidence.get('status', '직접 입력 원자료 대조')
+    if direct and route != '직접 입력만' and direct['date'] != observed:
+        status += ' · 모델 입력과 관측일 다름 · 대체 제외'
+    return [observed, basis, evidence['kind'], source, path, status]
+
+
 def write_snapshot(results, stream):
     """Export common public fields only. Never flatten later observations into the review date."""
     def rows(result):
@@ -448,7 +484,8 @@ def write_snapshot(results, stream):
                    (release or {}).get('published'), (release or {}).get('timing'),
                    (release or {}).get('url'), held.get('reason') or ' · '.join(item['referenceLimits']),
                    late.get('referenceDate'), late.get('referenceDisplay'), late.get('source'),
-                   late.get('referenceKind'), late.get('referenceUrl')]
+                   late.get('referenceKind'), late.get('referenceUrl'),
+                   *evidence_columns(item, result['referenceAsOf'])]
     common = list(rows(results['NDX']))
     if (len(common) != 47 or len({r[0] for r in common}) != 47
             or common != list(rows(results['SPX']))):
@@ -459,7 +496,8 @@ def write_snapshot(results, stream):
                      '입력값', '단위', '입력 출처', '입력 구분', '1.5 파일', '파일 생성일',
                      '기준일 이내 관측', '참고값', '참고 출처', '참고 구분', '참고 링크',
                      '시점 유의사항', '발표·보도일', '발표 구분', '발표 링크', '비교 제한',
-                     '사후 관측일', '사후 참고값', '사후 출처', '사후 구분', '사후 링크'])
+                     '사후 관측일', '사후 참고값', '사후 출처', '사후 구분', '사후 링크',
+                     '대조 기준일·기간', '기준 구분', '대조 자료 구분', '대조 출처', '대조 원문·파일', '대조 결과'])
     writer.writerows(common)
 
 
