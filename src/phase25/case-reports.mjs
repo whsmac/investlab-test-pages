@@ -119,7 +119,9 @@ export function caseTiming(id,w,end){
 // date, substitute a first release for a later vintage, or date a rolling URL.
 export function observationTiming(id,w,end,side){
  const date=w[side];
- if(w.reason||!date||w[side+'Value']==null)return;
+ // A held comparison may still retain one documented observation.
+ if(w.reason&&w.singleDay!==side&&w.partial!==side)return;
+ if(!date||w[side+'Value']==null)return;
  const unknown={key:'unknown',label:'공개 시점 미확인'};
  if(!validDay(end)||w.direct)return unknown;
  if(id==='sofr'&&date===end)return {key:'after',label:'종료일 이후 · 다음 영업일 공표'};

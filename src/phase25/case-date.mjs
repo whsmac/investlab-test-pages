@@ -253,6 +253,7 @@ function evidenceBrowser(parent,openCase,review=false,exportPair){
      jump.onclick=()=>openCase(id,use.end,jump);
     }
     const source=fold(cell,'출처·발표일');
+    if(review)for(const use of uses.values())if(use.hold)el(source,'div',use.end+' 비교 보류 사유 · '+use.hold);
     if(p.url?.startsWith('https://')){
      const link=el(source,'a',p.source+' ↗');
      link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -1040,8 +1041,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
     const labels={before:'종료일 전',same:'당일 마감 전 여부 미확인',after:'종료일 이후',unknown:'공개일 미확인'};
     el(host,'span',entries[i].mixed.map((t,i)=>(i?'B ':'A ')+labels[t.key]).join(' · ')).className='route-hold';
    }else if(entries[i].pending.length){
-    const sides=entries[i].pending.map(p=>p.side==='from'?'A':'B');
-    const prefix=record.status==='참고 단일값'?'단일값':sides.join('·');
+    const prefix=entries[i].pending.map(p=>p.role).join('·');
     el(host,'span',prefix+' 공개 시점 확인 필요').className='route-hold case-pending';
    }
   }

@@ -899,3 +899,17 @@ test('월별 판본 설명과 발표일을 분리하고 인용 월은 일자로 
  assert.deepEqual(publicationFields(r,'from'),{published:undefined,note:'BLS 역사표',vintage:'2026-03',first:undefined});
  assert.deepEqual(publicationFields(r,'to'),{published:'2026-05-13',note:undefined,vintage:undefined,first:'2026-05-13'});
 });
+
+test('보류 구간은 남은 한쪽의 공개 시점만 확인하며 증감에서 제외한다',async()=>{
+ const {addTimingReview,timingReviewRows}=await import('../src/phase25/timing-review.mjs');
+ const index=new Map();
+ const add=r=>addTimingReview(index,'NDX','2026-01-06','2026-01-05',{id:'sample',label:'표본'},
+  {reason:'보류',source:'공개 자료',kind:'보고',unit:'점',...r});
+ add({singleDay:'to',to:'2026-01-05',toValue:0,toEdition:'2026-01-05',from:'2026-01-02',fromValue:99});
+ add({partial:'from',from:'2025-11',fromValue:1,fromEdition:'갱신형'});
+ add({partial:'to',to:'2025-12',toValue:3,toEdition:'2026-01-06'});
+ const rows=timingReviewRows(index).slice(1);
+ assert.equal(rows.length,2);
+ assert.match(rows.find(r=>r[4]===0).at(-1),/하루만 확인 B · 증감 제외.*비교 보류 사유 보류/);
+ assert.match(rows.find(r=>r[4]===1).at(-1),/한 달만 확인 A · 증감 제외/);
+});

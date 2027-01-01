@@ -4,11 +4,16 @@ import {validDay} from '../market/phase15-model.mjs';
 import {observationTiming} from './case-reports.mjs';
 
 export function pendingTiming(id,r,end){
- if(r.direct||r.reason)return [];
+ if(r.direct)return [];
  const pending=[];
  for(const side of ['from','to']){
   const timing=observationTiming(id,r,end,side);
-  if(timing?.key==='unknown'||timing?.key==='same')pending.push({side,timing});
+  if(timing?.key==='unknown'||timing?.key==='same'){
+   const position=side==='from'?'A':'B';
+   const role=r.reason?(r.partial?'한 달만 확인':'하루만 확인')+' '+position+' · 증감 제외':
+    r.status==='참고 단일값'?'단일값':position;
+   pending.push({side,timing,role});
+  }
  }
  return pending;
 }
@@ -47,7 +52,7 @@ export function publicationFields(r,side){
 }
 
 export function addTimingReview(index,symbol,asOf,end,{id,label},r){
- for(const {side,timing} of pendingTiming(id,r,end)){
+ for(const {side,timing,role} of pendingTiming(id,r,end)){
   const v=r[side+'Value'],date=r[side],url=r[side+'Url'];
   const {published,vintage,first,note}=publicationFields(r,side);
   const fields=[asOf,id,label,date,typeof v==='number'?v:v.lower+'~'+v.upper,
@@ -56,9 +61,8 @@ export function addTimingReview(index,symbol,asOf,end,{id,label},r){
   if(!index.has(key))index.set(key,{fields,id,label,uses:new Map(),point:{
    date,value:v,unit:r.unit,kind:r.kind,source:r.source,url,upperUrl:r.upperUrl,published,vintage,first,note
   }});
-  const role=r.status==='참고 단일값'?'단일값':side==='from'?'A':'B';
-  const text=symbol+' '+end+' '+role+' · '+timing.label;
-  index.get(key).uses.set(text,{end,timing:role+' · '+timing.label,scope:timingReason(id,timing)});
+  const text=symbol+' '+end+' '+role+' · '+timing.label+(r.reason?' · 비교 보류 사유 '+r.reason:'');
+  index.get(key).uses.set(text,{end,hold:r.reason,timing:role+' · '+timing.label,scope:timingReason(id,timing)});
  }
 }
 
