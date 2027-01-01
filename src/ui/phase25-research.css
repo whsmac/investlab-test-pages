@@ -283,3 +283,5 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-library details{font-size:15px;line-height:1.55}
 #app .case-library-wrap label[hidden]{display:none}
 @media(max-width:650px){.case-library{grid-template-columns:minmax(0,1fr)}}
+.case-release{display:block;margin-top:5px;color:#c3d2e8;font-size:15px;line-height:1.45}
+.case-release.after,.case-release.same{color:#ffc47d}

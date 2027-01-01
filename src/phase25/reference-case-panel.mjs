@@ -1,7 +1,7 @@
 import {el,fold,select} from './ui.mjs';
 import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {caseReports,caseTiming,pairTiming,caseDifference,reviewColumns} from './case-reports.mjs';
+import {caseReports,caseTiming,mixedTiming,observationTiming,pairTiming,caseDifference,reviewColumns} from './case-reports.mjs';
 
 const number=new Intl.NumberFormat('ko-KR',{maximumSignificantDigits:10});
 function valueText(value){
@@ -36,6 +36,7 @@ function showRelated(parent,points){
 export function matchingCase(entries,mode,end,id){
  if(mode==='date')return entries.find(v=>v.session.end===end);
  if(mode==='noValue')return entries.find(v=>v.group==='documents')??entries.find(v=>v.key==='held');
+ if(mode==='mixed')return entries.find(v=>v.mixed);
  if(mode==='citation')return entries.find(v=>v.points.some(p=>p.unconfirmed));
  if(mode==='late')return entries.find(v=>caseTiming(id,v.record,v.session.end).startsWith('종료일 이후'));
  if(['paired','complete','partial'].includes(mode))return entries.find(v=>v.key==='pairs');
@@ -59,7 +60,7 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
    const record=referenceCase(id,session,e,h,read);
    const points=relatedEvidence(record,caseSupplements(id,session,asOf),session.end);
    const group=record.reason?heldEvidenceType(points):pairTiming(id,record,session.end);
-   return {session,record,points,group,key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
+   return {session,record,points,group,mixed:mixedTiming(id,record,session.end),key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
   });
   const tabs=el(box,'div');
   tabs.className='case-filters';
@@ -81,8 +82,8 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
   let showCitations=false,selectedEnd;
   function draw(){
    detail.replaceChildren();
-   const {session,record:r,points,group}=entries.find(v=>v.session.end===picker.value);
-   for(const button of timingBar.children)button.setAttribute('aria-pressed',String(button.dataset.timing===group));
+   const {session,record:r,points,group,mixed}=entries.find(v=>v.session.end===picker.value);
+   for(const button of timingBar.children)button.setAttribute('aria-pressed',String(button.dataset.timing==='mixed'?!!mixed:button.dataset.timing===group));
    for(const button of reasons.children)button.setAttribute('aria-pressed',String(button.dataset.reason===r.reason));
    if(r.reason)el(detail,'p',(points.length?'기본 비교 보류 · ':'')+r.reason);
    else{
@@ -93,6 +94,10 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
      const cell=el(values,'div');
      el(cell,'dt',r[side]);
      el(cell,'dd',[valueText(r[side+'Value']),r.unit].filter(Boolean).join(' '));
+     const timing=observationTiming(id,r,session.end,side);
+     if(timing&&timing.label!=='공개 시점 미확인'){
+      el(cell,'span',timing.label).className='case-release '+timing.key;
+     }
     }
     const delta=caseDifference(id,r);
     if(delta){
@@ -159,9 +164,9 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
     }
     reasons.hidden=!reasons.childElementCount;
     timingBar.hidden=key==='singles';
-    const labels=key==='held'?holds:legend;
+    const labels=key==='held'?holds:counts.mixed?{...legend,mixed:'시점 구분 다름'}:legend;
     if(!timingBar.hidden)for(const [timing,label] of Object.entries(labels)){
-     const dates=entries.filter(v=>v.group===timing);
+     const dates=entries.filter(v=>timing==='mixed'?v.mixed:v.group===timing);
      const n=dates.length;
      const jump=el(timingBar,'button',label+' '+n);
      jump.type='button';jump.disabled=!n;
@@ -193,7 +198,7 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
  };
  // Keep the chart first. Only a targeted historical filter preselects a case.
  return (mode,end)=>{
-  if(!['paired','singleOnly','supportOnly','noValue','complete','partial','date','citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
+  if(!['paired','singleOnly','supportOnly','noValue','complete','partial','date','mixed','citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
   box.open=true;
   box.ontoggle?.();
   return choose?.(mode,end);

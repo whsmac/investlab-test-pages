@@ -1,7 +1,7 @@
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {el,select,fold} from './ui.mjs';
-import {caseReports,caseTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
+import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
 import {relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
@@ -127,7 +127,7 @@ export function publicCsv(data,numeric=false){
 function comparisonRows(symbol,asOf,session,entries){
  const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B','단위',
   '보고·추정','출처','원문 A','발표·보도일 A','원문 B','발표·보도일 B','상한 원문','보류 사유','당시 공개 구분','대조 결과',
-  '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로','거래일별 대조 기록(수치 아님)',
+  '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로','거래일별 대조 기록(수치 아님)','관측 A 공개 시점','관측 B 공개 시점',
   ...Object.values(timingNames).map(label=>'별도 수치 · '+label+'(건)'),'문서 위치만(건)']];
  const raw=v=>Number.isFinite(v)?v:v==null?'':v.lower+'~'+v.upper;
  for(const {id,label,record:r} of entries){
@@ -139,6 +139,7 @@ function comparisonRows(symbol,asOf,session,entries){
    r.fromUrl,r.fromEdition,r.toUrl,r.toEdition,r.upperUrl,r.reason,
    caseTiming(id,r.direct?{...r,status:r.role}:r,session.end),r.timing,delta?.value,delta?.upper,delta?.unit,
    r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','','']),r.checks,
+   ...['from','to'].map(side=>observationTiming(id,r,session.end,side)?.label),
    ...Object.keys(timingNames).map(k=>counts[k]),r.points?.filter(p=>p.value===null).length??0]);
  }
  return data;
@@ -249,9 +250,10 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  roles.push(...heldRoles,...Object.keys(categories));
  const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,heldLabels[k]??k])));
  role.value=roles.includes(state.caseRole)?state.caseRole:'전체';
- const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'};
+ const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인',mixed:'두 값 공개 시점 구분이 다름'};
+ const matchesTiming=(entry,key)=>key==='all'||(key==='mixed'?entry.mixed:entry.publication===key);
  const timing=select(wrap,'참고 두 값 공개 시점',periods);
- if(['before','after','unknown'].includes(state.caseTiming))timing.value=state.caseTiming;
+ if(Object.hasOwn(periods,state.caseTiming))timing.value=state.caseTiming;
  timing.onchange=()=>{
   state.caseTiming=timing.value;
   if(timing.value!=='all'&&role.value!=='참고 대조')role.value=state.caseRole='전체';
@@ -345,6 +347,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    const id=row.route.id;
    const record=readers[i].read(session);
    entries[i]={id,label:row.route.label,record,publication:record.direct?undefined:pairTiming(id,record,session.end)};
+   entries[i].mixed=mixedTiming(id,record,session.end);
    if(record.role==='참고 보류')entries[i].support=heldEvidenceType(record.points);
    if(record.reason)held++;
    else if(record.direct)direct++;
@@ -355,6 +358,10 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    host.className='case-day-card';
    entries[i].counts=evidenceTiming(record.points,session.end);
    render(host,id,record,entries[i].counts);
+   if(entries[i].mixed){
+    const labels={before:'종료일 전',same:'당일',after:'종료일 이후',unknown:'미확인'};
+    el(host,'span',entries[i].mixed.map((t,i)=>(i?'B ':'A ')+labels[t.key]).join(' · ')).className='route-hold';
+   }
   }
   for(const option of role.options){
    const key=option.value;
@@ -366,7 +373,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   }
   for(const option of timing.options){
    const key=option.value;
-   if(key!=='all')option.textContent=periods[key]+' · '+entries.filter(e=>e.publication===key).length+'개';
+   if(key!=='all')option.textContent=periods[key]+' · '+entries.filter(e=>matchesTiming(e,key)).length+'개';
   }
   status.textContent='전체 '+rows.length+'개 · v3 비교 '+direct+' · 참고 대조 '+refs+' · 단일값 '+single+' · 제외·보류 '+held;
   rendered=picker.value;
@@ -381,6 +388,6 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  }
  return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
   directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
-  (timing.value==='all'||entries[i].publication===timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
+  matchesTiming(entries[i],timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
 }

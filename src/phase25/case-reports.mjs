@@ -88,6 +88,9 @@ export function caseReports(d,asOf){
 export function caseTiming(id,w,end){
  if(w.reason)return '비교 보류';
  if(id==='sofr'&&w.to===end)return '종료일 이후 공표 · 다음 영업일';
+ const sides=['from','to'].map(side=>observationTiming(id,w,end,side)).filter(Boolean);
+ if(sides.some(s=>s.invalid))return '관측 기준과 날짜 불일치 · 사후 참고';
+ if(sides.some(s=>s.key==='after')&&!w.fromVintage&&!w.toVintage)return '종료일 이후 발표·보도';
  if(w.fromVintage||w.toVintage){
   const editions=[w.fromVintage,w.toVintage];
   if(editions.some(date=>date>end))return '종료일 이후 인용판 포함 · 최초 발표와 별도';
@@ -106,16 +109,37 @@ export function caseTiming(id,w,end){
  return '사후 참고 · 당시 공개 여부 미확인';
 }
 
-// Only dated, paired reference values are eligible. This classifies the
-// cited editions, not access to the original values at a market close.
+// A publication date belongs to one observation. Never infer its partner's
+// date, substitute a first release for a later vintage, or date a rolling URL.
+export function observationTiming(id,w,end,side){
+ const date=w[side];
+ if(w.reason||!date||w[side+'Value']==null)return;
+ const unknown={key:'unknown',label:'공개 시점 미확인'};
+ if(!validDay(end)||w.direct)return unknown;
+ if(id==='sofr'&&date===end)return {key:'after',label:'종료일 이후 · 다음 영업일 공표'};
+ const vintage=w.fromVintage||w.toVintage;
+ const day=w[side+(vintage?'Vintage':'Edition')];
+ const basis=vintage?'인용판':'발표·보도';
+ const month=typeof day==='string'&&validDay(day+'-01');
+ if(!validDay(day)&&!month)return unknown;
+ if(day<(month?date.slice(0,7):date))return {key:'unknown',invalid:true,label:'관측 기준과 날짜 불일치'};
+ if(month&&day<=end.slice(0,7))return {key:'unknown',label:day+' '+basis+' · 일자 미확인'};
+ const key=day>end?'after':day===end?'same':'before';
+ return {key,label:day+' '+basis+' · '+({after:'종료일 이후',same:'당일 마감 전 여부 미확인',before:'종료일 전'})[key]};
+}
+
+// This overlaps the three publication categories and is never added to them.
+export function mixedTiming(id,w,end){
+ if(w.direct||w.reason||w.status==='참고 단일값')return;
+ const [a,b]=['from','to'].map(side=>observationTiming(id,w,end,side));
+ if(a&&b&&a.key!==b.key)return [a,b];
+}
+
 export function pairTiming(id,w,end){
  if(w.reason||w.status==='참고 단일값'||!w.from||!w.to||w.fromValue==null||w.toValue==null)return;
- if(!validDay(end))return 'unknown';
- if(id==='sofr'&&w.to===end)return 'after';
- const dates=w.fromVintage||w.toVintage?[w.fromVintage,w.toVintage]:[w.fromEdition,w.toEdition];
- // A year-month can prove that an edition is later, never its exact day.
- if(dates.some(d=>validDay(d)?d>end:typeof d==='string'&&validDay(d+'-01')&&d>end.slice(0,7)))return 'after';
- return dates.every((d,i)=>validDay(d)&&d<end&&d>=(i?w.to:w.from))?'before':'unknown';
+ const keys=['from','to'].map(side=>observationTiming(id,w,end,side).key);
+ if(keys.includes('after'))return 'after';
+ return keys.every(k=>k==='before')?'before':'unknown';
 }
 
 // Fixed third and second preceding trading dates only. Do not search

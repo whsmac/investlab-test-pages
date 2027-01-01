@@ -783,3 +783,15 @@ test('SOFR 종료일 적용분은 다음 영업일 공표이며 선행 거래일
  assert.equal(points.find(p=>p.date===end).published,undefined);
  assert.match(points.find(p=>p.date===end).timing,/다음 영업일/);
 });
+
+test('발표판별 공개 시점은 사례 종료일 당일과 이후를 구분하고 한쪽 날짜로 다른 값을 채우지 않는다',async()=>{
+ const {mixedTiming,pairTiming,caseTiming}=await import('../src/phase25/case-reports.mjs');
+ const end='2026-08-11',id='ppi_core';
+ const r={from:'2026-06',to:'2026-07',fromValue:4.7,toValue:4.4,fromVintage:'2026-07-15',toVintage:'2026-12-15'};
+ assert.deepEqual(mixedTiming(id,r,end).map(t=>t.key),['before','after']);
+ assert.equal(pairTiming(id,r,end),'after');
+ assert.deepEqual(mixedTiming(id,{...r,toVintage:end},end).map(t=>t.key),['before','same']);
+ assert.equal(mixedTiming(id,{...r,toVintage:undefined},end)[1].key,'unknown');
+ assert.equal(mixedTiming(id,{...r,reason:'보류'},end),undefined);
+ assert.match(caseTiming(id,{...r,fromVintage:'2026-05-31'},end),/불일치/);
+});

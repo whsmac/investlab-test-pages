@@ -57,6 +57,7 @@ function notes(s){
   s.directions&&('같은 방향 '+s.directions.same+' · 반대 방향 '+s.directions.opposite+' · 보합 포함 '+s.directions.flat),
   !s.direct&&s.held&&('보류 중 별도 수치 '+s.supportedHolds+' · 문서 위치만 '+s.documentHolds+' · 별도 근거 없음 '+s.unmatched),
   s.publication&&s.pairs&&('두 값 공개 시점 · 종료일 전 '+s.publication.before+' / 이후 포함 '+s.publication.after+' / 미확인 '+s.publication.unknown),
+  s.mixed&&'두 값의 공개 시점 구분이 다른 사례 '+s.mixed+'건',
   s.unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+s.unconfirmed+'건',
   !s.pairs&&s.late&&'종료일 이후 공개판 포함 '+s.late+'건'].filter(Boolean);
 }
@@ -89,6 +90,7 @@ export function caseOverview(parent,rows,state,refresh,dated=false){
   evidence:['보류 중 별도 수치 있음',s=>s?.supportedHolds>0],
   documents:['보류 중 문서 위치만 확인',s=>s?.documentHolds>0],
   unmatched:['보류 중 별도 근거 없음',s=>s?.unmatched>0],
+  mixed:['두 값 공개 시점 구분이 다름',s=>s?.mixed>0],
   before:['두 값 모두 종료일 전 공개',s=>s?.publication?.before>0],
   unknown:['두 값 공개 시점 미확인',s=>s?.publication?.unknown>0],
   citation:['별도 자료 중 종료일 전 공개 미확인',s=>s?.unconfirmed>0],
