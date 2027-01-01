@@ -72,7 +72,8 @@ def first_windows(records, cutoffs, snapshot, indicator=None):
         published = day(record['published'])
         url = urlparse(record['url'])
         observed = None if record['date'] is None else day(record['date'])
-        if observed is None and (indicator not in ('pension_buying', 'sp500_growth_margin', 'nasdaq100_growth_margin')
+        if observed is None and (indicator not in ('pension_buying', 'sp500_growth_margin', 'nasdaq100_growth_margin',
+                                                 'retail_buying', 'hbm_price')
                                  or '산정일 미확인' not in (record.get('publicationKind') or '')):
             raise ValueError('Unmarked missing observation date')
         decision = indicator == 'fed_target_range' and record.get('publicationKind') == '결정일 · 관측일은 효력일'
@@ -232,6 +233,16 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
             if earlier and (not ref.get('afterCutoff') or day(earlier['date']) > snapshot
                             or (earlier.get('disagreement') and earlier.get('display') is not None)):
                 raise ValueError('Invalid earlier reference: ' + key)
+            editions = first_windows((reports or {}).get(key, []), cutoffs, snapshot, key)
+            checked = checks[key].get('reportCheck') if checks is not None else None
+            if checked:
+                if (ref.get('afterCutoff') or ref.get('conflict') or checked['path'] != ref['url']
+                        or any(checked[k] != ref[k] for k in ('display', 'date', 'source', 'kind'))):
+                    raise ValueError('Stored report differs from reference: ' + key)
+                published = (ref.get('release') or {}).get('published')
+                if checked.get('published') != published or (published and not any(
+                        e['published'] == published and e['url'] == checked['path'] for e in editions)):
+                    raise ValueError('Stored report edition mismatch: ' + key)
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
                                'replayInputWindows': counts[key]['v3 직접 입력'],
                                'replayExclusions': exclusions[key],
@@ -242,12 +253,13 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                'earlierReference': earlier,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
                                'referenceDisplay': ref.get('display'),
+                               'reportCheck': checked,
                                'supplementalCheck': checks[key].get('supplemental') if checks is not None else None,
                                'chartCheck': checks[key]['chart'] if checks is not None else None,
                                'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,
                                'snapshotInputKind': row['kind'] if row['pair'] else None,
-                               'datedReports': first_windows((reports or {}).get(key, []), cutoffs, snapshot, key),
+                               'datedReports': editions,
                                'publicReferenceTiming': releases[key], 'referenceDate': ref.get('date'),
                                'referenceKind': ref.get('kind'), 'source': ref.get('source'),
                                'release': ref.get('release'), 'referenceUrl': ref.get('url')})

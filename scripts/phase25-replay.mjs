@@ -1,6 +1,9 @@
 import {readFile} from 'node:fs/promises';
+import {reportCheck} from './phase25-report-check.mjs';
+import {HY_BOUNDARY_SOURCES} from '../src/market/phase15-hy-boundary-local-report.mjs';
+import {WTS_SOX_REPORT} from '../src/market/phase15-sox-wts-public-reference.mjs';
 import {savedTrendGaps} from './phase25-saved-trends.mjs';
-import {CDX_LCH_REFERENCE,CDX_LCH_HY_FOLLOWUP,CDX_LCH_IG_FOLLOWUP} from '../src/market/phase15-public-gap-followup.mjs';
+import {GS_FLOW,CDX_LCH_REFERENCE,CDX_LCH_HY_FOLLOWUP,CDX_LCH_IG_FOLLOWUP} from '../src/market/phase15-public-gap-followup.mjs';
 import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {Z1_MARGIN_SERIES,Z1_MARGIN_SOURCE,quarterOrdinal} from '../src/market/phase15-z1-margin-policy.mjs';
@@ -10,7 +13,7 @@ import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {publicReference} from './phase25-input-transition.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
-import {NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
+import {HBM_GB_REPORTS,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
  PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
@@ -152,6 +155,19 @@ export function datedReports(asOf){
  cite('pension_buying',alt,alt.date,alt.published,alt.target+'까지 별도 기관 전망');
  // Keep citation metadata only. The alternate definitions cannot supply
  // spread changes, monthly margin balances or primary market closes.
+ // These articles lack a measurement date. Do not substitute the date
+ // of publication or the end of a separate analyst's forecast period.
+ cite('retail_buying',{...GS_FLOW,kind:'추정'},null,GS_FLOW.date,'연간 누적 추정 · 종료일 미확인');
+ for(const r of HBM_GB_REPORTS)
+  cite('hbm_price',{...r,kind:'보고/추정'},null,r.date,'USD/Gb 보도 범위 · 스택당 계약가 제외');
+ for(const r of HY_BOUNDARY_SOURCES){
+  if(r.proof==='public-release-observation')
+   cite('hy_spread',{...r,kind:'보고'},r.asOf,r.publicationDate,'ALFRED 발표판 · 해당 관측일만');
+ }
+ for(const r of WTS_SOX_REPORT.rows){
+  if(r.precision==='day'&&r.comparison==='strictly-below')
+   cite('sox_forward_pe',WTS_SOX_REPORT,r.asOf,WTS_SOX_REPORT.publishedOn,'상한 미만 · 점 추정 제외');
+ }
  for(const r of curatedEditions('sox'))
   cite('sox',{...r,source:r.provider,kind:'종가 보도 · 보관본 분류 추정'},r.observation,r.published,'종가 보도 · 공식 원표와 별도');
  for(const [id,next] of [['cdx_ig',CDX_LCH_IG_FOLLOWUP],['cdx_hy',CDX_LCH_HY_FOLLOWUP]]){
@@ -315,7 +331,7 @@ export function currentBindings(rows,items,files,fx){
  for(const {id} of trackerDefinitions){
   const input=selected.coverage.used.find(r=>r.id===id);
   const ref=publicReference(id,trackerReference(id,input,fx,asOf),asOf);
-  references[id]={ref,supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
+  references[id]={ref,reportCheck:reportCheck(id,ref),supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
  }
  return {asOf,model:selected.model,inputs,references};
 }
