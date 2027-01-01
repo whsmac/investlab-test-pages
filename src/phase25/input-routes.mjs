@@ -323,7 +323,7 @@ export function observationComparison(row,r,asOf,chartFor){
  if(input){
   const pair=r.value&&inputPairSource(input,asOf);
   if(!pair||!input.changeLabel)return {hold:'직전 공개 입력값 확인 보류'};
-  return {change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
+  return {start:input.previousDate,end:input.date,change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
  }
  if(r.later){
   const p=ref.cutoff,a=p?.prior;
@@ -331,7 +331,7 @@ export function observationComparison(row,r,asOf,chartFor){
   if(!r.value||!validDay(a?.date)||a.date>=r.date||!Number.isFinite(a.value)||
      !a.url?.startsWith('https://')||Number((p.value-a.value).toFixed(2))!==p.delta)
    return {hold:'기준일 이내 비교 쌍 미확인'};
-  return {change:a.date+' 대비 '+(p.delta>0?'+':'')+p.delta+'점 (계산)',prior:a.date+' '+a.value+'점',url:a.url};
+  return {start:a.date,end:r.date,basis:'기준일 관측 쌍 · 사후 표시값과 별도',change:a.date+' 대비 '+(p.delta>0?'+':'')+p.delta+'점 (계산)',prior:a.date+' '+a.value+'점',url:a.url};
  }
  const {change,hold}=routeComparison(row);
  if(hold||!r.value){
@@ -339,6 +339,18 @@ export function observationComparison(row,r,asOf,chartFor){
   const separate=evidence&&evidence.points.every(p=>!p.published||p.published<=asOf)?evidence:undefined;
   return {hold:hold||'관측값 확인 보류',separate};
  }
+ // Some pairs have a different clock or source from the trend chart.
+ // Use the exact evidence checked when the public change was calculated.
+ const edge=ref.priorEvidence;
+ if(edge){
+  const {date:start,end,url,upperUrl,basis}=edge;
+  const expected=id==='algo_buying'?ref.published:r.date;
+  if(!validDay(start)||!validDay(end)||start>=end||end!==expected||end>asOf||
+     !url?.startsWith('https://')||!ref.priorLabel?.startsWith(start+' ')||
+     id==='fed_target_range'&&!upperUrl?.startsWith('https://'))return {hold:'비교 시점 또는 원문 확인 보류'};
+  return {change,prior:ref.priorLabel,start,end,url,upperUrl,basis};
+ }
+ if(id==='dram_price')return {change,basis:'게시 변동률 · 직전 자료는 출처·호가 시각이 달라 제외'};
  const chart=chartFor?.(row);
  const prior=observationContext(row,asOf,chart);
  const [a,b]=chart?.samples?.slice(-2)??[];
@@ -351,12 +363,12 @@ export function observationComparison(row,r,asOf,chartFor){
     !a.url?.startsWith('https://')||a.published>asOf||b.published>asOf||
     Object.keys(chart.lines).length!==1)return {change,prior};
  if(b.monthly?.label===change&&!b.monthly.gap&&b.monthly.note?.startsWith(start+' '))
-  return {change,prior:b.monthly.note.split(' · ')[0],url:a.url};
+  return {change,start,end,prior:b.monthly.note.split(' · ')[0],url:a.url,basis:'표시 상승률 기준 · 전월 대비'};
  if(!pair||(pair.gap&&!change.startsWith(start+' 대비 '))||pair.prior!==start||pair.value!=null&&pair.value!==a.value||
     pair.url&&pair.url!==a.url)return {change,prior};
  const unit=Object.keys(chart.lines)[0];
  const label=prior||start+' '+a.value.toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+unit;
- return {change,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
+ return {change,start,end,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
 }
 
 function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
@@ -374,6 +386,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   ['later','사후 자료',r=>r.later],
   ['held','수치 보류',r=>r.held||r.conflict],
   ['change','기준 관측값 변화',(_,i)=>comparisons[i].change],
+  ['pair','이전 원문 연결',(_,i)=>comparisons[i].url],
   ['hold','변화 비교 보류',(_,i)=>comparisons[i].hold],
   ['extra','별도 자료 변화',(_,i)=>comparisons[i].separate?.change],
   ['estimate','추정·전망 포함',r=>/추정|전망/.test(r.kind)],
@@ -396,6 +409,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    const {change,hold,prior,separate}=comparisons[i];
    if(change)el(b,'span',change).className='split-change';
    if(prior)el(b,'span',prior);
+   if(comparisons[i].basis)el(b,'span',comparisons[i].basis);
    if(hold&&!r.note.includes(hold))el(b,'span',hold);
    if(separate?.change){
     const [a,z]=separate.points;
@@ -417,14 +431,15 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
  download.onclick=()=>saveRouteCsv(publicCsv([
   ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약',
    '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문',
-   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문'],
+   '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문'],
   ...records.map((r,i)=>{
    const {change,hold,prior,url,separate:e}=comparisons[i];
    return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
    r.later?.cutoff?.detail||(r.held?rows[i].reference.note:undefined),
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
-   change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url];
+   change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
+   comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl];
   })
  ]),'InvestLab-'+symbol+'-'+asOf+'-observations.csv');
 }
@@ -1065,6 +1080,20 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     const link=el(line,'a',reference.source);
     link.href=reference.url;link.target='_blank';link.rel='noopener noreferrer';
     if(reference.note||!input)el(provenance,'small',input?reference.note:comparisonText(selected,reference.note));
+    if(!input&&!reference.cutoff){
+     const reading=observationSplit(selected,asOf);
+     const comparison=observationComparison(selected,reading,asOf,chartFor);
+     if(comparison.url){
+      const {start,end,url,upperUrl,basis}=comparison;
+      const proof=el(provenance,'p',[start+' → '+end,basis].filter(Boolean).join(' · ')+' · ');
+      proof.className='comparison-original';
+      for(const [href,title] of [[url,upperUrl?'이전 하한':'이전 관측 원문'],[upperUrl,'이전 상한']]){
+       if(!href?.startsWith('https://'))continue;
+       const a=el(proof,'a',title+' ↗ ');
+       a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+      }
+     }
+    }
     const comparisons=[...(reference.comparisons??[])];
     const event=!input&&releaseCitation(r.id,reference,asOf);
     if(event)comparisons.unshift(event);

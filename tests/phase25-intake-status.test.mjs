@@ -249,3 +249,22 @@ test('기준일 이전의 관측 쌍만 사용하며 사후 변화량과 비교 
  const cutoff={...vix.reference.cutoff,delta:1.27};
  assert.equal(read({...vix,reference:{...vix.reference,cutoff}}).change,undefined);
 });
+
+test('원문이 다른 비교와 CTA 보도일, 정책 상·하한을 일반 차트 날짜와 분리한다',()=>{
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'));
+ const read=row=>observationComparison(row,observationSplit(row,day),day);
+ const find=id=>rows.find(row=>row.route.id===id);
+ const cta=find('algo_buying');
+ assert.equal(read(cta).end,'2026-12-22');
+ assert.equal(read(cta).start,'2026-12-01');
+ assert.match(read(cta).url,/tickmill/);
+ const bad={...cta.reference.priorEvidence,end:cta.reference.date};
+ assert.ok(read({...cta,reference:{...cta.reference,priorEvidence:bad}}).hold);
+ assert.match(read(find('hy_spread')).url,/alfred/);
+ assert.match(read(find('sox')).url,/NASDAQSOX/);
+ const target=read(find('fed_target_range'));
+ assert.match(target.prior,/3.75~4.00%/);
+ assert.notEqual(target.url,target.upperUrl);
+ assert.equal(read(find('dram_price')).prior,undefined);
+});
