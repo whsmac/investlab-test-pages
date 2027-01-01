@@ -129,6 +129,16 @@ export function relatedEvidence(r,extras){
    published:record[side+'Edition'],url:record[side+'Url']});
  }
  if(r.reason){
+  if(r.conflicts?.length){
+   const scope='미국 주식형 펀드 순유입 · 기관 실거래 아님 · 보도 불일치로 증감 제외';
+   for(const side of ['from','to']){
+    point('주간 보도',r,side,scope);
+    for(const p of r.conflicts.filter(p=>p.date===r[side])){
+     points.push({metric:'후속 보도',date:p.date,value:p.value,unit:r.unit,source:r.source,
+      published:p.published,url:p.url,kind:r.kind,scope});
+    }
+   }
+  }
   const side=r.partial||r.singleDay;
   if(side&&r[side]!==r.alternateSession?.to)point(r.partial?'확인된 월':'확인된 거래일',r,side,'한 시점만 확인 · 증감 제외');
   for(const p of r.samples??[])points.push({metric:'구간 내 관측',date:p.date,value:p.value,
@@ -138,5 +148,22 @@ export function relatedEvidence(r,extras){
   if(!other?.from||!other.to)continue;
   for(const side of ['from','to'])point(label,other,side,other.note);
  }
- return points.concat(extras);
+ // A previous session can also start the alternate window after a holiday.
+ // Only merge roles from the same series. Extras can have different tenors.
+ const unique=new Map();
+ for(const p of points){
+  const key=JSON.stringify([p.date,p.url,p.published,p.unit,p.source,p.kind]);
+  const existing=unique.get(key);
+  if(!existing){unique.set(key,p);continue;}
+  if(existing.value!==p.value)throw Error(p.date+' 동일 관측의 별도 근거 충돌');
+  existing.metric=[...new Set([existing.metric,p.metric])].join(' / ');
+  existing.scope=[...new Set([existing.scope,p.scope].filter(Boolean))].join(' · ');
+ }
+ return [...unique.values(),...extras];
+}
+
+
+export function heldEvidenceType(points){
+ if(points.some(p=>Number.isFinite(p.value)))return 'evidence';
+ return points.length?'documents':'unmatched';
 }

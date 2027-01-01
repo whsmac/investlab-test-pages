@@ -1,4 +1,4 @@
-import {caseSupplements,relatedEvidence} from '../src/phase25/case-supplements.mjs';
+import {caseSupplements,relatedEvidence,heldEvidenceType} from '../src/phase25/case-supplements.mjs';
 import {caseReports,caseTiming,caseDifference,reviewColumns} from '../src/phase25/case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {referenceCase} from '../src/phase25/case-coverage.mjs';
@@ -157,10 +157,11 @@ function caseRecord(d,session,inputs,reports){
  return referenceCase(id,session,e,h,reports.get(id));
 }
 
+const holdLabels={evidence:'별도 수치',documents:'문서 위치만',unmatched:'별도 근거 없음'};
 function caseMatrixRows(results,visit){
  const rows=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B',
   '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일','사례 종료일 기준 공개 구분',
-  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)','별도 자료(모델 제외)','수치 없는 문서 위치','별도 기간(모델 제외)','별도 관측 A','별도 값 A','별도 원문 A','별도 관측 B','별도 값 B','별도 원문 B','종료일 전 공개 미확인 별도 수치 수','보류 중 확인된 월','보류 중 확인된 일자','v3 기준일 대비 지표 방향','증감 B−A(범위는 하한)','상한 증감','증감 단위']];
+  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)','별도 자료(모델 제외)','수치 없는 문서 위치','별도 기간(모델 제외)','별도 관측 A','별도 값 A','별도 원문 A','별도 관측 B','별도 값 B','별도 원문 B','종료일 전 공개 미확인 별도 수치 수','보류 중 확인된 월','보류 중 확인된 일자','v3 기준일 대비 지표 방향','증감 B−A(범위는 하한)','상한 증감','증감 단위','참고 보류 구분','별도 근거 수(중복 제외)','후속 보도 불일치 수']];
  for(const [symbol,{asOf,definitions,sessionMap,verifiedWindows,caseInputs}] of Object.entries(results)){
   if(!verifiedWindows||verifiedWindows!==sessionMap.length||new Set(sessionMap.map(s=>s.end)).size!==verifiedWindows||
    definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 대조 범위 확인 필요');
@@ -173,7 +174,8 @@ function caseMatrixRows(results,visit){
    const w=caseRecord(d,session,inputs,reports),p=w.earlier,q=w.alternateSession;
    const delta=caseDifference(d.id,w);
    const extra=caseSupplements(d.id,session,asOf);
-   visit?.(symbol,asOf,end,d,w,extra);
+   const points=d.used?[]:relatedEvidence(w,extra);
+   visit?.(symbol,asOf,end,d,w,extra,points);
    const value=v=>v==null?'':typeof v==='number'?v:v.lower+'~'+v.upper;
    rows.push([symbol,asOf,start,end,d.id,d.label,w.status??(w.reason?'참고 보류':'참고 대조'),
     w.from,value(w.fromValue),w.to,value(w.toValue),w.unit,w.kind,w.source,w.fromUrl,w.fromEdition,
@@ -182,7 +184,8 @@ function caseMatrixRows(results,visit){
     w.fromVintage,w.toVintage,w.fromFirst,w.toFirst,
     w.samples?.map(p=>p.date+' '+p.value+' '+w.unit+' '+p.url).join(' · '),
     extra.filter(p=>p.value!==null).length,extra.filter(p=>p.value===null).length,
-    q?.note,q?.from,q?.fromValue,q?.fromUrl,q?.to,q?.toValue,q?.toUrl,extra.filter(p=>p.unconfirmed).length,w.partial&&w[w.partial],w.singleDay&&w[w.singleDay],w.direction,delta?.value,delta?.upper,delta?.unit]);
+    q?.note,q?.from,q?.fromValue,q?.fromUrl,q?.to,q?.toValue,q?.toUrl,extra.filter(p=>p.unconfirmed).length,w.partial&&w[w.partial],w.singleDay&&w[w.singleDay],w.direction,delta?.value,delta?.upper,delta?.unit,
+    !d.used&&w.reason?holdLabels[heldEvidenceType(points)]:undefined,d.used?undefined:points.length,w.conflicts?.length]);
   }
  }
  return rows;
@@ -199,7 +202,7 @@ export function caseSummaryCsv(results){
  for(const row of caseMatrixRows(results).slice(1)){
   const [symbol,asOf,,end,id,label,status]=row;
   const key=symbol+'|'+id;
-  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),publication:{before:0,after:0,unknown:0},supportedHolds:0,timings:new Map(),earlier:0,sampled:0,extra:0,links:0,alternate:0,late:0,singleDay:0,partial:0,unconfirmed:0});
+  if(!summary.has(key))summary.set(key,{base:[symbol,asOf,id,label],counts:states.map(()=>0),holds:new Map(),publication:{before:0,after:0,unknown:0},supportedHolds:0,documentHolds:0,unmatched:0,timings:new Map(),earlier:0,sampled:0,extra:0,links:0,alternate:0,late:0,singleDay:0,partial:0,unconfirmed:0});
   const {counts,holds}=summary.get(key),i=states.indexOf(status);
   if(i<0)throw Error(id+' 분류 확인 필요 '+end);
   counts[i]++;
@@ -209,7 +212,14 @@ export function caseSummaryCsv(results){
    entry.publication[bucket]++;
   }
   entry.timings.set(timing,(entry.timings.get(timing)??0)+1);
-  if(status==='참고 보류'&&(row[24]&&row[28]||row[36]||row[37]||row[39]||row[47]||row[48]))entry.supportedHolds++;
+  if(status==='참고 보류'){
+   const hasValue=row[55]||row[24]&&row[28]||row[36]||row[37]||row[39]||row[47]||row[48];
+   const category=hasValue?'evidence':row[38]?'documents':'unmatched';
+   if(row[53]!==holdLabels[category])throw Error(id+' 보류 구분 불일치 '+end);
+   if(hasValue)entry.supportedHolds++;
+   else if(row[38])entry.documentHolds++;
+   else entry.unmatched++;
+  }
   if(row[24]&&row[28])entry.earlier++;
   if(row[36])entry.sampled++;
   if(row[37])entry.extra++;
@@ -229,13 +239,13 @@ export function caseSummaryCsv(results){
    const row=summary.get(symbol+'|'+id);
    if(Object.keys(row.publication).some(k=>row.publication[k]!==c.publication[k])||
       row.counts[2]!==c.pairs||row.counts[3]!==c.singles||row.counts[4]!==c.held||
-      row.supportedHolds!==c.supportedHolds||row.singleDay!==c.singleDay||row.partial!==c.partial||row.unconfirmed!==c.unconfirmed||row.alternate!==c.alternate||row.late!==c.late||row.extra!==c.extra||row.sampled!==c.sampled)throw Error(symbol+' '+id+' 화면·사례 대조 건수 불일치');
+      row.documentHolds!==c.documentHolds||row.unmatched!==c.unmatched||row.supportedHolds!==c.supportedHolds||row.singleDay!==c.singleDay||row.partial!==c.partial||row.unconfirmed!==c.unconfirmed||row.alternate!==c.alternate||row.late!==c.late||row.extra!==c.extra||row.sampled!==c.sampled)throw Error(symbol+' '+id+' 화면·사례 대조 건수 불일치');
   }
  }
- return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수','별도 수치가 있는 사례 수(모델 제외)','문서 위치만 확인한 사례 수','보류 중 별도 거래일 참고','종료일 이후 발표·보도 또는 인용판 포함(본 대조)','별도 수치 중 종료일 전 공개 미확인 사례 수','보류 중 한 달만 확인한 사례 수','보류 중 하루만 확인한 사례 수','보류 중 별도 수치가 있는 사례 수(중복 합산 제외)','참고 대조 · 두 값 모두 종료일 전 공개','참고 대조 · 종료일 이후 공개판 포함','참고 대조 · 공개 시점 미확인'],
-  ...Array.from(summary.values(),({base,counts,holds,publication,supportedHolds,timings,earlier,sampled,extra,links,alternate,late,unconfirmed,partial,singleDay})=>[...base,...counts,
+ return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수','별도 수치가 있는 사례 수(모델 제외)','문서 위치만 확인한 사례 수','보류 중 별도 거래일 참고','종료일 이후 발표·보도 또는 인용판 포함(본 대조)','별도 수치 중 종료일 전 공개 미확인 사례 수','보류 중 한 달만 확인한 사례 수','보류 중 하루만 확인한 사례 수','보류 중 별도 수치가 있는 사례 수(중복 합산 제외)','참고 대조 · 두 값 모두 종료일 전 공개','참고 대조 · 종료일 이후 공개판 포함','참고 대조 · 공개 시점 미확인','보류 중 문서 위치만 확인','보류 중 별도 근거 없음'],
+  ...Array.from(summary.values(),({base,counts,holds,publication,supportedHolds,documentHolds,unmatched,timings,earlier,sampled,extra,links,alternate,late,unconfirmed,partial,singleDay})=>[...base,...counts,
    Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · '),
-   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled,extra,links,alternate,late,unconfirmed,partial,singleDay,supportedHolds,publication.before,publication.after,publication.unknown])]);
+   Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled,extra,links,alternate,late,unconfirmed,partial,singleDay,supportedHolds,publication.before,publication.after,publication.unknown,documentHolds,unmatched])]);
 }
 
 // Distinct public observations, not votes. Keep versions and publication dates
@@ -253,9 +263,10 @@ export function caseObservationsCsv(results){
    if(!date||!origin||!w.unit||!w.kind||!w.source)throw Error(d.id+' 관측 근거 누락 '+end);
    const key=JSON.stringify([d.id,date,w.unit,w.kind,w.source,origin,w.upperUrl,published,vintage,first]);
    if(!unique.has(key))unique.set(key,{value,fields:[d.id,d.label,date,value,w.unit,w.kind,w.source,
-    origin,w.upperUrl,published,vintage,first],uses:new Set()});
+    origin,w.upperUrl,published,vintage,first],uses:new Set(),cases:new Set()});
    const item=unique.get(key);
    if(item.value!==value)throw Error(d.id+' 같은 원문·판본 관측값 충돌 '+date);
+   item.cases.add(symbol+' '+asOf+' / '+end);
    item.uses.add(symbol+' '+asOf+' / '+end+' '+role);
   }
   for(const p of w.samples??[])add({to:p.date,toValue:p.value,toUrl:p.url},'to','구간 표본 · 공개일 미확인 · 모델 제외');
@@ -269,8 +280,8 @@ export function caseObservationsCsv(results){
   }
  });
  return encodeCsv([['지표 ID','지표','관측일 또는 월','값','단위','보고·추정','출처','원문 또는 게시 파일·코드',
-  '상한 원문','발표·보도일','물가 인용판','확인된 최초 발표일','참조 횟수','지수·전망 기준일 / 사례 종료일·활용'],
-  ...Array.from(unique.values(),({fields,uses})=>[...fields,uses.size,[...uses].join(' · ')])]);
+  '상한 원문','발표·보도일','물가 인용판','확인된 최초 발표일','용도별 참조 횟수','지수·전망 기준일 / 사례 종료일·활용','참조 사례 수(중복 제외)'],
+  ...Array.from(unique.values(),({fields,uses,cases})=>[...fields,uses.size,[...uses].join(' · '),cases.size])]);
 }
 
 export function caseSupplementsCsv(results){
@@ -293,9 +304,8 @@ export function caseSupplementsCsv(results){
 // A public observation may support several cases. Keep timing per use.
 export function relatedEvidenceCsv(results){
  const unique=new Map();
- caseMatrixRows(results,(symbol,asOf,end,d,w,extra)=>{
-  if(d.used)return;
-  for(const p of relatedEvidence(w,extra)){
+ caseMatrixRows(results,(symbol,asOf,end,d,w,extra,points)=>{
+  for(const p of points){
    const key=JSON.stringify([d.id,p.metric,p.date,p.published,p.url]);
    const fields=[d.id,d.label,p.metric,p.date,p.published||'발표일 미확인',p.value,p.unit,p.kind,p.source,p.url];
    if(!unique.has(key))unique.set(key,{fields,uses:new Set()});

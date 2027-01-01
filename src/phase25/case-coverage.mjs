@@ -1,5 +1,5 @@
 import {caseReports,earlierCase,caseTiming,pairTiming} from './case-reports.mjs';
-import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
+import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
@@ -246,8 +246,8 @@ export function referenceCase(id,session,e,h,readReport){
   const {prior:a,latest:b,conflicts}=w;
   return {...base,from:a.date,to:b.date,fromValue:a.value,toValue:b.value,unit:'십억 USD',
    fromUrl:a.url,toUrl:b.url,fromEdition:a.published,toEdition:b.published,
-   reason:conflicts.length?'후속 보도 불일치 · 증감 보류':'',
-   note:'미국 주식형 펀드 순유입 · 기관 실거래와 구분 '+conflicts.map(p=>p.date+' '+p.value+' '+p.url).join(' · ')};
+   conflicts,reason:conflicts.length?'후속 보도 불일치 · 증감 보류':'',
+   note:'미국 주식형 펀드 순유입 · 기관 실거래와 구분 '+conflicts.map(p=>p.date+' '+p.value+' ('+p.published+' 보도) '+p.url).join(' · ')};
  }
  if(!w)return {...base,reason:'구간 내 평가 및 종료일 전 발표판 미확인'};
  return {...base,to:w.date,toValue:w.value,toUrl:w.url,toEdition:w.published,unit:'배',
@@ -258,7 +258,7 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,supportedHolds=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
+ let pairs=0,singles=0,held=0,documentHolds=0,supportedHolds=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
  const reasons=new Map(),publication={before:0,after:0,unknown:0};
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
@@ -278,7 +278,11 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   }
   if(w.samples?.length)sampled++;
   const extraRows=caseSupplements(id,session,asOf);
-  if(w.reason&&relatedEvidence(w,extraRows).some(p=>p.value!==null))supportedHolds++;
+  if(w.reason){
+   const type=heldEvidenceType(relatedEvidence(w,extraRows));
+   if(type==='evidence')supportedHolds++;
+   if(type==='documents')documentHolds++;
+  }
   const evidence=extraRows.filter(p=>p.value!==null);
   if(evidence.length)extra++;
   if(evidence.some(p=>p.unconfirmed))unconfirmed++;
@@ -293,5 +297,5 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,publication,supportedHolds,topReason:top?.[0],topCount:top?.[1],sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
+ return {pairs,singles,held,publication,supportedHolds,documentHolds,unmatched:held-supportedHolds-documentHolds,topReason:top?.[0],topCount:top?.[1],sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
 }

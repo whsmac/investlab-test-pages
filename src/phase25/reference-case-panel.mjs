@@ -1,5 +1,5 @@
 import {el,fold,select} from './ui.mjs';
-import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
+import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
 import {referenceCase} from './case-coverage.mjs';
 import {caseReports,caseTiming,pairTiming,caseDifference,reviewColumns} from './case-reports.mjs';
 
@@ -45,11 +45,14 @@ export function referenceCasePanel(parent,row,cases,asOf){
   const read=!e&&!h?caseReports({id,reference},asOf):null;
   const entries=[...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(session=>{
    const record=referenceCase(id,session,e,h,read);
-   return {session,record,publication:pairTiming(id,record,session.end),points:relatedEvidence(record,caseSupplements(id,session,asOf)),key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
+   const points=relatedEvidence(record,caseSupplements(id,session,asOf));
+   const group=record.reason?heldEvidenceType(points):pairTiming(id,record,session.end);
+   return {session,record,points,group,key:record.reason?'held':record.status==='참고 단일값'?'singles':'pairs'};
   });
   const tabs=el(box,'div');
   tabs.className='case-filters';
   const legend={before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'공개 시점 미확인'};
+  const holds={evidence:'별도 수치',documents:'문서 위치만',unmatched:'별도 근거 없음'};
   const timingBar=el(box,'div');
   timingBar.className='case-publication';
   const picker=select(box,'사례 종료일',{});
@@ -57,8 +60,8 @@ export function referenceCasePanel(parent,row,cases,asOf){
   detail.setAttribute('aria-live','polite');
   function draw(){
    detail.replaceChildren();
-   const {session,record:r,points,publication}=entries.find(v=>v.session.end===picker.value);
-   for(const button of timingBar.children)button.setAttribute('aria-pressed',String(button.dataset.timing===publication));
+   const {session,record:r,points,group}=entries.find(v=>v.session.end===picker.value);
+   for(const button of timingBar.children)button.setAttribute('aria-pressed',String(button.dataset.timing===group));
    if(r.reason)el(detail,'p',(points.length?'기본 비교 보류 · ':'')+r.reason);
    else{
     const values=el(detail,'dl');
@@ -111,30 +114,30 @@ export function referenceCasePanel(parent,row,cases,asOf){
    button.onclick=()=>{
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===button));
     timingBar.replaceChildren();
-    timingBar.hidden=key!=='pairs';
-    if(key==='pairs')for(const [timing,label] of Object.entries(legend)){
-     const n=counts.publication[timing];
+    timingBar.hidden=key==='singles';
+    const labels=key==='held'?holds:legend;
+    if(!timingBar.hidden)for(const [timing,label] of Object.entries(labels)){
+     const dates=entries.filter(v=>v.group===timing);
+     const n=dates.length;
      const jump=el(timingBar,'button',label+' '+n);
      jump.type='button';jump.disabled=!n;
      jump.dataset.timing=timing;
      jump.onclick=()=>{
-      const dates=entries.filter(v=>v.publication===timing);
       const i=dates.findIndex(v=>v.session.end===picker.value);
       picker.value=dates[(i+1)%dates.length].session.end;
       draw();
      };
     }
     picker.replaceChildren();
-    for(const {session,points,publication} of entries.filter(v=>v.key===key)){
-     el(picker,'option',session.end+(publication?' · '+legend[publication]:'')+(points.length?' · 별도 근거 '+points.length+'건':'')).value=session.end;
+    for(const {session,points,group} of entries.filter(v=>v.key===key)){
+     el(picker,'option',session.end+(group?' · '+labels[group]:'')+(points.length?' · '+points.length+'건':'')).value=session.end;
     }
     draw();
    };
   }
   choose=mode=>{
-   const item=entries.find(({key,points,session,record,publication})=>mode==='evidence'
-    ?key==='held'&&points.some(p=>p.value!==null)
-    :mode==='late'?caseTiming(id,record,session.end).startsWith('종료일 이후'):publication===mode);
+   const item=entries.find(({session,record,group})=>mode==='late'
+    ?caseTiming(id,record,session.end).startsWith('종료일 이후'):group===mode);
    if(!item)return;
    tabs.querySelector('[data-key="'+item.key+'"]').click();
    picker.value=item.session.end;
@@ -144,7 +147,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
  };
  // Keep the chart first. Only a targeted historical filter preselects a case.
  return mode=>{
-  if(!['evidence','late','before','unknown'].includes(mode))return;
+  if(!['evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
   box.open=true;
   box.ontoggle?.();
   choose?.(mode);

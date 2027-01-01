@@ -642,3 +642,33 @@ test('historical differences preserve units, bounds and held observations',async
  for(const patch of [{reason:'단절'},{toValue:null},{from:row.to},{status:'참고 단일값'}])
   assert.equal(caseDifference('us2y',{...row,...patch}),undefined);
 });
+
+test('overlapping reference windows retain both roles but only one observation',async()=>{
+ const {relatedEvidence,heldEvidenceType}=await import('../src/phase25/case-supplements.mjs');
+ const row={reason:'휴장',unit:'%',kind:'보고',source:'SOFR',
+  alternateSession:{from:'2026-11-10',fromValue:3.89,to:'2026-11-12',toValue:3.88,note:'별도'},
+  earlier:{from:'2026-11-09',fromValue:3.9,to:'2026-11-10',toValue:3.89,note:'선행'}};
+ const points=relatedEvidence(row,[]);
+ assert.equal(points.length,3);
+ assert.equal(points[0].metric,'별도 기간 / 선행 거래일');
+ assert.equal(heldEvidenceType([]),'unmatched');
+ assert.equal(heldEvidenceType([{value:null}]),'documents');
+ assert.equal(heldEvidenceType([{value:null},{value:0}]),'evidence');
+ row.earlier.toValue=4;
+ assert.throws(()=>relatedEvidence(row,[]),/충돌/);
+});
+
+test('a single FINRA month and disputed weekly releases stay out of paired changes',async()=>{
+ const {caseReports,caseDifference}=await import('../src/phase25/case-reports.mjs');
+ const {referenceCoverage,referenceCase}=await import('../src/phase25/case-coverage.mjs');
+ const {relatedEvidence}=await import('../src/phase25/case-supplements.mjs');
+ const asOf='2026-12-29';
+ const month=caseReports({id:'margin_debt'},asOf)({start:'2025-11-10',end:'2025-12-08'});
+ assert.equal(relatedEvidence(month,[])[0].value,1214321);
+ assert.equal(caseDifference('margin_debt',month),undefined);
+ const session={start:'2026-03-16',end:'2026-04-13'},id='institutional_buying';
+ const record=referenceCase(id,session,null,referenceCoverage(id,new Map(),[session],asOf));
+ assert.deepEqual(relatedEvidence(record,[]).filter(p=>p.date==='2026-04-01').map(p=>[p.published,p.value]),
+  [['2026-04-06',7.05],['2026-04-10',5.42]]);
+ assert.equal(caseDifference(id,record),undefined);
+});

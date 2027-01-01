@@ -57,7 +57,13 @@ export function caseReports(d,asOf){
   if(!known.length)return hold('종료일 전 발표 미확인 · '+candidates[0].published+' 발표·보도',candidates[0]);
   const b=known.at(-1),a=known.at(-2);
   if(b.excludeChange)return hold(b.excludeChange,b);
-  if(monthly&&(!a||a.date!==months[0]||b.date!==months[1]))return hold('연속 두 월말 잔액 미확인');
+  if(monthly&&(!a||a.date!==months[0]||b.date!==months[1])){
+   const held=hold('연속 두 월말 잔액 미확인');
+   if(known.length!==1)return held;
+   const side=b.date===months[0]?'from':'to';
+   return {...held,partial:side,source:b.source,[side]:b.date,[side+'Value']:b.value,
+    [side+'Url']:b.url,[side+'Edition']:b.published};
+  }
   const description=id==='algo_buying'?basis+' · 미국 주식 횡보 가정 · 실거래 아님':basis;
   const point={...base,source:b.source,to:b.date,toValue:b.value,toUrl:b.url,toEdition:b.published,
    note:description+' · 사후 참고 · 모델 제외'+(!b.published&&!monthly?' · 게시일 미확인':'')};
