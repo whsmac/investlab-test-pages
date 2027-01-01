@@ -272,6 +272,17 @@ function valueCaveats({route,input,reference},asOf){
  return [timing,summary&&input?'참고 자료 '+summary:summary].filter(Boolean).join(' · ');
 }
 
+// Later comparisons stay visible for review, with the timing on the
+// change itself. Do not attach that timing to an issued model input.
+function showComparison(parent,row,asOf,{change,hold}){
+ if(!hold&&!change)return;
+ const ref=row.reference;
+ const later=!row.input&&!hold&&ref&&referenceAvailability(row.route.id,ref,asOf).later;
+ const stamp=later&&validDay(ref.published)&&ref.published>asOf?
+  ref.published+' '+(ref.publicationKind||'공개')+' · ':'';
+ el(parent,'span',later?'사후 참고 · '+stamp+change:hold||change).className=hold||later?'route-hold':'route-change';
+}
+
 function sourceLink(parent,label,url){
  if(!label||!url?.startsWith('https://'))return;
  const link=el(parent,'a',label);
@@ -839,7 +850,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   const display=routeDisplay(input,reference);
   el(card,'b',display);
   const {change,hold}=routeComparison(row);
-  if(hold||change)el(card,'span',hold||change).className=hold?'route-hold':'route-change';
+  showComparison(card,row,asOf,{change,hold});
   const date=input?input.date:reference?.date;
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
   const status=[role==='미사용'?'모델 미사용':role];
@@ -1228,7 +1239,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    head.className='route-value';
    el(head,'strong',routeDisplay(input,reference));
    const {change,hold}=routeComparison(selected);
-   if(change||hold)el(head,'span',change||hold).className=hold?'route-hold':'route-change';
+   showComparison(head,selected,asOf,{change,hold});
    const date=input?input.date:reference?.date;
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
    el(head,'small',[date,kind,valueCaveats(selected,asOf),selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));

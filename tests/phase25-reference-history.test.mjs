@@ -939,3 +939,25 @@ test('선행 P/E 카드·차트·보류 비교는 기준일 전 발표된 공통
  for(const other of [[s,s],[{...s,url:'https://example.org/'}],[{...s,published:'2026-12-17'}]])
   assert.deepEqual(dashboardReports('NDX',day,{NASDAQ_NTM:[n],SOX_NTM:other}),[]);
 });
+
+test('ICI 발표 전에는 Lipper 주간 보도를 별도로 표시하고 같은 기사 안의 서로 다른 주간을 보존한다',async()=>{
+ const {reportFacts,reportSamples}=await import('../src/phase25/report-samples.mjs');
+ const id='institutional_buying';
+ const prior=reportFacts(id,'2026-12-28');
+ assert.match(prior.basis,/LSEG Lipper/);
+ assert.match(prior.kind,/ETF 순발행 및 기관 순매매와 별도/);
+ assert.deepEqual(prior.facts,[
+  ['2026-12-09 종료 주간','-20.92 십억 USD'],
+  ['2026-12-16 종료 주간','-8.1 십억 USD'],
+  ['2026-12-09 주간 후속 보도','-20.37 십억 USD'],
+  ['전주 대비','보도값 불일치 · 보류']
+ ]);
+ assert.equal(prior.citations.length,3);
+ assert.equal(prior.citations[1].url,prior.citations[2].url);
+ assert.match(prior.citations[2].label,/2026-12-09 종료 주간 · 2026-12-18 후속 보도/);
+ assert.equal(prior.links.length,2);
+ assert.equal(reportSamples(id,'2026-12-28'),null);
+ assert.equal(reportFacts(id,'2026-12-29'),null);
+ assert.equal(reportSamples(id,'2026-12-29').samples.at(-1).value,50.501);
+ assert.equal(reportFacts(id,'2026-12-17').facts.at(-1)[1],'-21.61 십억 USD');
+});

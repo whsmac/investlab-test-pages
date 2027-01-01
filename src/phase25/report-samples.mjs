@@ -1,3 +1,4 @@
+import {fundFlowFacts} from './fund-flow-reference.mjs';
 import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
@@ -138,6 +139,8 @@ export function reportSamples(id,asOf){
 // Different metrics, providers and coverage counts are not time series.
 export function reportFacts(id,asOf){
  if(!validDay(asOf))return null;
+ // Never use the later ICI edition to fill an earlier weekly chart.
+ if(id==='institutional_buying'&&asOf<ICI_DOMESTIC.published)return fundFlowFacts(asOf);
  if(id==='btc_etf'){
   const a=FARSIDE_B174,receipt=BTC_ETF_HISTORY_RECEIPT;
   if(a.checkedOn>asOf||!verifiedEtfTotals)return null;

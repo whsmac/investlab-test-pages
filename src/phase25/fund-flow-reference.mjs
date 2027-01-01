@@ -26,3 +26,22 @@ export function fundFlowAt(asOf){
   detail:fund.source+' · 미국 주식형 펀드 순유입 보고(십억 USD) · '+describe(prior)+' → '+
    describe(latest)+' · '+summary+' · 기관 순매매와 구분 · ICI와 합산 및 모델 입력 제외'};
 }
+
+// These reports describe fund flows, not ICI ETF issuance. A single
+// Reuters article may cite both the current week and a revised prior week.
+export function fundFlowFacts(asOf){
+ const pair=fundFlowAt(asOf);
+ if(!pair)return null;
+ const {prior,latest,conflicts,change,source}=pair;
+ const reports=[prior,latest,...conflicts];
+ if(reports.some(p=>!Number.isFinite(p.value)||!p.url?.startsWith('https://')))return null;
+ const amount=p=>(roundedFlow(p)?'약 ':'')+(p.value>0?'+':'')+p.value+' 십억 USD';
+ const facts=[prior,latest].map(p=>[p.date+' 종료 주간',amount(p)]);
+ for(const p of conflicts)facts.push([p.date+' 주간 후속 보도',amount(p)]);
+ facts.push(['전주 대비',change===null?'보도값 불일치 · 보류':(change>0?'+':'')+change.toFixed(2)+' 십억 USD']);
+ return {basis:source+' · 미국 주식형 펀드 순유입',kind:'보고 · ETF 순발행 및 기관 순매매와 별도',
+  timing:reports.map(p=>p.published).sort().at(-1)+' 보도까지 · 기준일 전 공개분 · ICI와 합산 및 모델 입력 제외',
+  facts,links:[...new Set(reports.map(p=>p.url))],
+  citations:reports.map((p,i)=>({label:source+' · '+p.date+' 종료 주간 · '+p.published+
+   (i<2?' 보도':' 후속 보도')+' · '+amount(p),url:p.url}))};
+}
