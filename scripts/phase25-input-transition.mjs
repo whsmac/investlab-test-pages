@@ -1,3 +1,4 @@
+import {publicPairBinding} from '../src/phase25/public-inputs.mjs';
 import {priorReview} from '../src/phase25/archived-reports.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {referenceRelease} from '../src/phase25/receipt-calendar.mjs';
@@ -79,6 +80,7 @@ function validReference(id,ref,asOf){
 function evidenceChanges(x,y){
  const changes=[];
  if(x.pair&&y.pair){
+  if(!!x.binding!==!!y.binding)changes.push('직접 입력 게시 경로 연결 변경');
   if(['previous','current','unit'].some(k=>x.pair[k]!==y.pair[k]))changes.push('직접 입력 관측값·단위 변경');
  }else if(x.pair!==y.pair)changes.push('직접 입력 관측쌍 연결 변경');
  const a=x.reference,b=y.reference;
@@ -110,7 +112,8 @@ export function publicRoles(audit){
   results[symbol]={asOf,model,rows:definitions.map(d=>{
    const o=d.observation;
    const pair=o?.publishedPair&&d.role==='직접 입력'?{previous:o.publishedPair.previousValue,current:o.values[0],unit:o.unit}:null;
-   const binding=pair?{file:o.publishedPair.file,ticker:o.publishedPair.ticker}:null;
+   const binding=pair&&(o.publishedPair.file!==undefined||o.publishedPair.ticker!==undefined)?
+    {file:o.publishedPair.file,ticker:o.publishedPair.ticker}:null;
    return {id:d.id,label:d.label,role:d.role,pair,binding,reference:publicReference(d.id,d.reference,asOf),date:o?.date??d.window?.effective??null,
     previous:o?.previousDate??null,source:o?.source??d.window?.source??d.intake?.source??null,
     kind:o?.classification??(d.role==='미사용'?null:'보고 일정'),
@@ -136,8 +139,18 @@ function validate(data){
     (!numeric.has(d.role)||d.date&&d.source&&['보고','추정'].includes(d.kind)));
    if(data.format===format){
     if(!validReference(id,d.reference,r.asOf))throw Error(id+" 참고 근거 확인 필요");
-    check(d.pair===null||d.role==='직접 입력'&&nonempty(d.pair?.unit)&&
-     Number.isFinite(d.pair.previous)&&Number.isFinite(d.pair.current));
+    if(d.pair===null){
+     check(d.binding==null);
+    }else{
+     const expected=publicPairBinding(id);
+     check(expected&&d.role==='직접 입력'&&d.kind==='보고'&&d.pair?.unit===expected.unit&&
+      validDay(d.previous)&&validDay(d.date)&&d.previous<d.date&&d.date<=r.asOf&&
+      Number.isFinite(d.pair.previous)&&Number.isFinite(d.pair.current));
+     // Older exports did not include the file and ticker. A partial
+     // binding must not pass as an older export.
+     if(d.binding!=null)check(d.binding.file===expected.file&&d.binding.ticker===expected.ticker&&
+      d.source===expected.source);
+    }
    }
   }
   maps[symbol]=byId;

@@ -237,17 +237,22 @@ export function inputSummary(market,result){
  return [status,...warnings].join(' · ');
 }
 
+export function publicPairBinding(id){
+ if(!publicIds.has(id))return;
+ const {binding,unit}=byId.get(id);
+ const fx=id==='usdkrw',url=fx?PORTFOLIO_PRICE_URL:binding.sourceUrl;
+ return {unit,source:fx?h10:binding.source,sourceUrl:binding.sourceUrl,
+  url,ticker:binding.symbol,file:new URL(url).pathname.split('/').at(-1)};
+}
+
 // Only describe the two published closes already used by v3. The agency
 // link for H.10 is not the file that the portfolio adapter actually read.
 export function inputPairSource(input,asOf){
  if(!input||!issuedValue(input)||!validDay(asOf)||!validDay(input.date)||input.date>asOf||
     !validDay(input.previousDate)||input.previousDate>=input.date||!Number.isFinite(input.previousValue)||
     input.signs?.length!==1||Math.sign(input.fields[0]-input.previousValue)!==input.signs[0])return;
- const {binding,unit}=byId.get(input.id);
- const fx=input.id==='usdkrw';
- if(input.unit!==unit||input.source!==(fx?h10:binding.source)||input.publicSourceUrl!==binding.sourceUrl)return;
- const url=fx?PORTFOLIO_PRICE_URL:binding.sourceUrl;
- const ticker=binding.symbol,file=new URL(url).pathname.split('/').at(-1);
+ const {unit,source,sourceUrl,url,ticker,file}=publicPairBinding(input.id);
+ if(input.unit!==unit||input.source!==source||input.publicSourceUrl!==sourceUrl)return;
  const prior=publicValue({...input,fields:[input.previousValue]});
  const w=input.windows;
  const coverage=w&&[w.total,w.short,w.discontinuous,w.stale,input.comparable].every(n=>Number.isInteger(n)&&n>=0)&&

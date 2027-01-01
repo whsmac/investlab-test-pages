@@ -195,6 +195,18 @@ test('public comparison separates same-date price corrections from later referen
  assert.ok(!JSON.stringify(a).includes('NOT_EXPORTED'));
  assert.equal(a.results.NDX.rows.find(d=>d.id==='vix').reference.afterCutoff,true);
  const b=structuredClone(a),row=b.results.NDX.rows.find(d=>d.id==='usdkrw');
+ const bound=structuredClone(a);
+ const input=bound.results.NDX.rows.find(d=>d.id==='usdkrw');
+ input.binding={file:'portfolio-public-history.json',ticker:'USDKRW'};
+ input.source='Federal Reserve H.10 DEXKOUS';
+ assert.match(compareRoles(a,bound),/직접 입력 게시 경로 연결 변경/);
+ for(const patch of [{date:'2026-12-30'},{previous:input.date},{kind:'추정'},{source:'Yahoo Finance KRW=X'},
+   {binding:{file:input.binding.file}},{binding:{...input.binding,ticker:'KRW=X'}},
+   {binding:{...input.binding,file:'recent-usdkrw-history.json'}},{pair:{...input.pair,unit:'USD'}}]){
+  const bad=structuredClone(bound);
+  Object.assign(bad.results.NDX.rows.find(d=>d.id==='usdkrw'),patch);
+  assert.throws(()=>compareRoles(a,bad),/시점·역할/);
+ }
  row.pair.current+=1;
  row.reference.kind='추정';
  row.reference.display='1338.00 KRW/USD';

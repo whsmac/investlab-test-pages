@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {verifiedInputs,commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1388,4 +1388,23 @@ test('저장본 기간 이동과 공통 기간 누락·정정·출처 변경을 
  assert.throws(()=>commonHistory([row(8)],saved),/공통 관측 기간 없음/);
  assert.throws(()=>commonHistory([row(2),row(2)],saved),/중복/);
  assert.throws(()=>commonHistory([row(3),row(2),row(4)],saved),/관측일/);
+});
+
+test('기준일별 v3 공개 입력은 표시 경로와 원본 두 행이 모두 일치해야 한다',()=>{
+ const def=trackerDefinitions.find(d=>d.id==='nasdaq100');
+ const input={id:def.id,unit:def.unit,date:'2026-12-29',previousDate:'2026-12-28',
+  source:def.binding.source,estimated:false,fields:[102],previousValue:101,signs:[1]};
+ const data={generated_on:'2026-12-30',observations:[input.previousDate,input.date]
+  .map((date,i)=>({date,ticker:'NDX',close:101+i}))};
+ const files=new Map([['market-index-benchmarks',data]]);
+ const run=changes=>verifiedInputs([{...input,...changes}],files,input.date);
+ assert.equal(run().nasdaq100.pair.previous,101);
+ for(const change of [{unit:'%'},{estimated:true},{previousValue:undefined},{date:'2026-12-30'},
+   {private:true},{scope:'private-descriptive-only'},{currentOnly:true},{source:'임의 출처'}])
+  assert.throws(()=>run(change),/확인 필요/);
+ data.observations[0].close=100;
+ assert.throws(()=>run(),/불일치/);
+ data.observations[0].close=101;
+ data.generated_on=input.previousDate;
+ assert.throws(()=>run(),/생성일/);
 });

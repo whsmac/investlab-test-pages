@@ -26,7 +26,7 @@ import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap,consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
 import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
-import {directChange,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
+import {inputPairSource,publicComparison,directChange,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
 import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
@@ -61,9 +61,31 @@ export function verifyOutcomes({files,symbol},asOf,outcomes,baseClose){
     indexGap(i?rows[i-1].date:asOf,r.date)))throw Error(symbol+' 사후 평가 종가·거래일 불일치 '+asOf);
 }
 
+// Compare both legs against the stored file before exporting any pair.
+// The generation day belongs to the edition, not to the observation.
+export function verifiedInputs(used,files,asOf){
+ const inputs={};
+ for(const input of used){
+  const {id,date,previousDate,source,unit,fields}=input;
+  const receipt=inputPairSource(publicComparison(input,asOf),asOf);
+  if(!receipt||input.currentOnly||input.scope==='private-descriptive-only')
+   throw Error(id+' 게시 입력 출처·단위·직전값 확인 필요');
+  const {file,ticker,previousValue}=verifyPublishedPair(input,files,asOf);
+  if(receipt.file!==file||receipt.ticker!==ticker)throw Error(id+' 화면·게시 원본 연결 불일치');
+  const data=files.get(file.slice(0,-5));
+  const generatedOn=data.generated_on??null;
+  if(Object.hasOwn(inputs,id)||generatedOn!==null&&(!validDay(generatedOn)||generatedOn<date))
+   throw Error(id+' 입력 파일 생성일·중복 확인 필요');
+  inputs[id]={file,ticker,generatedOn,date,previousDate,source,kind:'보고',
+   change:directChange(id,unit,previousValue,fields[0]),
+   pair:{previous:previousValue,current:fields[0],unit}};
+ }
+ return inputs;
+}
+
 // Offline integrity check only. Keep the same snapshot and candidate, and
 // remove later public closes without changing any release or reference rows.
-function* cutoffRuns(symbol,rows,items){
+function* cutoffRuns(symbol,rows,items,files){
  if(!rows.length)throw Error(symbol+' 기준일 없음');
  for(let i=Math.max(0,rows.length-30);i<rows.length;i++){
   const history=rows.slice(0,i+1),asOf=rows[i].date;
@@ -82,16 +104,17 @@ function* cutoffRuns(symbol,rows,items){
    throw Error(symbol+' '+asOf+' 지표 누락·중복');
   if(full.estimates.length!==proposal.horizon||full.estimates.some(r=>!Number.isFinite(r.close)))
    throw Error(symbol+' '+asOf+' 전망 경로 미완성');
-  yield [asOf,full];
+  yield [asOf,{full,inputs:verifiedInputs(used,files,asOf)}];
  }
 }
 
-export function checkCutoffs(symbol,rows,items){
- return Array.from(cutoffRuns(symbol,rows,items),([asOf,full])=>{
+export function checkCutoffs(symbol,rows,items,files){
+ return Array.from(cutoffRuns(symbol,rows,items,files),([asOf,{full,inputs}])=>{
   const {used,excluded}=full.coverage;
   return {asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
    caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
-   evidence:used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,kind:estimated?'추정':'보고'}))};
+   evidence:used.map(({id})=>({id,...inputs[id]})),
+   holds:excluded.map(({id,reason})=>({id,reason}))};
  });
 }
 
@@ -126,7 +149,7 @@ function alignItems(items,ranges){
 
 // Only trim leading history. Keep interior gaps, revisions and source changes
 // visible, and never substitute a value from the other edition.
-export function compareCutoffs(current,saved){
+export function compareCutoffs(current,saved,files,archived){
  const ranges=Object.fromEntries(directSeries.map(id=>[id,commonHistory(
   current.items.get(id)?.rows??[],saved.items.get(id)?.rows??[])]));
  const active=alignItems(current.items,ranges),prior=alignItems(saved.items,ranges);
@@ -135,17 +158,20 @@ export function compareCutoffs(current,saved){
   const rows=current.indices.get(symbol),old=saved.indices.get(symbol);
   const range=commonHistory(rows,old);
   if(rows.at(-1).date<=old.at(-1).date)throw Error(symbol+' 이전 기준일의 보관본 필요');
-  const previous=new Map(cutoffRuns(symbol,old,saved.items));
+  const previous=new Map(cutoffRuns(symbol,old,saved.items,archived));
   const sessions=[];
-  for(const [asOf,full] of cutoffRuns(symbol,rows,current.items)){
-   const other=previous.get(asOf);
-   if(!other)continue;
+  for(const [asOf,{full,inputs}] of cutoffRuns(symbol,rows,current.items,files)){
+   if(!previous.has(asOf))continue;
+   const {full:other,inputs:oldInputs}=previous.get(asOf);
+   const changes=directSeries.filter(id=>!isDeepStrictEqual(inputs[id]?.pair,oldInputs[id]?.pair)||
+    ['date','previousDate','source','kind','ticker','file'].some(k=>inputs[id]?.[k]!==oldInputs[id]?.[k]))
+    .map(id=>({id,current:inputs[id]??null,saved:oldInputs[id]??null}));
    const aligned=(series,items)=>forecast(series.filter(r=>r.date>=range.from&&r.date<=asOf),focusModel,items,true);
    const a=aligned(rows,active),b=aligned(old,prior);
    const complete=f=>f.estimates.length===proposal.horizon&&f.estimates.every(r=>Number.isFinite(r.close));
    const decisions=f=>new Map([...f.coverage.used.map(r=>[r.id,'입력']),...f.coverage.excluded.map(r=>[r.id,r.reason])]);
    const left=decisions(full),right=decisions(other);
-   sessions.push({asOf,changedDecisions:trackerDefinitions.map(d=>d.id).filter(id=>left.get(id)!==right.get(id)),
+   sessions.push({asOf,verifiedPairs:Object.keys(inputs).length,changedInputs:changes,changedDecisions:trackerDefinitions.map(d=>d.id).filter(id=>left.get(id)!==right.get(id)),
     pathChanged:!isDeepStrictEqual(full.estimates,other.estimates),
     casesChanged:!isDeepStrictEqual(full.cases,other.cases),
     alignedMatch:complete(a)&&complete(b)&&isDeepStrictEqual(a,b)});
@@ -184,10 +210,8 @@ export function replay(rows,items,publication){
    // Preserve the actual window decisions, without inferring historic
    // availability from a later file or exporting private archive rows.
    decisions={};
-   for(const input of f.coverage.used){
-    const {file,ticker,previousValue}=verifyPublishedPair(input,files,asOf);
-    const generatedOn=files.get(file.slice(0,-5)).generated_on??null;
-    decisions[input.id]={file,ticker,generatedOn,previousValue,value:input.fields[0],unit:input.unit};
+   for(const [id,{file,ticker,generatedOn,pair}] of Object.entries(verifiedInputs(f.coverage.used,files,asOf))){
+    decisions[id]={file,ticker,generatedOn,previousValue:pair.previous,value:pair.current,unit:pair.unit};
    }
    verifyConsensusWindows(f,files,undefined,undefined,undefined,shortfalls);
    verifiedPath=verifyConsensusPath(symbol,f,files,asOf);
@@ -539,18 +563,7 @@ export function supplementalCheck(id,ref,inputs,files,asOf){
 export function currentBindings(rows,items,files,fx,plots){
  const asOf=rows.at(-1).date;
  const selected=forecast(rows,focusModel,items,true);
- const inputs={};
- for(const input of selected.coverage.used){
-  const {id,date,previousDate,source,unit,fields}=input;
-  const {file,ticker,previousValue}=verifyPublishedPair(input,files,asOf);
-  const data=files.get(file.slice(0,-5));
-  const generatedOn=data.generated_on??null;
-  if(Object.hasOwn(inputs,id)||generatedOn!==null&&(!validDay(generatedOn)||generatedOn<date))
-   throw Error(id+' 입력 파일 생성일·중복 확인 필요');
-  inputs[id]={file,ticker,generatedOn,date,previousDate,source,kind:'보고',
-   change:directChange(id,unit,previousValue,fields[0]),
-   pair:{previous:previousValue,current:fields[0],unit}};
- }
+ const inputs=verifiedInputs(selected.coverage.used,files,asOf);
  const references={};
  for(const {id} of trackerDefinitions){
   const input=selected.coverage.used.find(r=>r.id===id);
@@ -672,7 +685,7 @@ async function main(){
   if(here.dev===there.dev&&here.ino===there.ino)throw Error('서로 다른 저장본 필요');
   const archived=new Map();
   const saved=await publishedSnapshot(args[2],today,archived);
-  const comparison=compareCutoffs(data,saved);
+  const comparison=compareCutoffs(data,saved,files,archived);
   const roles=async(dir,data,files)=>publicRoles(await audit(dir,today,{savedSnapshot:{data,files}}));
   const roleReview=compareRoles(await roles(args[2],saved,archived),await roles(process.argv[2],data,files));
   console.log(JSON.stringify({scope:'저장본 공통 기간 사후 대조 · 실제 발행 실적 제외',
@@ -681,7 +694,7 @@ async function main(){
  }
  if(args.length===1&&args[0]==='--cutoff'){
   const historyStarts=Object.fromEntries(directSeries.map(id=>[id,items.get(id)?.rows?.[0]?.date]));
-  const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items)]));
+  const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items,files)]));
   console.log(JSON.stringify({scope:'저장본 기준일 이후 종가 제외 대조 · 실제 발행 실적 제외',
    model:focusModel,reads:Object.fromEntries(reads),historyStarts,sessions},null,2));
   return;
