@@ -10,10 +10,10 @@ import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
-import {pairedReports,pairSummary} from './paired-reports.mjs';
+import {pairedReports,pairSummary,nqCoverage} from './paired-reports.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {historyReferences,indexReferences,policyMove} from './public-history-reference.mjs';
-import {cnnTracker,priorCnnReport,cnnClosePairs} from './cnn-tracker.mjs';
+import {cnnTracker,priorCnnReport,cnnClosePairs,cnnPublicationSummary} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
@@ -187,8 +187,9 @@ function closeSummary(asOf){
  const shared=closePairs.filter(p=>p.date<=through);
  const intervals=shared.filter(p=>p.interval);
  const different=intervals.filter(({interval:i})=>i.left!==i.right);
+ const publications=cnnPublicationSummary(shared,asOf,CNN_CLOSE_REFERENCE.checked);
  return through+'까지 '+pairSummary(shared)+(intervals.length?' · 연속 '+intervals.length+'구간 중 방향 불일치 '+
-  different.length+'구간 · 출처별 표시값 대조용 · 모델 제외':'');
+  different.length+'구간 · 출처별 표시값 대조용 · 모델 제외':'')+(publications?' · '+publications:'');
 }
 function cnnReports(asOf){
  const latest=CNN_CLOSE_CORROBORATION;
@@ -1127,6 +1128,7 @@ export function trackerReference(id,input,fx,asOf){
   const later=nq.points.filter(p=>p.date>through&&(p.date===date||p.date===nq.asOf))
    .map(p=>p.date+' 정규장 마감 보고 '+p.value.toFixed(2)+' pt'+observationTiming(p.date,asOf));
   comparisons.push({source:nq.source,url:nq.url,detail:[through+'까지 '+pairSummary(shared),
+   nqCoverage(history,nq,through),
    peak&&'최대 절대 차이 '+peak.date+' '+peak.difference.toFixed(2)+' pt',
    '월물·롤 기준 및 CME 정산가 미확인 · 수익률과 모델 입력 제외 · '+reviewEdition+reviewNote(reviewDay,asOf),
    ...later].filter(Boolean).join(' · ')});

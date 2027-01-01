@@ -48,3 +48,21 @@ export function cnnClosePairs(points,other){
  }
  return pairs;
 }
+
+// The session is the join key. The clipping's publication day and the
+// retrospective cross-check date are separate availability boundaries.
+export function cnnPublicationSummary(pairs,asOf,checked){
+ if(!validDay(asOf)||!validDay(checked))return;
+ const rows=pairs.filter(p=>p.date<=asOf);
+ if(!rows.length||new Set(rows.map(p=>p.date)).size!==rows.length||
+    rows.some(p=>!validDay(p.date)||!validDay(p.first.published)||
+     p.first.published<p.date||p.first.published>checked))return;
+ const prior=rows.filter(p=>p.first.published<asOf);
+ const same=rows.filter(p=>p.first.published===asOf);
+ const later=rows.filter(p=>p.first.published>asOf);
+ const equal=prior.filter(p=>p.difference===0).length;
+ return 'Benzinga 보도일 기준 · '+asOf+' 전 '+prior.length+'건 (두 출처 표시값 일치 '+equal+
+  '건) · 당일 '+same.length+'건 (장 마감 전 여부 미확인) · 이후 '+later.length+'건'+
+  (later.length===1?' ('+later[0].date+' 마감 → '+later[0].first.published+' 보도)':'')+
+  ' · 보도일별 집계는 사후 대조용';
+}

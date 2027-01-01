@@ -189,11 +189,16 @@ const historyLinks=new Map([...historySeries].map(([id,rows])=>{
  return [id,referenceSet([sourceUrl,upperUrl,source])];
 }));
 for(const [id,s] of scalarSources)historyLinks.set(id,referenceSet([s.url]));
+// The same comparison is shown under three indicators. A CSV may retain
+// only a companion link. Keep the original NY Fed API route independent.
+const rateDisplays=referenceSet([...historyLinks.get('fed_target_range'),
+ ...historyLinks.get('sofr'),'https://fred.stlouisfed.org/data/DGS2']);
 const excludedReferences=Object.freeze({
  ...closePages,
  nasdaq100:referenceSet([...(closePages.nasdaq100??[]),ndxOverview.source,ndxOverview.url]),
  btc_etf:referenceSet([BTC_ETF_HISTORY_DOC,etfComparisonSource,FARSIDE_B174.sourceUrl,indexCalendar.source,indexCalendar.url]),
- us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
+ sofr:rateDisplays,fed_target_range:rateDisplays,
+ us2y:referenceSet([...rateDisplays,publicIndexReference('us2y','1d').url]),
  dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
  hy_spread:referenceSet(HY_BOUNDARY_SOURCES.filter(r=>r.asOf==='2026-12-24').map(r=>r.url)),
  sp500_forward_pe:referenceSet([spxBoyce.sourceUrl]),

@@ -19,7 +19,7 @@ import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES,FARSIDE_B186} from '../src/market/
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {PUBLIC_GAP_REFS,ICI_DOMESTIC,GS_FLOW,TF_SERVER_CONTRACT_SECONDARY,CFM_SERVER_CONTRACT_FORECAST} from '../src/market/phase15-public-gap-followup.mjs';
-import {DGS2_ROWS} from '../src/market/phase15-index-public-history.mjs';
+import {DGS2_ROWS,NQ_RTH_REFERENCE,publicIndexReference as savedIndex} from '../src/market/phase15-index-public-history.mjs';
 import * as localFollow from '../src/market/phase15-use-followup.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
@@ -61,6 +61,10 @@ async function sourceModules(scope='major'){
 // Verify the saved observations, not just the displayed endpoint. Never fill
 // a missing Wednesday with a weekly average or interpolate a missing price.
 export function verifyHistory(history){
+ // Include single-provider dates, which cannot be checked by a paired join.
+ assert.deepStrictEqual(history.NQ_RTH_REFERENCE,NQ_RTH_REFERENCE,'NQ Little Bird 1.5 보관판 불일치');
+ assert.deepStrictEqual(history.publicIndexReference('nasdaq100_futures','3y').points,
+  savedIndex('nasdaq100_futures','3y').points,'NQ Profitabul 1.5 보관판 불일치');
  for(const [id,rows] of [['btc',history.PUBLIC_BTC_ROWS],['tga',history.PUBLIC_TGA_ROWS],
   ['fed_target_range',history.PUBLIC_RATE_ROWS]]){
   assert.deepStrictEqual(rows,historySeries.get(id),id+' 1.5 이력 판본 불일치');

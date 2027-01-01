@@ -36,3 +36,15 @@ test('no fallback to another day, a duplicate, a mismatched unit or a different 
   [sofr,two,policy,PUBLIC_RATE_ROWS,DGS2_ROWS.filter(keep)]
  ])assert.equal(rateContext(day,...args),undefined);
 });
+
+test('rate comparison citations stay separate from the original SOFR receipt',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const {nyFedReceipt}=await import('../src/phase25/scalar-reference.mjs');
+ const receipt=nyFedReceipt('sofr',sofr.asOf,day);
+ const citations=rateContext(day,sofr,two,policy);
+ assert.equal(citations[0].url,'https://fred.stlouisfed.org/series/SOFR');
+ assert.ok(citations[0].detail.includes(receipt.collectedAt));
+ for(const id of ids)for(const sourceUrl of citations.flatMap(c=>[c.url,c.comparisonUrl]))
+  assert.ok(alternativeInput({id,rows:[{sourceUrl}]}));
+ assert.equal(alternativeInput({id:'sofr',rows:[{sourceUrl:receipt.url}]}),false);
+});

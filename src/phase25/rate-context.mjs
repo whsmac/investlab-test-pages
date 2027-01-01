@@ -27,7 +27,7 @@ export function rateContext(asOf,sofr,treasury,policy,bands=PUBLIC_RATE_ROWS,sho
  if(!receipt||!move||!band||band.estimated!==false||observed?.estimated!==false||
     band.sourceUrl!==move.b.sourceUrl||band.upperUrl!==move.b.upperUrl||
     ![sofr.value,two,band.value?.lower,band.value?.upper].every(isBp)||
-    observed.value!==sofr.value||single(sofr.points,day)?.value!==sofr.value||
+    observed.sourceUrl!==scalarSources.get('sofr').url||observed.value!==sofr.value||single(sofr.points,day)?.value!==sofr.value||
     single(treasury.points,day)?.value!==two||band.value.lower!==move.b.value.lower||
     band.value.upper!==move.b.value.upper)return;
  const upper=bp(band.value.upper);
@@ -38,7 +38,7 @@ export function rateContext(asOf,sofr,treasury,policy,bands=PUBLIC_RATE_ROWS,sho
   ' (보고값으로 계산) · 관측 시각과 만기 다름 · SOFR은 다음 영업일 공표 · '+receipt.note+
   ' · '+historyReviewDay+' 보관본 대조'+(historyReviewDay>asOf?' (전망 기준일 이후 확인)':'')+' · 모델 입력 제외';
  return [
-  {source:'뉴욕연준 SOFR',url:receipt.url,comparisonSource:'연준 H.15 · 미국 2년물',
+  {source:'뉴욕연준 SOFR · FRED',url:observed.sourceUrl,comparisonSource:'연준 H.15 · 미국 2년물',
    comparisonUrl:'https://fred.stlouisfed.org/data/DGS2',detail},
   {source:'FRED · 목표 하한',url:band.sourceUrl,comparisonSource:'목표 상한',comparisonUrl:band.upperUrl,
    detail:day+' 일별 효력 범위 보고 · '+policy.asOf+' 효력 발생 시점과 상·하한 일치 · 별도 관측으로 합산하지 않음'}

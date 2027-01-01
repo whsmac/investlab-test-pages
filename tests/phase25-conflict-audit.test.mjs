@@ -153,3 +153,27 @@ test('BTC ETF reads bracket one close without converting a missing session into 
  assert.match(notes(day)[0].detail,/순유입 미확정 · 모델 입력 제외/);
  assert.ok(alternativeInput({id:'btc_etf',rows:[{sourceUrl:coin.BTC_ETF_HISTORY_DOC}]}));
 });
+
+test('NQ source coverage counts only the overlap, including unpaired reports',async()=>{
+ const {nqCoverage}=await import('../src/phase25/paired-reports.mjs');
+ const {verifyHistory}=await import('../scripts/phase25-major-audit.mjs');
+ const left=history.publicIndexReference('nasdaq100_futures','3y'),right=history.NQ_RTH_REFERENCE;
+ assert.match(nqCoverage(left,right,day),/2026-11-24~2026-12-29.*23일 중 양쪽 보고 6일.*Profitabul만 9일.*12-23.*Little Bird Trading만 8일.*12-24/);
+ assert.match(nqCoverage(left,right,'2026-12-28'),/22일 중 양쪽 보고 5일/);
+ assert.equal(nqCoverage(left,right,'2026-11-23'),undefined);
+ assert.equal(nqCoverage(left,{...right,points:[...right.points,right.points[0]]},day),undefined);
+ const shortened={...right,points:right.points.filter(p=>p.date!=='2026-12-24')};
+ assert.throws(()=>verifyHistory({...history,NQ_RTH_REFERENCE:shortened}),/Little Bird/);
+});
+
+test('CNN same-close matches do not imply a report was available before cutoff',async()=>{
+ const {cnnClosePairs,cnnPublicationSummary}=await import('../src/phase25/cnn-tracker.mjs');
+ const {CNN_BENZINGA_HISTORY:left,CNN_CLOSE_REFERENCE:right}=await import('../src/market/phase15-use-followup.mjs');
+ const pairs=cnnClosePairs(left.points,right);
+ const summary=at=>cnnPublicationSummary(pairs,at,right.checked);
+ assert.match(summary(day),/전 7건 .*일치 0건.*당일 1건.*이후 1건 .*12-29 마감 → 2026-12-30 보도/);
+ assert.match(summary('2026-12-28'),/전 6건 .*당일 1건.*이후 1건 .*12-28 마감 → 2026-12-29 보도/);
+ assert.match(summary('2026-12-31'),/전 9건 .*일치 1건/);
+ assert.equal(cnnPublicationSummary([...pairs,pairs[0]],day,right.checked),undefined);
+ assert.equal(cnnPublicationSummary(pairs,day,'2026-12-29'),undefined);
+});
