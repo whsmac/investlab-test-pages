@@ -1,3 +1,4 @@
+import {reportedFxQuote} from '../src/phase25/public-inputs.mjs';
 // Offline only. Compare reported closes without joining the two series.
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -7,12 +8,13 @@ import {validDay} from '../src/market/phase15-model.mjs';
 
 const h10='Federal Reserve H.10 DEXKOUS',yahoo='Yahoo Finance KRW=X';
 export function fxOverlap(fx,asOf){
- if(!validDay(asOf)||!fx||fx.primaryFailed||fx.unconfirmed||fx.fallbackFailed)
+ if(!validDay(asOf)||!fx||fx.private||fx.scope==='private-descriptive-only'||fx.primaryFailed||fx.unconfirmed||fx.fallbackFailed)
   throw Error('원·달러 환율 두 출처 확인 필요');
  function index(rows,source,field){
   const result=new Map();
   for(const r of rows){
-   if(r.source!==source||!validDay(r.date)||result.has(r.date)||!Number.isFinite(r[field])||r[field]<=0)
+   if(validDay(r?.date)&&r.date>asOf)continue;
+   if(!reportedFxQuote(r,source)||result.has(r.date)||!Number.isFinite(r[field])||r[field]<=0)
     throw Error('환율 날짜·중복·출처 확인 필요');
    if(r.date<=asOf)result.set(r.date,{value:r[field],gap:r.breakBefore});
   }

@@ -74,6 +74,32 @@ export function reportedClose(row){
   (row.estimated===undefined||row.estimated===false)&&!nonReportedClose(row)&&!pendingReason(row)&&consistentInstrument(row)&&consistentQuote(row)&&availableOnClose(row)&&!referenceOnly(row);
 }
 
+// Projected FX rows can omit the ticker. Validate the implied instrument
+// and reject conflicting raw prices before displaying a reported observation.
+export function reportedFxQuote(row,source){
+ if(!row||row.source!==source||!validDay(row.date)||!matchesInputSeries('usdkrw',row))return false;
+ const value=row.value===undefined?row.close:row.value;
+ return Number.isFinite(value)&&value>0&&
+  [row.close,row.close_price].every(v=>v===undefined||Number(v)===value)&&
+  reportedClose({...row,ticker:'USDKRW'});
+}
+
+// Keep rejected dates as gaps so an invalid latest quote cannot silently
+// promote an older close, and a duplicate cannot supply either endpoint.
+export function yahooFxEvidence(fx,asOf){
+ const days=new Map(),source='Yahoo Finance KRW=X';
+ if(!validDay(asOf)||!fx||fx.private||fx.scope==='private-descriptive-only'||fx.fallbackFailed)return days;
+ const rows=fx.yahooEvidence??fx.rows;
+ if(!Array.isArray(rows))return days;
+ for(const row of rows){
+  if(row?.source!==source||!validDay(row.date)||row.date>asOf)continue;
+  const date=row.date,value=fx.yahooEvidence!=null?row.value:row.close;
+  days.set(date,!days.has(date)&&Number.isFinite(value)&&reportedFxQuote(row,source)?
+   {date,value,breakBefore:!!row.breakBefore}:null);
+ }
+ return days;
+}
+
 // Yahoo index and market files declare a single provider. FX is a separate
 // publication with its own provider rules, including H.10 and KRW=X.
 export function reportedMarketClose(row){

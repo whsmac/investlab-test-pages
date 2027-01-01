@@ -1,3 +1,4 @@
+import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
@@ -550,7 +551,7 @@ function sessionEvidence(id,asOf){
  const weekly=week.asOf===day&&Number.isFinite(week.change)?
   ' · '+week.points[0].date+' 대비 '+(week.change>0?'+':'')+week.change.toFixed(2)+'% ('+week.points.length+'개 일말 종가)':'';
  const note=source+' · '+points.map(p=>p.date+' '+p.value.toFixed(2)).join(' / ')+' '+unit+
-  (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'%'+weekly+' · 장중가와 별도':' · 월물·정산 기준 미확인으로 등락률 제외');
+  (id==='btc'?' · 일말 대비 '+change.toFixed(2)+'%'+weekly+' · 장중가와 별도 · 미국 증시 종가 전 공개 미확인':' · 월물·정산 기준 미확인으로 등락률 제외')+reviewNote(reviewDay,asOf);
  return {rows,note};
 }
 
@@ -944,13 +945,7 @@ export function trackerReference(id,input,fx,asOf){
  if(id==='usdkrw'&&(!input||input.source==='Federal Reserve H.10 DEXKOUS')){
   // 1.5 retains same-day Yahoo quotes separately, even when H.10 takes precedence.
   const source='Yahoo Finance KRW=X';
-  const quotes=fx?.yahooEvidence??fx?.rows?.map(r=>({...r,value:r.close}))??[];
-  const byDate=new Map();
-  for(const q of quotes){
-   if(q.source!==source||!validDay(q.date)||q.date>asOf)continue;
-   // Never choose between conflicting observations or substitute a nearby date.
-   byDate.set(q.date,byDate.has(q.date)||!Number.isFinite(q.value)||q.value<=0?null:q);
-  }
+  const byDate=yahooFxEvidence(fx,asOf);
   const latest=[...byDate.keys()].filter(date=>!input||date>=input.date).sort().at(-1);
   const row=byDate.get(latest);
   if(row&&validDay(asOf)&&!fx.fallbackFailed){
@@ -961,7 +956,8 @@ export function trackerReference(id,input,fx,asOf){
     const compare=(q,h10)=>q.date+' 같은 날짜 보고값 · 연준 H.10 '+h10.toFixed(2)+' / Yahoo Finance KRW=X '+q.value.toFixed(2)+' KRW/USD';
     const prior=byDate.get(input.previousDate);
     const paired=prior&&prior.date<same.date&&input.publicSourceUrl&&Number.isFinite(input.previousValue)&&
-     !quotes.some(q=>q.source===source&&q.date>prior.date&&q.date<=same.date&&q.breakBefore);
+     Date.parse(same.date)-Date.parse(prior.date)<=7*86400000&&
+     ![...byDate].some(([date,q])=>date>prior.date&&date<=same.date&&(!q||q.breakBefore||date<same.date));
     if(paired)note.push(compare(prior,input.previousValue));
     note.push(compare(same,current)+' · 관측 시각·기준 별도');
     if(paired){

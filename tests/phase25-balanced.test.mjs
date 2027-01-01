@@ -904,7 +904,12 @@ test('1.5 closes stay separate from the intraday BTC quote and CME settlement',(
   assert.ok(r.comparisonHold);
   assert.match(r.note,id==='btc'?/일말 대비 -1.90%/:/월물·정산 기준 미확인/);
   assert.equal(r.comparisons.filter(c=>c.detail.includes('2026-12-31 대조 · 모델 입력 제외')).length,2);
-  assert.doesNotMatch(trackerReference(id,null,null,'2026-12-28').note,/일말 대비|월물·정산 기준/);
+  const earlier=trackerReference(id,null,null,'2026-12-28');
+  if(id==='btc'){
+   assert.match(earlier.note,/2026-12-27 49236.99 \/ 2026-12-28 48965.03 USD\/BTC · 일말 대비 -0.55% .*종가 전 공개 미확인.*기준일 이후 확인/);
+   assert.doesNotMatch(earlier.note,/-1.90%/);
+   assert.ok(earlier.comparisonHold&&!earlier.changeLabel);
+  }else assert.doesNotMatch(earlier.note,/월물·정산 기준/);
  }
 });
 

@@ -13,7 +13,7 @@ import {reportSamples} from './report-samples.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {quoteBreak} from './public-breaks.mjs';
-import {matchesInputSeries,issuedValue,reportedClose,publicValue,directChange,inputPairSource} from './public-inputs.mjs';
+import {yahooFxEvidence,matchesInputSeries,issuedValue,reportedClose,publicValue,directChange,inputPairSource} from './public-inputs.mjs';
 import {DGS2_ROWS,PUBLIC_BTC_NOTICE,publicIndexReference,NQ_RTH_REFERENCE} from '../market/phase15-index-public-history.mjs';
 import {historySeries,policyMove,historyReviewDay} from './public-history-reference.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -128,9 +128,9 @@ export function directPlot(input,item,asOf,fx){
  const samples=rows.map(({date,value})=>({date,value,source,url:binding.sourceUrl,
   endpoint:date===input.date?'기준값':date===input.previousDate?'직전값':null,
   role:date===input.date?'직접 입력 · 기준값':date===input.previousDate?'직접 입력 · 직전값':'과거 이력 · 현재 방향 산출 제외'}));
- if(input.id==='usdkrw'&&!input.private&&!fx?.private&&!fx?.fallbackFailed&&Array.isArray(fx?.yahooEvidence)){
+ if(input.id==='usdkrw'&&!input.private&&fx){
   const source='Yahoo Finance KRW=X';
-  const points=fx.yahooEvidence.map(p=>({date:p.date,value:p.source===source&&matchesInputSeries(input.id,p)&&reportedClose(p)&&p.value>0?p.value:null}));
+  const points=[...yahooFxEvidence(fx,input.date).values()].filter(Boolean);
   attachComparisons(samples,{source,points,url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json'},
    input.date,input.unit,'H.10과 관측 시각·기준 별도 · 등락률 아님');
  }

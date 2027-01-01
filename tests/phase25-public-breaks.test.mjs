@@ -67,3 +67,28 @@ test('FX audit does not bridge a provider gap or fill missing H.10 closes',async
  assert.equal(fxOverlap(fx,day(29)).length,rows.length);
  assert.equal(fxOverlap(fx,day(30)).at(-1)[7],'연준 관측 없음');
 });
+
+test('FX cards, charts and audit reject private, estimated or mismatched public quotes',async()=>{
+ const {directPlot}=await import('../src/phase25/reference-history.mjs');
+ const {fxOverlap}=await import('../scripts/phase25-fx-overlap.mjs');
+ const {fx,items}=await fixture();
+ const item=items.get('usdkrw');
+ const input={id:'usdkrw',source,unit:'KRW/USD',estimated:false,previousDate:day(28),
+  previousValue:1328,date:day(29),fields:[1329],signs:[1],publicSourceUrl:'https://www.federalreserve.gov/releases/h10/'};
+ const plot=data=>directPlot(input,item,day(29),data);
+ const read=data=>trackerReference(input.id,input,data,day(29));
+ assert.ok(plot(fx).samples.at(-1).crossCheck);
+ assert.ok(read(fx));
+ const rejected=data=>{
+  assert.equal(read(data),null);
+  assert.equal(plot(data).samples.at(-1).crossCheck,undefined);
+  assert.throws(()=>fxOverlap(data,day(29)),/확인 필요/);
+ };
+ rejected({...fx,private:true});
+ for(const patch of [{private:true},{estimated:true},{ticker:'SPX'},{unit:'USD/KRW'},
+  {currency:'USD'},{source_symbol:'DEXKOUS'},{close:999},{availableOn:day(30)}]){
+  const yahooEvidence=fx.yahooEvidence.map(q=>q.date===day(29)?{...q,...patch}:q);
+  rejected({...fx,yahooEvidence});
+ }
+ rejected({...fx,yahooEvidence:[...fx.yahooEvidence,fx.yahooEvidence.at(-1)]});
+});
