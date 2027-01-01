@@ -1,4 +1,4 @@
-import {caseReports,earlierCase,caseTiming} from './case-reports.mjs';
+import {caseReports,earlierCase,caseTiming,pairTiming} from './case-reports.mjs';
 import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
@@ -259,7 +259,7 @@ export function referenceCase(id,session,e,h,readReport){
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
  let pairs=0,singles=0,held=0,supportedHolds=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
- const reasons=new Map();
+ const reasons=new Map(),publication={before:0,after:0,unknown:0};
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
   if(w.partial)partial++;
@@ -272,7 +272,10 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
    reasons.set(reason,(reasons.get(reason)??0)+1);
   }
   else if(w.status==='참고 단일값')singles++;
-  else pairs++;
+  else{
+   pairs++;
+   publication[pairTiming(id,w,session.end)??'unknown']++;
+  }
   if(w.samples?.length)sampled++;
   const extraRows=caseSupplements(id,session,asOf);
   if(w.reason&&relatedEvidence(w,extraRows).some(p=>p.value!==null))supportedHolds++;
@@ -290,5 +293,5 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,supportedHolds,topReason:top?.[0],topCount:top?.[1],sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
+ return {pairs,singles,held,publication,supportedHolds,topReason:top?.[0],topCount:top?.[1],sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
 }

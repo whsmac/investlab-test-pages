@@ -616,3 +616,18 @@ test('related evidence keeps a zero and lists an overlapping alternate session o
  assert.ok(entries.every(p=>p.metric==='별도 기간'&&p.kind==='보고'));
  assert.equal(relatedEvidence({reason:'누락'},[{value:null}])[0].value,null);
 });
+
+test('reference pairs require two dated releases strictly before the cutoff',async()=>{
+ const {pairTiming}=await import('../src/phase25/case-reports.mjs');
+ const row={from:'2026-04-01',to:'2026-04-02',fromValue:0,toValue:2,
+  fromEdition:'2026-04-02',toEdition:'2026-04-03'};
+ const end='2026-04-06';
+ const timing=patch=>pairTiming('core_ppi',{...row,...patch},end);
+ assert.equal(timing({}),'before');
+ assert.equal(timing({toEdition:end}),'unknown');
+ assert.equal(timing({toEdition:'2026-05'}),'after');
+ assert.equal(timing({fromVintage:'2026-04-02'}),'unknown');
+ assert.equal(timing({toEdition:'2026-04-01'}),'unknown');
+ assert.equal(timing({toValue:null}),undefined);
+ assert.equal(pairTiming('sofr',{...row,to:end},end),'after');
+});

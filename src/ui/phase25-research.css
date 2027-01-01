@@ -236,3 +236,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-track i{flex-basis:0;background:#61daca}
 .case-track i:nth-child(2){background:#ffcb74}
 .case-track i:last-child{background:#536888}
+.case-publication:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.case-publication button{padding:6px 9px;font-size:14px}
+.case-publication button[aria-pressed=true]{border-color:#7cdacb;color:#adffee;background:#123638}
+.case-publication button[data-timing=after][aria-pressed=true]{border-color:#ffd087;color:#ffdfae;background:#423119}

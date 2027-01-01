@@ -94,6 +94,18 @@ export function caseTiming(id,w,end){
  return '사후 참고 · 당시 공개 여부 미확인';
 }
 
+// Only dated, paired reference values are eligible. This classifies the
+// cited editions, not access to the original values at a market close.
+export function pairTiming(id,w,end){
+ if(w.reason||w.status==='참고 단일값'||!w.from||!w.to||w.fromValue==null||w.toValue==null)return;
+ if(!validDay(end))return 'unknown';
+ if(id==='sofr'&&w.to===end)return 'after';
+ const dates=w.fromVintage||w.toVintage?[w.fromVintage,w.toVintage]:[w.fromEdition,w.toEdition];
+ // A year-month can prove that an edition is later, never its exact day.
+ if(dates.some(d=>validDay(d)?d>end:typeof d==='string'&&validDay(d+'-01')&&d>end.slice(0,7)))return 'after';
+ return dates.every((d,i)=>validDay(d)&&d<end&&d>=(i?w.to:w.from))?'before':'unknown';
+}
+
 // Fixed third and second preceding trading dates only. Do not search
 // backwards for a favorable pair or substitute for the original observations.
 export function earlierCase(id,session,previous,records){

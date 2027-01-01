@@ -13,7 +13,8 @@ export function caseStats({input,caseCounts:c}){
 function notes(s){
  return [s.topCount&&'주요 사유 · '+s.topReason+' '+s.topCount+'건',
   s.supportedHolds&&'보류 중 별도 수치 '+s.supportedHolds+'건',
-  s.late&&'종료일 이후 공개판 포함 '+s.late+'건'].filter(Boolean);
+  s.publication&&s.pairs&&('두 값 공개 시점 · 종료일 전 '+s.publication.before+' / 이후 포함 '+s.publication.after+' / 미확인 '+s.publication.unknown),
+  !s.pairs&&s.late&&'종료일 이후 공개판 포함 '+s.late+'건'].filter(Boolean);
 }
 
 export function caseSummary(card,s){
@@ -40,6 +41,8 @@ export function caseOverview(parent,rows,state,refresh){
   partial:['일부 사례에서 두 값 대조',s=>s?.pairs>0&&s.pairs<s.total],
   missing:['두 값 대조 없음',s=>s?.pairs===0],
   evidence:['보류 중 별도 수치 있음',s=>s?.supportedHolds>0],
+  before:['두 값 모두 종료일 전 공개',s=>s?.publication?.before>0],
+  unknown:['두 값 공개 시점 미확인',s=>s?.publication?.unknown>0],
   late:['종료일 이후 공개판 포함',s=>s?.late>0]
  };
  const choices=Object.fromEntries(Object.entries(modes).map(([key,[label]])=>[key,label]));
