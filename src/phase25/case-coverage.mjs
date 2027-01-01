@@ -1,5 +1,5 @@
 import {caseReports,earlierCase,caseTiming} from './case-reports.mjs';
-import {caseSupplements} from './case-supplements.mjs';
+import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
 import {scalarSources,nyFedReceipt} from './scalar-reference.mjs';
 import {dashboardEditions} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
@@ -258,7 +258,7 @@ export function referenceCase(id,session,e,h,readReport){
 // never completes a pair. Supplementary citations can overlap a held case.
 export function referenceCounts(id,cases,asOf,reference,e,h){
  const readReport=!e&&!h?caseReports({id,reference},asOf):null;
- let pairs=0,singles=0,held=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
+ let pairs=0,singles=0,held=0,supportedHolds=0,sampled=0,extra=0,singleDay=0,partial=0,unconfirmed=0,alternate=0,late=0;
  const reasons=new Map();
  for(const session of cases){
   const w=referenceCase(id,session,e,h,readReport);
@@ -274,7 +274,9 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   else if(w.status==='참고 단일값')singles++;
   else pairs++;
   if(w.samples?.length)sampled++;
-  const evidence=caseSupplements(id,session,asOf).filter(p=>p.value!==null);
+  const extraRows=caseSupplements(id,session,asOf);
+  if(w.reason&&relatedEvidence(w,extraRows).some(p=>p.value!==null))supportedHolds++;
+  const evidence=extraRows.filter(p=>p.value!==null);
   if(evidence.length)extra++;
   if(evidence.some(p=>p.unconfirmed))unconfirmed++;
  }
@@ -288,5 +290,5 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+unconfirmed+'건',
   alternate&&'보류 중 다른 거래일 참고 '+alternate+'건',
   late&&'종료일 이후 발표·보도 또는 인용판 포함 '+late+'건'].filter(Boolean).join(' · ');
- return {pairs,singles,held,sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
+ return {pairs,singles,held,supportedHolds,topReason:top?.[0],topCount:top?.[1],sampled,extra,singleDay,partial,unconfirmed,alternate,late,detail,caution};
 }

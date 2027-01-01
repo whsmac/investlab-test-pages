@@ -38,6 +38,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
  const groups=[['pairs','두 값 대조'],['singles','단일값'],['held','비교 보류']];
  const box=fold(parent,'과거 '+cases.length+'개 사례 · 사후 참고(모델 제외)');
  box.className='reference-cases';
+ let choose;
  box.ontoggle=()=>{
   if(!box.open)return;
   box.ontoggle=null;
@@ -103,6 +104,22 @@ export function referenceCasePanel(parent,row,cases,asOf){
     draw();
    };
   }
+  choose=mode=>{
+   const item=entries.find(({key,points,session,record})=>mode==='evidence'
+    ?key==='held'&&points.some(p=>p.value!==null)
+    :caseTiming(id,record,session.end).startsWith('종료일 이후'));
+   if(!item)return;
+   tabs.querySelector('[data-key="'+item.key+'"]').click();
+   picker.value=item.session.end;
+   draw();
+  };
   tabs.querySelector('button:enabled')?.click();
+ };
+ // Keep the chart first. Only a targeted historical filter preselects a case.
+ return mode=>{
+  if(mode!=='evidence'&&mode!=='late')return;
+  box.open=true;
+  box.ontoggle?.();
+  choose?.(mode);
  };
 }

@@ -685,8 +685,21 @@ test('지표 상세는 사례별 별도 자료를 대조 성공으로 중복 집
  const credit=rows.find(r=>r.route.id==='cdx_ig');
  assert.equal(credit.caseCounts.held,1);
  assert.equal(credit.caseCounts.extra,1);
+ assert.equal(credit.caseCounts.supportedHolds,1);
  assert.equal(credit.caseCounts.pairs,0);
  assert.ok(credit.reason.includes(credit.caseCounts.detail));
  assert.equal(rows.find(r=>r.route.id==='margin_debt').caseCounts.pairs,1);
  assert.ok(read(end).every(r=>!r.caseCounts));
+});
+
+test('사례 목록은 직접 입력의 제외 구간과 참고 단일값을 구분한다',async()=>{
+ const {caseStats}=await import('../src/phase25/case-overview.mjs');
+ const direct=caseStats({input:{windows:{total:30,short:12,stale:0,discontinuous:0},comparable:18}});
+ assert.equal(direct.held,12);
+ assert.equal(direct.topReason,'관측 쌍 부족');
+ assert.equal(direct.pairs,18);
+ const reference=caseStats({caseCounts:{pairs:0,singles:2,held:28,supportedHolds:6}});
+ assert.equal(reference.total,30);
+ assert.equal(reference.pairs,0);
+ assert.equal(caseStats({}),undefined);
 });

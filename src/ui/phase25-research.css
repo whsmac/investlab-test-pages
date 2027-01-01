@@ -226,3 +226,13 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-evidence li{display:grid;align-content:start;gap:6px;padding:12px;background:#101c30;border:1px solid var(--edge);border-radius:10px}
 .case-evidence li>b{font-size:21px;color:#fff;font-variant-numeric:tabular-nums}
 .case-evidence li>div{border-top:1px solid var(--edge);padding-top:8px}
+#app .case-mode{display:flex;align-items:center;gap:12px;white-space:nowrap;margin:8px 0 12px}
+#app .case-mode select{margin:0;max-width:350px}
+.case-overview{display:none;grid-column:1/-1;padding-top:9px;border-top:1px solid var(--edge);font-size:14px;color:#c8d8ee;font-variant-numeric:tabular-nums}
+.show-cases .case-overview{display:grid;gap:5px}
+.case-overview>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap}
+.case-overview em{font:700 18px system-ui;color:#fff}
+.case-track{display:flex;height:8px;border-radius:4px;overflow:hidden}
+.case-track i{flex-basis:0;background:#61daca}
+.case-track i:nth-child(2){background:#ffcb74}
+.case-track i:last-child{background:#536888}

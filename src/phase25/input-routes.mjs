@@ -1,3 +1,4 @@
+import {caseOverview,caseSummary} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
@@ -293,12 +294,14 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  const total=el(finder,'output');
  const controls=el(overview,'div');
  controls.className='route-filters';
+ const history=caseOverview(overview,rows,state,refresh);
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
  const filters=[];
  reset.onclick=()=>{
   search.value=state.query='';
+  history?.reset();
   controls.firstElementChild.click();
   search.focus();
  };
@@ -313,13 +316,17 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  let active;
  function refresh(){
   const terms=search.value.toLowerCase().trim().split(/\s+/);
-  const matches=keywords.map(text=>terms.every(term=>text.includes(term)));
+  const matches=keywords.map((text,i)=>{
+   if(history&&!history.include(i))return false;
+   const index=history?.active()?text+' '+normalize(history.text(i)):text;
+   return terms.every(term=>index.includes(term));
+  });
   for(const {name,button,members} of filters){
    const count=members.filter(i=>matches[i]).length;
    button.textContent=name+' '+count;
    button.disabled=!count&&name!=='전체'&&active!==members;
   }
-  reset.hidden=!terms[0];
+  reset.hidden=!terms[0]&&!history?.active();
   let count=0;
   rows.forEach((row,i)=>{
    const visible=matches[i]&&(!active||active.includes(i));
@@ -381,6 +388,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
     el(card,'span',note).className='route-secondary';
    }
   }
+  if(history)caseSummary(card,history.items[grid.children.length-1]);
   card.onclick=()=>{
    overview.open=false;
    selectRow(row,card);
@@ -551,7 +559,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  const next=el(steps,'button','다음 지표 ›');
  previous.type=next.type='button';
  const grid=box.querySelector('.route-overview');
- let matches=[];
+ let matches=[],openCase;
  function selectRow(row){
   if(!row)return;
   if(filter.value!==row.role){
@@ -561,6 +569,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    picker.value=row.route.id;
    picker.onchange();
   }
+  openCase?.(state.caseMode);
  }
  function updateSteps(){
   const i=matches.findIndex(row=>row.route.id===state.id);
@@ -728,7 +737,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      link.href=point.url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
-   referenceCasePanel(section,selected,cases,asOf);
+   openCase=referenceCasePanel(section,selected,cases,asOf);
    const provenance=input||window||reference?fold(section,'수치 출처와 기준일 · 보고/추정'):section;
    if(window)el(provenance,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
