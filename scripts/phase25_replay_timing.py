@@ -168,6 +168,13 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
     for symbol in ('NDX', 'SPX'):
         rows = roles['results'][symbol]['rows']
         refs = {r['id']: r['reference'] for r in rows}
+        checks = current[symbol].get('references') if current is not None else None
+        if checks is not None:
+            if checks.keys() != refs.keys():
+                raise ValueError('Reference registry mismatch')
+            for key, ref in refs.items():
+                if checks[key]['ref'] != ref:
+                    raise ValueError('Reference snapshot mismatch: ' + key)
         counts = defaultdict(Counter)
         exclusions = defaultdict(Counter)
         releases = defaultdict(Counter)
@@ -234,6 +241,8 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                    publication_gap(key, ref, inputs.get(key), rates.get(key)),
                                'earlierReference': earlier,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
+                               'referenceDisplay': ref.get('display'),
+                               'chartCheck': checks[key]['chart'] if checks is not None else None,
                                'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,
                                'snapshotInputKind': row['kind'] if row['pair'] else None,

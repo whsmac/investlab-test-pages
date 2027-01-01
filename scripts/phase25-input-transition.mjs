@@ -26,7 +26,7 @@ function earlierObservation(id,ref,asOf){
   disagreement:c.separate?.points.map(p=>p.text)??[],links:[...new Set(links)]
  };
 }
-function publicReference(id,ref,asOf){
+export function publicReference(id,ref,asOf){
  if(!ref||ref.private||ref.scope==='private-descriptive-only')return null;
  const {date,kind,source,display,url,comparisonHold=null}=ref;
  check(nonempty(date));

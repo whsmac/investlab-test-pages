@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,visibleOn,followUp,datedReports,savedRateReceipts} from '../scripts/phase25-replay.mjs';
+import {replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1163,4 +1163,26 @@ test('New York Fed collection records stay separate from publication days',()=>{
   assert.ok(r[id].every(p=>!('published' in p)&&p.date<='2026-12-29'));
  }
  assert.equal(r.sofr.find(p=>p.date==='2026-12-24').afterSnapshotClose,false);
+});
+
+test('same-source display audit checks units, actual graph values and release timing',()=>{
+ const url='https://example.org/data',date='2026-11-01';
+ const ref={url,date:'2026-11',display:'3.8 %'};
+ const point={url,date,value:3.750244};
+ const plot={samples:[point],lines:{'%':[point.value]}};
+ const check=patch=>checkReferencePoint('pce_headline',{...ref,...patch},plot);
+ assert.equal(check().value,point.value);
+ assert.throws(()=>check({display:'3.8 bp'}),/단위/);
+ assert.equal(check({url:url+'2'}).value,undefined);
+ assert.equal(check({conflict:true}).value,undefined);
+ plot.lines['%'][0]=3.8;
+ assert.throws(()=>check(),/원값/);
+});
+
+test('CTA reporting date is distinct from calculation date',()=>{
+ const url='https://example.org/cta';
+ const ref={url,date:'2026-12-18',display:'2.75 십억 USD',release:{published:'2026-12-22'}};
+ const plot={samples:[{url,date:'2026-12-22',value:2.75}],lines:{'십억 USD':[2.75]}};
+ assert.equal(checkReferencePoint('algo_buying',ref,plot).basis,'보도일');
+ assert.equal(checkReferencePoint('algo_buying',{...ref,release:null},plot).value,undefined);
 });

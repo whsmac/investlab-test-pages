@@ -5,6 +5,9 @@ import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {Z1_MARGIN_SERIES,Z1_MARGIN_SOURCE,quarterOrdinal} from '../src/market/phase15-z1-margin-policy.mjs';
 import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
+import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
+import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
+import {publicReference} from './phase25-input-transition.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
  PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
@@ -189,9 +192,58 @@ export function followUp(rows,published){
  return {first:first.date,close:first.close,sessionsAfterFirst:n,through:last.date,
   status:n===proposal.horizon?'10거래일 종가 확보':start+n+1<rows.length?'거래일 공백':'후속 거래일 부족'};
 }
+// Compare only like-for-like chart points. A shared calendar day alone
+// cannot establish the same quote, session or instrument.
+export function checkReferencePoint(id,ref,plot){
+ if(!ref)return {status:'별도 참고값 없음'};
+ if(ref.conflict)return {status:'출처 충돌 · 수치 대조 보류'};
+ const selected=ref.afterCutoff?ref.earlier:ref;
+ if(!selected?.display)return {status:'기준일 이내 확정 표시값 없음'};
+ if(!plot?.samples?.length)return {status:'별도 그래프 표본 없음'};
+ // CTA plots use the article date, not the earlier model calculation date.
+ const article=id==='algo_buying'&&!ref.afterCutoff;
+ const date=article?ref.release?.published:selected.date;
+ if(!date)return {status:'보도일 미확인'};
+ const {display}=selected;
+ const matches=plot.samples.filter(p=>p.date.slice(0,date.length===7?7:10)===date.slice(0,10));
+ if(matches.length!==1)return {status:matches.length?'복수 관측 · 대조 보류':'동일 기간 표본 없음'};
+ const [point]=matches;
+ const links=ref.afterCutoff?selected.links:[selected.url];
+ const release=!ref.afterCutoff&&ref.release;
+ const official=release&&point.release&&release.published===point.release.day&&
+  release.url===point.release.link&&links.includes(point.decision?.url??point.release.link);
+ const corroborated=id==='nand_price'&&release&&release.published===point.published&&release.url===point.url;
+ if(!point.url||!(links?.includes(point.url)||official||corroborated))return {status:'별도 출처 또는 관측 기준'};
+ if(date.includes('T')&&(!['dram_price','nand_price'].includes(id)||date.slice(11,16)+' GMT+8'!==point.session||!date.endsWith('+08:00')))
+  return {status:'동일 세션 미확인'};
+ const units=Object.keys(plot.lines);
+ const index=plot.samples.indexOf(point);
+ if(id==='fed_target_range'&&official){
+  const {lower,upper}=point.value;
+  if(!Number.isFinite(lower)||!Number.isFinite(upper)||lower>upper||units.length!==2||
+     plot.lines['하한 %']?.[index]!==lower||plot.lines['상한 %']?.[index]!==upper||
+     display!==lower.toFixed(2)+'~'+upper.toFixed(2)+'%')throw Error('정책금리 범위 대조 필요');
+  return {status:'동일 발표판 표시 일치',date:point.date,basis:'효력일',value:point.value,
+   unit:'%',source:point.source,url:point.url,upperUrl:point.upperUrl};
+ }
+ if(units.length!==1)return {status:'복수 계열 · 단일값 대조 제외'};
+ const [unit]=units;
+ const value=point.value;
+ if(!Number.isFinite(value)||plot.lines[unit][index]!==value)
+  throw Error(id+' 그래프 원값 불일치');
+ let expected;
+ if(id==='m2'&&unit==='USD 십억')expected=value+' 십억 USD';
+ else if(id==='dram_price'&&unit==='USD/칩'||id==='nand_price'&&unit==='USD/wafer')expected=value+' '+MEMORY_SPOT.unit;
+ else if(id==='gpu_price'&&unit==='USD')expected=gpuOfferPair.sku+' · '+value.toLocaleString('en-US')+' USD/card';
+ else expected=(/^(cpi|ppi|pce)_(core|headline)$/.test(id)?value.toFixed(1):String(value))+' '+unit;
+ if(display!==expected)throw Error(id+' 참고값·그래프 단위 대조 필요');
+ const status=corroborated?'재확인 보도 표시 일치':official?'동일 발표판 표시 일치':'동일 출처·기간 표시 일치';
+ return {status,date:point.date,basis:article?'보도일':'관측 기간',value,unit,source:point.source,url:point.url};
+}
+
 // Reconcile --roles with the exact snapshot used for the replay. File
 // creation is not evidence that a quote was public before a given close.
-export function currentBindings(rows,items,files){
+export function currentBindings(rows,items,files,fx){
  const asOf=rows.at(-1).date;
  const selected=forecast(rows,focusModel,items,true);
  const inputs={};
@@ -205,12 +257,18 @@ export function currentBindings(rows,items,files){
   inputs[id]={file,ticker,generatedOn,date,previousDate,source,kind:'보고',
    pair:{previous:previousValue,current:fields[0],unit}};
  }
- return {asOf,model:selected.model,inputs};
+ const references={};
+ for(const {id} of trackerDefinitions){
+  const input=selected.coverage.used.find(r=>r.id===id);
+  const ref=publicReference(id,trackerReference(id,input,fx,asOf),asOf);
+  references[id]={ref,chart:checkReferencePoint(id,ref,referencePlot(id,asOf))};
+ }
+ return {asOf,model:selected.model,inputs,references};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
- const {indices,items,reads}=await publishedSnapshot(process.argv[2],new Date(),files);
+ const {indices,items,reads,fx}=await publishedSnapshot(process.argv[2],new Date(),files);
  const args=process.argv.slice(3);
  const period=['--previous','--both'].includes(args[0])?args.shift():'--recent';
  if(args.length&&(args.length!==2||args[0]!=='--saved-trends'))throw Error('[--previous|--both] [--saved-trends 보관본.json]');
@@ -221,7 +279,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const output=periods?{periods}:{results};
  if(periods){
   const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
-  output.currentBindings=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,currentBindings(rows,items,files)]));
+  output.currentBindings=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,currentBindings(rows,items,files,fx)]));
   output.datedReports=datedReports(asOf);
   output.rateReceipts={asOf,records:savedRateReceipts(asOf)};
   const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));
