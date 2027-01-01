@@ -1,5 +1,6 @@
 import {validDay} from '../market/phase15-model.mjs';
-// XNYS exchange_calendars 4.13.4, checked 2026-12-31 (https://pypi.org/project/exchange-calendars/4.13.4/).
+export const indexCalendar=Object.freeze({source:'XNYS · exchange_calendars 4.13.4',
+ url:'https://pypi.org/project/exchange-calendars/4.13.4/',checked:'2026-12-31'});
 // Weekday closures only. Short sessions count. Never generate a price or a trading date.
 const closures=new Set([
  '2021-01-01','2021-01-18','2021-02-15','2021-04-02','2021-05-31','2021-07-05','2021-09-06','2021-11-25','2021-12-24',

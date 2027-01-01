@@ -3,7 +3,7 @@ import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
-import {verifiedEtfTotals} from './etf-reconciliation.mjs';
+import {verifiedEtfTotals,etfSessions} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
@@ -213,6 +213,11 @@ function referenceComparisons(id,asOf){
    date&&asOf&&date>asOf?' · 전망 기준일 이후 자료':'')};
  });
  if(id==='dram_price'||id==='nand_price')return chip;
+ if(id==='btc_etf'&&etfSessions&&validDay(asOf)&&asOf>=FARSIDE_B174.checkedOn){
+  const {source,url,checked,note,windowNote}=etfSessions;
+  return [{source,url,comparisonSource:etfComparisonSource,comparisonUrl:FARSIDE_B174.sourceUrl,
+   detail:checked+' 달력 대조 · '+note+' · '+windowNote+' · 모델 입력 제외'+reviewNote(checked,asOf)}];
+ }
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
   return [{source:r.source,url:r.url,detail:r.priorCommittedThrough+' '+r.priorProviderReported+'점 → '+

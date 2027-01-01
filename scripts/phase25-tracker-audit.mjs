@@ -1,3 +1,4 @@
+import {etfSessions} from '../src/phase25/etf-reconciliation.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {checkChange} from './phase25-change-audit.mjs';
@@ -374,6 +375,21 @@ export async function publishedSnapshot(dir,today=new Date(),filesRead){
  return {indices,items,fx,quotes,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
+// Verify against both stored benchmark histories without treating a
+// benchmark close as an ETF observation. Skip shorter historical snapshots.
+export function checkEtfSessions(indices){
+ if(!etfSessions)throw Error('ETF 보관판과 거래일 대조 필요');
+ const {sessions,pending}=etfSessions;
+ for(const symbol of ['NDX','SPX']){
+  const rows=indices.get(symbol);
+  if(!rows?.length||rows[0].date>sessions[0]||rows.at(-1).date<pending)continue;
+  const dates=rows.filter(r=>r.date>=sessions[0]&&r.date<=sessions.at(-1)).map(r=>r.date);
+  if(dates.length!==sessions.length||dates.some((d,i)=>d!==sessions[i])||
+     !rows.some(r=>r.date===pending&&Number.isFinite(r.close)&&r.close>0))
+   throw Error(symbol+' ETF 대조 기간 거래일 불일치');
+ }
+}
+
 export async function audit(dir,today=new Date(),{compareArchived=false,compareRates=false,compareSamples=false,compareHeld=false,compareMajor=false,comparePeriods=false,comparePairs=false,compareFlows=false,compareFunds=false,compareWatch=false,windowCsv=false,caseMatrix=false,sessionMap=false,savedSnapshot}={}){
  const filesRead=savedSnapshot?.files??new Map();
  const {indices,items,fx,quotes,inputIssues,reads,portfolio,publication}=savedSnapshot?.data??await publishedSnapshot(dir,today,filesRead);
@@ -465,6 +481,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
   const {rateReceiptCsv}=await import('./phase25-major-audit.mjs');
   return {rates:await rateReceiptCsv(days[0])};
  }
+ if(compareMajor||compareHeld)checkEtfSessions(indices);
  if(compareHeld||compareSamples||comparePairs||compareMajor||comparePeriods||compareFlows||compareFunds){
   const {majorCsv}=await import('./phase25-major-audit.mjs');
   const report=compareHeld?'held':compareSamples?'samples':comparePairs?'pairs':comparePeriods?'periods':compareFunds?'funds':compareFlows?'flows':'major';

@@ -1,3 +1,4 @@
+import {isKnownIndexSession,indexCalendar} from './index-sessions.mjs';
 import {BTC_ETF_HISTORY_RECEIPT as receipt} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES as blanks,FARSIDE_B186 as review} from '../market/phase15-btc-farside-audit.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -61,3 +62,33 @@ export function etfTotals(f){
 // All three stored records are frozen. Validate the installed edition once.
 export const verifiedEtfTotals=etfTotals(FARSIDE_B174);
 export const verifiedEtfWindow=verifiedEtfTotals&&Object.freeze(etfWindow(FARSIDE_B174));
+
+// Calendar overlap describes the archived audit only. Neither a holiday
+// nor a matching count establishes the provider's reason or a flow value.
+export function etfSessionReview(f=FARSIDE_B174,empty=blanks){
+ if(!etfTotals(f)||empty.length!==f.allBlankCommonRows||new Set(empty).size!==empty.length)return;
+ const missing=new Set(empty);
+ const sessions=[];
+ let closed=0,window=0;
+ for(let t=Date.parse(f.first);t<=Date.parse(f.last);t+=86400000){
+  const date=new Date(t);
+  if(date.getUTCDay()%6===0)continue;
+  const day=date.toISOString().slice(0,10);
+  if(!isKnownIndexSession(day)){
+   closed++;
+   missing.delete(day);
+   continue;
+  }
+  sessions.push(day);
+  if(day>=f.differentFirst&&day<=f.differentLast)window++;
+ }
+ const pending=f.latestAllBlankNotInCoinBoss;
+ if(missing.size||sessions.length!==f.nonblankRows||closed!==empty.length+receipt.weekdayMissing||
+    !isKnownIndexSession(pending)||window!==f.differentDisplayedTotals)return;
+ return Object.freeze({sessions:Object.freeze(sessions),pending,
+  ...indexCalendar,
+  note:f.first+'~'+f.last+' · 미국 주식시장 거래일 '+sessions.length+'일 (달력 계산) · 공통 기간 공란 '+empty.length+
+   '일 모두 휴장일과 겹침 · '+pending+' 공란은 거래일이며 공통 기간 밖 · 공란 원인 미확인 · 0으로 대체하지 않음',
+  windowNote:f.differentFirst+'~'+f.differentLast+' 거래일 '+window+'일과 표시 합계 불일치 건수가 같음 · 날짜별 원표 미보관 · 반올림 후 불일치 날짜 추정 제외'});
+}
+export const etfSessions=etfSessionReview();

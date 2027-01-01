@@ -13,7 +13,7 @@ import {comparisonEvidence} from '../src/phase25/comparison-evidence.mjs';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {referenceHistory,priceIds,referencePlot,directPlot,hostedPlot,chartTiming} from '../src/phase25/reference-history.mjs';
 import {FINRA_REFERENCE} from '../src/market/phase15-finra-reference.mjs';
-import {FARSIDE_B174} from '../src/market/phase15-btc-farside-audit.mjs';
+import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES,FARSIDE_B186} from '../src/market/phase15-btc-farside-audit.mjs';
 import {preview2027 as localPreview} from '../src/market/phase15-annual-preview.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {PUBLIC_GAP_REFS,ICI_DOMESTIC,TF_SERVER_CONTRACT_SECONDARY,CFM_SERVER_CONTRACT_FORECAST} from '../src/market/phase15-public-gap-followup.mjs';
@@ -370,6 +370,8 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());
  assert.deepStrictEqual(FINRA_REFERENCE,finra.FINRA_REFERENCE);
  assert.deepStrictEqual(FARSIDE_B174,flows.FARSIDE_B174);
+ assert.deepStrictEqual(FARSIDE_B174_BLANK_DATES,flows.FARSIDE_B174_BLANK_DATES);
+ assert.deepStrictEqual(FARSIDE_B186,flows.FARSIDE_B186);
  assert.deepStrictEqual(ICI_DOMESTIC,gap.ICI_DOMESTIC);
  assert.deepStrictEqual(localPreview,preview2027);
  assert.deepStrictEqual(MEMORY_SPOT,spot);

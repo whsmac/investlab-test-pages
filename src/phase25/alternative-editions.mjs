@@ -1,3 +1,5 @@
+import {indexCalendar} from './index-sessions.mjs';
+import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {scalarSources} from './scalar-reference.mjs';
 import {historySeries} from './public-history-reference.mjs';
 import {cnnTracker} from './cnn-tracker.mjs';
@@ -189,7 +191,7 @@ for(const [id,s] of scalarSources)historyLinks.set(id,referenceSet([s.url]));
 const excludedReferences=Object.freeze({
  ...closePages,
  nasdaq100:referenceSet([...(closePages.nasdaq100??[]),ndxOverview.source,ndxOverview.url]),
- btc_etf:referenceSet([etfComparisonSource]),
+ btc_etf:referenceSet([etfComparisonSource,FARSIDE_B174.sourceUrl,indexCalendar.source,indexCalendar.url]),
  us2y:referenceSet(['https://fred.stlouisfed.org/data/DGS2',publicIndexReference('us2y','1d').url]),
  dow:closeLinks('dow'),nasdaq:closeLinks('nasdaq'),sox:closeLinks('sox'),
  hy_spread:referenceSet(HY_BOUNDARY_SOURCES.filter(r=>r.asOf==='2026-12-24').map(r=>r.url)),

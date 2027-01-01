@@ -108,3 +108,29 @@ test('공통일 대조 기록은 출처 차이 및 사후 발표를 모델에서
  assert.match(last[15],/기준일 이후/);
  assert.match(trackerReference('btc_etf',null,{},day).note,/758일에서 전 항목 공란 16일 제외 · 742일 중 52일 합계 차이/);
 });
+
+test('ETF blank dates overlap closures but the pending row is a session, never an inferred zero',async()=>{
+ const {etfSessions,etfSessionReview}=await import('../src/phase25/etf-reconciliation.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {checkEtfSessions}=await import('../scripts/phase25-tracker-audit.mjs');
+ const {sessions,pending}=etfSessions;
+ assert.equal(sessions.length,742);
+ assert.equal(sessions.filter(d=>d>='2026-07-06'&&d<='2026-09-16').length,52);
+ assert.equal(pending,'2026-12-28');
+ const wrong=[...flows.FARSIDE_B174_BLANK_DATES];
+ wrong[0]='2024-01-16';
+ assert.equal(etfSessionReview(flows.FARSIDE_B174,wrong),undefined);
+ const reference=date=>trackerReference('btc_etf',null,null,date);
+ assert.ok(!reference('2026-12-28').comparisons.some(r=>r.url===etfSessions.url));
+ const r=reference(day);
+ assert.match(r.display,/미확정/);
+ assert.equal(r.changeLabel,undefined);
+ const calendar=r.comparisons.find(c=>c.url===etfSessions.url);
+ assert.equal(calendar.comparisonUrl,flows.FARSIDE_B174.sourceUrl);
+ assert.match(calendar.detail,/16일 모두 휴장일.*12-28 공란은 거래일.*0으로 대체하지 않음.*전망 기준일 이후 확인/);
+ const rows=[...sessions,pending].map(date=>({date,close:1}));
+ const indices=new Map([['NDX',rows],['SPX',rows.slice()]]);
+ checkEtfSessions(indices);
+ indices.get('SPX')[1]=rows[0];
+ assert.throws(()=>checkEtfSessions(indices),/SPX.*거래일 불일치/);
+});
