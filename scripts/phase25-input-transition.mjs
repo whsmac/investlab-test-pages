@@ -1,4 +1,6 @@
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {referenceRelease} from '../src/phase25/receipt-calendar.mjs';
+import {referenceAvailability,observationSplit,observationComparison} from '../src/phase25/input-routes.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
 const legacy='InvestLab-public-roles-1',format='InvestLab-public-roles-2';
@@ -9,19 +11,54 @@ const check=ok=>{if(!ok)throw Error('공개 입력 비교판의 시점·역할·
 
 // A reference may accompany a direct input (e.g. Yahoo versus H.10).
 // Preserve its own precision and date, never substitute it for the model value.
-function publicReference(ref,asOf){
+// Keep the observation actually selected by the screen when a newer
+// headline is displayed. This is retrospective evidence, never a v3 input.
+function earlierObservation(id,ref,asOf){
+ const row={route:{id},reference:ref};
+ const r=observationSplit(row,asOf);
+ if(!r.later||!r.date)return null;
+ const c=observationComparison(row,r,asOf);
+ const links=[r.url,c.url,...(c.separate?.points??[]).map(p=>p.url)].filter(Boolean);
+ check(links.every(url=>typeof url==='string'&&url.startsWith('https://')));
+ return {
+  date:r.date,source:r.source,kind:r.kind,display:r.value||null,
+  comparison:c.change??c.hold,prior:c.prior??null,
+  disagreement:c.separate?.points.map(p=>p.text)??[],links:[...new Set(links)]
+ };
+}
+function publicReference(id,ref,asOf){
  if(!ref||ref.private||ref.scope==='private-descriptive-only')return null;
  const {date,kind,source,display,url,comparisonHold=null}=ref;
  check(nonempty(date));
+ const {later,label}=referenceAvailability(id,ref,asOf);
+ const event=referenceRelease(id,ref);
+ const release=event?{published:event.published,source:event.source,url:event.url,timing:event.timing}:null;
  return {date,kind,source,display,url:url?.startsWith('https://')?url:null,
-  comparisonHold,conflict:!!ref.conflict,afterCutoff:!!ref.lateRelease||date.slice(0,10)>asOf};
+  comparisonHold,conflict:!!ref.conflict,afterCutoff:later,timing:label,release,earlier:later?earlierObservation(id,ref,asOf):null};
 }
 const nonempty=v=>typeof v==='string'&&!!v.trim();
+function validEarlier(ref,asOf){
+ const e=ref.earlier;
+ if(e===undefined)return true; // Older public snapshots only contain the headline.
+ if(typeof ref.timing!=='string')return false;
+ if(ref.release!==null){
+  const event=ref.release;
+  if(!validDay(event?.published)||!nonempty(event.source)||!nonempty(event.timing)||
+     !nonempty(event.url)||!event.url.startsWith('https://'))return false;
+ }
+ if(e===null)return true;
+ return ref.afterCutoff&&validDay(e?.date)&&e.date<=asOf&&
+  [e.source,e.kind,e.comparison].every(nonempty)&&
+  (e.prior===null||nonempty(e.prior))&&Array.isArray(e.disagreement)&&
+  e.disagreement.every(nonempty)&&(e.disagreement.length?e.disagreement.length===2&&e.display===null:
+   e.display===null||nonempty(e.display))&&Array.isArray(e.links)&&e.links.length>0&&
+  e.links.every(url=>nonempty(url)&&url.startsWith('https://'));
+}
 function validReference(ref,asOf){
  if(ref===null)return true;
  if(!ref||![ref.date,ref.kind,ref.source,ref.display].every(nonempty))return false;
  const day=ref.date.length===7?ref.date+'-01':ref.date.slice(0,10);
- return validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
+ return validEarlier(ref,asOf)&&validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
   (ref.url===null||ref.url?.startsWith?.('https://'))&&
   (ref.comparisonHold===null||nonempty(ref.comparisonHold))&&typeof ref.conflict==='boolean'&&
   typeof ref.afterCutoff==='boolean'&&(day<=asOf||ref.afterCutoff);
@@ -38,6 +75,14 @@ function evidenceChanges(x,y){
  }
  if(a.date!==b.date||a.afterCutoff!==b.afterCutoff)changes.push('참고 기준일·시점 변경');
  if(a.source!==b.source||a.url!==b.url||a.kind!==b.kind)changes.push('참고 출처·분류 변경');
+ if(a.earlier!==undefined&&b.earlier!==undefined){
+  if(a.timing!==b.timing)changes.push('참고 발표·확인 시점 변경');
+  if(['published','source','url','timing'].some(k=>a.release?.[k]!==b.release?.[k]))
+   changes.push('발표·보도 근거 변경');
+  const keys=['date','source','kind','display','comparison','prior','disagreement','links'];
+  if(keys.some(k=>JSON.stringify(a.earlier?.[k])!==JSON.stringify(b.earlier?.[k])))
+   changes.push('기준일 이내 참고 근거 변경');
+ }
  if(a.display!==b.display)changes.push('참고 표시값 변경');
  if(a.conflict!==b.conflict||a.comparisonHold!==b.comparisonHold)changes.push('참고 충돌·비교 보류 변경');
  return changes;
@@ -52,7 +97,7 @@ export function publicRoles(audit){
   results[symbol]={asOf,model,rows:definitions.map(d=>{
    const o=d.observation;
    const pair=o?.publishedPair&&d.role==='직접 입력'?{previous:o.publishedPair.previousValue,current:o.values[0],unit:o.unit}:null;
-   return {id:d.id,label:d.label,role:d.role,pair,reference:publicReference(d.reference,asOf),date:o?.date??d.window?.effective??null,
+   return {id:d.id,label:d.label,role:d.role,pair,reference:publicReference(d.id,d.reference,asOf),date:o?.date??d.window?.effective??null,
     previous:o?.previousDate??null,source:o?.source??d.window?.source??d.intake?.source??null,
     kind:o?.classification??(d.role==='미사용'?null:'보고 일정'),
     events:d.sessions.map(s=>s.split(' · ')[0]),basis:o?.description??null};
@@ -111,11 +156,19 @@ export function compareRoles(before,after){
    if(late.length)lines.push('기준일 이후 참고 · '+trackerDefinitions.filter(d=>late.includes(d.id)).map(d=>d.label).join(', '));
    for(const {id,label} of trackerDefinitions){
     const ref=next[symbol].get(id).reference;
+    const e=ref?.earlier;
+    if(e){
+     const detail=e.disagreement.length?e.disagreement.join(' / '):
+      [e.date+' 관측',e.source,e.display].filter(Boolean).join(' · ');
+     lines.push('- '+label+' · '+e.kind+' · '+detail+' · '+e.comparison+' · 모델 제외');
+    }
     if(ref?.conflict)lines.push('- '+label+' · '+(ref.comparisonHold||'출처 대조 보류'));
    }
   }
   const full=before.format===format&&after.format===format;
   if(!full)lines.push('이전 형식 포함 · 참고 근거와 직접 입력 관측쌍의 값은 비교하지 않았습니다.');
+  const partial=full&&[a,b].some(r=>r.rows.some(d=>d.reference&&d.reference.earlier===undefined));
+  if(partial)lines.push('이전 자료에 발표 시점·이전 관측 구분 없음 · 해당 항목은 공통 필드만 비교합니다.');
   const changes=new Map();
   for(const {id,label} of trackerDefinitions){
    const x=old[symbol].get(id),y=next[symbol].get(id);
@@ -132,7 +185,10 @@ export function compareRoles(before,after){
     changes.get(key).push(key===reason?label+' ('+x.role+' → '+y.role+')':label);
    }
   }
-  if(!changes.size)lines.push(!full?'기존 형식의 역할·일정 표기가 같습니다.':'47개 지표의 역할과 근거 표기가 같습니다.');
+  if(!changes.size){
+   const unchanged=full?'47개 지표의 역할과 근거 표기가 같습니다.':'기존 형식의 역할·일정 표기가 같습니다.';
+   lines.push('',partial?'공통 비교 항목의 변동이 없습니다.':unchanged);
+  }
   for(const [key,list] of changes)lines.push('- '+key+' '+list.length+'개 · '+list.join(', '));
  }
  return lines.join('\n');

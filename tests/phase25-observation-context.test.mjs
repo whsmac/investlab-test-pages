@@ -22,3 +22,28 @@ test('prior quotes retain their actual basis and do not override holds',()=>{
  assert.match(observationContext(row('sox'),day),/보고 종가 9825.07 pt/);
  assert.equal(observationContext({...spread,reference:{...spread.reference,comparisonHold:'보류'}},day),undefined);
 });
+
+test('offline role snapshots retain the earlier reading, conflicting reports and separate release dates',async()=>{
+ const {publicRoles,compareRoles}=await import('../scripts/phase25-input-transition.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const definitions=trackerDefinitions.map(({id})=>({id,role:'미사용',sessions:[],
+  reference:['cnn_fear_greed','vix','fear_greed','fed_assets'].includes(id)?row(id).reference:null}));
+ const result={definitions,asOf:day,model:'v3'};
+ const a=publicRoles({date:'2026-12-31',results:{NDX:result,SPX:result}});
+ const b=structuredClone(a);
+ const ref=id=>b.results.NDX.rows.find(r=>r.id===id).reference;
+ const cnn=ref('cnn_fear_greed').earlier;
+ assert.equal(cnn.display,null);
+ assert.equal(cnn.links.length,2);
+ assert.match(cnn.disagreement[1],/52점.*2026-12-31 확인/);
+ assert.equal(ref('fear_greed').earlier.display,'12점');
+ assert.equal(ref('fed_assets').release.published,'2026-12-28');
+ ref('fed_assets').release.published='2026-12-27';
+ ref('vix').earlier.display='15.56점';
+ const diff=compareRoles(a,b);
+ assert.match(diff,/기준일 이내 참고 근거 변경 1개 · VIX/);
+ assert.match(diff,/발표·보도 근거 변경 1개/);
+ assert.doesNotMatch(diff,/직접 입력 관측값·단위 변경/);
+ cnn.date='2026-12-30';
+ assert.throws(()=>compareRoles(a,b),/cnn_fear_greed/);
+});
