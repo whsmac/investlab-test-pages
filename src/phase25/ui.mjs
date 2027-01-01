@@ -60,6 +60,38 @@ export function pointControls(reading,move){
  };
 }
 
+// Touch starts undecided. Let the browser handle vertical pan without
+// overwriting the selected observation or the synchronized comparison.
+export function chartPointer(node,pick){
+ let touch;
+ node.onpointerdown=e=>{
+  if(e.pointerType!=='touch'){
+   if(e.button===0){
+    node.setPointerCapture?.(e.pointerId);
+    pick(e);
+   }
+   return;
+  }
+  touch=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+ };
+ function move(e,release){
+  if(touch?.id!==e.pointerId)return;
+  const dx=Math.abs(e.clientX-touch.x),dy=Math.abs(e.clientY-touch.y);
+  if(!touch.drag&&Math.max(dx,dy)>=7){
+   if(dy>=dx){touch=null;return;}
+   touch.drag=true;
+  }
+  if(release||touch.drag)pick(e);
+  if(release)touch=null;
+ }
+ node.onpointermove=e=>{
+  if(e.pointerType==='touch')move(e,false);
+  else if(e.pointerType==='mouse'||e.buttons)pick(e);
+ };
+ node.onpointerup=e=>move(e,true);
+ node.onpointercancel=()=>{touch=null;};
+}
+
 export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead,readingNote}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
@@ -179,7 +211,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   const index=pixels.reduce((best,x,i)=>Math.abs(x-offset)<Math.abs(pixels[best]-offset)?i:best,0);
   selectPoint(index);
  }
- canvas.onpointerdown=canvas.onpointermove=pick;
+ chartPointer(canvas,pick);
  canvas.onkeydown=e=>{
   const index={ArrowLeft:selected-1,ArrowDown:selected-1,ArrowRight:selected+1,ArrowUp:selected+1,Home:0,End:labels.length-1}[e.key];
   if(!Number.isInteger(index))return;

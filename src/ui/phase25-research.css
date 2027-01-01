@@ -195,3 +195,12 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 }
 .route-filters button:disabled:not([aria-pressed=true]){opacity:.6;cursor:default}
 .route-reset{margin:0 0 10px;color:var(--blue)}
+.route-overview button[aria-current=true]{
+ border-color:var(--blue);box-shadow:inset 4px 0 var(--blue);background:#172d47
+}
+.reference-plot .observation-stamp{
+ display:block;color:#bedafa;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;word-break:keep-all
+}
+@media(min-width:700px){
+ .reference-plot .observation-stamp{display:inline;margin-left:12px}
+}

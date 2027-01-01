@@ -1,6 +1,6 @@
 import {briefingLink} from '../phase25/public-news.mjs';
 import {axisTicks,levelScale} from '../phase25/chart-axis.mjs';
-import {linkIndex,pointControls} from '../phase25/ui.mjs';
+import {linkIndex,pointControls,chartPointer} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
@@ -217,15 +217,11 @@ function pick(event) {
   const index = Math.round((event.clientX-chart.getBoundingClientRect().left-left)/step);
   inspect(Math.max(0,Math.min(points.length-1,index)),true);
 }
-chart.onpointerdown = event=>{
-  if(points&&step)chart.setPointerCapture(event.pointerId);
-  pick(event);
-};
+chartPointer(chart,pick);
 chart.onpointerleave = event=>{
   if(event.pointerType==='mouse'&&points&&marker)inspect(probe.valueAsNumber);
 };
 probe.onblur=()=>{if(points&&marker)inspect(probe.valueAsNumber);};
-chart.onpointermove = event => {if(event.pointerType==='mouse'||event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
 linkIndex(ticker);

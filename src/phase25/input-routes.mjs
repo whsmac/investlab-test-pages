@@ -334,6 +334,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   const card=el(grid,'button');
   card.type='button';
   card.dataset.id=route.id;
+  if(route.id===state.visited)card.setAttribute('aria-current','true');
   el(card,'span',route.label);
   const statusLine=el(card,'span');
   const display=routeDisplay(input,reference);
@@ -414,6 +415,11 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  return card=>{
   box.open=true;
   overview.open=true;
+  if(card){
+   grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
+   card.setAttribute('aria-current','true');
+   state.visited=card.dataset.id;
+  }
   const target=card&&!card.hidden?card:overview.querySelector('summary');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:target===card?'center':'start'});
@@ -598,6 +604,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      chart.samples?v=>referenceValue(r.id,v):undefined;
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
+    const stamp=citation&&el(citation.querySelector('summary'),'span');
+    if(stamp)stamp.className='observation-stamp';
     // Only reuse a point if both its observation date and source still match.
     const readings=state.readings??=new Map();
     const saved=readings.get(r.id);
@@ -608,6 +616,9 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      observed=i;
      const sample=chart.samples[i];
      readings.set(r.id,{date:chart.labels[i],url:sample.url,source:sample.source});
+     const {published}=samplePublication(sample,asOf);
+     stamp.textContent=[chart.labels[i],chart.kind,published&&published!==chart.labels[i]&&
+      published+' 발표·보도'].filter(Boolean).join(' · ');
      if(!citation.open||!dates)return;
      dates.selectedIndex=i;
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];
