@@ -40,7 +40,12 @@ export function publicReference(id,ref,asOf){
   comparisonHold,conflict:!!ref.conflict,afterCutoff:later,timing:label,release,earlier:later?earlierObservation(id,ref,asOf):null};
 }
 const nonempty=v=>typeof v==='string'&&!!v.trim();
-function validEarlier(ref,asOf){
+function validEarlier(id,ref,asOf){
+ if(ref.priorReview!=null){
+  const expected=priorReview(id,asOf);
+  if(!expected||!ref.afterCutoff||ref.earlier!==null||
+     Object.keys(expected).some(k=>expected[k]!==ref.priorReview[k]))return false;
+ }
  const e=ref.earlier;
  if(e===undefined)return true; // Older public snapshots only contain the headline.
  if(typeof ref.timing!=='string')return false;
@@ -48,11 +53,6 @@ function validEarlier(ref,asOf){
   const event=ref.release;
   if(!validDay(event?.published)||!nonempty(event.source)||!nonempty(event.timing)||
      !nonempty(event.url)||!event.url.startsWith('https://'))return false;
- }
- if(ref.priorReview){
-  const {date,checked,source,url,note}=ref.priorReview;
-  if(!ref.afterCutoff||!validDay(date)||!validDay(checked)||date>checked||checked>=asOf||
-     !nonempty(source)||!nonempty(note)||!nonempty(url)||!url.startsWith('https://'))return false;
  }
  if(e===null)return true;
  if(e?.event){
@@ -67,11 +67,11 @@ function validEarlier(ref,asOf){
    e.display===null||nonempty(e.display))&&Array.isArray(e.links)&&e.links.length>0&&
   e.links.every(url=>nonempty(url)&&url.startsWith('https://'));
 }
-function validReference(ref,asOf){
+function validReference(id,ref,asOf){
  if(ref===null)return true;
  if(!ref||![ref.date,ref.kind,ref.source,ref.display].every(nonempty))return false;
  const day=ref.date.length===7?ref.date+'-01':ref.date.slice(0,10);
- return validEarlier(ref,asOf)&&validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
+ return validEarlier(id,ref,asOf)&&validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
   (ref.url===null||ref.url?.startsWith?.('https://'))&&
   (ref.comparisonHold===null||nonempty(ref.comparisonHold))&&typeof ref.conflict==='boolean'&&
   typeof ref.afterCutoff==='boolean'&&(day<=asOf||ref.afterCutoff);
@@ -135,7 +135,7 @@ function validate(data){
     [d.date,d.previous,d.source,d.kind,d.basis].every(s=>s===null||typeof s==='string')&&
     (!numeric.has(d.role)||d.date&&d.source&&['보고','추정'].includes(d.kind)));
    if(data.format===format){
-    if(!validReference(d.reference,r.asOf))throw Error(id+" 참고 근거 확인 필요");
+    if(!validReference(id,d.reference,r.asOf))throw Error(id+" 참고 근거 확인 필요");
     check(d.pair===null||d.role==='직접 입력'&&nonempty(d.pair?.unit)&&
      Number.isFinite(d.pair.previous)&&Number.isFinite(d.pair.current));
    }

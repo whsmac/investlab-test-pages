@@ -3,6 +3,19 @@ from scripts.phase25_replay_timing import paired_scores, release_interval, windo
 
 
 class ReportTiming(unittest.TestCase):
+    def test_prior_review_does_not_borrow_later_source_or_kind(self):
+        review = dict(date='2026-12-16', checked='2026-12-25', source='CFTC',
+                      note='선물 포지션 보고', url='https://www.cftc.gov/')
+        item = dict(verifiedInput=None, reviewRoute='기준일 이후 보류', priorReview=review,
+                    release={'published': '2026-12-29'}, referenceKind='추정', source='ICI')
+        fields = evidence_columns(item, '2026-12-28')
+        self.assertEqual(fields[0], review['date'])
+        self.assertIn('수치 보류', fields[1])
+        self.assertNotIn('추정', fields[2])
+        self.assertEqual(fields[3:5], [review['source'], review['url']])
+        self.assertIn('2026-12-25 확인', fields[-1])
+        self.assertIn('2026-12-29 발표', fields[-1])
+
     def test_common_errors_require_identical_calendar_and_shared_input(self):
         binding = dict(ticker='SPX', file='index.json', generatedOn='2026-01-31')
         decision = dict(binding, previousValue=104, value=105, unit='pt')

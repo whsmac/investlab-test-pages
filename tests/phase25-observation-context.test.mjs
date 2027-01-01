@@ -51,3 +51,23 @@ test('offline role snapshots retain the earlier reading, conflicting reports and
  cnn.date='2026-12-30';
  assert.throws(()=>compareRoles(a,b),/cnn_fear_greed/);
 });
+
+test('archived review receipts cannot move between indicators or become observations',async()=>{
+ const {publicRoles,compareRoles}=await import('../scripts/phase25-input-transition.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const asOf='2026-12-28';
+ const definitions=trackerDefinitions.map(({id})=>({id,role:'미사용',sessions:[],
+  reference:trackerReference(id,null,null,asOf)}));
+ const result={definitions,asOf,model:'v3'};
+ const a=publicRoles({date:'2026-12-31',results:{NDX:result,SPX:result}});
+ const b=structuredClone(a);
+ const ref=id=>b.results.NDX.rows.find(r=>r.id===id).reference;
+ const btc=ref('btc_etf');
+ assert.ok(btc.priorReview);
+ compareRoles(a,b);
+ btc.earlier=ref('fed_assets').earlier;
+ assert.throws(()=>compareRoles(a,b),/btc_etf/);
+ btc.earlier=null;
+ btc.priorReview=ref('institutional_buying').priorReview;
+ assert.throws(()=>compareRoles(a,b),/btc_etf/);
+});

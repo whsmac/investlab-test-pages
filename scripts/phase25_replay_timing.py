@@ -264,7 +264,7 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
             key = row['id']
             ref = refs[key] or {}
             prior_review = ref.get('priorReview')
-            if prior_review and (not ref.get('afterCutoff') or key not in ('institutional_buying', 'btc_etf')
+            if prior_review and (ref.get('earlier') is not None or not ref.get('afterCutoff') or key not in ('institutional_buying', 'btc_etf')
                                  or not day(prior_review['date']) <= day(prior_review['checked']) < snapshot
                                  or not prior_review['source'] or not prior_review['note']
                                  or not prior_review['url'].startswith('https://')):
@@ -467,6 +467,12 @@ def evidence_columns(item, cutoff):
     if route == '기준일 이후 보류':
         published = (item.get('release') or {}).get('published')
         reason = published + ' 발표·보도' if published and published > cutoff else item['referenceDate'] + ' 관측·확인'
+        review = item.get('priorReview')
+        if review:
+            # This date identifies the reviewed report, not a usable observation.
+            return [review['date'], '보고서 기준일 · 수치 보류', '보고 · 대조 전용',
+                    review['source'], review['url'],
+                    f"{review['checked']} 확인 · {review['note']} · {reason} 기준일 이후 · 입력 제외"]
         return [None, '시점 보류', item['referenceKind'], item['source'], item['referenceUrl'],
                 reason + ' · 기준일 이후 · 입력 제외']
     evidence = item[{'그래프': 'chartCheck', '별도 보관값': 'supplementalCheck',
