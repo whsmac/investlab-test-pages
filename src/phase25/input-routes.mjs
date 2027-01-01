@@ -453,7 +453,7 @@ function archivedReading(id,asOf){
  if(a&&eligible(a)&&a.date<p.date&&!p.comparisonHold&&!p.excludeChange&&move?.prior===a.date&&
     Number.isFinite(move.delta)&&(!p.daily||move.value===a.value&&move.url===a.url)){
   comparison={start:a.date,end:p.date,prior:a.date+' '+format(a),url:a.url,
-   change:pointChange(p),basis:move.gapNote||'보관 관측값 비교'};
+   change:pointChange(p),basis:[plot.basis,move.gapNote].filter(Boolean).join(' · ')||'보관 관측값 비교'};
  }
  return {date:p.date,value:format(p),source:p.source,url:p.url,kind:plot.kind,
   receipt:p.receipt,event,note,excluded,creditChecked:p.credit?.checked,archivedComparison:comparison};
@@ -506,6 +506,26 @@ export function laterCaption(r){
   event?.published,event?.timing,later.source].filter(Boolean).join(' · ');
 }
 
+// A chart may show a different edition or unit from the card. Only attach
+// its previous quote and basis when both plotted endpoints reconcile.
+function matchesReading(id,reading,chart,asOf){
+ const [a,b]=chart.samples.slice(-2);
+ if(!a?.source||!b?.source||!chart.kind||!chart.basis||!b.url?.startsWith('https://')||
+    chart.labels.length!==chart.samples.length||
+    (a.source!==b.source&&b.daily?.url!==a.url)||
+    [a,b].some(p=>samplePublication(p,asOf).status==='later')||
+    comparisonIndex(chart,chart.samples.length-1)!==chart.samples.length-2)return false;
+ const [unit]=Object.keys(chart.lines);
+ const values=chart.lines[unit];
+ if(values.length!==chart.samples.length||values.at(-2)!==a.value||values.at(-1)!==b.value)return false;
+ if(id==='gpu_price')return !!priorQuote(id,chart,reading.date,reading.value);
+ const match=/^([-+]?\d+(?:\.(\d+))?)\s+(.+)$/.exec(reading.value.replaceAll(',',''));
+ if(!match||Number(match[1])!==Number(b.value.toFixed(match[2]?.length??0)))return false;
+ if(id==='m2')return unit==='USD 십억'&&match[3]==='십억 USD';
+ if(id==='nand_price')return unit==='USD/wafer'&&match[3]==='USD (공개 호가 세션 평균)';
+ return match[3]===unit;
+}
+
 // Compare only the observation selected for this cutoff. A newer headline
 // and any separate series keep their own changes, units and provenance.
 export function observationComparison(row,r,asOf,chartFor){
@@ -513,7 +533,7 @@ export function observationComparison(row,r,asOf,chartFor){
  if(input){
   const pair=r.value&&inputPairSource(input,asOf);
   if(!pair||!input.changeLabel)return {hold:'직전 공개 입력값 확인 보류'};
-  return {start:input.previousDate,end:input.date,change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
+  return {start:input.previousDate,end:input.date,basis:pair.source,change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
  }
  if(r.later){
   if(r.review)return {hold:'같은 기준의 수치 미확인',basis:r.review.source};
@@ -579,13 +599,14 @@ export function observationComparison(row,r,asOf,chartFor){
     !r.date.startsWith(end)||!Number.isFinite(a.value)||!Number.isFinite(b.value)||
     !a.url?.startsWith('https://')||a.published>asOf||b.published>asOf||
     Object.keys(chart.lines).length!==1)return {change,prior};
+ if(r.value!==ref.display||!matchesReading(id,r,chart,asOf))return {change,basis:'그래프 대조 보류 · 관측값·시점·단위 또는 출처 확인 필요'};
  if(b.monthly?.label===change&&!b.monthly.gap&&b.monthly.note?.startsWith(start+' '))
   return {change,start,end,prior:b.monthly.note.split(' · ')[0],url:a.url,basis:'표시 상승률 기준 · 전월 대비'};
  if(!pair||(pair.gap&&!change.startsWith(start+' 대비 '))||pair.prior!==start||pair.value!=null&&pair.value!==a.value||
     pair.url&&pair.url!==a.url)return {change,prior};
  const unit=Object.keys(chart.lines)[0];
  const label=prior||start+' '+a.value.toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+unit;
- return {change,start,end,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
+ return {change,start,end,basis:chart.basis,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
 }
 
 // Show only the verified comparison pair for the displayed edition.
@@ -599,19 +620,9 @@ export function displayComparisonContext(row,asOf,chart){
  const pair=observationComparison(row,reading,asOf,()=>chart);
  if(!pair.change||!pair.prior||!pair.url||!pair.start||!pair.end)return;
  if(input)return '직전 보고 · '+pair.prior;
- const [a,b]=chart?.samples?.slice(-2)??[];
- if(!a||!b||a.url!==pair.url||!a.source||!b.source||!chart.kind||
-    (a.source!==b.source&&b.daily?.url!==a.url)||
-    chart.labels.at(-2)!==pair.start||chart.labels.at(-1)!==pair.end||
-    [a,b].some(p=>samplePublication(p,asOf).status==='later'))return;
- const [unit]=Object.keys(chart.lines);
- const values=chart.lines[unit];
- if(values.at(-2)!==a.value||values.at(-1)!==b.value)return;
- const match=/^([-+]?\d+(?:\.(\d+))?)\s+(.+)$/.exec(ref.display.replaceAll(',',''));
- if(!match||Number(match[1])!==Number(b.value.toFixed(match[2]?.length??0)))return;
- const expected=id==='m2'?'십억 USD':id==='nand_price'?'USD (공개 호가 세션 평균)':unit;
- if(match[3]!==expected||(id==='m2'&&unit!=='USD 십억')||
-    (id==='nand_price'&&unit!=='USD/wafer'))return;
+ const b=chart?.samples?.at(-1);
+ if(!b||pair.url!==chart.samples.at(-2)?.url||pair.start!==chart.labels.at(-2)||pair.end!==chart.labels.at(-1)||
+    !matchesReading(id,reading,chart,asOf))return;
  if(id==='margin_debt'&&b.url===ref.url&&b.source===ref.source&&b.date.slice(0,7)===ref.date&&validDay(ref.finraReview))
   return [chart.kind,pair.prior,laterCheck(ref.finraReview,asOf),'발표일 미확인'].filter(Boolean).join(' · ');
  if(b.receipt?.late&&b.date===ref.date&&reading.receipt?.collectedAt===b.receipt.collectedAt)

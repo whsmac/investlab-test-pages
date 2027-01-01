@@ -370,3 +370,28 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
  assert.match(read('institutional_buying').review.source,/CFTC/);
  assert.match(read('btc_etf').review.note,/최초 게시일 미확인/);
 });
+
+test('관측 비교는 표시값과 그래프 양쪽 끝이 일치할 때만 원문과 산정 기준을 연결한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const rows=day=>inputRoutes({used:[],excluded:[]},true,{},day);
+ const day='2026-12-29',current=rows(day);
+ for(const id of ['m2','bank_reserves','sofr','cdx_hy','gpu_price','nand_price','institutional_buying']){
+  const row=current.find(x=>x.route.id===id),chart=referencePlot(id,day);
+  const point=observationSplit(row,day);
+  const compare=()=>observationComparison(row,point,day,()=>chart);
+  assert.equal(compare().basis,chart.basis,id);
+  assert.equal(compare().url,chart.samples.at(-2).url,id);
+  const line=Object.values(chart.lines)[0];
+  line[line.length-2]+=1;
+  assert.equal(compare().url,undefined,id);
+  assert.match(compare().basis,/그래프 대조 보류/);
+  line[line.length-2]=chart.samples.at(-2).value;
+  point.value+=' 단위 오류';
+  row.reference.display=point.value;
+  assert.equal(compare().url,undefined,id);
+ }
+ const prior='2026-12-28',earlier=rows(prior);
+ const basis=id=>observationSplit(earlier.find(x=>x.route.id===id),prior).archivedComparison.basis;
+ assert.match(basis('bank_reserves'),/수요일 지급준비금 잔액/);
+ assert.match(basis('cdx_hy'),/가격 중앙값.*전일 대비 아님/);
+});
