@@ -155,6 +155,7 @@ test('non-series summaries separate provider estimates, missing margins and blan
  const {reportFacts}=await import('../src/phase25/report-samples.mjs');
  const at=id=>reportFacts(id,'2026-12-29');
  assert.deepEqual(at('btc_etf').facts.map(p=>p[1]),['690일','52일','16일']);
+ assert.match(at('btc_etf').timing,/2026-12-28 공란은 공통 기간 밖 · CoinBoss 미수록 · 순유입 0이 아님/);
  assert.equal(at('nasdaq100_growth_margin').facts.at(-1)[1],'미확보');
  assert.equal(at('sp500_growth_margin').facts.length,3);
  assert.equal(at('pension_buying').links.length,2);
@@ -364,6 +365,10 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  assert.equal(at('pension_buying').points[0].value,32);
  const note=id=>separateReference(id,at(id),day);
  assert.match(note('pension_buying'),/Goldman 2026-12-18 32 십억 USD .*BofA 2026-12-17 83 십억 USD · 합산 제외/);
+ const fund=trackerReference('btc_etf',null,{},day);
+ for(const patch of [{date:'2026-12-28'},{conflict:false},{url:'https://example.org'}])
+  assert.equal(comparisonEvidence('btc_etf',{...fund,...patch},day),undefined);
+ assert.match(note('btc_etf'),/2026-12-28 공란 별도/);
  assert.match(note('btc_etf'),/742일 중 반올림 후 717일 일치 · 순유입 미확정/);
  assert.match(note('nasdaq100_futures'),/28,021.25 \/ 28,201.5 pt · 정산가 미확인/);
  assert.match(note('hbm_price'),/보도 추정 \+62 USD\/스택/);

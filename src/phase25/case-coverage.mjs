@@ -1,3 +1,4 @@
+import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {SOFR_METHOD} from '../market/phase15-nyfed-sofr-policy.mjs';
 import {caseReports,caseDifference,earlierCase,caseTiming,mixedTiming,pairTiming} from './case-reports.mjs';
 import {caseSupplements,relatedEvidence,heldEvidenceType} from './case-supplements.mjs';
@@ -48,7 +49,7 @@ function reportCoverage(records,previous,cases,asOf){
 // series. A date outside the flagged ranges does not verify a total.
 function fundWindowReview(previous,cases,asOf){
  const audit=FARSIDE_B174;
- if(!validDay(asOf)||asOf<audit.checkedOn)return null;
+ if(!verifiedEtfTotals||!validDay(asOf)||asOf<audit.checkedOn)return null;
  const dayStatus=date=>{
   if(date===audit.latestAllBlankNotInCoinBoss)return 'Farside 공란 · CoinBoss 미수록';
   if(date<audit.first||date>audit.last)return '공통 대조 기간 밖';

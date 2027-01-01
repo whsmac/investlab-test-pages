@@ -26,7 +26,10 @@ test('ETF discrepancies are counts, blank days are excluded, receipt must match'
   {...p,value:690},{...p,value:717});
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/742일 중 표시 합계 52일 불일치 .*25일 불일치/);
  assert.match(conflictEvidence(d,day,{flows,coin})[0],/49,129.474 − Farside 일별 표시 합계 49,145.5 = -16.026/);
- for(const patch of [{matchedAtOneDecimal:732},{matchedDisplayedTotals:705},{footerRounded:49145},{sumCoinBoss:49129},{coinBossMinusFarsideDaily:-16.526},{unit:'usd'}]){
+ for(const patch of [{farsideDateRows:758},{coinBossRows:759},{coinBossOnly:1},
+  {differentFirst:'2024-01-15'},{differentLast:f.pageDate},
+  {pageDate:f.last},{latestAllBlankNotInCoinBoss:f.last},{sourceUrl:'https://example.org'},
+  {matchedAtOneDecimal:732},{matchedDisplayedTotals:705},{footerRounded:49145},{sumCoinBoss:49129},{coinBossMinusFarsideDaily:-16.526},{unit:'usd'}]){
   assert.throws(()=>conflictEvidence(d,day,{flows:{...flows,FARSIDE_B174:{...f,...patch}},coin}),/불일치/);
  }
  assert.throws(()=>conflictEvidence(d,day,{flows,coin:{...coin,BTC_ETF_HISTORY_RECEIPT:{...coin.BTC_ETF_HISTORY_RECEIPT,sha:'other'}}}),/불일치/);

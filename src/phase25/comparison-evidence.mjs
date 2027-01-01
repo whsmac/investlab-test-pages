@@ -3,32 +3,12 @@
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,
  PENSION_MID_REVISION,SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
 import {NQ_RTH_REFERENCE,publicIndexReference} from '../market/phase15-index-public-history.mjs';
-import {BTC_ETF_HISTORY_RECEIPT as receipt} from '../market/phase15-btc-etf-local-history.mjs';
+import {verifiedEtfTotals} from './etf-reconciliation.mjs';
+export {etfTotals} from './etf-reconciliation.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {stackReports} from './chip-references.mjs';
 import {annual} from './earnings.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-
-// Compare the archived provider totals only. A rounded footer has a
-// different precision from the sum of the displayed daily amounts.
-export function etfTotals(f){
- const {sumCoinBoss:coin,sumFarsideDisplayedDaily:daily,footerRounded:footer}=f;
- if(receipt.sha!==f.coinBossSha||receipt.count!==f.commonDateRows||receipt.first!==f.first||receipt.last!==f.last||
-    f.unit!=='million_usd'||![coin,daily,footer].every(Number.isFinite)||
-    Math.round(daily)!==footer||f.fullSeriesEqual!==false)return;
- const {nonblankRows:n,allBlankCommonRows:blank,matchedNonblank:exact,matchedNonblankAtOneDecimal:rounded}=f;
- if(!validDay(f.checkedOn)||f.checkedOn<f.last||
-    ![n,blank,exact,rounded].every(v=>Number.isInteger(v)&&v>=0)||
-    n+blank!==f.commonDateRows||blank!==receipt.zeroRows||exact>rounded||rounded>n||
-    exact+blank!==f.matchedDisplayedTotals||rounded+blank!==f.matchedAtOneDecimal||
-    n-exact!==f.differentDisplayedTotals||n-rounded!==f.differentAfterRounding)return;
- const gap=Number((coin-daily).toFixed(3));
- if(gap!==f.coinBossMinusFarsideDaily||Number((coin-footer).toFixed(3))!==f.coinBossMinusFarsideFooter)return;
- const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});
- return '공란 '+blank+'일 제외 · 표시값 일치 '+exact+'일 · 반올림 후 추가 일치 '+(rounded-exact)+
-  '일 · 반올림 후 불일치 '+(n-rounded)+'일 · 보관 집계 대조 (백만 USD) · CoinBoss '+fmt(coin)+' − Farside 일별 표시 합계 '+fmt(daily)+
-  ' = '+fmt(gap)+' · 표 하단 반올림 합계 '+fmt(footer)+' 제외 · 출처 간 차이로 일별 순유입 증감 아님';
-}
 
 export function sides(id,ref,asOf){
  if(id==='nasdaq100_futures'){
@@ -60,8 +40,8 @@ export function sides(id,ref,asOf){
  }
  if(id==='btc_etf'){
   const f=FARSIDE_B174;
-  const totals=etfTotals(f);
-  if(f.checkedOn>asOf||!totals)return;
+  const totals=verifiedEtfTotals;
+  if(f.checkedOn>asOf||!totals||!ref.conflict||ref.date!==f.checkedOn||ref.url!==f.sourceUrl)return;
   const base={date:f.last,url:f.sourceUrl};
   return ['Farside / CoinBoss 대조 기록 · '+f.first+'부터 공란 제외 '+f.nonblankRows+'일 중 합계 일치 · '+f.checkedOn+' 점검 · 일치 건수는 일 단위 · '+totals,'일',
    {...base,label:'표시값 일치',value:f.matchedNonblank},
@@ -203,7 +183,8 @@ export function separateReference(id,evidence,asOf){
    return '별도 참고 · 연말 매수 '+kind+' · Goldman '+a.date+' '+left+' '+unit+
     ' / BofA '+b.date+' '+right+' '+unit+' · 합산 제외';
   case 'btc_etf':
-   text='공란 제외 '+FARSIDE_B174.nonblankRows+'일 중 반올림 후 '+right+'일 일치 · 순유입 미확정';break;
+   text='공란 제외 '+FARSIDE_B174.nonblankRows+'일 중 반올림 후 '+right+'일 일치 · 순유입 미확정'+
+    ' · '+FARSIDE_B174.latestAllBlankNotInCoinBoss+' 공란 별도';break;
   case 'sox_forward_pe':
    text='Nasdaq 선행 P/E '+kind+' · 두 발표판 '+left+' / '+right+'배';break;
   case 'sp500_growth_margin':

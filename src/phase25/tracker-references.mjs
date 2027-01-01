@@ -1,3 +1,4 @@
+import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
@@ -569,7 +570,7 @@ function supplementalBasis(id,r,asOf,gap){
   return spxBoyce.source+' '+spxBoyce.asOf+' 월간 추정 '+spxBoyce.value+'배 · 정확한 일자 미확인 · 연준 수치와 증감 비교 제외';
  if(id==='sp500_growth_margin'&&annual.published<=asOf&&annual.margin===r.value)
   return annual.source+' '+annual.target+' 이익 성장률 '+annual.earnings+'% 추정 · 순이익률과 수치가 같아도 별개 항목';
- if(id==='btc_etf'&&FARSIDE_B174.checkedOn<=asOf){
+ if(id==='btc_etf'&&FARSIDE_B174.checkedOn<=asOf&&verifiedEtfTotals){
   const a=FARSIDE_B174;
   return 'Farside / CoinBoss '+a.first+' ~ '+a.last+' 대조 · 공란 제외 '+a.nonblankRows+
    '일 중 표시 합계 일치 '+a.matchedNonblank+'일 · 소수 첫째 자리 일치 '+a.matchedNonblankAtOneDecimal+'일 · 순유입 추정 제외';
@@ -807,6 +808,7 @@ export function publicSnapshot(id,asOf){
  }
  if(id==='btc_etf'){
   const r=FARSIDE_B174;
+  if(!verifiedEtfTotals)return;
   return {conflict:r.differentDisplayedTotals>0,source:etfComparisonSource,url:r.sourceUrl,asOf:r.checkedOn,display:'일별 순유입 미확정',kind:'대조 기록 · 수치 제외',
    note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일에서 전 항목 공란 '+r.allBlankCommonRows+'일 제외 · '+r.nonblankRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 소수 첫째 자리 반올림 후에도 '+r.differentAfterRounding+
     '일 차이 · 공란은 0이 아님'};

@@ -1,3 +1,4 @@
+import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 // Display-only observations from existing 1.5 reports. Never infer a close
 // or a release time from an observation date.
 import {adjacentPeriods} from './observation-status.mjs';
@@ -139,16 +140,13 @@ export function reportFacts(id,asOf){
  if(!validDay(asOf))return null;
  if(id==='btc_etf'){
   const a=FARSIDE_B174,receipt=BTC_ETF_HISTORY_RECEIPT;
-  if(receipt.sha!==a.coinBossSha||receipt.first!==a.first||receipt.last!==a.last||
-     receipt.count!==a.commonDateRows||a.matchedNonblankAtOneDecimal+a.differentAfterRounding!==a.nonblankRows)return null;
-  if(a.checkedOn>asOf||a.matchedNonblank+a.differentDisplayedTotals!==a.nonblankRows||
-     a.nonblankRows+a.allBlankCommonRows!==a.commonDateRows)return null;
+  if(a.checkedOn>asOf||!verifiedEtfTotals)return null;
   return {basis:'Farside / CoinBoss · '+a.first+'~'+a.last+' · '+a.checkedOn+' 대조 · 공통 '+a.commonDateRows+'일',kind:'대조 기록 · 순유입액 제외',
-   timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · 공란은 순유입 0이 아님',
+   timing:'공통 관측 종료 '+a.last+' · Farside 자료일 '+a.pageDate+' · '+a.checkedOn+' 대조 · '+a.latestAllBlankNotInCoinBoss+' 공란은 공통 기간 밖 · CoinBoss 미수록 · 순유입 0이 아님',
    citations:[{label:'Farside · '+a.pageDate+' 자료 · '+a.checkedOn+' 대조',url:a.sourceUrl},
     {label:'CoinBoss · '+receipt.retrievedAt.slice(0,10)+' UTC 보관본 · 소수 첫째 자리 반올림 후에도 '+a.differentAfterRounding+
      '일 불일치 · 공란은 0으로 처리하지 않음 · API 설명',url:BTC_ETF_HISTORY_DOC}],
-   links:[a.sourceUrl,BTC_ETF_HISTORY_DOC],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공란',a.allBlankCommonRows+'일']]};
+   links:[a.sourceUrl,BTC_ETF_HISTORY_DOC],facts:[['표시 합계 일치',a.matchedNonblank+'일'],['합계 불일치',a.differentDisplayedTotals+'일'],['공통 기간 공란',a.allBlankCommonRows+'일']]};
  }
  if(id==='pension_buying'){
   const mid=PENSION_MID_REVISION,b=mid.alternate;
