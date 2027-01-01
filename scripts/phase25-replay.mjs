@@ -15,7 +15,8 @@ import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {publicReference,publicRoles} from './phase25-input-transition.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
-import {HBM_GB_REPORTS,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
+import {annual} from '../src/phase25/earnings.mjs';
+import {CNN_BENZINGA_HISTORY,HBM_GB_REPORTS,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
  PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
@@ -122,7 +123,11 @@ export function datedReports(asOf){
  };
  const reports={};
  for(const [id,kind] of Object.entries(kinds)){
-  const samples=referencePlot(id,asOf)?.samples??[];
+  // The visible CNN chart is capped and excludes same-day articles. Use
+  // the retained reports instead, keeping publication and close distinct.
+  const samples=id==='cnn_fear_greed'?CNN_BENZINGA_HISTORY.points.map(p=>({
+   ...p,source:CNN_BENZINGA_HISTORY.source,publicationKind:'2차 마감 보도 · 공식 종가 미확인'
+  })):referencePlot(id,asOf)?.samples??[];
   for(const point of samples){
    const {date,source,release,editionDate}=point;
    const published=official[id]?release?.day:point.published;
@@ -153,6 +158,12 @@ export function datedReports(asOf){
   cite('nasdaq100_growth_margin',r,r.asOf,r.published,r.quarter??'향후 12개월');
  for(const r of [PENSION_PRIOR_REPORTS.month,PENSION_PRIOR_REPORTS.quarter,PENSION_NOVEMBER_REPORT])
   cite('pension_buying',r,r.modelAsOf,r.publishedOn,r.target+'까지 전망');
+ // The same projection can be cited by different outlets. Index the
+ // precise document used for the supplemental pair, not an extra forecast.
+ cite('sp500_growth_margin',{...annual,kind:'추정/전망'},null,annual.published,
+  annual.target+' 이익 성장률·순이익률 공통 인용판');
+ const pension=PENSION_MID_REVISION;
+ cite('pension_buying',pension,pension.date,pension.published,pension.target+' 전망 · 별도 인용판');
  const alt=PENSION_MID_REVISION.alternate;
  cite('pension_buying',alt,alt.date,alt.published,alt.target+'까지 별도 기관 전망');
  // Keep citation metadata only. The alternate definitions cannot supply
@@ -406,6 +417,30 @@ export function currentBindings(rows,items,files,fx,plots){
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }
+// A citation can cover several periods or several metrics. Match its actual
+// publication and observation, not just the provider or a shared URL.
+export function linkSupplement(id,point,reports,asOf){
+ const {date,published,url}=point;
+ if(!published){
+  const reason={
+   btc:'StatMuse 일말 관측일만 확인',
+   nasdaq100_futures:'정규장 세션 날짜만 확인',
+   btc_etf:'제공사 대조 점검일은 발표일과 별도',
+   nasdaq100_growth_margin:'Chart in Motion 조회 기준일만 확인 · 산정일 미확인',
+   cpi_headline:'BLS 갱신형 역사표 · 최초 발표판 미연결',
+   cpi_core:'BLS 후속 발표판의 과거 관측 · 최초 발표판 미연결'
+  }[id];
+  return ['발표·보도일 미확인',reason].filter(Boolean).join(' · ');
+ }
+ if(!validDay(published)||published<date)throw Error(id+' 별도 근거 발표일 오류');
+ if(published>asOf)return '기준일 이후 발표·보도';
+ const matches=reports.filter(r=>r.published===published&&(r.url===url||r.observationUrl===url)&&
+  (id==='sp500_growth_margin'?r.date===null&&date===published:r.date?.slice(0,date.length)===date));
+ if(matches.length!==1)throw Error(id+' 별도 근거 발표판 누락·중복');
+ if(published===asOf)return '기준일 당일 · 종가 전 공개 미확인';
+ return id==='sp500_growth_margin'?'이전 발표판 · 산정일 미확인':'이전 발표·보도';
+}
+
 // Join the existing audited tracker comparison to the same replay snapshot.
 // Chart and tracker changes can use different units, periods or providers.
 export function trackerComparison({id,comparison,changeAudit:a},bindings){
@@ -506,7 +541,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    const {path}=bindings;
    for(const d of review.results[symbol].definitions){
     const tracker=trackerComparison(d,bindings);
-    if(tracker.extra)tracker.extra.series=supplementalSeries(d.id,tracker.extra.points,plots.get(d.id+'@'+bindings.asOf),bindings.asOf);
+    if(tracker.extra){
+     const {points}=tracker.extra;
+     tracker.extra.series=supplementalSeries(d.id,points,plots.get(d.id+'@'+bindings.asOf),bindings.asOf);
+     for(const p of points)p.timing=linkSupplement(d.id,p,output.datedReports[d.id]??[],bindings.asOf);
+    }
     bindings.references[d.id].tracker=tracker;
    }
    if(review.results[symbol].models.length!==1||model.name!==models[focusModel]||

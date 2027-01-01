@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1268,4 +1268,26 @@ test('a post-cutoff tracker change cannot stand in for the earlier chart compari
  assert.equal(run().alignment,'사후 참고');
  ref.afterCutoff=false;
  assert.throws(run,/불일치/);
+});
+
+test('retained CNN articles are independent of the chart cap and respect the publication cutoff',async()=>{
+ const {CNN_BENZINGA_HISTORY}=await import('../src/market/phase15-use-followup.mjs');
+ const day='2026-12-29',rows=datedReports(day).cnn_fear_greed;
+ const expected=CNN_BENZINGA_HISTORY.points.filter(r=>r.published<=day);
+ assert.deepEqual(rows.map(r=>r.url),expected.map(r=>r.url));
+ assert.equal(new Set(rows.map(r=>r.url)).size,rows.length);
+ assert.match(linkSupplement('cnn_fear_greed',expected.at(-1),rows,day),/당일/);
+ assert.match(linkSupplement('cnn_fear_greed',CNN_BENZINGA_HISTORY.points.at(-1),rows,day),/이후/);
+});
+
+test('an identical report URL cannot substitute another observation period or edition',()=>{
+ const cutoff='2026-12-29',reports=datedReports(cutoff);
+ const r=reports.retail_buying[0],check=rows=>linkSupplement('retail_buying',r,rows,cutoff);
+ assert.match(check(reports.retail_buying),/당일/);
+ assert.throws(()=>check([r,r]),/중복/);
+ assert.throws(()=>check([{...r,date:'2024-11-30'}]),/누락/);
+ assert.throws(()=>check([{...r,published:'2026-12-28'}]),/누락/);
+ const c=reports.cpi_core.at(-1);
+ assert.match(linkSupplement('cpi_core',{date:'2026-11',published:c.published,url:c.observationUrl},[c],cutoff),/이전/);
+ assert.match(linkSupplement('cpi_core',{date:'2025-11',url:c.observationUrl},[c],cutoff),/미확인/);
 });

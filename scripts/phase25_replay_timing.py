@@ -521,6 +521,8 @@ def tracker_columns(item, cutoff):
         title = p.get('label', '')
         publication = ' · 발표/보도 ' + p['published'] if p.get('published') else ''
         text = f"{p['date']} {title} {p['value']} {unit}{publication}".replace('  ', ' ')
+        if p.get('timing'):
+            text += ' · ' + p['timing']
         if not proof:
             return text
         if unit != proof['unit']:
