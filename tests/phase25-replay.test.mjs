@@ -702,3 +702,24 @@ test('partial observations use dated vintages and never infer dates from descrip
  assert.equal(entry({toVintage:'2025-12'}).unconfirmed,true);
  assert.equal(entry({toVintage:'2025-12-07'}).unconfirmed,false);
 });
+
+test('같은 자료의 공개 시점은 각 사례 종료일 기준이며 문서 위치만 있으면 수치에서 제외한다',async()=>{
+ const {caseSupplements,evidenceTiming}=await import('../src/phase25/case-supplements.mjs');
+ const {indexEvidence}=await import('../scripts/phase25-reference-coverage.mjs');
+ const d={id:'nasdaq100_growth_margin',label:'나스닥100 성장률'};
+ const unique=new Map(),asOf='2026-12-29';
+ for(const [symbol,end,key] of [['NDX','2026-11-12','before'],['SPX','2026-11-05','same']]){
+  const points=caseSupplements(d.id,{start:'2026-10-16',end},asOf).filter(p=>p.published==='2026-11-05');
+  assert.equal(points.length,2);
+  assert.equal(evidenceTiming(points,end)[key],2);
+  for(const p of points){
+   indexEvidence(unique,symbol,asOf,end,d,p);
+   indexEvidence(unique,symbol,asOf,end,d,p);
+   assert.throws(()=>indexEvidence(unique,symbol,asOf,end,d,{...p,value:0}),/불일치/);
+  }
+ }
+ assert.equal(unique.size,2);
+ for(const row of unique.values())assert.equal(row.uses.size,2);
+ assert.deepEqual(evidenceTiming([{value:null},{value:0,published:'2026-11'},{value:{lower:1,upper:3},published:'2026-12'}],'2026-11-05'),
+  {before:0,same:0,after:1,unknown:1});
+});

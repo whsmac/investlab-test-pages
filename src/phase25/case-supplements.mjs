@@ -204,3 +204,20 @@ export function heldEvidenceType(points){
  if(points.some(p=>Number.isFinite(p.value)||isRange(p.value)))return 'evidence';
  return points.length?'documents':'unmatched';
 }
+
+// Count distinct supporting values separately from the case comparisons.
+// Document locations have no numeric observation, including when dated.
+export function evidenceTiming(points,end){
+ const counts={before:0,same:0,after:0,unknown:0};
+ for(const p of points??[]){
+  if(!Number.isFinite(p.value)&&!isRange(p.value))continue;
+  const date=p.vintage??p.published;
+  const known=validDay(date)||validDay(date+'-01');
+  if(!validDay(end)||!known||p.disputed)counts.unknown++;
+  else if(date===end)counts.same++;
+  else if(date>end)counts.after++;
+  else if(date===end.slice(0,7)||p.unconfirmed)counts.unknown++;
+  else counts.before++;
+ }
+ return counts;
+}

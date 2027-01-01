@@ -3,7 +3,7 @@
 import {el,select} from './ui.mjs';
 import {caseReports,caseTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {relatedEvidence,caseSupplements,heldEvidenceType} from './case-supplements.mjs';
+import {relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
 import {quoteBreak} from './public-breaks.mjs';
 
@@ -50,7 +50,8 @@ export function sessionRecord(row,session,asOf,item){
 const fmt=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6});
 const value=v=>Number.isFinite(v)?fmt.format(v):v?fmt.format(v.lower)+'~'+fmt.format(v.upper):'';
 const signed=v=>(v>0?'+':'')+value(v);
-function render(host,id,r){
+const timingNames={before:'종료일 전',same:'종료일 당일',after:'종료일 이후',unknown:'시점 미확인'};
+function render(host,id,r,counts){
  host.replaceChildren();
  host.dataset.role=r.role;
  el(host,'strong',r.role);
@@ -62,6 +63,10 @@ function render(host,id,r){
   el(host,'div',[r.from,r.to].filter(Boolean).join(' → '));
  }
  el(host,'div',r.timing);
+ if(!r.reason&&Object.values(counts).some(Boolean)){
+  const summary=Object.entries(counts).filter(([,n])=>n).map(([key,n])=>timingNames[key]+' '+n+'건').join(' · ');
+  el(host,'div','별도 수치(모델 제외) · '+summary).className='case-support';
+ }
  if(r.reason&&r.points?.length){
   const samples=r.points.filter(p=>p.value!=null);
   const panel=el(host,'div');
@@ -74,7 +79,8 @@ function render(host,id,r){
    el(panel,'span',[p.date,p.kind,p.timing].filter(Boolean).join(' · '));
   }else if(samples.length){
    el(panel,'span','수치 '+samples.length+'건 · 모델 제외');
-   if(samples.some(p=>p.unconfirmed))el(panel,'span','종료일 전 공개 미확인 포함');
+   el(panel,'span',Object.entries(counts).filter(([,n])=>n).map(([k,n])=>timingNames[k]+' '+n+'건').join(' · '));
+   if(counts.same)el(panel,'span','당일 마감 전 공개 여부 미확인');
   }else el(panel,'span','문서 '+r.points.length+'건 · 수치 미확인');
  }
  if(!r.reason)el(host,'div',[r.kind,r.source].filter(Boolean).join(' · '));
@@ -128,7 +134,8 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  const picker=select(wrap,'사례 종료일',Object.fromEntries([...sessions].map(([end,s])=>[end,s.start+' → '+end])));
  const roles=['전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
  const heldRoles=Object.keys(heldLabels);
- roles.push(...heldRoles);
+ const categories=Object.fromEntries(Object.keys(timingNames).map(k=>['support-'+k,k]));
+ roles.push(...heldRoles,...Object.keys(categories));
  const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,heldLabels[k]??k])));
  role.value=roles.includes(state.caseRole)?state.caseRole:'전체';
  const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'};
@@ -197,10 +204,15 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
    const card=parent.querySelector('.route-overview').children[i];
    const host=panels[i]??=el(card,'div');
    host.className='case-day-card';
-   render(host,id,record);
+   entries[i].counts=evidenceTiming(record.points,session.end);
+   render(host,id,record,entries[i].counts);
   }
   for(const option of role.options){
    const key=option.value;
+   if(Object.hasOwn(categories,key)){
+    const period=categories[key];
+    option.textContent='별도 수치 포함 · '+timingNames[period]+' '+entries.filter(e=>e.counts[period]).length+'개';
+   }
    if(heldRoles.includes(key))option.textContent='보류 · '+heldLabels[key]+' '+entries.filter(e=>e.support===key).length+'개';
   }
   for(const option of timing.options){
@@ -211,8 +223,8 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
   rendered=picker.value;
  }
  picker.onchange=()=>{sync();refresh();};
- return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value),
-  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value)&&
+ return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
+  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
   (timing.value==='all'||entries[i].publication===timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
 }
