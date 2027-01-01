@@ -4,6 +4,7 @@ import {reportSamples} from './report-samples.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 import {VIX_B185_SOURCE_AUDIT as vix,VIX_CBOE_HISTORY,VIX_FRED_SERIES} from '../market/phase15-vix-policy.mjs';
+import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {FRED_LOCAL_SOURCES} from '../market/phase15-fred-local-history.mjs';
 import {disposition} from './source-gaps.mjs';
 import review from './gap-snapshot.mjs';
@@ -11,6 +12,11 @@ import review from './gap-snapshot.mjs';
 // Review dates describe source availability, not historical publication dates.
 const gaps=disposition(Date.parse(review.preparedAt));
 export function reviewColumns(id){
+ if(id==='btc_etf'){
+  const a=FARSIDE_B174;
+  return [a.checkedOn,'Farside / CoinBoss · B174 보고 합계 대조',
+   a.first+'~'+a.last+' · 공통 '+a.commonDateRows+'일 · 표시 합계 불일치 '+a.differentDisplayedTotals+'일 · 일별 값 미보존',a.sourceUrl];
+ }
  if(id==='vix')return [vix.reviewedOn,'Cboe / FRED VIXCLS 보고 종가',
   vix.first+'~'+vix.commonThrough+' · '+vix.matchingCloses+'일 일치 기록 · 원자료 미보존',VIX_CBOE_HISTORY+' '+VIX_FRED_SERIES];
  if(id==='hy_spread'){

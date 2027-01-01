@@ -48,23 +48,28 @@ function reportCoverage(records,previous,cases,asOf){
 function fundWindowReview(previous,cases,asOf){
  const audit=FARSIDE_B174;
  if(!validDay(asOf)||asOf<audit.checkedOn)return null;
- const review=(start,end)=>{
-  const prior=previous.get(end);
-  if(!validDay(prior)||prior>=end||prior<start)return '직전 거래일 미확인';
-  const days=[prior,end];
-  if(days.includes(audit.latestAllBlankNotInCoinBoss))return 'Farside 공란 · CoinBoss 미수록';
-  if(prior<audit.first||end>audit.last)return '공통 대조 기간 밖';
-  const flags=days.map(farsideB174Disposition);
-  if(flags.includes('source-unconfirmed'))return '원표 공란';
-  if(flags.includes('different-provider-total'))return '합계 불일치 구간';
+ const dayStatus=date=>{
+  if(date===audit.latestAllBlankNotInCoinBoss)return 'Farside 공란 · CoinBoss 미수록';
+  if(date<audit.first||date>audit.last)return '공통 대조 기간 밖';
+  const flag=farsideB174Disposition(date);
+  if(flag==='source-unconfirmed')return '원표 공란';
+  if(flag==='different-provider-total')return '합계 불일치 구간';
   return '기록상 경고 없음 · 개별 값 미검증';
  };
+ const review=(start,end)=>{
+  const prior=previous.get(end);
+  if(!validDay(prior)||prior>=end||prior<start)return {end,status:'직전 거래일 미확인',days:[]};
+  const days=[prior,end].map(date=>({date,status:dayStatus(date)}));
+  const status=['Farside 공란 · CoinBoss 미수록','공통 대조 기간 밖','원표 공란','합계 불일치 구간']
+   .find(reason=>days.some(d=>d.status===reason))??days[0].status;
+  return {end,prior,status,days};
+ };
  const windows=cases.filter(c=>validDay(c.start)&&validDay(c.end)&&c.start<c.end&&c.end<=asOf)
-  .map(({start,end})=>({end,prior:previous.get(end),status:review(start,end)}));
+  .map(({start,end})=>review(start,end));
  const counts=new Map();
  for(const {status} of windows)counts.set(status,(counts.get(status)??0)+1);
  return {source:'Farside / CoinBoss · B174',url:audit.sourceUrl,kind:'보고 · 사후 대조 기록',asOf:audit.checkedOn,
-  cases:windows.length,windows,current:review('',asOf),
+  cases:windows.length,windows,current:review('',asOf).status,
   limitation:audit.checkedOn+' 대조 · '+audit.first+' ~ '+audit.last+' · 모델 입력 제외 · '+
    [...counts].map(([status,n])=>status+' '+n+'건').join(' / ')};
 }
@@ -240,7 +245,11 @@ export function referenceCase(id,session,e,h,readReport){
   return {...base,...w,note:(w.singleDay?'하루만 확인 · 증감 제외 · ':'')+note};
  }
  const w=h.windows.find(p=>p.end===end);
- if(id==='btc_etf')return {...base,reason:w?.status??'합계 미확인',note:'보관판 점검 기록 · 일별 수치 아님',toUrl:h.url};
+ if(id==='btc_etf'){
+  const checks=w?.days?.map(d=>d.date+' '+d.status).join(' / ');
+  return {...base,reason:w?.status??'합계 미확인',note:[h.asOf+' 보관판 점검 기록 · 일별 수치 아님',checks].filter(Boolean).join(' · '),
+   checks,toUrl:h.url};
+ }
  if(id==='institutional_buying'){
   if(!w)return {...base,reason:'구간 내 종료일 전 보도된 유효한 연속 두 주 미확인'};
   const {prior:a,latest:b,conflicts}=w;

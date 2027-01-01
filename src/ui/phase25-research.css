@@ -261,3 +261,10 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-day-card .case-support{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--edge);padding-top:6px;color:#c6daee}
 #app .case-day-card .case-support b{font-size:18px;color:white}
 .case-date button[hidden]{display:none}
+.case-levels:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#app .case-levels button{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:10px 12px;background:#122339;color:#c6daee;border:1px solid var(--edge);font-size:15px}
+.case-levels strong{font-size:22px;color:white;font-variant-numeric:tabular-nums}
+#app .case-levels button[aria-pressed=true]{background:#184977;border-color:#78c6ff}
+@media(max-width:800px){.case-levels:not([hidden]){grid-template-columns:1fr}#app .case-levels button{padding:6px 10px}}
+.by-case-level .route-overview button>:not(:first-child):not(.case-overview){display:none}
+.by-case-level .case-overview em{font-size:21px}

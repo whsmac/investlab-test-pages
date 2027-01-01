@@ -736,3 +736,24 @@ test('펀드 수급 후속 보도의 근삿값은 기존 보고값과 구분하�
  assert.match(points[1].kind,/근삿값/);
  assert.equal(caseDifference(id,record),undefined);
 });
+
+test('과거 수치 분류는 단일값과 별도 근거를 구분하고 문서만 있는 사례는 수치로 계산하지 않는다',async()=>{
+ const {evidenceLevel}=await import('../src/phase25/case-overview.mjs');
+ const s={total:30,pairs:0,singles:0,held:30,documentHolds:4,unmatched:26};
+ assert.equal(evidenceLevel(s),'noValue');
+ assert.equal(evidenceLevel({...s,supportedHolds:1,unmatched:25}),'supportOnly');
+ assert.equal(evidenceLevel({...s,held:29,singles:1,supportedHolds:1}),'singleOnly');
+ assert.equal(evidenceLevel({...s,held:28,singles:1,pairs:1}),'paired');
+ assert.equal(evidenceLevel(undefined),undefined);
+});
+
+test('BTC ETF의 두 거래일은 서로 다른 대조 상태를 유지하고 자금 흐름으로 대체하지 않는다',async()=>{
+ const {referenceCoverage,referenceCase}=await import('../src/phase25/case-coverage.mjs');
+ const id='btc_etf',session={start:'2026-08-20',end:'2026-09-17'};
+ const h=referenceCoverage(id,new Map([[session.end,'2026-09-16']]),[session],'2026-12-29');
+ const r=referenceCase(id,session,null,h);
+ assert.match(r.checks,/2026-09-16 합계 불일치 구간 .*2026-09-17 기록상 경고 없음/);
+ assert.equal(r.reason,'합계 불일치 구간');
+ assert.equal(r.fromValue,undefined);
+ assert.equal(r.toValue,undefined);
+});

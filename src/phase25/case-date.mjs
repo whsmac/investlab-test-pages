@@ -63,6 +63,7 @@ function render(host,id,r,counts){
   el(host,'div',[r.from,r.to].filter(Boolean).join(' → '));
  }
  el(host,'div',r.timing);
+ if(r.checks)el(host,'div',r.checks).className='case-support';
  if(!r.reason&&Object.values(counts).some(Boolean)){
   const summary=Object.entries(counts).filter(([,n])=>n).map(([key,n])=>timingNames[key]+' '+n+'건').join(' · ');
   el(host,'div','별도 수치(모델 제외) · '+summary).className='case-support';
@@ -106,7 +107,7 @@ export function publicCsv(data,numeric=false){
 export function selectedCaseCsv(symbol,asOf,session,entries){
  const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B','단위',
   '보고·추정','출처','원문 A','발표·보도일 A','원문 B','발표·보도일 B','상한 원문','보류 사유','당시 공개 구분','대조 결과',
-  '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로']];
+  '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로','거래일별 대조 기록(수치 아님)']];
  const raw=v=>Number.isFinite(v)?v:v==null?'':v.lower+'~'+v.upper;
  for(const {id,label,record:r} of entries){
   const delta=caseDifference(id,r);
@@ -115,7 +116,7 @@ export function selectedCaseCsv(symbol,asOf,session,entries){
    r.from,r.reason?'':raw(r.fromValue),r.to,r.reason?'':raw(r.toValue),r.unit,r.kind,r.source,
    r.fromUrl,r.fromEdition,r.toUrl,r.toEdition,r.upperUrl,r.reason,
    caseTiming(id,r.direct?{...r,status:r.role}:r,session.end),r.timing,delta?.value,delta?.upper,delta?.unit,
-   r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','',''])]);
+   r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','','']),r.checks]);
  }
  return publicCsv(data,true);
 }

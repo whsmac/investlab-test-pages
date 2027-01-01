@@ -711,10 +711,11 @@ test('case export separates direct direction votes from retrospective evidence a
  assert.equal(direct.length,caseColumns.length);
  assert.deepEqual(direct.slice(0,4),[3,2,0,1]);
  assert.deepEqual(direct.slice(6,9),[1,0,1]);
- assert.equal(direct.at(-1),1);
+ assert.equal(direct.at(-2),1);
+ assert.equal(direct.at(-1),'두 값 대조 가능');
  const ref=caseFields({caseCounts:{pairs:1,singles:0,held:2,publication:{before:0,after:1,unknown:0},
   supportedHolds:1,documentHolds:0,unmatched:1,unconfirmed:1}});
- assert.deepEqual(ref.slice(9),[0,1,0,1,0,1,1,undefined]);
+ assert.deepEqual(ref.slice(9),[0,1,0,1,0,1,1,undefined,'두 값 대조 가능']);
  assert.ok(caseFields({}).every(v=>v===''));
 });
 

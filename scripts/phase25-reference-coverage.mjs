@@ -1,3 +1,4 @@
+import {evidenceLabel} from '../src/phase25/case-overview.mjs';
 import {caseSupplements,relatedEvidence,heldEvidenceType,evidenceValue} from '../src/phase25/case-supplements.mjs';
 import {caseReports,caseTiming,caseDifference,reviewColumns} from '../src/phase25/case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
@@ -253,11 +254,13 @@ export function caseSummaryCsv(results){
       row.documentHolds!==c.documentHolds||row.unmatched!==c.unmatched||row.supportedHolds!==c.supportedHolds||row.singleDay!==c.singleDay||row.partial!==c.partial||row.unconfirmed!==c.unconfirmed||row.alternate!==c.alternate||row.late!==c.late||row.extra!==c.extra||row.sampled!==c.sampled)throw Error(symbol+' '+id+' 화면·사례 대조 건수 불일치');
   }
  }
- return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수','별도 수치가 있는 사례 수(모델 제외)','문서 위치만 확인한 사례 수','보류 중 별도 거래일 참고','종료일 이후 발표·보도 또는 인용판 포함(본 대조)','별도 수치 중 종료일 전 공개 미확인 사례 수','보류 중 한 달만 확인한 사례 수','보류 중 하루만 확인한 사례 수','보류 중 별도 수치가 있는 사례 수(중복 합산 제외)','참고 대조 · 두 값 모두 종료일 전 공개','참고 대조 · 종료일 이후 공개판 포함','참고 대조 · 공개 시점 미확인','보류 중 문서 위치만 확인','보류 중 별도 근거 없음','중복 제외 수치(별도 근거 포함)','다른 지수와 공유한 수치(중복 합산 제외)'],
+ return encodeCsv([['지수','전망 기준일','지표 ID','지표',...states,'보류 사유','공개 시점 구분','선행 대조 건수(중복 합산 제외)','별도 출처 검토일','검토 대상','원자료 확인 범위','근거 링크·제약','구간 내 별도 표본이 있는 보류 사례 수','별도 수치가 있는 사례 수(모델 제외)','문서 위치만 확인한 사례 수','보류 중 별도 거래일 참고','종료일 이후 발표·보도 또는 인용판 포함(본 대조)','별도 수치 중 종료일 전 공개 미확인 사례 수','보류 중 한 달만 확인한 사례 수','보류 중 하루만 확인한 사례 수','보류 중 별도 수치가 있는 사례 수(중복 합산 제외)','참고 대조 · 두 값 모두 종료일 전 공개','참고 대조 · 종료일 이후 공개판 포함','참고 대조 · 공개 시점 미확인','보류 중 문서 위치만 확인','보류 중 별도 근거 없음','중복 제외 수치(별도 근거 포함)','다른 지수와 공유한 수치(중복 합산 제외)','과거 사례 수치 분류'],
   ...Array.from(summary.values(),({base,counts,holds,publication,supportedHolds,documentHolds,unmatched,timings,earlier,sampled,extra,links,alternate,late,unconfirmed,partial,singleDay})=>[...base,...counts,
    Array.from(holds,([reason,n])=>reason+' ('+n+'건)').join(' · '),
    Array.from(timings,([label,n])=>label+' ('+n+'건)').join(' · '),earlier,...reviewColumns(base[2]),sampled,extra,links,alternate,late,unconfirmed,partial,singleDay,supportedHolds,publication.before,publication.after,publication.unknown,documentHolds,unmatched,
-   ...(totals.get(base[0]+'|'+base[2])??[0,0])])]);
+   ...(totals.get(base[0]+'|'+base[2])??[0,0]),
+   evidenceLabel({total:counts.reduce((a,b)=>a+b,0),pairs:counts[0]+counts[2],singles:counts[3],held:counts[1]+counts[4],
+    direct:counts[0]+counts[1]>0,supportedHolds,documentHolds,unmatched})])]);
 }
 
 // Distinct public observations, not votes. Keep versions and publication dates

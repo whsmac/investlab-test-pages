@@ -332,11 +332,13 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
    filters[0].button.click();return;
   }
   const terms=search.value.toLowerCase().trim().split(/\s+/);
-  const matches=keywords.map((text,i)=>{
-   if((byDate&&!dates.include(i))||(history&&!history.include(i)))return false;
+  const searched=keywords.map((text,i)=>{
+   if(byDate&&!dates.include(i))return false;
    const index=byDate?normalize([rows[i].route.id,rows[i].route.label,dates.text(i)].join(' ')):history?.active()?text+' '+normalize(history.text(i)):text;
    return terms.every(term=>index.includes(term));
   });
+  history?.updateCounts(i=>searched[i]&&(!active||active.includes(i)));
+  const matches=searched.map((found,i)=>found&&(!history||history.include(i)));
   for(const {name,button,members} of filters){
    button.hidden=!!byDate&&!dateFilter({name});
    const count=members.filter(i=>matches[i]).length;

@@ -10,23 +10,35 @@ export function caseStats({input,caseCounts:c}){
  if(c)return {...c,total:c.pairs+c.singles+c.held};
 }
 
+// Mutually exclusive by the strongest available historical evidence.
+export function evidenceLevel(s){
+ if(!s?.total)return;
+ if(s.pairs)return 'paired';
+ if(s.singles)return 'singleOnly';
+ if(s.supportedHolds)return 'supportOnly';
+ if(s.held===s.total&&(s.direct||s.documentHolds+s.unmatched===s.held))return 'noValue';
+}
+const levels={paired:'두 값 대조 가능',singleOnly:'단일값까지 확인',supportOnly:'별도 수치만 확인',noValue:'과거 수치 미확보'};
+
+export const evidenceLabel=s=>levels[evidenceLevel(s)]??'';
+
 // Append only public aggregates to the existing download. Empty means
 // inapplicable or unavailable, while a measured zero stays numeric.
 export const caseColumns=['과거 사례 수','두 값 대조','단일값','비교 제외·보류','주요 제외·보류 사유','주요 사유 건수',
  '직접 입력 · 같은 방향','직접 입력 · 반대 방향','직접 입력 · 보합 포함',
  '참고 대조 · 종료일 전 공개','참고 대조 · 이후 공개판 포함','참고 대조 · 공개 시점 미확인',
- '보류 · 별도 수치','보류 · 문서 위치만','보류 · 별도 근거 없음','별도 수치 중 종료일 전 공개 미확인 사례 수','직접 입력 · 지수와 관측일이 다른 비교(중복 합산 제외)'];
+ '보류 · 별도 수치','보류 · 문서 위치만','보류 · 별도 근거 없음','별도 수치 중 종료일 전 공개 미확인 사례 수','직접 입력 · 지수와 관측일이 다른 비교(중복 합산 제외)','과거 사례 수치 분류'];
 export function caseFields(row){
  const s=caseStats(row);
  if(!s)return Array(caseColumns.length).fill('');
  const d=s.directions,p=s.publication;
  return [s.total,s.pairs,s.singles,s.held,s.topCount?s.topReason:'',s.topCount||'',
   d?.same,d?.opposite,d?.flat,p?.before,p?.after,p?.unknown,
-  s.supportedHolds,s.documentHolds,s.unmatched,s.unconfirmed,s.offsets];
+  s.supportedHolds,s.documentHolds,s.unmatched,s.unconfirmed,s.offsets,evidenceLabel(s)];
 }
 
 function notes(s){
- return [s.topCount&&'주요 사유 · '+s.topReason+' '+s.topCount+'건',
+ return [!s.pairs&&levels[evidenceLevel(s)],s.topCount&&'주요 사유 · '+s.topReason+' '+s.topCount+'건',
   s.offsets&&'지수와 관측일이 다른 비교 '+s.offsets+'건',
   s.directions&&('같은 방향 '+s.directions.same+' · 반대 방향 '+s.directions.opposite+' · 보합 포함 '+s.directions.flat),
   !s.direct&&s.held&&('보류 중 별도 수치 '+s.supportedHolds+' · 문서 위치만 '+s.documentHolds+' · 별도 근거 없음 '+s.unmatched),
@@ -56,6 +68,7 @@ export function caseOverview(parent,rows,state,refresh,dated=false){
   current:['현재값',()=>true],
   ...(dated?{date:['사례 종료일별 대조',()=>true]}:{}),
   history:['과거 사례 전체',s=>!!s],
+  ...Object.fromEntries(Object.entries(levels).map(([key,label])=>[key,[label,s=>evidenceLevel(s)===key]])),
   complete:['모든 사례에서 두 값 대조',s=>s&&s.pairs===s.total],
   partial:['일부 사례에서 두 값 대조',s=>s?.pairs>0&&s.pairs<s.total],
   missing:['두 값 대조 없음',s=>s?.pairs===0],
@@ -70,13 +83,38 @@ export function caseOverview(parent,rows,state,refresh,dated=false){
  const choices=Object.fromEntries(Object.entries(modes).map(([key,[label]])=>[key,label]));
  const picker=select(parent,'목록 보기',choices);
  picker.parentElement.className='case-mode';
+ const summary=el(parent,'div');
+ summary.className='case-levels';
+ const buttons=new Map();
+ for(const [key,label] of Object.entries(levels)){
+  const button=el(summary,'button');
+  button.type='button';
+  el(button,'strong');
+  el(button,'span',label);
+  button.onclick=()=>{
+   picker.value=picker.value===key?'history':key;
+   picker.onchange();
+  };
+  buttons.set(key,button);
+ }
  picker.value=Object.hasOwn(modes,state.caseMode)?state.caseMode:'current';
  function sync(){
   state.caseMode=picker.value;
+  parent.classList.toggle('by-case-level',buttons.has(picker.value));
+  summary.hidden=picker.value!=='history'&&!buttons.has(picker.value);
+  for(const [key,button] of buttons)button.setAttribute('aria-pressed',String(key===picker.value));
   parent.classList.toggle('show-cases',picker.value!=='current');
  }
  sync();
  picker.onchange=()=>{sync();refresh();};
- return {items,include:i=>modes[picker.value][1](items[i]),active:()=>picker.value!=='current',
+ function updateCounts(visible){
+  if(summary.hidden)return;
+  for(const [key,button] of buttons){
+   const n=items.filter((s,i)=>visible(i)&&evidenceLevel(s)===key).length;
+   button.disabled=!n&&picker.value!==key;
+   button.firstElementChild.textContent=n+'개';
+  }
+ }
+ return {items,updateCounts,include:i=>modes[picker.value][1](items[i]),active:()=>picker.value!=='current',
   text:i=>notes(items[i]).join(' '),reset(){picker.value='current';sync();}};
 }
