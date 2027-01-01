@@ -71,3 +71,25 @@ test('archived review receipts cannot move between indicators or become observat
  btc.priorReview=ref('institutional_buying').priorReview;
  assert.throws(()=>compareRoles(a,b),/btc_etf/);
 });
+
+test('historical detail keeps the selected observation apart from the last chart point and later headlines',async()=>{
+ const {referencePlot,chartTiming}=await import('../src/phase25/reference-history.mjs');
+ const cutoff='2026-12-28';
+ const read=id=>{
+  const reference=trackerReference(id,null,null,cutoff);
+  const chart=referencePlot(id,cutoff);
+  return {context:observationContext({route:{id},reference},cutoff,chart),
+   timing:chartTiming(id,reference,cutoff,chart)};
+ };
+ for(const id of ['dow','nasdaq']){
+  assert.match(read(id).context,/2026-12-24 관측/);
+  assert.match(read(id).timing,/2026-12-28.*종가 이후 발표.*2026-12-29/);
+  assert.doesNotMatch(chartTiming(id,row(id).reference,day,referencePlot(id,day)),/종가 이후 발표/);
+ }
+ assert.match(read('btc').context,/2026-12-27.*UTC 일말/);
+ assert.match(read('btc').timing,/장 마감 후 UTC 일말/);
+ assert.match(read('sofr').context,/2026-12-24 관측 4.22 %/);
+ assert.match(read('srf').context,/전체 담보/);
+ assert.match(read('gpu_price').context,/12-27 동일 호가 보도.*12-29 재보도/);
+ assert.equal(read('institutional_buying').context,undefined);
+});

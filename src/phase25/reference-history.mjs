@@ -5,7 +5,7 @@ import {validDay} from '../market/phase15-model.mjs';
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
 import {pairedReports} from './paired-reports.mjs';
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_REFERENCE} from '../market/phase15-use-followup.mjs';
-import {receiptCalendar,reportingCalendar} from './receipt-calendar.mjs';
+import {receiptCalendar,reportingCalendar,samplePublication} from './receipt-calendar.mjs';
 import {inflationComparison} from './tracker-references.mjs';
 import {dailyComparisons} from './daily-comparison.mjs';
 import {balanceComparisons} from './balance-comparison.mjs';
@@ -305,8 +305,12 @@ export function chartTiming(id,reference,asOf,chart,hosted){
  const date=reference?.date?.slice(0,10);
  const last=chart?.labels.at(-1)??hosted?.date;
  if(!last||!validDay(asOf))return '';
- if(id==='btc'&&date===last)return last+' 장중 보도와 UTC 일말 기준가격은 별도 · 등락률 비교 제외';
- if(!validDay(date)||date.startsWith(last))return '';
+ const point=chart?.samples?.at(-1);
+ const late=id==='btc'&&point?.role?.includes('사후 참고')?'미국 장 마감 후 UTC 일말':
+  point&&samplePublication(point,asOf).status==='later'?'기준 종가 이후 발표·보도':'';
+ const end=late?'그래프 마지막 관측 '+last+' · '+late+' · 계산 제외':'';
+ if(id==='btc'&&date===last)return (end||last)+' · 장중 보도와 UTC 일말 기준가격은 별도 · 등락률 비교 제외';
+ if(!validDay(date)||date.startsWith(last))return end;
  const reason={
   fed_target_range:'결정 효력일과 일별 범위',
   retail_buying:'Vanda 1~11월 누적과 Goldman Sachs 연간 누적 추정은 별도 · 직접 비교 제외',
@@ -314,7 +318,7 @@ export function chartTiming(id,reference,asOf,chart,hosted){
   sox_forward_pe:'기관별 추정 기준이 다름',
   hbm_price:'Gb당 가격과 스택당 계약가 구분'
  }[id];
- return ['그래프 마지막 관측 '+last,(date>asOf?'전망일 이후 참고 ':'참고값 기준 ')+date,reason].filter(Boolean).join(' · ');
+ return [end||'그래프 마지막 관측 '+last,(date>asOf?'전망일 이후 참고 ':'참고값 기준 ')+date,reason].filter(Boolean).join(' · ');
 }
 
 // Compare the two complete calendar months preceding each case. These

@@ -294,7 +294,20 @@ export function observationContext({input,reference:ref,route},asOf,chart){
   const value=other?point.value+'점 / '+other.value+'점 · 출처 불일치':point.value+'점';
   return point.date+' 관측 '+value+' · 보고 · 계산 제외';
  }
- if(!ref.conflict&&!ref.comparisonHold&&ref.changeLabel&&ref.date<=asOf&&!ref.lateRelease){
+ if(referenceAvailability(route.id,ref,asOf).later){
+  const saved=observationSplit({route,reference:ref},asOf);
+  if(saved.date&&saved.value&&!saved.conflict){
+   if(saved.date===ref.date&&saved.value===ref.display&&saved.source===ref.source){
+    if(saved.event?.published&&saved.laterEvent?.published>saved.event.published)
+     return saved.event.published+' 동일 호가 보도 · '+saved.laterEvent.published+' 재보도';
+    return;
+   }
+   const basis={btc:'UTC 일말',srf:'전체 담보 · 시험 포함',dram_price:'DDR5 호가'}[route.id];
+   return [saved.date+' 관측 '+saved.value,basis,saved.kind,'계산 제외'].filter(Boolean).join(' · ');
+  }
+  return;
+ }
+ if(!ref.conflict&&!ref.comparisonHold&&ref.changeLabel&&ref.date<=asOf){
   return ref.priorLabel??priorQuote(route.id,chart,ref.date,routeDisplay(null,ref));
  }
 }
@@ -1125,7 +1138,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    if(change||hold)el(head,'span',change||hold).className=hold?'route-hold':'route-change';
    const date=input?input.date:reference?.date;
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
-   el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
+   const availability=!input&&reference&&referenceAvailability(r.id,reference,asOf);
+   el(head,'small',[date,kind,availability?.later&&availability.label,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=chartFor(selected);
    const evidence=!input&&comparisonEvidence(r.id,reference,asOf,chart);
    const secondary=separateReference(r.id,evidence,asOf);
