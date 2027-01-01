@@ -1,3 +1,4 @@
+import {cutoffReference} from './phase25-cutoff-reference.mjs';
 import {directSeries} from '../src/phase25/alternative-editions.mjs';
 import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {yahooBase,yahooHistory} from '../src/market/phase15-yahoo-vix.mjs';
@@ -108,13 +109,17 @@ function* cutoffRuns(symbol,rows,items,files){
  }
 }
 
-export function checkCutoffs(symbol,rows,items,files){
+export function checkCutoffs(symbol,rows,items,files,fx,cache=new Map()){
  return Array.from(cutoffRuns(symbol,rows,items,files),([asOf,{full,inputs}])=>{
   const {used,excluded}=full.coverage;
   return {asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
    caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
    evidence:used.map(({id})=>({id,...inputs[id]})),
-   holds:excluded.map(({id,reason})=>({id,reason}))};
+   holds:excluded.map(({id,reason})=>{
+    const key=id+'@'+asOf;
+    if(!cache.has(key))cache.set(key,cutoffReference(id,asOf,fx));
+    return {id,reason,reference:cache.get(key)};
+   })};
  });
 }
 
@@ -694,7 +699,8 @@ async function main(){
  }
  if(args.length===1&&args[0]==='--cutoff'){
   const historyStarts=Object.fromEntries(directSeries.map(id=>[id,items.get(id)?.rows?.[0]?.date]));
-  const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items,files)]));
+  const cache=new Map();
+  const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items,files,fx,cache)]));
   console.log(JSON.stringify({scope:'저장본 기준일 이후 종가 제외 대조 · 실제 발행 실적 제외',
    model:focusModel,reads:Object.fromEntries(reads),historyStarts,sessions},null,2));
   return;
