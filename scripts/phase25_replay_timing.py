@@ -64,23 +64,25 @@ def public_timing(ref, cutoff):
     return '이전 발표·보도'
 
 
-def first_windows(records, cutoffs, snapshot):
+def first_windows(records, cutoffs, snapshot, indicator=None):
     # One observation per citation. Count distinct editions separately so
     # a single article quoting multiple periods is not several releases.
     editions = defaultdict(list)
     for record in records:
         published = day(record['published'])
         url = urlparse(record['url'])
-        if (not day(record['date']) <= published <= snapshot or url.scheme != 'https'
+        observed = day(record['date'])
+        decision = indicator == 'fed_target_range' and record.get('publicationKind') == '결정일 · 관측일은 효력일'
+        if (max(observed, published) > snapshot or (observed > published and not decision) or url.scheme != 'https'
                 or not url.hostname or not record['source'].strip() or not record['kind'].strip()):
             raise ValueError('Invalid dated public report')
-        key = (published, record['source'], record['url'], record['kind'], record.get('publicationKind'))
+        key = (published, record['source'], record['url'], record['kind'], record.get('publicationKind'), record.get('observationUrl'))
         if record['date'] not in editions[key]:
             editions[key].append(record['date'])
     return [{'published': published, 'source': source, 'url': url, 'kind': kind,
-             'publicationKind': label, 'observations': sorted(dates),
-             'firstLaterCutoff': next((d for d in cutoffs if d > published), None)}
-            for (published, source, url, kind, label), dates in sorted(editions.items(), key=lambda item: item[0][:3])]
+             'publicationKind': label, 'observationUrl': observation_url, 'observations': sorted(dates),
+             'firstLaterCutoff': next((d for d in cutoffs if d > published and d >= max(dates)), None)}
+            for (published, source, url, kind, label, observation_url), dates in sorted(editions.items(), key=lambda item: item[0][:3])]
 
 
 def review(periods, archive, roles, reports=None):
@@ -135,7 +137,7 @@ def review(periods, archive, roles, reports=None):
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
                                'snapshotInputSource': row['source'] if row['pair'] else None,
                                'snapshotInputKind': row['kind'] if row['pair'] else None,
-                               'datedReports': first_windows((reports or {}).get(key, []), cutoffs, snapshot),
+                               'datedReports': first_windows((reports or {}).get(key, []), cutoffs, snapshot, key),
                                'publicReferenceTiming': releases[key], 'referenceDate': ref.get('date'),
                                'referenceKind': ref.get('kind'), 'source': ref.get('source'),
                                'release': ref.get('release'), 'referenceUrl': ref.get('url')})
@@ -144,7 +146,7 @@ def review(periods, archive, roles, reports=None):
     return report
 
 
-def shared_editions(results):
+def shared_editions(results, follow_ups=None):
     # The same dashboard may report multiple indices. Count the dated URL
     # once across indicators and symbols, keeping distinct evaluation dates.
     editions = {}
@@ -154,6 +156,12 @@ def shared_editions(results):
                 key = (record['published'], record['url'])
                 item = editions.setdefault(key, {'published': key[0], 'url': key[1],
                                                  'indicators': {}, 'firstLaterCutoff': {}})
+                if follow_ups is not None:
+                    path = follow_ups[record['published']][symbol]
+                    if 'first' in path and not (record['published'] < day(path['first']) <= day(path['through'])
+                                               <= result['referenceAsOf'] and 0 <= path['sessionsAfterFirst'] <= 10):
+                        raise ValueError('Inconsistent post-publication close')
+                    item.setdefault('marketFollowUp', {})[symbol] = path
                 item['indicators'][row['id']] = row['label']
                 item['firstLaterCutoff'][symbol] = record['firstLaterCutoff']
     return [editions[k] for k in sorted(editions)]
@@ -168,4 +176,5 @@ if __name__ == '__main__':
     results = review(replay['periods'], archive, roles, replay.get('datedReports'))
     print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
-                      'sharedEditions': shared_editions(results), 'results': results}, ensure_ascii=False, indent=2))
+                      'marketScope': 'Yahoo Finance 보고 종가 · 1.5 market-index-benchmarks.json · 발표일 다음 첫 관측 종가 이후 최대 10거래일 · 평가 실적 제외',
+                      'sharedEditions': shared_editions(results, replay.get('followUps')), 'results': results}, ensure_ascii=False, indent=2))

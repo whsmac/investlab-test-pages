@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,visibleOn} from '../scripts/phase25-replay.mjs';
+import {replay,visibleOn,followUp,datedReports} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1112,4 +1112,24 @@ test('Treasury alternative counts exact session pairs only, without disclosing r
  assert.equal(check().noStart,1);
  payload.modelEligible=true;
  assert.throws(check,/보관판/);
+});
+
+test('post-publication closes exclude the release day and stop at a gap',()=>{
+ const rows=['24','28','29','31'].map(day=>({date:'2026-12-'+day,close:100}));
+ assert.deepEqual(followUp(rows,'2026-12-24'),{
+  first:'2026-12-28',close:100,sessionsAfterFirst:1,through:'2026-12-29',status:'거래일 공백'
+ });
+ assert.equal(followUp(rows,'2026-12-29').status,'첫 후속 종가 확인 보류');
+ assert.equal(followUp(rows,'2026-12-31').status,'후속 종가 없음');
+});
+
+test('saved official release dates keep effective dates and observation sources separate',()=>{
+ const reports=datedReports('2026-12-29');
+ const [decision]=reports.fed_target_range;
+ assert.equal(decision.published,'2026-12-09');
+ assert.equal(decision.date,'2026-12-10');
+ assert.notEqual(decision.url,decision.observationUrl);
+ assert.equal(reports.fed_assets.at(-1).url,reports.tga.at(-1).url);
+ assert.equal(reports.sofr.at(-1).published,'2026-12-28');
+ assert.equal(reports.ppi_core.at(-1).published,'2026-12-15');
 });

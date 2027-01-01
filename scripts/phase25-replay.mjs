@@ -3,7 +3,7 @@ import {savedTrendGaps} from './phase25-saved-trends.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
-import {indexGap} from '../src/phase25/index-sessions.mjs';
+import {indexGap,consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
 import {reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
@@ -91,7 +91,12 @@ export function replay(rows,items,publication){
 // Public citations only. Do not infer a publication day from a quote,
 // collection receipt or first release of a subsequently revised series.
 export function datedReports(asOf){
- const kinds={
+ const official={
+  sofr:'보고',fed_assets:'보고',fed_treasuries:'보고',bank_reserves:'보고',tga:'보고',
+  fed_target_range:'보고',m2:'보고',cpi_headline:'보고',cpi_core:'보고/차트 참고',
+  ppi_headline:'보고',ppi_core:'보고',pce_headline:'보고/계산',pce_core:'보고/계산'
+ };
+ const kinds={...official,
   dow:'보고',nasdaq:'보고',cnn_fear_greed:'보고 · 2차 마감 보도 · 공식 종가 미확인',
   retail_buying:'추정',algo_buying:'추정',institutional_buying:'추정 · ICI 별도 참고',
   sp500_forward_pe:'보고/선행 추정',nasdaq100_forward_pe:'보고/선행 추정',
@@ -100,13 +105,36 @@ export function datedReports(asOf){
  const reports={};
  for(const [id,kind] of Object.entries(kinds)){
   const samples=referencePlot(id,asOf)?.samples??[];
-  for(const {date,published,source,url,publicationKind} of samples){
-   if(!validDay(date)||!validDay(published)||date>published||published>asOf||
-      !source?.trim()||!url?.startsWith('https://'))continue;
-   (reports[id]??=[]).push({date,published,source,url,kind,publicationKind});
+  for(const point of samples){
+   const {date,source,release,editionDate}=point;
+   const published=official[id]?release?.day:point.published;
+   if(!validDay(published)||published>asOf||!validDay(date)||date>asOf)continue;
+   if(editionDate&&editionDate!==published)continue;
+   const decision=id==='fed_target_range'&&point.decision?.url;
+   const url=official[id]?decision||release.link:point.url;
+   if((date>published&&!decision)||!source?.trim()||!url?.startsWith('https://'))continue;
+   const publicationKind=official[id]?(decision?'결정일 · 관측일은 효력일':
+    release.afterClose?'공식 발표 · 장 마감 후':'공식 발표'):point.publicationKind;
+   const observationUrl=official[id]?point.url:undefined;
+   (reports[id]??=[]).push({date,published,source,url,kind,publicationKind,observationUrl});
   }
  }
  return reports;
+}
+// The first close strictly after publication is not a scored v3 window.
+// Never bridge missing sessions or assume a same-day release preceded close.
+export function followUp(rows,published){
+ const start=rows.findIndex(r=>r.date>published);
+ if(start<0)return {status:'후속 종가 없음'};
+ const first=rows[start];
+ if(!validDay(published)||!validDay(first.date)||indexGap(published,first.date)||
+    !Number.isFinite(first.close)||first.close<=0||first.breakBefore)
+  return {status:'첫 후속 종가 확인 보류'};
+ let n=0;
+ while(n<proposal.horizon&&consecutiveIndexCloses(rows[start+n],rows[start+n+1]))n++;
+ const last=rows[start+n];
+ return {first:first.date,close:first.close,sessionsAfterFirst:n,through:last.date,
+  status:n===proposal.horizon?'10거래일 종가 확보':start+n+1<rows.length?'거래일 공백':'후속 거래일 부족'};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
@@ -123,6 +151,9 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  if(periods){
   const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
   output.datedReports=datedReports(asOf);
+  const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));
+  output.followUps=Object.fromEntries([...dates].map(day=>[day,
+   Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,followUp(rows,day)]))]));
  }
  if(saved)output.savedTrends=savedTrendGaps(periods?Object.values(periods):[results],saved);
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',

@@ -19,3 +19,11 @@ class ReportTiming(unittest.TestCase):
         self.assertEqual(shared[0]['indicators'], {'a': 'a', 'b': 'b'})
         with self.assertRaises(ValueError):
             first_windows([dict(record, date='2026-04-11')], cutoffs, '2026-04-30')
+
+    def test_only_policy_decisions_can_precede_effective_date(self):
+        record = dict(date='2026-12-10', published='2026-12-09', source='Federal Reserve',
+                      url='https://www.federalreserve.gov/', kind='보고', publicationKind='결정일 · 관측일은 효력일')
+        args = ([record], ['2026-12-09', '2026-12-10'], '2026-12-29')
+        self.assertEqual(first_windows(*args, 'fed_target_range')[0]['firstLaterCutoff'], '2026-12-10')
+        with self.assertRaises(ValueError):
+            first_windows(*args, 'sofr')
