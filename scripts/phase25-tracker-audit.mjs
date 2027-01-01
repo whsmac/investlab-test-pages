@@ -489,7 +489,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const saved=process.argv[3]==='--compare-audit';
   if(saved&&!process.argv[4])throw Error('이전 전체 대조 JSON 필요');
   if(!process.argv[4])throw Error('이전 게시 파일 디렉터리 필요');
-  const {comparePublished,compareIndicators}=await import('./phase25-publication-diff.mjs');
+  const {comparePublished,compareIndicators,revisionBasis}=await import('./phase25-publication-diff.mjs');
   const {isDeepStrictEqual}=await import('node:util');
   const files=saved?undefined:await comparePublished(process.argv[4],process.argv[2]);
   // Replaying both directories with today's code hides changes in embedded
@@ -508,6 +508,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    results[symbol]={asOf:row.asOf,previousAsOf:old.asOf,model:row.model,
     verifiedPath:row.verifiedPath,
     ...compareIndicators(old.definitions,row.definitions),
+    ...(files&&{previousRevisions:revisionBasis(files,old),currentRevisions:revisionBasis(files,row)}),
     sameInputs:isDeepStrictEqual(observations(row),observations(old)),
     sameForecast:row.asOf===old.asOf&&row.model===old.model&&path(row)?.length===10&&isDeepStrictEqual(path(row),path(old))};
   }

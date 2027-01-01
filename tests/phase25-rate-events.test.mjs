@@ -806,7 +806,7 @@ test('날짜별 공개 시점은 참고 대조만 집계하고 별도 수치와 
   {role:'참고 단일값',status:'참고 단일값'}].map(r=>({id:'btc',read:()=>r}));
  assert.deepEqual(dateBreakdown(readers,{end:'2026-01-03'}),{
   all:{direct:0,pair:2,single:1,held:2},timing:{before:0,after:1,unknown:1},
-  support:{evidence:1,documents:0,unmatched:0},mixed:1
+  support:{evidence:1,documents:0,unmatched:0},mixed:1,direction:{same:0,opposite:0,flat:0,excluded:1}
  });
 });
 

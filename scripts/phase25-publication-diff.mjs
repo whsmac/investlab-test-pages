@@ -73,3 +73,24 @@ export function compareIndicators(previous,current){
   comparisonHolds:current.filter(d=>d.comparison?.hold).map(d=>d.id)
  };
 }
+
+// Classify revisions against each edition's own cutoff. A change elsewhere
+// in history can still affect the case search even if the latest pair agrees.
+export function revisionBasis(files,{asOf,definitions}){
+ if(!validDay(asOf))throw Error('게시값 대조 기준일 누락');
+ const inputs=definitions.filter(d=>d.used&&d.observation?.publishedPair);
+ const result={afterCutoff:0,currentPair:0,otherHistory:0,rows:[]};
+ for(const [file,table] of Object.entries(files)){
+  for(const {date,ticker,status} of table.changes){
+   if(!validDay(date))throw Error('게시값 변경일 오류');
+   const match=inputs.find(({observation:{publishedPair:p}})=>p.file===file&&p.ticker===ticker);
+   const o=match?.observation;
+   const side=o?.date===date?'current':o?.previousDate===date?'prior':null;
+   if(side&&date>asOf)throw Error(match.id+' 기준일 이후 직접 입력');
+   const scope=date>asOf?'afterCutoff':side?'currentPair':'otherHistory';
+   result[scope]++;
+   result.rows.push({file,ticker,date,status,scope,id:match?.id??null,side});
+  }
+ }
+ return result;
+}

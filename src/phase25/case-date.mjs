@@ -302,21 +302,27 @@ export function caseTotals(records){
 const barGroups={
  all:{direct:'v3 비교',pair:'참고 대조',single:'단일값',held:'제외·보류'},
  timing:{before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'},
- support:heldLabels
+ support:heldLabels,
+ direction:{same:'같은 방향',opposite:'반대 방향',flat:'보합 포함',excluded:'v3 비교 제외'}
 };
 
 export function dateBreakdown(readers,session){
  const timing={before:0,after:0,unknown:0},support={evidence:0,documents:0,unmatched:0};
+ const direction={same:0,opposite:0,flat:0,excluded:0};
  let mixed=0;
  const records=readers.map(({id,read})=>{
   const r=read(session);
+  if(r.direct){
+   const key=!r.reason&&['same','opposite','flat'].includes(r.direction)?r.direction:'excluded';
+   direction[key]++;
+  }
   if(r.role==='참고 대조'){
    timing[pairTiming(id,r,session.end)??'unknown']++;
    if(mixedTiming(id,r,session.end))mixed++;
   }else if(r.role==='참고 보류')support[heldEvidenceType(r.points)]++;
   return r;
  });
- return {all:caseTotals(records),timing,support,mixed};
+ return {all:caseTotals(records),timing,support,mixed,direction};
 }
 
 function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
@@ -324,7 +330,7 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  panel.className='case-bars';
  const tools=el(panel,'div');
  tools.className='case-bar-tools';
- const mode=select(tools,'비교 기준',{all:'전체 지표',timing:'참고 대조 · 공개 시점',support:'참고 보류 · 별도 근거'});
+ const mode=select(tools,'비교 기준',{all:'전체 지표',timing:'참고 대조 · 공개 시점',support:'참고 보류 · 별도 근거',direction:'v3 직접 입력 · 현재와 과거 방향'});
  const save=el(tools,'button','날짜별 요약 CSV');
  save.type='button';
  const review=el(tools,'button');
@@ -339,6 +345,8 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
   evidenceBrowser(lookup,openCase,true)(pending);
   built=true;
  };
+ const context=el(panel,'p');
+ context.hidden=true;
  const legend=el(panel,'div');
  legend.className='case-bar-key';
  const list=el(panel,'div');
@@ -352,7 +360,13 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
   if(!panel.open)return;
   data??=[...sessions.values()].map(session=>({...dateBreakdown(readers,session),session}));
   const group=mode.value,labels=barGroups[group];
-  const role={all:'전체',timing:'참고 대조',support:'참고 보류'}[group];
+  const role={all:'전체',timing:'참고 대조',support:'참고 보류',direction:'v3 전체'}[group];
+  context.hidden=group!=='direction';
+  if(!context.hidden){
+   const total=data.reduce((a,{direction:d})=>a+d.same+d.opposite+d.flat,0);
+   const held=data.reduce((a,{direction:d})=>a+d.excluded,0);
+   context.textContent='종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 막대를 누르면 해당 사례의 직접 입력을 확인할 수 있습니다.';
+  }
   review.hidden=group!=='timing';
   if(!review.hidden&&!pending){
    pending=new Map();
@@ -396,9 +410,10 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  }
  panel.ontoggle=mode.onchange=draw;
  save.onclick=()=>{
-  const rows=[['지수','기준일','사례 시작일','사례 종료일',...Object.values(barGroups).flatMap(Object.values),'참고 대조 중 공개 시점 구분 다름']];
+  const columns=['all','timing','support'];
+  const rows=[['지수','기준일','사례 시작일','사례 종료일',...columns.flatMap(k=>Object.values(barGroups[k])),'참고 대조 중 공개 시점 구분 다름',...Object.values(barGroups.direction)]];
   for(const row of data)rows.push([symbol,asOf,row.session.start,row.session.end,
-   ...Object.keys(barGroups).flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed]);
+   ...columns.flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed,...Object.values(row.direction)]);
   saveCsv(publicCsv(rows,true),'InvestLab-'+symbol+'-dates-'+asOf+'.csv');
  };
  return highlight;
@@ -695,7 +710,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const wrap=el(parent,'div');
  wrap.className='case-date';
  const picker=select(wrap,'사례 종료일',Object.fromEntries([...sessions].map(([end,s])=>[end,s.start+' → '+end])));
- const roles=['전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
+ const roles=['전체','v3 전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
  const heldRoles=Object.keys(heldLabels);
  const categories=Object.fromEntries(Object.keys(timingNames).map(k=>['support-'+k,k]));
  roles.push('공개 확인 필요',...heldRoles,...Object.keys(categories));
@@ -871,7 +886,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   return true;
  }
  return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value==='공개 확인 필요'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
-  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||(role.value==='공개 확인 필요'&&entries[i].pending.length>0)||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
+  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||(role.value==='v3 전체'&&entries[i].record.direct)||(role.value==='공개 확인 필요'&&entries[i].pending.length>0)||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
   matchesTiming(entries[i],timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
 }

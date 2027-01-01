@@ -1424,3 +1424,18 @@ test('public direction totals exclude missing pairs and separate flat votes',()=
  assert.equal(result.used[0].comparable,19);
  assert.equal(result.weights.filter(w=>w===1).length,2);
 });
+
+test('게시판 변경은 각 전망 기준일 및 파일·종목·직전값까지 대조한다',async()=>{
+ const {revisionBasis}=await import('../scripts/phase25-publication-diff.mjs');
+ const file='prices.json',ticker='CL=F';
+ const observation={date:'2026-12-29',previousDate:'2026-12-28',publishedPair:{file,ticker}};
+ const definitions=[{id:'wti',used:true,observation}];
+ const changes=['27','28','29','30'].map(d=>({date:'2026-12-'+d,ticker,status:'revised'}));
+ const files={[file]:{changes},'other.json':{changes:[changes[1]]}};
+ const read=asOf=>revisionBasis(files,{asOf,definitions});
+ const r=read('2026-12-29');
+ assert.deepEqual([r.currentPair,r.afterCutoff,r.otherHistory],[2,1,2]);
+ assert.deepEqual(r.rows.map(x=>x.side),[null,'prior','current',null,null]);
+ assert.equal(read('2026-12-30').afterCutoff,0);
+ assert.throws(()=>read('2026-12-28'),/기준일 이후/);
+});
