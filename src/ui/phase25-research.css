@@ -350,3 +350,5 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .route-split select{max-width:100%;margin-bottom:12px}
 .route-split .split-grid .split-change{font-size:16px;color:#eef5ff;font-weight:650;font-variant-numeric:tabular-nums}
 .route-split .split-grid .split-extra{color:var(--blue);font-weight:600}
+.route-split .split-export{margin:0 0 12px;max-width:100%;white-space:normal}
+.route-split .split-export[hidden]{display:none}

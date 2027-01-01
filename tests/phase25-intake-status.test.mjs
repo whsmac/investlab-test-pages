@@ -268,3 +268,18 @@ test('원문이 다른 비교와 CTA 보도일, 정책 상·하한을 일반 차
  assert.notEqual(target.url,target.upperUrl);
  assert.equal(read(find('dram_price')).prior,undefined);
 });
+
+test('CNN 동일 관측일 대조는 사후 확인과 최초 보도를 분리하고 변화량으로 사용하지 않는다',()=>{
+ const day='2026-12-29';
+ const row=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'))
+  .find(row=>row.route.id==='cnn_fear_greed');
+ const read=r=>observationComparison(r,observationSplit(r,day),day);
+ const {separate,hold,change}=read(row);
+ assert.ok(hold);
+ assert.equal(change,undefined);
+ assert.equal(separate.change,undefined);
+ assert.match(separate.timing,/2026-12-28 보도 · 2026-12-31 대조 확인.*기준일 이후/);
+ assert.deepEqual(separate.points.map(p=>[p.date,p.value]),[['2026-12-24',54],['2026-12-24',52]]);
+ const cutoff={...row.reference.cutoff,published:'2026-12-30'};
+ assert.equal(read({...row,reference:{...row.reference,cutoff}}).separate,undefined);
+});

@@ -883,7 +883,7 @@ function sentimentCutoff(id,r,asOf){
   point={...p,source:CNN_BENZINGA_HISTORY.source};
   const other=CNN_CLOSE_REFERENCE.points.find(q=>q.date===p.date);
   if(other&&other.value!==p.value){
-   alternate={source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,value:other.value};
+   alternate={checked:CNN_CLOSE_REFERENCE.checked,source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,value:other.value};
    hold='같은 날 The Stock Check '+other.value+'점과 불일치 · '+CNN_CLOSE_REFERENCE.checked+' 확인'+
     reviewNote(CNN_CLOSE_REFERENCE.checked,asOf)+' · 변화량 보류';
   }
@@ -903,7 +903,7 @@ function sentimentCutoff(id,r,asOf){
  if(!validDay(date)||date>asOf||!Number.isFinite(value)||!url?.startsWith('https://')||!source)return;
  const delta=prior?Number((value-prior.value).toFixed(2)):undefined;
  const change=prior&&prior.date+' '+prior.value+'점 대비 '+(delta>0?'+':'')+delta+'점 (계산)';
- return {date,value,url,source,prior,delta,hold,alternate,detail:[date+' 관측 '+value+'점 보고',change,hold,timing,'모델 제외']
+ return {date,value,url,source,prior,delta,hold,alternate,...(id==='cnn_fear_greed'?{published:point.published}:{}),detail:[date+' 관측 '+value+'점 보고',change,hold,timing,'모델 제외']
   .filter(Boolean).join(' · ')};
 }
 

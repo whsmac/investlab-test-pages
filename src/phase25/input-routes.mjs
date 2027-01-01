@@ -327,7 +327,19 @@ export function observationComparison(row,r,asOf,chartFor){
  }
  if(r.later){
   const p=ref.cutoff,a=p?.prior;
-  if(r.conflict)return {hold:'같은 날 출처 불일치 · 변화량 보류'};
+  if(r.conflict){
+   const hold='같은 날 출처 불일치 · 변화량 보류';
+   const other=p.alternate;
+   // The second publisher was checked later. Its retrieval date must
+   // neither become a release date nor enter the historical observation.
+   if(id!=='cnn_fear_greed'||!validDay(p.published)||p.published<p.date||p.published>asOf||
+      !validDay(other?.checked)||other.checked<p.date||!Number.isFinite(other.value)||
+      !other.url?.startsWith('https://')||!p.url.startsWith('https://')||other.value===p.value)return {hold};
+   const timing=p.published+' 보도 · '+other.checked+' 대조 확인'+(other.checked>asOf?' (기준일 이후)':'');
+   const point=(q,note)=>({url:q.url,date:p.date,value:q.value,text:p.date+' · '+q.source+' · '+q.value+'점 · '+note});
+   return {hold,separate:{type:'출처·항목별 대조',basis:'동일 관측일 2차 보고 · 공식 종가 미확인',timing,
+    points:[point(p,p.published+' 보도'),point(other,other.checked+' 확인 · 발표일 미확인')]}};
+  }
   if(!r.value||!validDay(a?.date)||a.date>=r.date||!Number.isFinite(a.value)||
      !a.url?.startsWith('https://')||Number((p.value-a.value).toFixed(2))!==p.delta)
    return {hold:'기준일 이내 비교 쌍 미확인'};
@@ -388,6 +400,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   ['change','기준 관측값 변화',(_,i)=>comparisons[i].change],
   ['pair','이전 원문 연결',(_,i)=>comparisons[i].url],
   ['hold','변화 비교 보류',(_,i)=>comparisons[i].hold],
+  ['parallel','출처·항목별 대조',(_,i)=>comparisons[i].separate&&!comparisons[i].separate.change],
   ['extra','별도 자료 변화',(_,i)=>comparisons[i].separate?.change],
   ['estimate','추정·전망 포함',r=>/추정|전망/.test(r.kind)],
   ['release','발표·보도일 연결',r=>r.event],
@@ -397,11 +410,18 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
   ['all','전체',()=>true]
  ].map(([id,label,test])=>[id,label,records.flatMap((r,i)=>test(r,i)?[i]:[])]).filter(([,,ids])=>ids.length);
  const mode=select(panel,'관측 자료',Object.fromEntries(groups.map(([id,label,ids])=>[id,label+' '+ids.length+'개'])));
+ const subset=el(panel,'button');
+ subset.type='button';
+ subset.className='split-export';
+ const current=()=>groups.find(([id])=>id===mode.value);
  const grid=el(panel,'div');
  grid.className='split-grid';
  function render(){
   grid.replaceChildren();
-  for(const i of groups.find(([id])=>id===mode.value)[2]){
+  const [id,label,ids]=current();
+  subset.hidden=id==='all';
+  subset.textContent=label+' '+ids.length+'개 CSV';
+  for(const i of ids){
    const r=records[i],b=el(grid,'button');
    b.type='button';
    el(b,'strong',rows[i].route.label);
@@ -411,10 +431,12 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    if(prior)el(b,'span',prior);
    if(comparisons[i].basis)el(b,'span',comparisons[i].basis);
    if(hold&&!r.note.includes(hold))el(b,'span',hold);
-   if(separate?.change){
+   if(separate&&r.conflict){
+    el(b,'span',separate.timing).className='split-extra';
+   }else if(separate){
     const [a,z]=separate.points;
     el(b,'span',separateReference(rows[i].route.id,separate,asOf)||
-     '별도 참고 · '+a.date+' ~ '+z.date+' · '+separate.basis+' '+separate.change).className='split-extra';
+     ['별도 참고',a.date+' ~ '+z.date,separate.basis,separate.change].filter(Boolean).join(' · ')).className='split-extra';
    }
    el(b,'span',[r.date,r.kind,r.note].filter(Boolean).join(' · '));
    el(b,'span',[r.source,r.other?.source].filter(Boolean).join(' / '));
@@ -428,11 +450,18 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
  panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)render();};
  const download=el(panel,'button','전체 '+rows.length+'개 관측일 대조 CSV');
  download.type='button';
- download.onclick=()=>saveRouteCsv(publicCsv([
+ download.onclick=()=>save(records.map((_,i)=>i),'');
+ subset.onclick=()=>{
+  const [id,,ids]=current();
+  save(ids,'-'+id);
+ };
+ function save(ids,suffix){
+  saveRouteCsv(publicCsv([
   ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약',
    '발표·보도일','발표 구분','발표 출처','발표 원문','뉴욕연준 수집 시각(UTC)','수집 원문','사후 자료 발표·보도일','사후 발표 구분','사후 발표 출처','사후 발표 원문',
    '기준 관측값 변화','이전 관측 근거','이전 관측 별도 원문','변화 비교 보류 사유','별도 대조 구분','별도 기준','별도 변화량(기본값 제외)','별도 시점 구분','별도 관측 A','A 원문','별도 관측 B','B 원문','비교 시작','비교 종료','비교 기준·제약','목표 범위 상한 원문'],
-  ...records.map((r,i)=>{
+  ...ids.map(i=>{
+   const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
    return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
    r.later?.cutoff?.detail||(r.held?rows[i].reference.note:undefined),
@@ -441,7 +470,8 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor){
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
    comparisons[i].start,comparisons[i].end,comparisons[i].basis,comparisons[i].upperUrl];
   })
- ]),'InvestLab-'+symbol+'-'+asOf+'-observations.csv');
+ ]),'InvestLab-'+symbol+'-'+asOf+'-observations'+suffix+'.csv');
+ }
 }
 
 function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,market){
