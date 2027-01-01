@@ -855,3 +855,20 @@ test('종료일 전 공개 목록은 같은 발표의 당일 사례·충돌·문
  for(const k of ['documents','conflict','unknown'])assert.equal(filterEvidence(index,k).size,1);
  assert.equal([...index.values()][0].uses.size,2);
 });
+
+test('관측표와 별도 근거에 함께 쓰인 수치는 한 번만 세고 지표 내 서로 다른 항목은 보존한다',async()=>{
+ const {indexObservations,observationRows}=await import('../src/phase25/case-observations.mjs');
+ const unique=new Map(),d={id:'test',label:'보고 지표'};
+ const w={to:'2026-10-01',toValue:0,toUrl:'https://example.org/',source:'발표기관',kind:'보고',unit:'%'};
+ const p={date:w.to,value:0,url:w.toUrl,source:w.source,kind:w.kind,unit:w.unit,metric:'별도 기간'};
+ const add=(extra,points)=>indexObservations(unique,'NDX','2026-12-29','2026-10-02',d,w,extra,points);
+ add([], [p]);
+ add([], [p]);
+ assert.equal(unique.size,1);
+ const row=observationRows(unique)[1];
+ assert.deepEqual([row[3],row[12],row[14],row[15],row[17]],[0,1,1,'관측·별도 근거 공통',1]);
+ const other={...p,metric:'다른 항목'};
+ add([other],[other,{...p,value:null}]);
+ assert.equal(unique.size,2);
+ assert.throws(()=>add([],[{...p,value:1}]),/관측값 충돌/);
+});

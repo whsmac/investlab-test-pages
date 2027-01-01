@@ -1,5 +1,6 @@
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
+import {indexObservations,observationRows} from './case-observations.mjs';
 import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
@@ -48,7 +49,7 @@ function sessionReader(row,asOf,item){
    const event=input.caseDirections?.find(p=>p.end===end);
    const pair=event&&receipt&&read(event);
    const offset=input.sessionOffsets?.find(p=>p.end===end);
-   return {...pair,unit:input.unit,source:input.source,ticker:receipt?.ticker,kind:'보고',fromUrl:receipt?.url,toUrl:receipt?.url,
+   return {...pair,unit:input.unit,source:input.source,file:receipt?.file,ticker:receipt?.ticker,kind:'보고',fromUrl:receipt?.url,toUrl:receipt?.url,
     role:pair?'v3 비교':'v3 제외',reason:pair?'':event&&!event.from?directionReason(input,end,event.status):'관측값 확인 필요',
     timing:pair?directionLabels[event.status]+(offset?' · 지수와 관측일 다름':''):'',direct:true};
   };
@@ -57,10 +58,11 @@ function sessionReader(row,asOf,item){
  return session=>{
   const {end}=session;
   const r=referenceCase(id,session,e,h,reports);
-  const points=relatedEvidence(r,caseSupplements(id,session,asOf),end);
+  const extra=caseSupplements(id,session,asOf);
+  const points=relatedEvidence(r,extra,end);
 
   return {...r,role:r.reason?'참고 보류':r.status??'참고 대조',
-   timing:r.reason?heldLabels[heldEvidenceType(points)]:caseTiming(id,r,end),points};
+   timing:r.reason?heldLabels[heldEvidenceType(points)]:caseTiming(id,r,end),points,extra};
  };
 }
 
@@ -404,6 +406,68 @@ function saveCsv(csv,name){
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
+function missingObservation(parent,reader,sessions){
+ const {id,label}=reader;
+ const [checked,source,note,urls]=reviewColumns(id);
+ const documents=new Map();
+ let reason;
+ for(const session of sessions.values()){
+  const record=reader.read(session);
+  reason??=record.reason;
+  for(const p of record.points??[]){
+   if(p.value===null&&p.url?.startsWith('https://'))documents.set(p.url,p);
+  }
+ }
+ const box=el(parent,'div');
+ el(box,'strong',label);
+ el(box,'p',note||reason||'해당 사례의 수치 미확인');
+ if(!documents.size&&!source)return;
+ const detail=fold(box,documents.size?'공개 문서 위치 '+documents.size+'건 · 수치 미확인':'대조 기록·출처');
+ const link=(url,text)=>{
+  const a=el(detail,'a',text+' ↗');
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ };
+ if(source)el(detail,'p',source+' · '+checked+' 확인');
+ for(const url of urls.split(' '))if(url.startsWith('https://'))link(url,new URL(url).hostname);
+ for(const [url,p] of documents)link(url,p.date+' · '+p.source+' · '+p.metric);
+}
+
+function observationReview(parent,symbol,asOf,sessions,selected){
+ const panel=fold(parent,'전체 사례 · 중복 제외 관측값');
+ panel.className='case-observations';
+ const summary=el(panel,'output');
+ const download=el(panel,'button','관측값 CSV');
+ download.type='button';
+ const missing=el(panel,'div');
+ let previous;
+ function update(){
+  if(!panel.open||parent.hidden)return;
+  const readers=selected();
+  const key=JSON.stringify(readers.map(r=>r.id));
+  if(previous===key)return;
+  const unique=new Map();
+  for(const session of sessions.values())for(const reader of readers){
+   const record=reader.read(session);
+   indexObservations(unique,symbol,asOf,session.end,reader,record,record.extra,record.points);
+  }
+  const ids=new Set();
+  let shared=0;
+  for(const row of unique.values()){
+   ids.add(row.fields[0]);
+   if(row.uses.size&&row.related.size)shared++;
+  }
+  summary.textContent='과거 수치 확인 '+ids.size+' / '+readers.length+'개 · '+unique.size+'건 (관측표·별도 근거 공통 '+shared+'건은 한 번만 집계)';
+  missing.replaceChildren();
+  for(const reader of readers)if(!ids.has(reader.id))missingObservation(missing,reader,sessions);
+  download.disabled=!unique.size;
+  download.onclick=()=>saveCsv(publicCsv(observationRows(unique),true),
+   'InvestLab-'+symbol+'-observations-'+asOf+'-'+ids.size+'.csv');
+  previous=key;
+ }
+ panel.ontoggle=update;
+ return update;
+}
+
 export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,openCase,showAll){
  const sessions=new Map([...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(s=>[s.end,s]));
  const wrap=el(parent,'div');
@@ -496,7 +560,9 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf,openCase);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
+ const updateObservations=observationReview(wrap,symbol,asOf,sessions,()=>selectedReaders(visibleEntries()));
  const updateCount=count=>{
+  updateObservations();
   bulk.disabled=save.disabled=!count;
   showEvidence();
   bulk.textContent='표시 지표 '+count+'개 × 전체 '+sessions.size+'개 사례 CSV';

@@ -304,3 +304,10 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-parallel-summary:not(:empty){margin-top:12px;font-size:16px;font-weight:600}
 #app .case-library-wrap label{min-width:0;margin-block:8px}
 #app .case-library-wrap select{min-width:0;max-width:100%}
+.case-observations{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+.case-observations output{display:inline-block;margin:10px 16px 10px 0}
+.case-observations>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;font-size:15px;color:#c3d2e8}
+.case-observations>div>div{padding:10px;background:#101c30;border:1px solid var(--edge);border-radius:10px}
+.case-observations p{margin:6px 0;line-height:1.5}
+.case-observations a{display:block;padding:6px 0}
+.case-observations strong{font-size:16px;color:#fff}
