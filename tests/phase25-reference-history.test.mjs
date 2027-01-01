@@ -1237,3 +1237,16 @@ test('weekly Lipper re-quotes link to the same week without revising the cutoff'
   assert.ok(cells[25].includes(c.comparisonSource+' · 참고 링크 '+(index+1)+'번'));
  }
 });
+
+test('DDR5 proof uses the preceding session, never a matching price on another day',async()=>{
+ const {dramSessionCheck,DRAM_PREVIOUS_PUBLIC:a,DRAM_LATEST_PUBLIC:b}=await import('../src/phase25/chip-references.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ assert.match(dramSessionCheck(a),/12-30 11:00 GMT\+8.*49.141 → 48.398.*-1.51%/);
+ assert.match(dramSessionCheck(b),/12-30 18:10 GMT\+8.*48.398 → 47.729.*-1.38%/);
+ assert.equal(dramSessionCheck({...a,prior:{...a.prior,asOf:'2026-12-29T18:10:00+08:00'}}),undefined);
+ assert.equal(dramSessionCheck({...b,change:-1.37}),undefined);
+ for(const [day,count] of [['2026-12-29',0],[a.date,1],[b.date,2]]){
+  const ref=trackerReference('dram_price',null,{},day);
+  assert.equal(ref.comparisons.filter(c=>c.detail.includes('세션 변동률 검산')).length,count);
+ }
+});

@@ -1,3 +1,4 @@
+import {dramSessionCheck} from '../src/phase25/chip-references.mjs';
 import {dashboardReports} from '../src/phase25/dashboard-valuation.mjs';
 import {policyMove} from '../src/phase25/public-history-reference.mjs';
 import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
@@ -26,7 +27,9 @@ export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip,his
   if(session){
    if(session.url!==reference.url||session.value!==parseFloat(reference.display)||
       session.change!==a.amount||a.unit!=='%')fail();
-   return output('동일 규격·세션 공표 변동률 일치');
+   const proof=dramSessionCheck(session);
+   if(!proof)fail();
+   return output('동일 규격·세션 공표 변동률 일치 · '+proof);
   }
   const rows=spot.groups.filter(g=>g.id===id&&g.asOf===date).flatMap(g=>g.rows)
    .filter(r=>r[0]==='DDR5 16Gb (2Gx8) 4800/5600');

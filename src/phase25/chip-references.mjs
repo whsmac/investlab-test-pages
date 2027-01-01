@@ -11,7 +11,7 @@ import {HBM_INDEX} from '../market/phase15-hbm-freshness.mjs';
 const DRAM_HISTORY='https://tradebigdata.com/prices/dram-ddr5-16gb';
 const DRAM_CHECK='https://www.ebee.com/blog/ddr5-spot-prices-below-50-dram-contract-talks-dec-24-2026/';
 const DRAM_SECONDARY='https://iandeeptech.com/en/dram-nand-price-tracker/?lang=en';
-export const DRAM_PREVIOUS_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:{asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'},corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
+export const DRAM_PREVIOUS_PUBLIC=Object.freeze({date:'2026-12-30',asOf:'2026-12-30T18:10:00+08:00',value:48.398,change:-1.51,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:Object.freeze({asOf:'2026-12-30T11:00:00+08:00',value:49.141,change:0,url:'https://www.trendforce.com/price/dram/dram_contract'}),corroboration:'https://www.dramexchange.com/?ReportID=5416fb36-982f-498f-8ffe-0eacfcd1ab72'});
 export const DRAM_LATEST_PUBLIC=Object.freeze({date:'2026-12-31',asOf:'2026-12-31T11:00:00+08:00',value:47.729,change:-1.38,kind:'보고',source:'TrendForce / DRAMeXchange',url:'https://www.trendforce.com/price/dram/gddr_spot',prior:DRAM_PREVIOUS_PUBLIC,corroboration:'https://www.dramexchange.com/'});
 const NAND_REPORTS=[
  ['2026-09-21',19.883,'https://www.trendforce.com/news/2026/09/23/insights-memory-spot-price-update-dram-spot-prices-hold-cautious-tone-ddr4-2gx8-drops-3-6'],
@@ -70,6 +70,21 @@ function stackReportChange(){
 const format=rows=>rows.map(r=>r.date+' '+r.value).join(' / ');
 // Keep intraday sessions distinct even when the provider reuses its URL.
 const sessions=[DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC];
+// Only the two retained DDR5 sessions have a provider-matched preceding
+// quote. Session timestamps matter even when the prices or URLs repeat.
+export function dramSessionAt(time){return sessions.find(s=>s.asOf===time);}
+export function dramSessionCheck(r){
+ const edition=dramSessionAt(r?.asOf);
+ const prior=r?.prior;
+ if(!edition||!prior||r.date!==edition.date||r.source!==edition.source||
+    r.url!==edition.url||r.value!==edition.value||prior.asOf!==edition.prior.asOf||
+    prior.value!==edition.prior.value||prior.url!==edition.prior.url||
+    prior.asOf>=r.asOf||!Number.isFinite(prior.value)||prior.value<=0)return;
+ const rate=Number((100*(r.value/prior.value-1)).toFixed(2));
+ if(rate!==r.change)return;
+ return prior.asOf.slice(0,16).replace('T',' ')+' GMT+8 호가 '+prior.value+' → '+r.value+
+  ' USD/칩 · 세션 변동률 검산 '+rate.toFixed(2)+'% · 전일 종가 대비 아님';
+}
 function serverForecast(product,points){
  const series=points.map(p=>p.quarter+' '+(p.lo===p.hi?p.lo:p.lo+'~'+p.hi)+'%').join(' / ');
  return [
@@ -149,7 +164,7 @@ export const chipReferences={
  dram_price:[
   ...sessions.flatMap(r=>{
    const time=r.date+' '+r.asOf.slice(11,16)+' GMT+8';
-   return [{source:r.source,url:r.url,date:r.date,
+   return [{source:r.source,url:r.url,date:r.date,changeNote:dramSessionCheck(r),
     detail:time+' · DDR5 16Gb 4800/5600 현물 평균 '+r.value+' USD/칩 보고 · 세션 대비 '+r.change+'% · 일말 종가·체결가 미확인'},
     {source:'DRAMeXchange',url:r.corroboration,date:r.date,
      detail:time+' · 동일 세션 대조 · 추가 관측 제외'}];

@@ -1,3 +1,4 @@
+import {dramSessionAt} from './chip-references.mjs';
 import {isBoardBalance} from './observation-status.mjs';
 import {earlierGpuOffer,priorReview} from './archived-reports.mjs';
 import {operationBasis} from './rate-editions.mjs';
@@ -587,7 +588,8 @@ export function observationComparison(row,r,asOf,chartFor){
      id==='fed_target_range'&&!upperUrl?.startsWith('https://'))return {hold:'비교 시점 또는 원문 확인 보류'};
   return {change,prior:ref.priorLabel,start,end,url,upperUrl,basis};
  }
- if(id==='dram_price')return {change,basis:'게시 변동률 · 직전 자료는 출처·호가 시각이 달라 제외'};
+ if(id==='dram_price')return {change,basis:dramSessionAt(ref.date)?
+  '게시 변동률 · 직전 세션 호가 기준 · 일별 종가와 별도':'게시 변동률 · 직전 자료는 출처·호가 시각이 달라 제외'};
  const chart=chartFor?.(row);
  const prior=observationContext(row,asOf,chart);
  const [a,b]=chart?.samples?.slice(-2)??[];
