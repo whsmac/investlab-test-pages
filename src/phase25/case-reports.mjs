@@ -11,6 +11,12 @@ import review from './gap-snapshot.mjs';
 
 // Review dates describe source availability, not historical publication dates.
 const gaps=disposition(Date.parse(review.preparedAt));
+const hyReceipt=FRED_LOCAL_SOURCES.hy_spread.additionalReceipts.find(p=>p.batch==='B194');
+export function reviewRange(id){
+ if(id==='hy_spread')return [hyReceipt.first,hyReceipt.last];
+ if(id==='vix')return [vix.first,vix.commonThrough];
+ return [];
+}
 export function reviewColumns(id){
  if(id==='btc_etf'){
   const a=FARSIDE_B174;
@@ -20,7 +26,7 @@ export function reviewColumns(id){
  if(id==='vix')return [vix.reviewedOn,'Cboe / FRED VIXCLS 보고 종가',
   vix.first+'~'+vix.commonThrough+' · '+vix.matchingCloses+'일 일치 기록 · 원자료 미보존',VIX_CBOE_HISTORY+' '+VIX_FRED_SERIES];
  if(id==='hy_spread'){
-  const spec=FRED_LOCAL_SOURCES[id],r=spec.additionalReceipts.find(p=>p.batch==='B194');
+  const spec=FRED_LOCAL_SOURCES[id],r=hyReceipt;
   return [r.retrievedAt.slice(0,10),spec.label+' · '+spec.symbol+' 보고',
    r.first+'~'+r.last+' · 원본 식별 기록만으로 관측값 복원 불가',spec.url];
  }

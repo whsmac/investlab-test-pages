@@ -1,3 +1,4 @@
+import {caseGaps,gapRows} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {indexObservations,observationRows} from './case-observations.mjs';
@@ -406,7 +407,7 @@ function saveCsv(csv,name){
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
-function missingObservation(parent,reader,sessions){
+function missingObservation(parent,reader,sessions,targets,openCase){
  const {id,label}=reader;
  const [checked,source,note,urls]=reviewColumns(id);
  const documents=new Map();
@@ -421,6 +422,32 @@ function missingObservation(parent,reader,sessions){
  const box=el(parent,'div');
  el(box,'strong',label);
  el(box,'p',note||reason||'해당 사례의 수치 미확인');
+ if(targets.length){
+  const list=fold(box,'미확인 근거 '+targets.length+'건 · 사례 보기');
+  list.className='gap-list';
+  list.ontoggle=()=>{
+   if(!list.open||list.querySelector('ul'))return;
+   const counts=new Map();
+   for(const t of targets)counts.set(t.status,(counts.get(t.status)??0)+1);
+   const filter=counts.size>1?select(list,'사유',{all:'전체',...Object.fromEntries(
+    [...counts].map(([k,n])=>[k,k+' ('+n+')']))}):null;
+   const ul=el(list,'ul');
+   if(filter)filter.onchange=()=>{
+    targets.forEach((t,i)=>ul.children[i].hidden=filter.value!=='all'&&filter.value!==t.status);
+    ul.scrollTop=0;
+   };
+   for(const t of targets){
+    const li=el(ul,'li');
+    el(li,'b',t.date);
+    el(li,'p',t.status);
+    for(const {end,position} of t.uses){
+     const go=el(li,'button',end+' 사례 · '+position);
+     go.type='button';
+     go.onclick=()=>openCase(id,end,go);
+    }
+   }
+  };
+ }
  if(!documents.size&&!source)return;
  const detail=fold(box,documents.size?'공개 문서 위치 '+documents.size+'건 · 수치 미확인':'대조 기록·출처');
  const link=(url,text)=>{
@@ -508,13 +535,16 @@ function observationBrowser(parent,openCase,symbol,asOf){
  };
 }
 
-function observationReview(parent,symbol,asOf,sessions,selected,openCase){
+function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
+ const windows=new Map(rows.find(r=>r.route.id==='btc_etf')?.separateHistory?.windows?.map(w=>[w.end,w]));
  const panel=fold(parent,'전체 사례 · 중복 제외 관측값');
  panel.className='case-observations';
  const summary=el(panel,'output');
  const download=el(panel,'button','관측값 CSV');
  download.type='button';
  const browse=observationBrowser(panel,openCase,symbol,asOf);
+ const gaps=el(panel,'button','미확인 근거 CSV');
+ gaps.type='button';
  const missing=el(panel,'div');
  let previous;
  function update(){
@@ -536,7 +566,14 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase){
   summary.textContent='과거 수치 확인 '+ids.size+' / '+readers.length+'개 · '+unique.size+'건 (관측표·별도 근거 공통 '+shared+'건은 한 번만 집계)';
   browse(unique);
   missing.replaceChildren();
-  for(const reader of readers)if(!ids.has(reader.id))missingObservation(missing,reader,sessions);
+  const groups=new Map();
+  for(const reader of readers)if(!ids.has(reader.id)){
+   const targets=caseGaps(reader,sessions.values(),windows);
+   if(targets.length)groups.set(reader,targets);
+   missingObservation(missing,reader,sessions,targets,openCase);
+  }
+  gaps.hidden=!groups.size;
+  gaps.onclick=()=>saveCsv(publicCsv(gapRows(symbol,asOf,groups)),'InvestLab-'+symbol+'-gaps-'+asOf+'.csv');
   download.disabled=!unique.size;
   download.onclick=()=>saveCsv(publicCsv(observationRows(unique),true),
    'InvestLab-'+symbol+'-observations-'+asOf+'-'+ids.size+'.csv');
@@ -638,7 +675,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf,openCase);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
- const updateObservations=observationReview(wrap,symbol,asOf,sessions,()=>selectedReaders(visibleEntries()),openCase);
+ const updateObservations=observationReview(wrap,symbol,asOf,sessions,()=>selectedReaders(visibleEntries()),openCase,rows);
  const updateCount=count=>{
   updateObservations();
   bulk.disabled=save.disabled=!count;

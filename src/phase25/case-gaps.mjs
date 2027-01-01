@@ -1,0 +1,44 @@
+// Missing dates are review targets, never observations or model inputs.
+import {reviewColumns,reviewRange} from './case-reports.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+
+export function caseGaps(reader,sessions,windows){
+ const {id}=reader;
+ if(!['vix','hy_spread','btc_etf','sp500_growth_margin'].includes(id))return [];
+ const [checked,source,note,urls]=reviewColumns(id);
+ const [first,last]=reviewRange(id);
+ const targets=new Map();
+ for(const {start,end,prior} of sessions){
+  const add=(date,position,status,url=urls,published='')=>{
+   const key=date+'|'+url;
+   if(!targets.has(key))targets.set(key,{date,status,url,published,checked,source,note,uses:[]});
+   targets.get(key).uses.push({start,end,position});
+  };
+  if(id==='sp500_growth_margin'){
+   const docs=reader.read({start,end}).points.filter(p=>p.value===null&&p.url?.startsWith('https://'));
+   if(!docs.length)add(start+' ~ '+end,'사례 구간','동일 전망 연도 성장률·순이익률 발표판 미확인','');
+   for(const p of docs)add(p.date,p.metric,'문서 위치만 확인 · 성장률 수치·순이익률 미확인',p.url,p.published);
+   continue;
+  }
+  const dates=[[end,'종료일']];
+  if(validDay(prior)&&prior>=start&&prior<end)dates.push([prior,'직전 거래일']);
+  for(const [date,role] of dates){
+   const day=windows.get(end)?.days.find(d=>d.date===date);
+   const status=id==='btc_etf'?(day?.status==='합계 불일치 구간'?'불일치 구간 내 · 해당 일자 불일치 여부 미확인':day?.status??'대조 기록 없음'):
+    first&&(date<first||date>last)?'대조 기록 기간 밖':id==='vix'?'일별 종가 미보존':'일별 스프레드 미보존';
+   add(date,role,status);
+  }
+ }
+ return [...targets.values()].sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+export function gapRows(symbol,asOf,groups){
+ const rows=[['지수','검토 기준일','코드','지표','확인 대상일 또는 구간','구분','상태','출처','출처 확인일','문서 발표일','URL','대조 범위','관련 사례 시작 → 종료 (용도)']];
+ for(const [reader,targets] of groups)for(const t of targets){
+  const estimate=reader.id==='sp500_growth_margin';
+  rows.push([symbol,asOf,reader.id,reader.label,t.date,estimate?'추정 대상':'보고 대상',t.status,
+   estimate?(t.url?'FactSet Earnings Insight':'출처 미확인'):t.source,estimate?'':t.checked,t.published,t.url,
+   estimate?'동일 연도 전망판':t.note,t.uses.map(u=>u.start+' → '+u.end+' ('+u.position+')').join(' / ')]);
+ }
+ return rows;
+}

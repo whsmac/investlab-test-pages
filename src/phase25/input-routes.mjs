@@ -553,7 +553,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  // Retain the same snapshot for the cards, selection and CSV. Build the
  // citations and charts only when the user opens the panel.
  let panel;
- const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state,cases);
+ const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state,
+  cases?.map(s=>({...s,prior:previous?.get(s.end)})));
  box.ontoggle=()=>{if(box.open)prepare();};
  if(shortcut){
   shortcut.hidden=false;

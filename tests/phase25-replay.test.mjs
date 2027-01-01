@@ -890,3 +890,18 @@ test('같은 관측값은 사례별 공개 시점을 따로 보존하고 발간 
  assert.equal(monthly[9],'');
  assert.equal(monthly[19],'2026-11');
 });
+
+test('사례별 미확인 대상은 직전 거래일을 재사용하고 대조 범위와 개별 불일치를 구분한다',async()=>{
+ const {caseGaps}=await import('../src/phase25/case-gaps.mjs');
+ const cases=[{start:'2023-12-20',prior:'2023-12-28',end:'2023-12-29'},
+  {start:'2023-12-21',prior:'2023-12-29',end:'2024-01-02'}];
+ const rows=caseGaps({id:'hy_spread'},cases,new Map());
+ assert.deepEqual(rows.map(r=>r.date),['2024-01-02','2023-12-29','2023-12-28']);
+ assert.equal(rows[1].uses.length,2);
+ assert.equal(rows[2].status,'대조 기록 기간 밖');
+ const day={start:'2026-07-01',prior:'2026-07-02',end:'2026-07-06'};
+ const flags=new Map([[day.end,{days:[{date:day.end,status:'합계 불일치 구간'}]}]]);
+ const btc=caseGaps({id:'btc_etf'},[day],flags);
+ assert.match(btc[0].status,/여부 미확인/);
+ assert.equal(btc[1].status,'대조 기록 없음');
+});
