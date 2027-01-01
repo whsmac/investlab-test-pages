@@ -375,7 +375,7 @@ export function supplementalCheck(id,ref,inputs,files,asOf){
  const quote=ref.afterCutoff?ref.earlier:ref;
  if(!quote?.display)return;
  const {date,display}=quote;
- let value,unit,source,path,expected;
+ let value,unit,source,path,expected,comparison;
  if(id==='nasdaq100'&&inputs[id]?.date===date){
   const input=inputs[id];
   value=input.pair.current;
@@ -401,6 +401,17 @@ export function supplementalCheck(id,ref,inputs,files,asOf){
    value=saved[1];source=quote.source;path=yahooHistory;unit='점';
   }
   expected=value+(ref.afterCutoff?'점':' 점');
+  if(ref.afterCutoff&&quote.prior){
+   const prior=yahooBase.findLast(([d])=>d<date);
+   if(!prior||indexGap(prior[0],date)||date>asOf||quote.kind!=='보고'||
+      !quote.links?.includes(yahooHistory)||quote.prior!==prior[0]+' '+prior[1]+'점')
+    throw Error('VIX 직전 종가 근거 불일치');
+   const delta=Number((value-prior[1]).toFixed(2));
+   if(quote.comparison!==prior[0]+' 대비 '+(delta>0?'+':'')+delta+'점 (계산)')
+    throw Error('VIX 종가 변화량 불일치');
+   comparison={prior:prior[0],date,from:prior[1],to:value,unit,delta,changeUnit:'점',
+    source:quote.source,url:yahooHistory,basis:'Yahoo Finance VIX 직전 종가 대비 · 모델 제외'};
+  }
  }else if(id==='gpu_price'&&ref.afterCutoff){
   const original=earlierGpuOffer(asOf);
   if(!original||original.date!==date||quote.kind!==original.kind||quote.source!==original.source||
@@ -415,7 +426,7 @@ export function supplementalCheck(id,ref,inputs,files,asOf){
   ({value,source,sourceUrl:path}=rows[0]);unit='%';expected=value+' %';
  }else return;
  if(!Number.isFinite(value)||display!==expected)throw Error(id+' 보관 자료 표시값 불일치');
- return {date,value,unit,source,path,kind:'보고',status:'동일 관측일 보관값 표시 일치'};
+ return {date,value,unit,source,path,kind:'보고',status:'동일 관측일 보관값 표시 일치',...(comparison?{comparison}:{})};
 }
 
 // Reconcile --roles with the exact snapshot used for the replay. File

@@ -523,6 +523,8 @@ def comparison_columns(item):
                 direct['date'], pair['current'], pair['unit'], change.get('display'),
                 direct['source'], direct['file']]
     chart = item['chartCheck'] or {}
+    if item['id'] == 'vix' and item.get('supplementalCheck'):
+        chart = item['supplementalCheck']
     comparison = chart.get('comparison') or {}
     if not comparison or comparison.get('hold'):
         reason = comparison.get('hold') or (item['heldEvidence'] or {}).get('reason')

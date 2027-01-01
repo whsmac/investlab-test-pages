@@ -1324,3 +1324,23 @@ test('GPU 보관 호가와 이후 비교 보도는 다른 판본이며 주간 �
  for(const change of [{kind:'보고'},{links:[ref.url]},{event:ref.release},{display:'47,799 USD/card'}])
   assert.throws(()=>verify({...ref,earlier:{...ref.earlier,...change}}),/판본 불일치/);
 });
+
+test('saved sentiment pairs stay separate from later headlines and v3 inputs',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {publicReference}=await import('../scripts/phase25-input-transition.mjs');
+ const read=(id,date)=>publicReference(id,trackerReference(id,null,{},date),date);
+ const day='2026-12-28';
+ const mood=read('fear_greed',day);
+ assert.equal(mood.earlier.prior,'2026-12-27 16점');
+ assert.match(mood.earlier.comparison,/-3점/);
+ assert.equal(mood.earlier.links.length,2);
+ for(const [date,delta] of [[day,0.61],['2026-12-29',0.12]]){
+  const ref=read('vix',date);
+  const verify=()=>supplementalCheck('vix',ref,{},new Map(),date);
+  assert.equal(verify().comparison.delta,delta);
+  ref.earlier.comparison='사후 참고';
+  assert.throws(verify,/변화량/);
+  ref.earlier.prior='2026-12-30 16.82점';
+  assert.throws(verify,/직전 종가/);
+ }
+});

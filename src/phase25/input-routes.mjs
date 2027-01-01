@@ -423,6 +423,19 @@ export function observationComparison(row,r,asOf,chartFor){
    return {hold,separate:{type:'출처·항목별 대조',basis:'동일 관측일 2차 보고 · 공식 종가 미확인',timing,
     points:[point(p,p.published+' 보도'),point(other,other.checked+' 확인 · 발표일 미확인')]}};
   }
+  // The API excerpt can end at the first point of a pair. Compare two
+  // observations from the same saved daily series, never across feeds.
+  if(id==='fear_greed'&&r.value&&!a&&p?.date===r.date&&p.source==='Alternative.me'){
+   const samples=referencePlot(id,asOf)?.samples??[];
+   const last=samples.at(-1),previous=samples.at(-2),move=last?.daily;
+   if(previous&&last.date===p.date&&last.value===p.value&&last.source===p.source&&
+      previous.source===last.source&&previous.url===last.url&&last.url?.startsWith('https://')&&
+      !last.estimated&&!previous.estimated&&Date.parse(last.date)-Date.parse(previous.date)===86400000&&
+      move?.prior===previous.date&&move.value===previous.value&&move.delta===last.value-previous.value)
+    return {start:previous.date,end:last.date,basis:'Alternative.me · UTC 일별 보고값 · 모델 제외',
+     change:previous.date+' 대비 '+(move.delta>0?'+':'')+move.delta+'점 (계산)',
+     prior:previous.date+' '+previous.value+'점',url:previous.url};
+  }
   if(!r.value||!validDay(a?.date)||a.date>=r.date||!Number.isFinite(a.value)||
      !a.url?.startsWith('https://')||Number((p.value-a.value).toFixed(2))!==p.delta)
    return {hold:'기준일 이내 비교 쌍 미확인'};
