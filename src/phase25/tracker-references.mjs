@@ -1,3 +1,4 @@
+import {gpuMonthCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
@@ -291,9 +292,10 @@ function referenceComparisons(id,asOf){
    ' · '+survey.sku+' · '+survey.kind+' '+usd(survey.value)+' '+survey.unit+' ('+survey.sample+'건) · '+
    survey.note+' · '+survey.checked+' 확인 · 최초 공개일 미확인 · 모델 입력 제외'+checkedAfter(survey.checked)};
   const sample=GPU_SOLD_SAMPLE_MONTHS;
-  const monthly={source:sample.source,url:sample.url,detail:sample.first+' ~ '+sample.last+' · '+sample.sku+
-   ' · '+sample.kind+' · 월별 중앙값 ('+sample.unit+') · '+
-   sample.points.map(p=>p.month+' '+usd(p.value)+' ('+p.sample+'건)').join(' / ')+
+  const monthly={source:sample.source,url:sample.url,comparisonSource:'GPU Sold 집계 방법',comparisonUrl:sample.methodUrl,
+   detail:sample.first+' ~ '+sample.last+' · '+sample.sku+
+   ' · '+sample.kind+' · 최근 '+sample.sample+'건 · 월별 중앙값 ('+sample.unit+') · '+
+   sample.points.map(p=>p.month+' '+usd(p.value)+' ('+p.sample+'건) · 마지막 거래일 '+p.date).join(' / ')+
    ' · 마지막 거래 '+sample.latest.condition+' · '+sample.note+' · '+sample.checked+' 확인 · 최초 공개일 미확인 · 호가 변화 및 모델 입력 제외'+
    checkedAfter(sample.checked)};
   const original=asOf>=gpuOfferPair.published&&earlierGpuOffer(asOf);
@@ -315,6 +317,7 @@ function referenceComparisons(id,asOf){
      ' · 배송·세금 제외 · 일별 체결가로 사용하지 않음'+(asOf&&offer.asOf>asOf?' · 전망 기준일 이후 조회':'')},
    {source:chipSourceLabels.gpuRental,url:gpuRentalUrl,
     detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'+checkedAfter('2026-12-30')},
+   ...gpuMonthCitations(asOf),
    {source:chipSourceLabels.gpuMonth,url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
     usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'+checkedAfter(m.checked)}];
  }

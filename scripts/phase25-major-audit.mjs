@@ -361,7 +361,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   assert.deepStrictEqual(CURATED_REPORT_RECEIPTS.filter(belongs),curated.CURATED_REPORT_RECEIPTS.filter(belongs),
    id+' 1.5 수집 기록 불일치');
  }
- for(const key of ['BOFA_CLIENT_FLOW','SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
+ for(const key of ['GPU_PUBLIC_MONTHS','GPU_PUBLIC_MTD','GPU_SOLD_SAMPLE_MONTHS','BOFA_CLIENT_FLOW','SENTIMENT_PUBLIC','CNN_BENZINGA_HISTORY','CNN_CLOSE_REFERENCE','PENSION_MID_REVISION','PENSION_REVISION_REFERENCE',
   'NDX_CY_ESTIMATE','NDX_KRUNGSRI_EPS','NDX_STERLING_EPS','NDX_Q3_OFFICIAL_REPORTS','RETAIL_REPORT','NASDAQ_NTM','SOX_NTM'])
   assert.deepStrictEqual(localFollow[key],follow[key],key+' 1.5 판본 불일치');
  assert.deepStrictEqual(localFollow.ctaComparablePoints(),follow.ctaComparablePoints());

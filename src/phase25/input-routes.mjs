@@ -1563,11 +1563,15 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     if(comparisons.length)sources.ontoggle=()=>{
      if(!sources.open)return;
      sources.ontoggle=null;
-     for(const {source,url,detail,comparisonSource,comparisonUrl} of comparisons){
-      const entry=el(sources,'p');
+     const months=comparisons.filter(c=>c.gpuMonth);
+     let history;
+     for(const {source,url,detail,comparisonSource,comparisonUrl,gpuMonth} of comparisons){
+      if(gpuMonth&&!history)history=fold(sources,'H100 월별 호가 추정 · '+months.length+'개월');
+      const parent=gpuMonth?history:sources;
+      const entry=el(parent,'p');
       sourceLink(entry,source,url);
       if(comparisonSource&&comparisonUrl!==url)sourceLink(entry,' · '+comparisonSource+' ↗',comparisonUrl);
-      el(sources,'small',detail);
+      el(parent,'small',detail);
      }
     };
     if(reference.comparisonUrl)el(el(provenance,'p'),'a',r.id==='nasdaq100_forward_pe'?'XTB 비교 원문':r.id==='nasdaq100_growth_margin'?'구성사 분기 실적 집계':'별도 CDX 거래 집계 원문').href=reference.comparisonUrl;
