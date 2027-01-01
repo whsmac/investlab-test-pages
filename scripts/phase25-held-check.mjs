@@ -8,6 +8,7 @@ import {PUBLIC_GAP_REFS} from '../src/market/phase15-public-gap-followup.mjs';
 import {BTC_ETF_HISTORY_DOC,BTC_ETF_HISTORY_RECEIPT} from '../src/market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174,FARSIDE_B174_BLANK_DATES} from '../src/market/phase15-btc-farside-audit.mjs';
 import {etfTotals} from '../src/phase25/comparison-evidence.mjs';
+import {nyFedReceipt} from '../src/phase25/scalar-reference.mjs';
 import {operationBasis} from '../src/phase25/rate-editions.mjs';
 
 export function heldCheck(id,ref,plot,asOf){
@@ -24,8 +25,8 @@ export function heldCheck(id,ref,plot,asOf){
    roundedOnly:f.matchedNonblankAtOneDecimal-f.matchedNonblank,unresolved:f.differentAfterRounding,
    totals:{unit:'USD 백만',coinBoss:f.sumCoinBoss,farsideDaily:f.sumFarsideDisplayedDaily,
     difference:f.coinBossMinusFarsideDaily,kind:'보고 합계 차이 계산 · 개별 날짜별 차이 미확인'},
-   sources:[{source:'Farside',url:f.sourceUrl,checked:f.checkedOn},
-    {source:'CoinBoss',url:BTC_ETF_HISTORY_DOC,collectedAt:BTC_ETF_HISTORY_RECEIPT.retrievedAt}]};
+   sources:[{source:'Farside',url:f.sourceUrl,checked:f.checkedOn,timing:'대조일 · 최초 게시일 미확인'},
+    {source:'CoinBoss',url:BTC_ETF_HISTORY_DOC,collectedAt:BTC_ETF_HISTORY_RECEIPT.retrievedAt,timing:'수집 기록 · 최초 게시일 미확인'}]};
  }
  if(!['btc','srf','nasdaq100_futures','cnn_fear_greed'].includes(id))return;
  const selected=ref.afterCutoff?ref.earlier:ref;
@@ -42,12 +43,14 @@ export function heldCheck(id,ref,plot,asOf){
   check(row.source&&row.url?.startsWith('https://')&&Number.isFinite(row.value)&&
    (!row.published||validDay(row.published)&&row.published>=observed)&&
    (!row.checked||validDay(row.checked)&&row.checked>=observed));
-  const late=row.checked>asOf||row.published>asOf||row.receipt?.late||
-   (utcEnd&&observed===asOf);
-  const timing=late?'기준일 종가 이후':row.published<asOf?'이전 보도':
+  // Collection and verification timestamps cannot establish first publication.
+  const timing=utcEnd&&observed===asOf?'기준일 종가 이후 UTC 일말':
+   row.published>asOf?'기준일 이후 보도':row.published===asOf?'당일 보도 · 종가 전 공개 미확인':
+   row.published?'이전 보도':row.checked>asOf?'기준일 이후 대조 · 최초 공개일 미확인':
+   row.receipt?.late?'기준일 종가 이후 수집 · 최초 공개 시각 미확인':
    row.receipt?'수집 기록만 확인':'공개 시점 미확인';
   return {source:row.source,url:row.url,value:row.value,published:row.published,
-   checked:row.checked,collectedAt:row.receipt?.collectedAt,scope,timing};
+   checked:row.checked,collectedAt:row.receipt?.collectedAt,receiptUrl:row.receipt?.url,scope,timing};
  }
  function add(row,scope){
   sources.push(report(row,scope,date,id==='btc'&&row===p));
@@ -57,6 +60,10 @@ export function heldCheck(id,ref,plot,asOf){
   id==='btc'?['UTC 일말 기준가격','일말 보고 · 산출 시각 별도']:['마감 보도','마감 대조'];
  // Keep each source on its own basis. A cross-source spread is never a daily change.
  for(const [i,a] of plot.samples.entries()){
+  if(id==='srf'){
+   const original=nyFedReceipt(id,a.date,asOf);
+   check(['url','collectedAt','late'].every(k=>a.receipt?.[k]===original?.[k]));
+  }
   const b=a.crossCheck;
   if(!b)continue;
   check(validDay(a.date)&&a.date<=asOf&&(!history.length||history.at(-1).date<a.date)&&

@@ -1,8 +1,20 @@
 import unittest
-from scripts.phase25_replay_timing import paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import held_source_timing, paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_held_period_is_not_a_release_date(self):
+        source = dict(source='Farside', checked='2026-12-29', url='https://farside.co.uk/')
+        held = dict(first='2024-01-11', date='2026-12-24', checked=source['checked'],
+                    sources=[source], reason='공란 제외', kind='보관 대조 집계')
+        item = dict(id='btc_etf', verifiedInput=None, reviewRoute='비교 보류', heldEvidence=held)
+        self.assertEqual(evidence_columns(item, '2026-12-29')[0], '2024-01-11 ~ 2026-12-24')
+        with self.assertRaises(ValueError):
+            evidence_columns(item, '2026-12-28')
+        text = held_source_timing(held)
+        self.assertIn('대조 2026-12-29', text)
+        self.assertNotIn('보도 2026-12-29', text)
+
     def test_prior_review_does_not_borrow_later_source_or_kind(self):
         review = dict(date='2026-12-16', checked='2026-12-25', source='CFTC',
                       note='선물 포지션 보고', url='https://www.cftc.gov/')

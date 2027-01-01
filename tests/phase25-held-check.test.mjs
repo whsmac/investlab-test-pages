@@ -15,15 +15,15 @@ test('equal repo amounts and non-synchronous bitcoin prices do not imply compara
  const repo=evidence('srf'),btc=evidence('btc');
  assert.deepEqual(repo.sources.map(s=>s.value),[0,0]);
  assert.notEqual(repo.sources[0].scope,repo.sources[1].scope);
- assert.equal(repo.sources[1].timing,'기준일 종가 이후');
- assert.equal(btc.sources[1].timing,'기준일 종가 이후');
+ assert.equal(repo.sources[1].timing,'기준일 종가 이후 수집 · 최초 공개 시각 미확인');
+ assert.equal(btc.sources[1].timing,'기준일 종가 이후 UTC 일말');
  for(const r of [repo,btc])assert.equal(r.absoluteDifference,undefined);
 });
 
 test('conflicting closes retain original dates and separate later confirmation',()=>{
  const cnn=evidence('cnn_fear_greed');
  assert.equal(cnn.date,'2026-12-24');
- assert.deepEqual(cnn.sources.map(s=>s.timing),['이전 보도','기준일 종가 이후']);
+ assert.deepEqual(cnn.sources.map(s=>s.timing),['이전 보도','기준일 이후 대조 · 최초 공개일 미확인']);
  assert.equal(cnn.absoluteDifference,2);
  const id='nasdaq100_futures',plot=referencePlot(id,day);
  assert.equal(evidence(id,plot).absoluteDifference,180.25);
@@ -46,8 +46,8 @@ test('held histories reconcile paired dates without treating collateral scopes a
    assert.equal(absoluteDifference,id==='srf'?undefined:Math.abs(a.value-b.value));
   }
  }
- assert.equal(evidence('btc').history.at(-1).sources[0].timing,'기준일 종가 이후');
- assert.ok(evidence('cnn_fear_greed').history.every(r=>r.sources[1].timing==='기준일 종가 이후'));
+ assert.equal(evidence('btc').history.at(-1).sources[0].timing,'기준일 종가 이후 UTC 일말');
+ assert.ok(evidence('cnn_fear_greed').history.every(r=>r.sources[1].timing==='기준일 이후 대조 · 최초 공개일 미확인'));
  const totals=evidence('btc_etf').totals;
  assert.equal(Number((totals.coinBoss-totals.farsideDaily).toFixed(3)),totals.difference);
 });
@@ -88,4 +88,14 @@ test('equal FactSet estimates do not permit swapped metric labels',async()=>{
  assert.equal(run().observations[0].source,'FactSet');
  points.reverse();
  assert.throws(run,/불일치/);
+});
+
+test('SRF comparison retains the 1.5 receipt for the precise operation day',()=>{
+ const plot=structuredClone(referencePlot('srf',day));
+ const row=plot.samples.at(-1);
+ assert.equal(evidence('srf',plot).sources[1].receiptUrl,row.receipt.url);
+ for(const receipt of [plot.samples.at(-2).receipt,{...row.receipt,late:false},undefined]){
+  row.receipt=receipt;
+  assert.throws(()=>evidence('srf',plot),/불일치/);
+ }
 });

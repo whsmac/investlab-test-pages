@@ -483,6 +483,11 @@ def evidence_columns(item, cutoff):
         raise ValueError('Invalid observation or kind: ' + item['id'])
     if route == '비교 보류':
         sources = evidence['sources']
+        if item['id'] == 'btc_etf':
+            first = day(evidence['first'])
+            if not first <= observed <= day(evidence['checked']) <= cutoff:
+                raise ValueError('Invalid ETF comparison window')
+            observed = first + ' ~ ' + observed
         return [observed, '비교 보류', evidence['kind'],
                 ' | '.join(s['source'] for s in sources), ' | '.join(s['url'] for s in sources),
                 evidence['reason']]
@@ -605,6 +610,27 @@ def tracker_columns(item, cutoff):
                    ' | '.join(dict.fromkeys(links))]
 
 
+def held_source_timing(held):
+    # Preserve the ordering of source names and links in evidence_columns.
+    def describe(s):
+        parts = [s['source']]
+        if s.get('scope'):
+            parts.append(s['scope'])
+        for field, label in [('published', '보도'), ('checked', '대조'), ('collectedAt', '수집')]:
+            if s.get(field):
+                parts.append(label + ' ' + s[field])
+        if s.get('receiptUrl'):
+            parts.append('수집 원문 ' + s['receiptUrl'])
+        # Legacy bundles used a single ambiguous label for all three clocks.
+        timing = s.get('timing')
+        if timing and timing != '기준일 종가 이후':
+            parts.append(timing)
+        elif not s.get('published'):
+            parts.append('최초 공개 시각 미확인')
+        return ' · '.join(parts)
+    return ' | '.join(describe(s) for s in held.get('sources', []))
+
+
 def write_snapshot(results, stream):
     """Export common public fields only. Never flatten later observations into the review date."""
     def rows(result):
@@ -636,7 +662,7 @@ def write_snapshot(results, stream):
                    *evidence_columns(item, result['referenceAsOf']), *comparison_columns(item),
                    *tracker_columns(item, result['referenceAsOf']),
                    late_release.get('published'), late_release.get('timing'),
-                   late_release.get('source'), late_release.get('url')]
+                   late_release.get('source'), late_release.get('url'), held_source_timing(held)]
     common = list(rows(results['NDX']))
     if (len(common) != 47 or len({r[0] for r in common}) != 47
             or common != list(rows(results['SPX']))):
@@ -655,7 +681,8 @@ def write_snapshot(results, stream):
                      '트래커 비교 기간', '트래커 비교 값', '트래커 단위', '트래커 증감(기준일 이내 관측)',
                      '트래커 사후 증감', '트래커 이전 출처', '별도 근거(모델 제외)', '별도 자료 A',
                      '별도 자료 B', '별도 증감(계산)', '별도 원문',
-                     '사후 자료 발표·보도일', '사후 발표 구분', '사후 발표 출처', '사후 발표 원문'])
+                     '사후 자료 발표·보도일', '사후 발표 구분', '사후 발표 출처', '사후 발표 원문',
+                     '비교 보류 출처별 관측 기준·보도·대조·수집 시점'])
     writer.writerows(common)
 
 
