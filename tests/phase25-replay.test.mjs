@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1375,4 +1375,17 @@ test('matching tracker endpoints cannot mask a wrong chart delta, rate or quote 
  c.delta=-0.139;
  c.unit='USD/card';
  assert.throws(run,/불일치/);
+});
+
+test('저장본 기간 이동과 공통 기간 누락·정정·출처 변경을 구분한다',()=>{
+ const row=i=>({date:'2026-12-0'+i,value:i,source:'원본'});
+ const saved=[1,2,3,4,5,7].map(row);
+ const current=[row(2),{...row(3),value:3.1},{...row(4),source:'별도'},row(6),row(7),row(8)];
+ assert.deepEqual(commonHistory(current,saved),{
+  currentStart:row(2).date,savedStart:row(1).date,from:row(2).date,through:row(7).date,
+  currentOnly:[row(6).date],savedOnly:[row(5).date],changed:[row(3).date,row(4).date]
+ });
+ assert.throws(()=>commonHistory([row(8)],saved),/공통 관측 기간 없음/);
+ assert.throws(()=>commonHistory([row(2),row(2)],saved),/중복/);
+ assert.throws(()=>commonHistory([row(3),row(2),row(4)],saved),/관측일/);
 });

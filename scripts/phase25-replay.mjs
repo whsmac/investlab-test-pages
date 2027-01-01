@@ -16,7 +16,7 @@ import {operationBasis} from '../src/phase25/rate-editions.mjs';
 import {nyFedReceipt,scalarSources} from '../src/phase25/scalar-reference.mjs';
 import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
-import {publicReference,publicRoles} from './phase25-input-transition.mjs';
+import {publicReference,publicRoles,compareRoles} from './phase25-input-transition.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {annual} from '../src/phase25/earnings.mjs';
 import {CNN_BENZINGA_HISTORY,HBM_GB_REPORTS,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
@@ -63,8 +63,8 @@ export function verifyOutcomes({files,symbol},asOf,outcomes,baseClose){
 
 // Offline integrity check only. Keep the same snapshot and candidate, and
 // remove later public closes without changing any release or reference rows.
-export function checkCutoffs(symbol,rows,items){
- const sessions=[];
+function* cutoffRuns(symbol,rows,items){
+ if(!rows.length)throw Error(symbol+' 기준일 없음');
  for(let i=Math.max(0,rows.length-30);i<rows.length;i++){
   const history=rows.slice(0,i+1),asOf=rows[i].date;
   const clipped=new Map(items);
@@ -82,12 +82,78 @@ export function checkCutoffs(symbol,rows,items){
    throw Error(symbol+' '+asOf+' 지표 누락·중복');
   if(full.estimates.length!==proposal.horizon||full.estimates.some(r=>!Number.isFinite(r.close)))
    throw Error(symbol+' '+asOf+' 전망 경로 미완성');
-  sessions.push({asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
-   caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
-   evidence:used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,kind:estimated?'추정':'보고'}))});
+  yield [asOf,full];
  }
- if(!sessions.length)throw Error(symbol+' 기준일 없음');
- return sessions;
+}
+
+export function checkCutoffs(symbol,rows,items){
+ return Array.from(cutoffRuns(symbol,rows,items),([asOf,full])=>{
+  const {used,excluded}=full.coverage;
+  return {asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
+   caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
+   evidence:used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,kind:estimated?'추정':'보고'}))};
+ });
+}
+
+// Compare normalized observations as well as forecast outputs. A revision
+// that preserves direction can otherwise pass a path-only comparison.
+export function commonHistory(current,saved){
+ const starts=[current[0]?.date,saved[0]?.date],ends=[current.at(-1)?.date,saved.at(-1)?.date];
+ if(![...starts,...ends].every(validDay))throw Error('저장본 관측 기간 확인 필요');
+ const from=starts.slice().sort()[1],through=ends.slice().sort()[0];
+ const select=rows=>{
+  if(rows.some((r,i)=>!validDay(r?.date)||(i&&r.date<=rows[i-1].date)))
+   throw Error('저장본 관측일 오류·중복');
+  return rows.filter(r=>r.date>=from&&r.date<=through);
+ };
+ const a=select(current),b=select(saved);
+ if(!a.length||!b.length)throw Error('저장본 공통 관측 기간 없음');
+ const index=rows=>new Map(rows.map(r=>[r.date,r]));
+ const x=index(a),y=index(b);
+ return {currentStart:starts[0],savedStart:starts[1],from,through,
+  currentOnly:[...x.keys()].filter(d=>!y.has(d)),savedOnly:[...y.keys()].filter(d=>!x.has(d)),
+  changed:[...x.keys()].filter(d=>y.has(d)&&!isDeepStrictEqual(x.get(d),y.get(d)))};
+}
+
+function alignItems(items,ranges){
+ const result=new Map(items);
+ for(const id of directSeries){
+  const item=items.get(id);
+  result.set(id,{...item,rows:item.rows.filter(r=>r.date>=ranges[id].from)});
+ }
+ return result;
+}
+
+// Only trim leading history. Keep interior gaps, revisions and source changes
+// visible, and never substitute a value from the other edition.
+export function compareCutoffs(current,saved){
+ const ranges=Object.fromEntries(directSeries.map(id=>[id,commonHistory(
+  current.items.get(id)?.rows??[],saved.items.get(id)?.rows??[])]));
+ const active=alignItems(current.items,ranges),prior=alignItems(saved.items,ranges);
+ const results={};
+ for(const symbol of ['NDX','SPX']){
+  const rows=current.indices.get(symbol),old=saved.indices.get(symbol);
+  const range=commonHistory(rows,old);
+  if(rows.at(-1).date<=old.at(-1).date)throw Error(symbol+' 이전 기준일의 보관본 필요');
+  const previous=new Map(cutoffRuns(symbol,old,saved.items));
+  const sessions=[];
+  for(const [asOf,full] of cutoffRuns(symbol,rows,current.items)){
+   const other=previous.get(asOf);
+   if(!other)continue;
+   const aligned=(series,items)=>forecast(series.filter(r=>r.date>=range.from&&r.date<=asOf),focusModel,items,true);
+   const a=aligned(rows,active),b=aligned(old,prior);
+   const complete=f=>f.estimates.length===proposal.horizon&&f.estimates.every(r=>Number.isFinite(r.close));
+   const decisions=f=>new Map([...f.coverage.used.map(r=>[r.id,'입력']),...f.coverage.excluded.map(r=>[r.id,r.reason])]);
+   const left=decisions(full),right=decisions(other);
+   sessions.push({asOf,changedDecisions:trackerDefinitions.map(d=>d.id).filter(id=>left.get(id)!==right.get(id)),
+    pathChanged:!isDeepStrictEqual(full.estimates,other.estimates),
+    casesChanged:!isDeepStrictEqual(full.cases,other.cases),
+    alignedMatch:complete(a)&&complete(b)&&isDeepStrictEqual(a,b)});
+  }
+  if(!sessions.length)throw Error(symbol+' 최근 30거래일 공통 기준일 없음');
+  results[symbol]={range,sessions};
+ }
+ return {ranges,results};
 }
 
 export function replay(rows,items,publication){
@@ -601,6 +667,18 @@ async function main(){
  const data=await publishedSnapshot(process.argv[2],today,files);
  const {indices,items,reads,fx}=data;
  const args=process.argv.slice(3);
+ if(args.length===3&&args[0]==='--cutoff'&&args[1]==='--saved-edition'){
+  const [here,there]=await Promise.all([stat(process.argv[2]),stat(args[2])]);
+  if(here.dev===there.dev&&here.ino===there.ino)throw Error('서로 다른 저장본 필요');
+  const archived=new Map();
+  const saved=await publishedSnapshot(args[2],today,archived);
+  const comparison=compareCutoffs(data,saved);
+  const roles=async(dir,data,files)=>publicRoles(await audit(dir,today,{savedSnapshot:{data,files}}));
+  const roleReview=compareRoles(await roles(args[2],saved,archived),await roles(process.argv[2],data,files));
+  console.log(JSON.stringify({scope:'저장본 공통 기간 사후 대조 · 실제 발행 실적 제외',
+   model:focusModel,...comparison,roleReview},null,2));
+  return;
+ }
  if(args.length===1&&args[0]==='--cutoff'){
   const historyStarts=Object.fromEntries(directSeries.map(id=>[id,items.get(id)?.rows?.[0]?.date]));
   const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items)]));
@@ -611,7 +689,7 @@ async function main(){
  const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';
  const bundle=period==='--bundle';
  const edition=bundle&&args[0]==='--saved-edition';
- if(args.length&&(args.length!==2||(!edition&&args[0]!=='--saved-trends')))throw Error('--cutoff 또는 [--previous|--both|--bundle] [--saved-trends 보관본.json | --bundle 사용 시 --saved-edition 보관폴더]');
+ if(args.length&&(args.length!==2||(!edition&&args[0]!=='--saved-trends')))throw Error('--cutoff [--saved-edition 보관폴더] 또는 [--previous|--both|--bundle] [--saved-trends 보관본.json | --bundle 사용 시 --saved-edition 보관폴더]');
  let saved=null;
  if(args.length){
   const active=resolve(process.argv[2],'market-trends-public-review.json');
