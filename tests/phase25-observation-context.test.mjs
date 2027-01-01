@@ -8,7 +8,7 @@ const row=id=>({route:{id},reference:trackerReference(id,null,null,day)});
 
 test('later headlines keep conflicting earlier reports visible and outside the forecast',()=>{
  const cnn=row('cnn_fear_greed');
- assert.match(observationContext(cnn,day),/2026-12-24 관측 54점 \/ 52점 · 출처 불일치 · 보고 · 계산 제외/);
+ assert.match(observationContext(cnn,day),/2026-12-24 관측 54점 \/ 52점 · 출처 불일치 · 2026-12-28 보도 · 2026-12-31 대조 확인 \(기준일 이후\) · 보고 · 계산 제외/);
  assert.equal(observationContext(cnn,'2026-12-23'),undefined);
  for(const earlier of ['2026-12-24','2026-12-28']){
   assert.equal(observationContext(cnn,earlier),undefined);
@@ -92,4 +92,20 @@ test('historical detail keeps the selected observation apart from the last chart
  assert.match(read('srf').context,/전체 담보/);
  assert.match(read('gpu_price').context,/12-27 동일 호가 보도.*12-29 재보도/);
  assert.equal(read('institutional_buying').context,undefined);
+});
+
+test('심리 자료의 저장·확인일과 관측일 및 발표 시각을 분리한다',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const {moodEvidence}=await import('../src/phase25/sentiment-evidence.mjs');
+ const before='2026-12-28';
+ const p=referencePlot('fear_greed',before).samples.at(-1);
+ assert.match(p.mood.note,/기존 보관값 · 2026-12-29 기준일 이후 확인/);
+ assert.doesNotMatch(p.mood.note,/저장 커밋/);
+ const today=referencePlot('fear_greed',day).samples.at(-1);
+ assert.match(today.mood.note,/12점 · API 보고 .*저장 커밋 .*최초 발표 시각 미확인/);
+ assert.equal(moodEvidence(today,before),undefined);
+ assert.equal(moodEvidence({...today,value:13},day),undefined);
+ assert.equal(moodEvidence({...today,url:'https://example.org'},day),undefined);
+ assert.match(observationSplit(row('vix'),day).note,/2026-12-30 후속 자료/);
+ assert.match(observationContext(row('fear_greed'),day),/API 보고 · 2026-12-29 확인/);
 });

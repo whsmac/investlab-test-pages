@@ -180,7 +180,7 @@ export function observationReading(p,asOf){
  const spread=credit?.spread!=null&&'등가 '+credit.spread+' bp ('+credit.spreadKind+')';
  const role=p.endpoint!==undefined?(p.endpoint?'직접 입력 '+p.endpoint:'과거 이력'):'';
  const history=p.endpoint==='직전값'&&p.daily?'과거 증감 ':'';
- return [role,history+pointChange(p),spread,credit?.checked>asOf&&'기준일 이후 확인',p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
+ return [role,history+pointChange(p),p.mood?.label,spread,credit?.checked>asOf&&'기준일 이후 확인',p.closeConflict?.checked>asOf&&'기준일 이후 대조',timing,p.receipt?.late&&'기준 종가 후 수집'].filter(Boolean).join(' · ');
 }
 
 function pointChange(p){
@@ -367,7 +367,7 @@ export function observationContext({input,reference:ref,route},asOf,chart){
  if(point&&ref.date>asOf){
   const other=point.alternate;
   const value=other?point.value+'점 / '+other.value+'점 · 출처 불일치':point.value+'점';
-  return [point.date+' 관측 '+value,cnnTiming(point,asOf),'보고 · 계산 제외'].filter(Boolean).join(' · ');
+  return [point.date+' 관측 '+value,point.edition,cnnTiming(point,asOf),'보고 · 계산 제외'].filter(Boolean).join(' · ');
  }
  if(referenceAvailability(route.id,ref,asOf).later){
   const saved=observationSplit({route,reference:ref},asOf);
@@ -489,7 +489,7 @@ export function observationSplit({route,input,reference:ref},asOf){
  const other=p.alternate;
  return {...later,date:p.date,value:other?'':p.value+'점',kind:'보고',source:p.source,url:p.url,
   conflict:other?p.value+'점 / '+other.value+'점':null,other,
-  note:other?['출처 불일치 · 수치 보류',cnnTiming(p,asOf)].filter(Boolean).join(' · '): '관측일 기준 · 종가 전 공개 미확인'};
+  note:other?['출처 불일치 · 수치 보류',cnnTiming(p,asOf)].filter(Boolean).join(' · '): [p.edition,'관측일 기준 · 종가 전 공개 미확인'].filter(Boolean).join(' · ')};
 }
 
 // A receipt without a usable cutoff value is still a hold. Zero is valid.
@@ -1367,6 +1367,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      if(priorUrl&&priorUrl!==url){
       const previous=el(citation,'a',monthly?' · 전월 원문 ↗':' · 직전 관측 원문 ↗');
       previous.href=priorUrl;previous.target='_blank';previous.rel='noopener noreferrer';
+     }
+     if(sample.mood){
+      const other=el(citation,'a',' · '+sample.mood.note+' ↗');
+      other.href=sample.mood.url;other.target='_blank';other.rel='noopener noreferrer';
      }
      if(receipt){
       const other=el(citation,'a',' · '+receipt.note+' ↗');

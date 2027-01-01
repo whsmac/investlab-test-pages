@@ -1,4 +1,5 @@
 import {AP_CLOSE_BASIS as ap,AP_CLOSE_SPECS} from '../market/phase15-ap-close-local-report.mjs';
+import {moodEvidence} from './sentiment-evidence.mjs';
 import {priceEdition} from './inflation-editions.mjs';
 // One display edition per indicator. Observation coverage never grants v3 eligibility.
 import {validDay} from '../market/phase15-model.mjs';
@@ -307,6 +308,10 @@ function observationPlot(id,asOf){
    receipt:nyFedReceipt(id,p.date,asOf),
    release:day?{day,agency,link,afterClose:!!afterClose}:null};
  });
+ if(id==='fear_greed')for(const p of samples){
+  const evidence=moodEvidence(p,asOf);
+  if(evidence)p.mood=evidence;
+ }
  if(id==='fed_target_range')attachPolicyDecision(samples,asOf);
  if(priceIds.includes(id)){
   for(const p of samples)Object.assign(p,priceEdition(id,p.url,asOf,p.date));

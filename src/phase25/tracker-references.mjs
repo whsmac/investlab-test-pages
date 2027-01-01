@@ -23,6 +23,7 @@ import {SOX_PE_REPORT_SOURCES} from '../market/phase15-sox-public-pe-reference.m
 import {DGS2_ROWS,publicIndexReference,BTC_UTC_CLOSE_REFERENCE,NQ_RTH_REFERENCE,NQ_YAHOO_PUBLIC_ACCESS} from '../market/phase15-index-public-history.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {waferEvidence,chipReferences,DRAM_LATEST_PUBLIC,gpuOfferPair} from './chip-references.mjs';
+import {moodEvidence} from './sentiment-evidence.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import {adjacentPeriods,boardEdition,isBoardBalance} from './observation-status.mjs';
 import {releases} from './release-calendar.mjs';
@@ -923,7 +924,7 @@ export function publicSnapshot(id,asOf){
 // from reports known before the cutoff and never promote either to a v3 input.
 function sentimentCutoff(id,r,asOf){
  if(!validDay(asOf)||!validDay(r.asOf)||r.asOf<=asOf)return;
- let point,timing,prior,hold,alternate;
+ let point,timing,prior,hold,alternate,edition;
  if(id==='vix'){
   // Only use dated public Yahoo closes. No carry-forward across a missing session.
   if(r.url!==yahooHistory+'?frequency=1d'||r.source!=='Yahoo Finance · ^VIX 종가')return;
@@ -934,7 +935,8 @@ function sentimentCutoff(id,r,asOf){
   const before=saved.findLast(p=>p.date<point.date);
   if(before&&before.value>0&&!indexGap(before.date,point.date))
    prior={date:before.date,value:before.value,url:before.url};
-  timing=(fromCard?r.asOf+' 후속 자료의 직전 종가':'1.5 보관 종가')+' · 최초 공개 시각 미확인';
+  edition=fromCard?r.asOf+' 후속 자료의 직전 종가':'1.5 보관 종가';
+  timing=edition+' · 최초 공개 시각 미확인';
  }else if(id==='cnn_fear_greed'){
   const p=CNN_BENZINGA_HISTORY.points.findLast(p=>p.date<=asOf&&validDay(p.published)&&p.published<asOf);
   if(!p)return;
@@ -954,14 +956,15 @@ function sentimentCutoff(id,r,asOf){
   if(previous&&previous.sourceUrl===p.sourceUrl&&Number.isFinite(previous.value)&&
      Date.parse(p.date)-Date.parse(previous.date)===86400000)
    prior={date:previous.date,value:previous.value,url:previous.sourceUrl};
-  const checked=p.sourceUrl===cryptoMood.url?cryptoMood.checkedOn:r.checkedOn;
-  timing='UTC 관측 · '+checked+' 확인 · 최초 공개 시각 미확인';
+  edition=moodEvidence(point,asOf)?.label;
+  if(!edition)return;
+  timing='UTC 관측 · '+edition+' · 최초 공개 시각 미확인';
  }else return;
  const {date,value,url,source}=point;
  if(!validDay(date)||date>asOf||!Number.isFinite(value)||!url?.startsWith('https://')||!source)return;
  const delta=prior?Number((value-prior.value).toFixed(2)):undefined;
  const change=prior&&prior.date+' '+prior.value+'점 대비 '+(delta>0?'+':'')+delta+'점 (계산)';
- return {date,value,url,source,prior,delta,hold,alternate,...(id==='cnn_fear_greed'?{published:point.published}:{}),detail:[date+' 관측 '+value+'점 보고',change,hold,timing,'모델 제외']
+ return {date,value,url,source,prior,delta,hold,alternate,edition,...(id==='cnn_fear_greed'?{published:point.published}:{}),detail:[date+' 관측 '+value+'점 보고',change,hold,timing,'모델 제외']
   .filter(Boolean).join(' · ')};
 }
 
