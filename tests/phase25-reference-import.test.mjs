@@ -71,3 +71,25 @@ test('historical pairs must match the implied instrument and raw close on both d
    assert.equal(pair(i,extra),undefined);
  }
 });
+
+test('GIW 판본 대조와 Nasdaq Trader 출처 대조는 기간과 정밀도를 분리한다',async()=>{
+ const {routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const read=day=>inputRoutes({used:[],excluded:[]},true,{},day);
+ const rows=read('2026-12-28');
+ const compare=(rows,id)=>rows.find(r=>r.route.id===id).reference.comparisons.filter(c=>c.detail.includes('1.5 보관 대조'));
+ const comp=compare(rows,'nasdaq'),sox=compare(rows,'sox');
+ assert.equal(comp.length,3);
+ assert.equal(sox.length,1);
+ for(const r of [comp[0],sox[0]]){
+  assert.match(r.detail,/2023-12-15 ~ 2026-12-24.*원값 759일 일치.*추가분은 비교 제외.*기준 종가 이후 수집/);
+  assert.notEqual(r.url,r.comparisonUrl);
+ }
+ assert.match(comp[1].detail,/2026-12-22.*소수 둘째 자리 일치 245일 · 원값 일치 0일/);
+ assert.match(comp[2].detail,/보고 종가 일치 245일.*FRED 후속 2일 제외/);
+ assert.equal(compare(rows,'nasdaq100').length,0);
+ assert.doesNotMatch(compare(read('2026-12-29'),'sox')[0].detail,/기준 종가 이후 수집/);
+ const csv=routeCsv(rows,'NDX','2026-12-28','v3');
+ for(const c of [...comp,...sox]){
+  for(const text of [c.detail,c.url,c.comparisonUrl])assert.ok(csv.includes(text),text);
+ }
+});

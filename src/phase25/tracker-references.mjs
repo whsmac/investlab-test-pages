@@ -1,3 +1,4 @@
+import {indexSourceReviews} from './index-source-reviews.mjs';
 import {rateContext} from './rate-context.mjs';
 import {gpuMonthCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
@@ -1164,6 +1165,7 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
+ comparisons.push(...indexSourceReviews(id,asOf));
  const priorLabel=closePair?.priorLabel??periodChange?.priorLabel;
  const priorEvidence=closePair?.priorEvidence??periodChange?.priorEvidence;
  return {...(priorLabel?{priorLabel}:{}),...(priorEvidence?{priorEvidence}:{}),cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),

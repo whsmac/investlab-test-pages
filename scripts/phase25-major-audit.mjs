@@ -50,6 +50,15 @@ async function sourceModules(scope='major'){
   const load=name=>import(pathToFileURL(join(dir,'src/market/phase15-'+name+'.mjs')).href);
   if(scope==='watch')return await load('watchlist-published-yahoo');
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
+  // Compare only the saved evidence used by 2.5. No local workbooks
+  // or per-day values are required to verify the 1.5 summary edition.
+  for(const [name,keys] of [
+   ['giw-local-history',['GIW_RECEIPTS','GIW_B195_RECEIPTS','GIW_COMP_TRADER_AUDIT']],
+   ['nasdaq-local-history',['NASDAQ_LOCAL_RECEIPTS','NASDAQ_CROSSCHECK']]
+  ]){
+   const [pinned,local]=await Promise.all([load(name),import('../src/market/phase15-'+name+'.mjs')]);
+   for(const key of keys)assert.deepStrictEqual(local[key],pinned[key],key+' 1.5 대조 기록 불일치');
+  }
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
    load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts'),load('hy-boundary-local-report'),load('public-evidence')]);

@@ -1,3 +1,4 @@
+import {indexSourceReviews} from './index-source-reviews.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {cftcArchive,cftcCurrentUrl} from './archived-reports.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
@@ -219,6 +220,7 @@ const tracker=INDICATORS.filter(d=>d.tracker);
 export const directSeries=Object.freeze(['nasdaq100','sp500','us10y','wti','usdkrw']);
 const ndxHistory=referenceKey(dashboardReference({id:'nasdaq100'},'1Y')?.url);
 const comparisonUrls=referenceSet([cftcArchive.url,cftcCurrentUrl,SENTIMENT_PUBLIC.vix.url,
+ ...tracker.flatMap(d=>indexSourceReviews(d.id).flatMap(r=>[r.url,r.comparisonUrl])),
  ...tracker.filter(d=>!directSeries.includes(d.id)).map(d=>dashboardReference(d,'1Y')?.url)]);
 for(const links of [...Object.values(excludedReferences),...historyLinks.values(),...chipLinks.values(),
  clientReferences,fundReferences,forecastArticles]){
