@@ -1411,6 +1411,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
       }
      }
      const comparison=observationComparison(selected,reading,asOf,chartFor);
+     // A published move can lack a comparable prior quote. Keep the
+     // reason with its source instead of inferring a price from a rounded rate.
+     if(comparison.change&&comparison.basis&&!comparison.url)
+      el(provenance,'small',comparison.basis);
      if(comparison.url){
       const {start,end,url,upperUrl,basis}=comparison;
       const proof=el(provenance,'p',[start+' → '+end,basis].filter(Boolean).join(' · ')+' · ');

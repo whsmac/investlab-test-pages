@@ -140,6 +140,21 @@ with sync_playwright() as pw:
      search.fill('종가 후 수집')
      assert cards.count()==3
      assert buttons.filter(has_text='기준 종가 이후').inner_text()=='기준 종가 이후 0'
+    for code,change in [('cpi_headline','+1.0%p'),('cpi_core','+0.3%p')]:
+     search.fill(code)
+     card=p.locator('.route-overview button[data-id="'+code+'"]')
+     assert '전월 공표 공백' in card.locator('.route-hold').text_content()
+     note=card.locator('.route-secondary').text_content()
+     assert change in note and '전년 동월비' in note
+     card.click()
+     assert p.locator('.route-value .route-secondary').text_content()==note
+     p.locator('.indicator-shortcut').click()
+    if generated=='2026-12-30':
+     search.fill('dram_price')
+     p.locator('.route-overview button[data-id="dram_price"]').click()
+     assert '직전 자료는 출처·호가 시각이 달라 제외' in p.locator('.route-detail article').text_content()
+     assert not p.locator('.route-value .route-prior').count()
+     p.locator('.indicator-shortcut').click()
     search.fill('market-index-benchmarks.json')
     assert set(cards.evaluate_all('els=>els.map(e=>e.dataset.id)'))=={'sp500','nasdaq100'}
    search.fill('no-such-indicator')

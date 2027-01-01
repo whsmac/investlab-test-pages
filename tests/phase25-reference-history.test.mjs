@@ -369,6 +369,16 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  assert.match(note('hbm_price'),/보도 추정 \+62 USD\/스택/);
  assert.equal(separateReference('retail_buying',at('retail_buying'),'2026-12-28'),undefined);
  assert.equal(note('cnn_fear_greed'),undefined);
+ assert.match(note('cpi_headline'),/BLS 전년 동월비 보고 · 2025-11 2\.7% → 2026-11 3\.7% \(\+1\.0%p\)/);
+ assert.match(note('cpi_core'),/2025-11 2\.6% → 2026-11 2\.9% \(\+0\.3%p\)/);
+ const core=trackerReference('cpi_core',null,{},day);
+ const compare=chart=>comparisonEvidence('cpi_core',core,day,chart);
+ assert.equal(compare(referencePlot('cpi_headline',day)),undefined);
+ for(const patch of [{estimated:true},{editionDate:'2026-12-30'},{value:3.2},{date:'2025-10-01'}]){
+  const chart=structuredClone(referencePlot('cpi_core',day));
+  Object.assign(chart.samples.find(p=>p.date==='2025-11-01'),patch);
+  assert.equal(compare(chart),undefined);
+ }
  assert.equal(at('sofr'),undefined);
  const btc=trackerReference('btc',null,{},day);
  assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);

@@ -81,7 +81,7 @@ export function sides(id,ref,asOf){
 
 // Only compare a separate series within its own definition. These values
 // never replace the primary card, fill its history or enter a forecast.
-function alternate(id,chart,asOf){
+function alternate(id,chart,asOf,ref){
  if(id==='btc'){
   const r=publicIndexReference(id,'1d');
   if(r.asOf!==asOf||r.points.length!==2||!Number.isFinite(r.change))return;
@@ -91,9 +91,21 @@ function alternate(id,chart,asOf){
  if(!chart?.samples?.length)return;
  const b=chart.samples.at(-1);
  if(id==='cpi_core'||id==='cpi_headline'){
+  if(!validDay(b?.date))return;
   const prior=(Number(b.date.slice(0,4))-1)+b.date.slice(4);
-  const a=chart.samples.find(p=>p.date===prior);
-  if(!a||!b.monthly?.gap)return;
+  // A missing month permits only a separate comparison of two reported
+  // year-over-year rates. Never substitute another CPI series or vintage.
+  const priorIndex=chart.samples.findIndex(p=>p.date===prior);
+  const a=chart.samples[priorIndex];
+  if(!a||!b.monthly?.gap||ref.conflict||ref.date!==b.date.slice(0,7)||ref.url!==b.url||
+     !Number.isFinite(b.value)||ref.display!==b.value.toFixed(1)+' %'||chart.basis!=='전년 동월 대비'||
+     ![priorIndex,chart.samples.length-1].every(i=>{
+      const p=chart.samples[i];
+      return !p.estimated&&p.source&&p.source===ref.source&&p.date.endsWith('-01')&&
+       Number.isInteger(p.value*10)&&
+       chart.labels?.[i]===p.date.slice(0,7)&&chart.lines?.['%']?.[i]===p.value&&
+       (!p.editionDate||validDay(p.editionDate)&&p.editionDate<=asOf);
+     }))return;
   return ['BLS 전년 동월비 보고 · 1년 전 같은 달과 비교','%',
    ...[a,b].map(p=>({...p,date:p.date.slice(0,7),published:p.release?.day})),
    (b.value-a.value).toFixed(1)+'%p'];
@@ -128,7 +140,7 @@ export function comparisonStatus(id,points,asOf){
 
 export function comparisonEvidence(id,ref,asOf,chart){
  if(!ref?.comparisonHold||!validDay(asOf))return;
- const pair=sides(id,ref,asOf)??alternate(id,chart,asOf);
+ const pair=sides(id,ref,asOf)??alternate(id,chart,asOf,ref);
  if(!pair)return;
  const [basis,unit,a,b,change]=pair;
  const links=new Set([ref.url,...(ref.comparisons??[]).map(c=>c.url)]);
@@ -159,6 +171,9 @@ export function separateReference(id,evidence,asOf){
  const left=a.value.toLocaleString('ko-KR'),right=b.value.toLocaleString('ko-KR');
  let text;
  switch(id){
+  case 'cpi_headline':
+  case 'cpi_core':
+   return '별도 참고 · BLS 전년 동월비 보고 · '+a.date+' '+left+'% → '+b.date+' '+right+'% ('+change+')';
   case 'btc':text='StatMuse 일말 '+kind+' '+change;break;
   case 'hbm_price':text='HBM3E 36GB 장기 계약가 '+kind+' '+change;break;
   case 'retail_buying':
