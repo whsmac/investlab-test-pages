@@ -71,18 +71,37 @@ def first_windows(records, cutoffs, snapshot, indicator=None):
     for record in records:
         published = day(record['published'])
         url = urlparse(record['url'])
-        observed = day(record['date'])
+        observed = None if record['date'] is None else day(record['date'])
+        if observed is None and (indicator not in ('pension_buying', 'sp500_growth_margin', 'nasdaq100_growth_margin')
+                                 or '산정일 미확인' not in (record.get('publicationKind') or '')):
+            raise ValueError('Unmarked missing observation date')
         decision = indicator == 'fed_target_range' and record.get('publicationKind') == '결정일 · 관측일은 효력일'
-        if (max(observed, published) > snapshot or (observed > published and not decision) or url.scheme != 'https'
+        if (published > snapshot or (observed and (observed > snapshot or (observed > published and not decision)))
+                or url.scheme != 'https'
                 or not url.hostname or not record['source'].strip() or not record['kind'].strip()):
             raise ValueError('Invalid dated public report')
         key = (published, record['source'], record['url'], record['kind'], record.get('publicationKind'), record.get('observationUrl'))
-        if record['date'] not in editions[key]:
-            editions[key].append(record['date'])
+        dates = editions[key]
+        if observed and observed not in dates:
+            dates.append(observed)
     return [{'published': published, 'source': source, 'url': url, 'kind': kind,
              'publicationKind': label, 'observationUrl': observation_url, 'observations': sorted(dates),
-             'firstLaterCutoff': next((d for d in cutoffs if d > published and d >= max(dates)), None)}
+             'firstLaterCutoff': next((d for d in cutoffs if d > published and d >= max(dates, default=published)), None)}
             for (published, source, url, kind, label, observation_url), dates in sorted(editions.items(), key=lambda item: item[0][:3])]
+
+
+def reference_limits(ref):
+    # A late or disputed snapshot does not invalidate earlier dated articles.
+    if not ref:
+        return []
+    limits = []
+    if ref.get('afterCutoff'):
+        limits.append('기준일 이후 참고')
+    if ref.get('conflict'):
+        limits.append('출처 간 불일치')
+    if ref.get('comparisonHold'):
+        limits.append(ref['comparisonHold'])
+    return limits
 
 
 def review(periods, archive, roles, reports=None):
@@ -135,6 +154,8 @@ def review(periods, archive, roles, reports=None):
             key = row['id']
             ref = refs[key] or {}
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
+                               'snapshotInputDate': row['date'] if row['pair'] else None,
+                               'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,
                                'snapshotInputKind': row['kind'] if row['pair'] else None,
                                'datedReports': first_windows((reports or {}).get(key, []), cutoffs, snapshot, key),

@@ -27,3 +27,16 @@ class ReportTiming(unittest.TestCase):
         self.assertEqual(first_windows(*args, 'fed_target_range')[0]['firstLaterCutoff'], '2026-12-10')
         with self.assertRaises(ValueError):
             first_windows(*args, 'sofr')
+
+    def test_report_date_is_not_an_observation(self):
+        record = dict(date=None, published='2026-12-04', source='Longbridge',
+                      url='https://longbridge.com/', kind='추정/전망', publicationKind='보도 · 전망 · 산정일 미확인')
+        args = ([record], ['2026-12-04', '2026-12-14'], '2026-12-29')
+        edition, = first_windows(*args, 'nasdaq100_growth_margin')
+        self.assertEqual(edition['observations'], [])
+        self.assertEqual(edition['firstLaterCutoff'], '2026-12-14')
+        with self.assertRaises(ValueError):
+            first_windows(*args, 'sofr')
+        record.pop('publicationKind')
+        with self.assertRaises(ValueError):
+            first_windows(*args, 'nasdaq100_growth_margin')

@@ -1133,3 +1133,14 @@ test('saved official release dates keep effective dates and observation sources 
  assert.equal(reports.sofr.at(-1).published,'2026-12-28');
  assert.equal(reports.ppi_core.at(-1).published,'2026-12-15');
 });
+
+test('non-chart forecasts keep report dates distinct from model dates',()=>{
+ const reports=datedReports('2026-12-29');
+ const pension=reports.pension_buying.find(r=>r.published==='2026-12-22');
+ assert.equal(pension.date,'2026-12-18');
+ assert.equal(reports.sp500_growth_margin[0].date,null);
+ const ndx=reports.nasdaq100_growth_margin;
+ assert.equal(ndx.find(r=>r.published==='2026-12-04').date,null);
+ assert.equal(ndx.find(r=>r.published==='2026-12-17').date,'2026-11-30');
+ assert.ok(Object.values(datedReports('2026-11-30')).flat().every(r=>r.published<='2026-11-30'));
+});

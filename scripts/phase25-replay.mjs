@@ -1,5 +1,8 @@
 import {readFile} from 'node:fs/promises';
 import {savedTrendGaps} from './phase25-saved-trends.mjs';
+import {trackerReference} from '../src/phase25/tracker-references.mjs';
+import {NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST,
+ PENSION_MID_REVISION,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT} from '../src/market/phase15-use-followup.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
@@ -119,6 +122,24 @@ export function datedReports(asOf){
    (reports[id]??=[]).push({date,published,source,url,kind,publicationKind,observationUrl});
   }
  }
+ // These references have citations but no comparable chart series.
+ // Keep unknown estimate dates null, even when the article date is known.
+ function cite(id,{source,url,kind},date,published,scope){
+  if(!validDay(published)||published>asOf||!source?.trim()||!url?.startsWith('https://')||!kind)return;
+  if(date!=null&&(!validDay(date)||date>published))return;
+  const publicationKind=scope+(date==null?' · 산정일 미확인':'');
+  (reports[id]??=[]).push({date:date??null,published,source,url,kind,publicationKind});
+ }
+ for(const id of ['pension_buying','sp500_growth_margin','nasdaq100_growth_margin']){
+  const ref=trackerReference(id,null,null,asOf);
+  if(ref)cite(id,ref,validDay(ref.date)?ref.date:null,ref.published,ref.publicationKind+' · 전망');
+ }
+ for(const r of [...NDX_Q2_EARNINGS_RELEASES,...NDX_Q3_OFFICIAL_REPORTS,NDX_NTM_EARNINGS_FORECAST])
+  cite('nasdaq100_growth_margin',r,r.asOf,r.published,r.quarter??'향후 12개월');
+ for(const r of [PENSION_PRIOR_REPORTS.month,PENSION_PRIOR_REPORTS.quarter,PENSION_NOVEMBER_REPORT])
+  cite('pension_buying',r,r.modelAsOf,r.publishedOn,r.target+'까지 전망');
+ const alt=PENSION_MID_REVISION.alternate;
+ cite('pension_buying',alt,alt.date,alt.published,alt.target+'까지 별도 기관 전망');
  return reports;
 }
 // The first close strictly after publication is not a scored v3 window.
