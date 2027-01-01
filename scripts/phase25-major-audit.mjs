@@ -6,7 +6,7 @@ import {earlierGpuOffer} from '../src/phase25/archived-reports.mjs';
 import {intakeStatus,receiptStatus} from '../src/phase25/intake-status.mjs';
 import {samplePublication} from '../src/phase25/receipt-calendar.mjs';
 // node scripts/phase25-tracker-audit.mjs <saved-data-dir> --phase15-csv
-// Requires the pinned release object from feature/phase15-market-trends-20261226.
+// Requires the pinned source commit from feature/phase15-market-trends-20261226.
 // Offline comparison only. Use the reviewed 1.5 projection without installing
 // its UI, joining branches or mixing newer observations into the forecast.
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ import {heldReview} from './phase25-held-review.mjs';
 import {compareReference,settlementReview} from './phase25-reference-match.mjs';
 import {encodeCsv} from './phase25-reference-coverage.mjs';
 
-const release='d9898d107d75b5a91dfc03a111dac826ace49383';
+const release='6513ea62f85871a74520e85f3ee38b38650e973f';
 async function sourceModules(scope='major'){
  const cwd=fileURLToPath(new URL('../',import.meta.url));
  const archive=execFileSync('git',['archive',release,'src/market','src/ui/phase15-tracker-layout.mjs','src/ui/phase15-scalar-chart.mjs'],{cwd,maxBuffer:16*1024*1024});
@@ -357,8 +357,8 @@ function verifyCardEvidence(id,asOf,hosted,facts,{gap,yahooVix,hyArchive,scalars
 }
 
 export async function majorCsv(items,results,report='major',checkChart,fx){
- const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
- const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
+ const funds=[['1.5 대조 커밋','지수','전망 기준일',...fundColumns]];
+ const review=[['1.5 대조 커밋','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
   dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated,hyArchive,evidence]=await sourceModules();
  const flowFacts=rows=>rows.filter(r=>['pension_buying','institutional_buying','retail_buying'].includes(r.id));
@@ -414,7 +414,7 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
     !MAJOR_INDEX_IDS.includes('gold')||MAJOR_INDEX_IDS.length!==12)throw Error('1.5 금 선물 배치 확인 필요');
  const layout=new Map(groups.filter(([id])=>id!=='gold'));
  if(layout.size!==47||new Set(majorIds).size!==11||PERIODS.length!==6)throw Error('1.5 지표 구성 확인 필요');
- const periods=[['1.5 배포 기준','지표','기간','시작일','시작 종가(pt)','종료일','종료 종가(pt)','구분','FRED 출처','기존 시작일','기존 시작 종가(pt)','기존 자료','대조','일치 시 등락률(%)','활용','FRED 단독 등락률(보고 종가 계산, %)','기존 종료일','기존 종료 종가(pt)','기존 종료 출처']];
+ const periods=[['1.5 대조 커밋','지표','기간','시작일','시작 종가(pt)','종료일','종료 종가(pt)','구분','FRED 출처','기존 시작일','기존 시작 종가(pt)','기존 자료','대조','일치 시 등락률(%)','활용','FRED 단독 등락률(보고 종가 계산, %)','기존 종료일','기존 종료 종가(pt)','기존 종료 출처']];
  const cards=new Map(majorIds.map(id=>{
   const item=items.get(id);
   const views=PERIODS.map(period=>majorIndexModel(item,period.id));
@@ -447,11 +447,11 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
   return [id,{points,date:p.date,value:p.value,unit:daily.unit,source:daily.source,
    url:p.sourceUrl??item.binding?.sourceUrl,kind:p.kind??'보고'}];
  }));
- const samples=[['1.5 배포 기준','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문','그래프 선택 지점 증감·주의','동일 출처 별도 기준일','동일 출처 이전 값','별도 증감(계산)','별도 비교 근거','별도 비교 원문','1.5 입력 게시 파일','입력 종목 코드','게시 파일 링크','현재 방향 산출 구분']];
+ const samples=[['1.5 대조 커밋','전망 기준일','지표 ID','지표','비교 기준','관측 기준','시각','표시값','단위','보고·추정','발표·보도일','출처','원문','모델 활용','출처 고지','해당 기간 발표일(최초 발표값 여부 미확인)','발표 기관','발표 원문','발표 시점','같은 날 대조 출처','별도 보고값','출처 간 절대 차이','대조일','대조 원문','대조 제약(계산 제외)','뉴욕연준 별도 수집 시각(UTC)','수집 시점(발표 시각과 별도)','별도 수집 출처','발표·보도 시점 주의','화면 표시 물가상승률(%)','동일 발표판 평균(배)','평균 대비 괴리율(%)','선행 P/E 추정 기준','전월 비교(표시값 기준)','전월 원문','잔액 비교 기준일','잔액 증감(계산·원단위)','주간 평균(보고·USD 백만)','주간 평균 증감(보고·USD 백만)','잔액 비교 근거','직전 관측일','직전 관측값(보고·추정 구분 참조)','직전 관측 대비 증감(계산)','증감 단위','관측 간격 주의','CDX 확인일','CDX HY 등가 스프레드(bp·추정)','CDX 집계 기준','직전 관측 비교 근거','직전 관측 원문','적용 결정·효력일','결정 원문','그래프 선택 지점 증감·주의','동일 출처 별도 기준일','동일 출처 이전 값','별도 증감(계산)','별도 비교 근거','별도 비교 원문','1.5 입력 게시 파일','입력 종목 코드','게시 파일 링크','현재 방향 산출 구분']];
  const seen=new Map();
  const held=[['1.5 판본','지수','전망 기준일','지표 ID','지표','기본 비교 보류 사유','대조 유형','별도 기준','단위',
   'A 항목','A 관측 기준','A 값','A 발표·보도','A 원문','B 항목','B 관측 기준','B 값','B 발표·보도','B 원문','별도 변화량(계산)','활용 제한','기본 참고값 시점 주의']];
- const rows=[['1.5 배포 기준','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
+ const rows=[['1.5 대조 커밋','1.5 분류','지수','전망 기준일','지표 ID','지표','2.5 모델 활용','2.5 표시값','표시 기준','구분','출처','링크',
   '1.5 대조 결과(주요 지수는 6개 기간)','자료 기준','1.5 값','단위','관측 구분','관측 출처','관측 링크','2.5 발표·보도일','발표 기준','모델 입력 원값','비교 보류 근거(모델 제외)','추가 출처','별도 관측 A','원문 A','별도 관측 B','원문 B','시점 구분',
   '변화 근거 대조','이전 기준','이전 값','이후 기준','이후 값','관측 단위','변화량','변화 단위','이전 근거','변화 시점',
   'CDX 청산계약','이전 평가·공개일','이전 청산가격','후속 평가·공개일','후속 청산가격','청산가격 차이(표시값 기준)','이전 청산 출처','후속 청산 출처','청산가격 비교 제한','공개 이력 출처','공개 이력 링크','최근 관측일','최근값','공개 단위','보고 구분','동일 관측일 대조','출처 충돌 범위','기간별 비교 보류 근거(모델 제외)',
@@ -793,7 +793,7 @@ export async function watchCsv(report,portfolio,results,today){
  const snapshot=projectPublishedWatchYahoo(report,{today});
  if(report.observations.some(r=>!reportedMarketClose(r)))
   throw Error('관심종목 미확정 종가 포함');
- const rows=[['1.5 배포 기준','지수','전망 기준일','종목','출처','게시 파일','게시 시각','첫 관측일','마지막 관측일','보고 종가(USD)','기준일까지 관측 수','이후 제외 수','과거 사례 수','종료일과 직전 거래일 모두 관측','포트폴리오 공통일','분할조정 종가 일치','대조 파일','참고 구분']];
+ const rows=[['1.5 대조 커밋','지수','전망 기준일','종목','출처','게시 파일','게시 시각','첫 관측일','마지막 관측일','보고 종가(USD)','기준일까지 관측 수','이후 제외 수','과거 사례 수','종료일과 직전 거래일 모두 관측','포트폴리오 공통일','분할조정 종가 일치','대조 파일','참고 구분']];
  for(const ticker of snapshot.series.keys()){
   const h=publishedWatchHistory(snapshot,ticker,null,{today});
   if(!h)throw Error(ticker+' 게시 이력 부족');

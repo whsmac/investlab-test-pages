@@ -395,3 +395,20 @@ test('관측 비교는 표시값과 그래프 양쪽 끝이 일치할 때만 원
  assert.match(basis('bank_reserves'),/수요일 지급준비금 잔액/);
  assert.match(basis('cdx_hy'),/가격 중앙값.*전일 대비 아님/);
 });
+
+test('January 2 holiday review keeps six later receipts separate from December 29 inputs',()=>{
+ const at=new Date('2027-01-01T22:32:57.449Z');
+ const audit=intakeStatus('2026-12-29',at);
+ assert.equal(audit.checkedOn,'2027-01-02');
+ assert.equal(new Set(audit.rows.map(r=>r.id)).size,47);
+ const fresh=audit.rows.filter(r=>r.outcome==='new-observation');
+ assert.deepEqual(fresh.map(r=>r.id).sort(),['btc','btc_etf','cdx_hy','cdx_ig','fear_greed','nasdaq100_futures']);
+ for(const row of fresh){
+  const latest=row.trail.latest;
+  assert.ok(row.later&&latest.later&&latest.url&&latest.timing);
+  assert.equal(latest.date,row.id==='fear_greed'?'2027-01-01':'2026-12-31');
+  assert.match(latest.kind,row.id==='cdx_hy'?/추정/:/보고/);
+  assert.ok(!('value' in row));
+ }
+ assert.notEqual(intakeStatus(audit.asOf,new Date(+at-1)).checkedOn,audit.checkedOn);
+});
