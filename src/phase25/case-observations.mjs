@@ -25,6 +25,7 @@ export function indexObservations(unique,symbol,asOf,end,d,w,extra=[],points=[])
   const ref=symbol+' '+asOf+' / '+end;
   if(!item.cases.has(ref))item.cases.set(ref,{symbol,asOf,end,roles:new Set(),timings:new Set()});
   const usage=item.cases.get(ref);
+  if(p)usage.support=true;else usage.primary=true;
   usage.roles.add(p?'별도 근거 · '+p.metric:role);
   const timing=p?p.timing:observationTiming(d.id,pair,end,side)?.label;
   if(timing)usage.timings.add(timing);
@@ -62,4 +63,38 @@ export function observationRows(unique){
    !uses.size?'별도 근거만':related.size?'관측·별도 근거 공통':'관측만',[...metrics].join(' / '),related.size,[...related].join(' | '),month,
    [...cases.values()].map(c=>c.symbol+' '+c.asOf+' / '+c.end+' · '+[...c.roles].join(' + ')+' · '+([...c.timings].join(' / ')||'공개 시점 미확인')).join(' | ')];
   })];
+}
+
+// Count once per indicator and case. One observation can be primary in one
+// window and supplementary in another, even when its source and date match.
+export function caseUseGrid(unique,symbol,asOf,sessions,readers){
+ const grid=new Map(readers.map(reader=>[reader.id,new Map([...sessions].map(([end,s])=>
+  [end,{reader,session:s,primary:0,support:0,common:0,evidence:[]}]))]));
+ for(const row of unique.values())for(const use of row.cases.values()){
+  if(use.symbol!==symbol||use.asOf!==asOf)continue;
+  const cell=grid.get(row.fields[0])?.get(use.end);
+  if(!cell)continue;
+  cell.evidence.push({fields:row.fields,use});
+  if(use.primary)cell.primary++;
+  if(use.support)cell.support++;
+  if(use.primary&&use.support)cell.common++;
+ }
+ return [...grid.values()].map(cells=>[...cells.values()].map(c=>{
+  const status=c.primary?'관측표':c.support?'별도 근거만':'수치 미확인';
+  const record=c.reader.read(c.session);
+  return {...c,status,count:c.primary+c.support-c.common,role:record.role,reason:record.reason};
+ }));
+}
+
+function useCitation({fields,use}){
+ const [,,date,amount,unit,kind,source,origin,upper,published,vintage,first]=fields;
+ return [date+' 기준',amount+' '+unit,kind,source,origin,upper,
+  published&&(published.length===7?'발간 월 ':'발표·보도일 ')+published,vintage,first&&'최초 발표 '+first,
+  ...use.roles,...use.timings].filter(Boolean).join(' · ');
+}
+
+export function caseUseRows(grid,symbol,asOf){
+ return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점'],
+  ...grid.flat().map(c=>[symbol,asOf,c.reader.id,c.reader.label,c.session.start,c.session.end,
+   c.status,c.count,c.primary,c.support,c.common,c.role,c.reason,c.evidence.map(useCitation).join(' | ')])];
 }

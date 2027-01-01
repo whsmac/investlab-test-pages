@@ -320,3 +320,15 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-observations .gap-list li{border-top:1px solid var(--edge);padding:10px 0;font-variant-numeric:tabular-nums}
 .case-observations .gap-list button{white-space:normal;max-width:100%;min-height:40px}
 .case-observations .gap-list select{display:block;width:100%;min-width:0;margin:6px 0}
+.case-use>section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start;max-height:65vh;overflow:auto}
+.case-use article{min-width:0;background:#101c30;border:1px solid var(--edge);border-radius:10px;padding:12px}
+.case-use .use-track{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0}
+.case-use i:first-child{background:#47cfbc}
+.case-use i:nth-child(2){background:#f8c568}
+.case-use i:last-child{background:#8898b0}
+.case-use article>section{display:flex;flex-wrap:wrap;gap:5px}
+.case-use article button{min-width:0;flex:1 1 auto;white-space:normal;min-height:40px;padding:5px;font-size:14px}
+.case-use button[aria-expanded=true]{outline:2px solid #47cfbc}
+.case-use .use-links:not(:empty){margin-top:10px;max-height:240px;overflow:auto}
+.case-use .use-links button{flex-basis:100%;text-align:left}
+@media(max-width:650px){.case-use>section{grid-template-columns:minmax(0,1fr)}}

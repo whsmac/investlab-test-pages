@@ -1,7 +1,7 @@
 import {caseGaps,gapRows} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
-import {indexObservations,observationRows} from './case-observations.mjs';
+import {indexObservations,observationRows,caseUseGrid,caseUseRows} from './case-observations.mjs';
 import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
@@ -535,6 +535,64 @@ function observationBrowser(parent,openCase,symbol,asOf){
  };
 }
 
+function caseUsePanel(parent,symbol,asOf,sessions,openCase){
+ const detail=fold(parent,'지표별 사례 분포 · 수치 확인 경로');
+ detail.className='case-use';
+ const save=el(detail,'button','사례 분포 CSV');
+ save.type='button';
+ const labels=['관측표','별도 근거만','수치 미확인'];
+ const legend=el(detail,'p');
+ const list=el(detail,'section');
+ let pending;
+ function draw(){
+  if(!detail.open||!pending)return;
+  const grid=caseUseGrid(pending.unique,symbol,asOf,sessions,pending.readers);
+  pending=null;
+  list.replaceChildren();
+  save.disabled=!grid.length;
+  save.onclick=()=>saveCsv(publicCsv(caseUseRows(grid,symbol,asOf),true),
+   'InvestLab-'+symbol+'-case-use-'+asOf+'.csv');
+  const totals=[0,0,0];
+  for(const cells of grid){
+   if(!cells.length)continue;
+   const {id,label}=cells[0].reader;
+   const groups=labels.map(status=>cells.filter(c=>c.status===status));
+   const row=el(list,'article');
+   el(row,'strong',label);
+   const bar=el(row,'div');
+   bar.className='use-track';
+   const actions=el(row,'section');
+   const links=el(row,'section');
+   links.className='use-links';
+   for(const [i,group] of groups.entries()){
+    totals[i]+=group.length;
+    el(bar,'i').style.width=(100*group.length/cells.length)+'%';
+    const button=el(actions,'button',labels[i]+' '+group.length);
+    button.type='button';
+    button.disabled=!group.length;
+    button.setAttribute('aria-expanded','false');
+    button.onclick=()=>{
+     const expand=button.getAttribute('aria-expanded')==='false';
+     for(const b of actions.children)b.setAttribute('aria-expanded','false');
+     links.replaceChildren();
+     links.scrollTop=0;
+     if(!expand)return;
+     button.setAttribute('aria-expanded','true');
+     for(const c of group){
+      const end=c.session.end;
+      const go=el(links,'button',end+' · '+(c.count?c.count+'건 · '+c.role:c.reason||c.role));
+      go.type='button';
+      go.onclick=()=>openCase(id,end,go);
+     }
+    };
+   }
+  }
+  legend.textContent=labels.map((label,i)=>label+' '+totals[i]).join(' / ')+' · 지표별 사례 수 기준 (사후 자료 포함)';
+ }
+ detail.ontoggle=draw;
+ return (unique,readers)=>{pending={unique,readers};draw();};
+}
+
 function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
  const windows=new Map(rows.find(r=>r.route.id==='btc_etf')?.separateHistory?.windows?.map(w=>[w.end,w]));
  const panel=fold(parent,'전체 사례 · 중복 제외 관측값');
@@ -542,6 +600,7 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
  const summary=el(panel,'output');
  const download=el(panel,'button','관측값 CSV');
  download.type='button';
+ const distribution=caseUsePanel(panel,symbol,asOf,sessions,openCase);
  const browse=observationBrowser(panel,openCase,symbol,asOf);
  const gaps=el(panel,'button','미확인 근거 CSV');
  gaps.type='button';
@@ -564,6 +623,7 @@ function observationReview(parent,symbol,asOf,sessions,selected,openCase,rows){
    if(row.uses.size&&row.related.size)shared++;
   }
   summary.textContent='과거 수치 확인 '+ids.size+' / '+readers.length+'개 · '+unique.size+'건 (관측표·별도 근거 공통 '+shared+'건은 한 번만 집계)';
+  distribution(unique,readers);
   browse(unique);
   missing.replaceChildren();
   const groups=new Map();

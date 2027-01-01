@@ -905,3 +905,20 @@ test('사례별 미확인 대상은 직전 거래일을 재사용하고 대조 �
  assert.match(btc[0].status,/여부 미확인/);
  assert.equal(btc[1].status,'대조 기록 없음');
 });
+
+test('사례 분포는 같은 0값의 관측표·별도 근거 중복을 해당 사례에서만 제외한다',async()=>{
+ const {indexObservations,caseUseGrid,caseUseRows}=await import('../src/phase25/case-observations.mjs');
+ const unique=new Map(),asOf='2026-12-29';
+ const sessions=new Map(['2026-10-02','2026-10-05','2026-10-06'].map(end=>[end,{start:'2026-09-25',end}]));
+ const reader={id:'test',label:'보고 지표',read:()=>({role:'참고 보류',reason:'비교 불가'})};
+ const w={to:'2026-10-01',toValue:0,toUrl:'https://example.org/',source:'발표기관',kind:'보고',unit:'%'};
+ const p={date:w.to,value:0,url:w.toUrl,source:w.source,kind:w.kind,unit:w.unit,metric:'공개 근거'};
+ indexObservations(unique,'NDX',asOf,'2026-10-02',reader,w,[],[p]);
+ indexObservations(unique,'NDX',asOf,'2026-10-05',reader,{reason:'보류'},[],[p]);
+ indexObservations(unique,'SPX',asOf,'2026-10-06',reader,w,[],[]);
+ const grid=caseUseGrid(unique,'NDX',asOf,sessions,[reader]);
+ const rows=caseUseRows(grid,'NDX',asOf).slice(1);
+ assert.deepEqual(rows.map(r=>r.slice(6,11)),[['관측표',1,1,1,1],['별도 근거만',1,0,1,0],['수치 미확인',0,0,0,0]]);
+ assert.match(rows[0][13],/2026-10-01 기준 · 0 % · 보고 · 발표기관/);
+ assert.equal(rows[2][13],'');
+});
