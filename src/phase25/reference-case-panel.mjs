@@ -32,8 +32,19 @@ function showRelated(parent,points){
  }
 }
 
+// Entries are newest first. Preserve an explicit date even if it has no data.
+export function matchingCase(entries,mode,end,id){
+ if(mode==='date')return entries.find(v=>v.session.end===end);
+ if(mode==='noValue')return entries.find(v=>v.group==='documents')??entries.find(v=>v.key==='held');
+ if(mode==='citation')return entries.find(v=>v.points.some(p=>p.unconfirmed));
+ if(mode==='late')return entries.find(v=>caseTiming(id,v.record,v.session.end).startsWith('종료일 이후'));
+ if(['paired','complete','partial'].includes(mode))return entries.find(v=>v.key==='pairs');
+ if(mode==='singleOnly')return entries.find(v=>v.key==='singles');
+ return entries.find(v=>v.group===(mode==='supportOnly'?'evidence':mode));
+}
+
 // Match the public case ledger. A partial observation must never become a pair.
-export function referenceCasePanel(parent,row,cases,asOf){
+export function referenceCasePanel(parent,row,cases,asOf,viewDate){
  const {caseCounts:counts,route:{id},reference,sessionEvidence:e,separateHistory:h}=row;
  if(!counts||!cases?.length)return;
  const groups=[['pairs','두 값 대조'],['singles','단일값'],['held','비교 보류']];
@@ -56,7 +67,15 @@ export function referenceCasePanel(parent,row,cases,asOf){
   const holds={evidence:'별도 수치',documents:'문서 위치만',unmatched:'별도 근거 없음'};
   const timingBar=el(box,'div');
   timingBar.className='case-publication';
+  const reasons=el(box,'div');
+  reasons.className='case-publication case-reasons';
   const picker=select(box,'사례 종료일',{});
+  if(viewDate){
+   const all=el(box,'button','이 날짜의 전체 지표 보기');
+   all.type='button';
+   all.className='case-open-date';
+   all.onclick=()=>viewDate(picker.value);
+  }
   const detail=el(box,'div');
   detail.setAttribute('aria-live','polite');
   let showCitations=false,selectedEnd;
@@ -64,6 +83,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
    detail.replaceChildren();
    const {session,record:r,points,group}=entries.find(v=>v.session.end===picker.value);
    for(const button of timingBar.children)button.setAttribute('aria-pressed',String(button.dataset.timing===group));
+   for(const button of reasons.children)button.setAttribute('aria-pressed',String(button.dataset.reason===r.reason));
    if(r.reason)el(detail,'p',(points.length?'기본 비교 보류 · ':'')+r.reason);
    else{
     const values=el(detail,'dl');
@@ -89,6 +109,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
    if((showCitations&&points.some(p=>p.unconfirmed))||(r.reason&&points.length&&selectedEnd===session.end))detail.querySelector('.case-evidence').parentElement.open=true;
    if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note&&!['vix','hy_spread'].includes(id))return;
    const sources=fold(detail,'출처·발표일 및 보고/추정');
+   if(r.reason&&!points.length&&selectedEnd===session.end)sources.open=true;
    if(r.source)el(sources,'p',[r.source,r.kind].filter(Boolean).join(' · '));
    if(r.note)el(sources,'small',r.note);
    if(r.reason&&['vix','hy_spread'].includes(id)){
@@ -117,6 +138,22 @@ export function referenceCasePanel(parent,row,cases,asOf){
    button.onclick=()=>{
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===button));
     timingBar.replaceChildren();
+    reasons.replaceChildren();
+    if(key==='held'&&id==='btc_etf'){
+     for(const reason of new Set(entries.map(v=>v.record.reason).filter(Boolean))){
+      const subset=entries.filter(v=>v.record.reason===reason);
+      const jump=el(reasons,'button',reason+' '+subset.length+'건');
+      jump.type='button';
+      jump.dataset.reason=reason;
+      jump.onclick=()=>{
+       const i=subset.findIndex(v=>v.session.end===picker.value);
+       picker.value=subset[(i+1)%subset.length].session.end;
+       selectedEnd=picker.value;
+       draw();
+      };
+     }
+    }
+    reasons.hidden=!reasons.childElementCount;
     timingBar.hidden=key==='singles';
     const labels=key==='held'?holds:legend;
     if(!timingBar.hidden)for(const [timing,label] of Object.entries(labels)){
@@ -139,26 +176,22 @@ export function referenceCasePanel(parent,row,cases,asOf){
    };
   }
   choose=(mode,end)=>{
-   selectedEnd=mode==='date'?end:undefined;
-   showCitations=mode==='citation';
-   const item=entries.find(({session,record,group,points})=>{
-    if(mode==='date')return session.end===end;
-    if(showCitations)return points.some(p=>p.unconfirmed);
-    if(mode==='late')return caseTiming(id,record,session.end).startsWith('종료일 이후');
-    return group===mode;
-   });
+   const item=matchingCase(entries,mode,end,id);
    if(!item)return;
+   selectedEnd=item.session.end;
+   showCitations=mode==='citation';
    tabs.querySelector('[data-key="'+item.key+'"]').click();
    picker.value=item.session.end;
    draw();
+   return box;
   };
   tabs.querySelector('button:enabled')?.click();
  };
  // Keep the chart first. Only a targeted historical filter preselects a case.
  return (mode,end)=>{
-  if(!['date','citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
+  if(!['paired','singleOnly','supportOnly','noValue','complete','partial','date','citation','evidence','documents','unmatched','late','before','unknown'].includes(mode))return;
   box.open=true;
   box.ontoggle?.();
-  choose?.(mode,end);
+  return choose?.(mode,end);
  };
 }

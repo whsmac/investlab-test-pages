@@ -116,5 +116,5 @@ export function caseOverview(parent,rows,state,refresh,dated=false){
   }
  }
  return {items,updateCounts,include:i=>modes[picker.value][1](items[i]),active:()=>picker.value!=='current',
-  text:i=>notes(items[i]).join(' '),reset(){picker.value='current';sync();}};
+  text:i=>notes(items[i]).join(' '),reset(){picker.value='current';sync();},showDate(){picker.value='date';sync();}};
 }

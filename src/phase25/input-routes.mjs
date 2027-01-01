@@ -441,7 +441,12 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  }
  controls.hidden=controls.childElementCount<2;
  refresh();
- return card=>{
+ return (card,end)=>{
+  if(end&&dates?.selectDate(end)){
+   search.value=state.query='';
+   history.showDate();
+   controls.firstElementChild.click();
+  }
   box.open=true;
   overview.open=true;
   if(card){
@@ -449,7 +454,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
    card.setAttribute('aria-current','true');
    state.visited=card.dataset.id;
   }
-  const target=card&&!card.hidden?card:overview.querySelector('summary');
+  const target=end?overview.querySelector('.case-date select'):card&&!card.hidden?card:overview.querySelector('summary');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:target===card?'center':'start'});
  };
@@ -520,7 +525,11 @@ function caseDirectionList(parent,input,item){
  };
  drawer.ontoggle=()=>{if(!drawer.open)filterCases(null);};
  return (mode,end)=>{
-  if(mode!=='date'){
+  if(['paired','complete','partial'].includes(mode)){
+   const latest=[...list.children].find(cell=>cell.dataset.group!=='excluded');
+   if(!latest)return;
+   end=latest.dataset.end;
+  }else if(mode!=='date'){
    if(summary.textContent.endsWith(' · 선택 사례'))filterCases(null);
    return;
   }
@@ -528,6 +537,7 @@ function caseDirectionList(parent,input,item){
   filterCases(null);
   for(const cell of list.children)cell.hidden=cell.dataset.end!==end;
   summary.textContent=end+' · 선택 사례';
+  return parent;
  };
 
 }
@@ -561,7 +571,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  }
  const byId=new Map(rows.map(row=>[row.route.id,row]));
  const openOverview=routeOverview(box,rows,asOf,symbol,state,chartFor,row=>{
-  selectRow(row);
+  if(selectRow(row,true))return;
   picker.focus({preventScroll:true});
   back.scrollIntoView({block:'start'});
  },cases,market);
@@ -639,18 +649,46 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  const next=el(steps,'button','다음 지표 ›');
  previous.type=next.type='button';
  const grid=box.querySelector('.route-overview');
- let matches=[],openCase;
- function selectRow(row){
+ let matches=[],openCase,showSelection;
+ function selectRow(row,jump=false){
   if(!row)return;
   if(filter.value!==row.role){
    filter.value=row.role;
    draw(row.route.id);
   }else if(state.id!==row.route.id){
    picker.value=row.route.id;
-   picker.onchange();
-   if(state.caseMode==='date')return;
+   showSelection();
   }
-  openCase?.(state.caseMode,state.caseEnd);
+  const target=openCase?.(state.caseMode,state.caseEnd);
+  section.querySelector('.case-jump')?.remove();
+  if(!target||!jump)return;
+  const nav=document.createElement('nav');
+  nav.className='case-jump';
+  nav.tabIndex=-1;
+  nav.setAttribute('aria-label','과거 사례 지표 이동');
+  el(nav,'strong',symbol+' · '+row.route.label);
+  const i=matches.indexOf(row);
+  function action(label,callback,disabled=false){
+   const button=el(nav,'button',label);
+   button.type='button';
+   button.disabled=disabled;
+   button.onclick=callback;
+  }
+  action('목록으로',()=>back.click());
+  const directEnd=target.querySelector('.case-directions li:not([hidden])')?.dataset.end;
+  if(directEnd&&box.querySelector('.case-date'))action(directEnd+' 전체 보기',()=>viewDate(directEnd));
+  if(i>=0&&matches.length>1){
+   action('‹ 이전',()=>selectRow(matches[i-1],true),i===0);
+   el(nav,'output',(i+1)+' / '+matches.length);
+   action('다음 ›',()=>selectRow(matches[i+1],true),i===matches.length-1);
+  }
+  target.before(nav);
+  nav.focus({preventScroll:true});
+  nav.scrollIntoView({block:'start'});
+  return true;
+ }
+ function viewDate(end){
+  openOverview([...grid.children].find(card=>card.dataset.id===state.id),end);
  }
  function updateSteps(){
   const i=matches.findIndex(row=>row.route.id===state.id);
@@ -819,7 +857,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      link.href=point.url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
-   openCase=referenceCasePanel(section,selected,cases,asOf);
+   openCase=referenceCasePanel(section,selected,cases,asOf,box.querySelector('.case-date')?viewDate:null);
    const provenance=input||window||reference?fold(section,'수치 출처와 기준일 · 보고/추정'):section;
    if(window)el(provenance,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);
@@ -903,6 +941,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     }
    }
   }
+  showSelection=show;
   picker.onchange=()=>{show();if(state.caseMode==='date')openCase?.(state.caseMode,state.caseEnd);};show();
  }
  filter.onchange=()=>{

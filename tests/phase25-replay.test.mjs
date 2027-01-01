@@ -757,3 +757,16 @@ test('BTC ETF의 두 거래일은 서로 다른 대조 상태를 유지하고 �
  assert.equal(r.fromValue,undefined);
  assert.equal(r.toValue,undefined);
 });
+
+test('화면 11은 선택한 과거 수치 분류와 일치하는 사례를 열고 지정한 날짜를 대체하지 않는다',async()=>{
+ const {matchingCase}=await import('../src/phase25/reference-case-panel.mjs');
+ const entries=['unmatched','documents','evidence','singles','pairs'].map((group,i)=>({
+  session:{end:'2026-11-0'+(5-i)},group,key:i<3?'held':group
+ }));
+ for(const [mode,i] of [['noValue',1],['supportOnly',2],['singleOnly',3],['paired',4],['partial',4],['complete',4]]){
+  assert.equal(matchingCase(entries,mode),entries[i]);
+ }
+ assert.equal(matchingCase(entries,'date','2026-11-05'),entries[0]);
+ assert.equal(matchingCase(entries,'date','2026-10-31'),undefined);
+ assert.equal(matchingCase(entries.slice(0,1),'noValue'),entries[0]);
+});

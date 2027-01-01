@@ -230,7 +230,14 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
   rendered=picker.value;
  }
  picker.onchange=()=>{sync();refresh();};
- return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
+ function selectDate(end){
+  if(!sessions.has(end))return false;
+  picker.value=end;
+  role.value=state.caseRole='전체';
+  timing.value=state.caseTiming='all';
+  return true;
+ }
+ return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
   directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
   (timing.value==='all'||entries[i].publication===timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
