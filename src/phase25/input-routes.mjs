@@ -1,3 +1,4 @@
+import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
 import {priceCitations} from './inflation-editions.mjs';
@@ -450,7 +451,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  // Retain the same snapshot for the cards, selection and CSV. Build the
  // citations and charts only when the user opens the panel.
  let panel;
- const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state);
+ const prepare=()=>panel??=renderRoutes(box,rows,symbol,asOf,model,market,state,cases);
  box.ontoggle=()=>{if(box.open)prepare();};
  if(shortcut){
   shortcut.hidden=false;
@@ -461,7 +462,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,
  return ()=>{box.ontoggle=null;panel?.dispose();};
 }
 
-function renderRoutes(box,rows,symbol,asOf,model,market,state){
+function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  // Cache only this index and publication snapshot. Never reuse across switches.
  const plots=new Map();
  function chartFor(row){
@@ -727,6 +728,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      link.href=point.url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
+   referenceCasePanel(section,selected,cases,asOf);
    const provenance=input||window||reference?fold(section,'수치 출처와 기준일 · 보고/추정'):section;
    if(window)el(provenance,'p',window.source+' · '+window.effective+' 기준 · 보고');
    const value=publicValue(input);

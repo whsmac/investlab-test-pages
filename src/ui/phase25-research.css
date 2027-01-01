@@ -124,7 +124,8 @@
 
 #app .indicator-shortcut{margin:8px 0;color:var(--blue);font-weight:700}
 @media(min-width:960px){
- #app .indicator-shortcut{grid-column:2;align-self:end;margin:0 0 0 auto}
+ #app[data-screen="11"]:has(>.indicator-shortcut:not([hidden]))>label:only-of-type{grid-column:1;max-width:none}
+ #app .indicator-shortcut{grid-column:2;align-self:center;margin:0 auto 0 0}
 }
 .route-finder{display:flex;align-items:center;gap:12px;margin:8px 0 12px}
 .route-finder input{flex:1;max-width:480px;font-size:16px}
@@ -215,3 +216,9 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-directions time{color:#f1f6ff}
 .case-directions span{grid-column:1/-1;color:#c3d2e8;font-size:14px}
 .case-directions li>b{color:inherit;font-size:15px}
+.reference-cases .case-filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.reference-cases .case-filters button{font-size:15px;padding:8px 10px}
+.reference-cases .case-filters [aria-pressed=true]{background:#184977;color:#fff;border-color:#78c6ff}
+.reference-cases .route-directions{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.reference-cases [aria-live]{overflow-wrap:anywhere}
+.reference-cases [aria-live] p{font-size:16px;line-height:1.5}

@@ -1,4 +1,4 @@
-import {axisTicks,positions,levelScale} from './chart-axis.mjs';
+import {axisFont,axisTicks,positions,levelScale} from './chart-axis.mjs';
 export function el(parent,tag,text=''){
  const node=document.createElement(tag);
  node.textContent=text;
@@ -121,7 +121,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   if(canvas.height!==Math.round(h*d))canvas.height=Math.round(h*d);
   const c=canvas.getContext('2d');
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
-  c.font=w>=540?'14px system-ui':'12px system-ui';c.lineJoin='round';
+  c.font=axisFont(w);c.lineJoin='round';
   const measure=text=>c.measureText(text).width;
   const top=marks.length?30:12,bottom=h-30;
   // Pointer movement changes the reading, not the chart geometry.
@@ -138,14 +138,14 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
   if(reference>=0&&reference<labels.length-1){
    c.fillStyle='#ffcb7410';c.fillRect(x(reference),top,right-x(reference),bottom-top);
   }
-  c.textAlign='right';c.fillStyle='#c2d5eb';
+  c.textAlign='right';c.fillStyle='#d5e2f5';
   for(const {v,text} of levels){
    c.fillText(text,left-7,y(v)+4);
    c.strokeStyle='#354862';c.lineWidth=1;c.beginPath();c.moveTo(left,y(v));c.lineTo(right,y(v));c.stroke();
   }
   c.textAlign='left';
   for(const tick of ticks){
-   c.fillStyle='#c2d5eb';c.fillText(tick.text,tick.start,h-8);
+   c.fillStyle='#d5e2f5';c.fillText(tick.text,tick.start,h-8);
    c.fillStyle='#94a9ca26';c.fillRect(x(tick.i),top,1,bottom-top);
   }
   const marked=marks.filter(([i])=>Number.isFinite(x(i)));

@@ -1,5 +1,5 @@
 import {briefingLink} from '../phase25/public-news.mjs';
-import {axisTicks,levelScale} from '../phase25/chart-axis.mjs';
+import {axisFont,axisTicks,levelScale} from '../phase25/chart-axis.mjs';
 import {linkIndex,pointControls,chartPointer} from '../phase25/ui.mjs';
 import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
@@ -54,10 +54,10 @@ function inspect(index,highlight=false) {
 }
 
 const ruler=document.createElement('canvas').getContext('2d');
-ruler.font='12px system-ui';
 const measure=text=>ruler.measureText(text).width;
 function draw() {
   if(!points || !chart.clientWidth) return;
+  chart.style.font=ruler.font=axisFont(chart.clientWidth);
   const right = chart.clientWidth-7, bottom = chart.clientHeight-32;
   const scale=levelScale(points.map(p=>p.close),bottom-12);
   left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10);

@@ -16,7 +16,7 @@ strong{display:block;font-size:clamp(30px,6vw,42px);letter-spacing:-.03em;margin
 .legend span:before{content:"";display:inline-block;border-top:3px solid var(--blue);width:18px;vertical-align:middle;margin-right:5px}
 #model:before{border-top:3px dashed var(--gold)}
 svg{display:block;width:100%;height:clamp(240px,35vh,360px);touch-action:pan-y}
-text{fill:#b7c8de;font-size:12px}
+text{fill:#d5e2f5;font:inherit}
 output{display:block;text-align:center;font-size:14px;margin-top:10px}
 input{width:100%;margin:0;height:40px;accent-color:var(--blue)}
 #news{margin:14px 0;padding:14px;font-size:14px;gap:6px}
