@@ -180,6 +180,15 @@ class ReportTiming(unittest.TestCase):
             coverage_summary(result)
         rows[1]['heldEvidence'] = None
         rows[1]['chartCheck'] = None
+        result['referenceAsOf'] = '2026-12-28'
+        rows[1].update(referenceAfterCutoff=True, referenceDate='2026-12-23',
+                       referenceUrl='https://example.org/ici', source='ICI', referenceKind='추정',
+                       release={'published': '2026-12-29'})
+        self.assertEqual(coverage_summary(result)['routes']['기준일 이후 보류'], 1)
+        evidence = evidence_columns(rows[1], result['referenceAsOf'])
+        self.assertIsNone(evidence[0])
+        self.assertIn('2026-12-29', evidence[-1])
+        rows[1]['release']['published'] = '2026-12-27'
         with self.assertRaises(ValueError):
             coverage_summary(result)
         with self.assertRaises(ValueError):

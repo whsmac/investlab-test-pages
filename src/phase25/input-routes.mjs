@@ -1,3 +1,4 @@
+import {operationBasis} from './rate-editions.mjs';
 import {caseShares} from './case-review.mjs';
 import {levels,evidenceLevel,caseStats,shortReasons,caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
@@ -300,6 +301,54 @@ function saveRouteCsv(csv,name){
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
+// Recover only public, reported chart observations. A later headline keeps
+// its own timestamp and never supplies a value or delta for this selection.
+const archivedUnits=new Map([
+ ['on_rrp','USD 백만'],['srf','USD 백만'],['us2y','%'],
+ ['fed_assets','USD 백만'],['fed_treasuries','USD 백만'],['bank_reserves','USD 백만'],['tga','USD 백만'],
+ ['dow','pt'],['nasdaq','pt'],['sox','pt'],['cdx_ig','bp'],['cdx_hy','가격 포인트'],
+ ['btc','USD/BTC'],['dram_price','USD/칩'],['nasdaq100_futures','pt']
+]);
+function archivedReading(id,asOf){
+ const unit=archivedUnits.get(id);
+ if(!unit||!validDay(asOf))return;
+ const plot=referencePlot(id,asOf);
+ if(!plot?.kind?.startsWith('보고')||!plot.lines[unit])return;
+ // UTC day-end is later than the US equity close on the same date.
+ const eligible=p=>validDay(p.date)&&p.date<=asOf&&(id!=='btc'||p.date<asOf)&&
+  samplePublication(p,asOf).status!=='later'&&!p.estimated&&Number.isFinite(p.value)&&
+  p.source&&p.url?.startsWith('https://');
+ const i=plot.samples.findLastIndex(eligible);
+ if(i<0)return;
+ const p=plot.samples[i],a=plot.samples[i-1],move=p.daily??p.balance;
+ if(id==='nasdaq100_futures'){
+  const q=p.crossCheck;
+  if(p.date!==asOf||!q?.url?.startsWith('https://')||q.url===p.url||!q.source||
+     !Number.isFinite(q.value)||q.value===p.value||q.difference!==Math.abs(q.value-p.value))return;
+  const hold='월물·CME 정산가 미확인 · 증감 비교 보류';
+  const points=[p,q].map(x=>({url:x.url,date:p.date,value:x.value,text:p.date+' · '+x.source+' · '+x.value+' pt 보고'}));
+  return {date:p.date,value:'',kind:'보고',source:p.source,url:p.url,other:q,
+   conflict:p.value+' pt / '+q.value+' pt',note:'세션 마감 보도 불일치 · 모델 제외',
+   archivedComparison:{hold,separate:{type:'출처·항목별 대조',basis:hold,timing:'공개 시각 미확인',points}}};
+ }
+ const {published,boundary}=samplePublication(p,asOf);
+ const event=published?{published,source:p.release?.agency??p.source,url:p.release?.link??p.url,
+  timing:p.release?'발표일':'보도일'}:null;
+ const format=q=>referenceValue(id,q.value)+' '+unit;
+ const basis=operationBasis[id]??(id==='btc'?'UTC 일말 기준가격 · 장중가와 별도':
+  id==='dram_price'?'DDR5 호가 · 체결가 아님':p.credit?'공식 종가 미확인':'');
+ const note=[basis,p.credit?.checked>asOf&&'기준일 이후 확인',p.receipt?.late&&'종가 후 수집',
+  boundary||(!published&&'종가 전 공개 미확인'),'1.5 관측 · 모델 제외'].filter(Boolean).join(' · ');
+ let comparison={hold:p.comparisonHold||'같은 기준의 이전 관측 미확인'};
+ if(a&&eligible(a)&&a.date<p.date&&!p.comparisonHold&&!p.excludeChange&&move?.prior===a.date&&
+    Number.isFinite(move.delta)&&(!p.daily||move.value===a.value&&move.url===a.url)){
+  comparison={start:a.date,end:p.date,prior:a.date+' '+format(a),url:a.url,
+   change:pointChange(p),basis:move.gapNote||'보관 관측값 비교'};
+ }
+ return {date:p.date,value:format(p),source:p.source,url:p.url,kind:plot.kind,
+  receipt:p.receipt,event,note,archivedComparison:comparison};
+}
+
 // An earlier observation recovered later is evidence, never an issued input.
 export function observationSplit({route,input,reference:ref},asOf){
  if(input){
@@ -319,7 +368,10 @@ export function observationSplit({route,input,reference:ref},asOf){
  }
  const p=cutoffPoint(ref,asOf);
  const later={later:ref,laterEvent:event,note:timing.label+' · 이전 관측 미확인'};
- if(!p)return later;
+ if(!p){
+  const archived=archivedReading(route.id,asOf);
+  return archived?{...later,...archived}:later;
+ }
  const other=p.alternate;
  return {...later,date:p.date,value:other?'':p.value+'점',kind:'보고',source:p.source,url:p.url,
   conflict:other?p.value+'점 / '+other.value+'점':null,other,
@@ -336,6 +388,7 @@ export function observationComparison(row,r,asOf,chartFor){
   return {start:input.previousDate,end:input.date,change:input.changeLabel,prior:input.previousDate+' '+publicValue({...input,fields:[input.previousValue]}),url:pair.url};
  }
  if(r.later){
+  if(r.archivedComparison)return r.archivedComparison;
   const p=ref.cutoff,a=p?.prior;
   if(r.conflict){
    const hold='같은 날 출처 불일치 · 변화량 보류';
@@ -555,7 +608,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
    const r=records[i];
    const {change,hold,prior,url,separate:e}=comparisons[i];
    return [symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
-   r.later?.cutoff?.detail||(r.held?rows[i].reference.note:undefined),
+   cutoffPoint(r.later,asOf)?.detail||(r.held?rows[i].reference.note:undefined),
    r.event?.published,r.event?.timing,r.event?.source,r.event?.url,r.receipt?.collectedAt,r.receipt?.url,
    r.laterEvent?.published,r.laterEvent?.timing,r.laterEvent?.source,r.laterEvent?.url,
    change,prior,url,hold,e?.type,e?.basis,e?.change,e?.timing,e?.points[0].text,e?.points[0].url,e?.points[1].text,e?.points[1].url,
@@ -1203,6 +1256,15 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     if(reference.note||!input)el(provenance,'small',input?reference.note:comparisonText(selected,reference.note));
     if(!input&&!reference.cutoff){
      const reading=observationSplit(selected,asOf);
+     if(reading.archivedComparison){
+      const saved=el(provenance,'p',[reading.date,reading.conflict||reading.value,reading.kind,reading.note].join(' · ')+' · ');
+      const link=el(saved,'a',reading.source);
+      link.href=reading.url;link.target='_blank';link.rel='noopener noreferrer';
+      if(reading.other){
+       const second=el(saved,'a',' · '+reading.other.source);
+       second.href=reading.other.url;second.target='_blank';second.rel='noopener noreferrer';
+      }
+     }
      const comparison=observationComparison(selected,reading,asOf,chartFor);
      if(comparison.url){
       const {start,end,url,upperUrl,basis}=comparison;

@@ -111,13 +111,17 @@ def snapshot_reference(ref, cutoff):
         return None
     if late and day(selected['date']) > cutoff:
         raise ValueError('Future fallback observation')
+    event = selected.get('event') if late else None
+    if event and (not selected['date'] <= day(event['published']) <= cutoff
+                  or not event.get('source') or not event.get('timing') or not event.get('url', '').startswith('https://')):
+        raise ValueError('Invalid archived release')
     disputed = bool(selected.get('disagreement') or selected.get('conflict'))
     links = selected.get('links') if late else [selected['url']]
     if not links or not all(link and link.startswith('https://') for link in links):
         raise ValueError('Missing observation provenance')
     return dict(date=selected['date'], source=selected['source'], kind=selected['kind'],
                 display=None if disputed else selected.get('display'), links=links,
-                timing='이전 관측 · 종가 전 공개 여부 별도' if late else ref.get('timing', ''),
+                timing=(selected.get('timing') or '이전 관측 · 종가 전 공개 여부 별도') if late else ref.get('timing', ''),
                 disputed=disputed)
 
 
@@ -353,6 +357,16 @@ def coverage_summary(result):
             ('저장 보고서', row['reportCheck']),
             ('비교 보류', row['heldEvidence']),
         ) if evidence]
+        # A late headline does not supersede a verified direct input.
+        if not routes and row.get('referenceAfterCutoff') and not row.get('snapshotReference'):
+            cutoff = result['referenceAsOf']
+            publication = (row.get('release') or {}).get('published')
+            raw = row['referenceDate']
+            observed = day(raw + '-01' if len(raw) == 7 else raw[:10])
+            if observed > cutoff or (publication and day(publication) > cutoff):
+                if not (row.get('referenceUrl') or '').startswith('https://') or not row['source'] or not row['referenceKind']:
+                    raise ValueError('Missing late source: ' + key)
+                routes.append('직접 입력만' if row['verifiedInput'] else '기준일 이후 보류')
         if not routes and row['verifiedInput'] and not row['referenceDate']:
             routes.append('직접 입력만')
         if len(routes) != 1 or (row['verifiedInput'] and row['heldEvidence']):
@@ -437,6 +451,11 @@ def evidence_columns(item, cutoff):
     """Preserve the basis of a match, including dates different from the input."""
     direct = item['verifiedInput'] or {}
     route = item['reviewRoute']
+    if route == '기준일 이후 보류':
+        published = (item.get('release') or {}).get('published')
+        reason = published + ' 발표·보도' if published and published > cutoff else item['referenceDate'] + ' 관측·확인'
+        return [None, '시점 보류', item['referenceKind'], item['source'], item['referenceUrl'],
+                reason + ' · 기준일 이후 · 입력 제외']
     evidence = item[{'그래프': 'chartCheck', '별도 보관값': 'supplementalCheck',
                      '저장 보고서': 'reportCheck', '직접 입력만': 'verifiedInput',
                      '비교 보류': 'heldEvidence'}[route]]
@@ -564,7 +583,7 @@ def write_snapshot(results, stream):
             pair = direct.get('pair', {})
             ref = item['snapshotReference'] or {}
             late = item if item['referenceAfterCutoff'] else {}
-            release = item['release'] if not late else None
+            release = item['release'] if not late else (item.get('earlierReference') or {}).get('event')
             held = item['heldEvidence'] or {}
             timing_note = ref.get('timing') or item['publicationGap']
             yield [item['id'], item['label'], result['referenceAsOf'],

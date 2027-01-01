@@ -22,6 +22,7 @@ function earlierObservation(id,ref,asOf){
  check(links.every(url=>typeof url==='string'&&url.startsWith('https://')));
  return {
   date:r.date,source:r.source,kind:r.kind,display:r.value||null,
+  ...(r.archivedComparison?{timing:r.note,event:r.event}:{}),
   comparison:c.change??c.hold,prior:c.prior??null,
   disagreement:c.separate?.points.map(p=>p.text)??[],links:[...new Set(links)]
  };
@@ -47,6 +48,11 @@ function validEarlier(ref,asOf){
      !nonempty(event.url)||!event.url.startsWith('https://'))return false;
  }
  if(e===null)return true;
+ if(e?.event){
+  const {published,source,timing,url}=e.event;
+  if(!validDay(published)||published<e.date||published>asOf||!nonempty(source)||!nonempty(timing)||
+     !nonempty(url)||!url.startsWith('https://'))return false;
+ }
  return ref.afterCutoff&&validDay(e?.date)&&e.date<=asOf&&
   [e.source,e.kind,e.comparison].every(nonempty)&&
   (e.prior===null||nonempty(e.prior))&&Array.isArray(e.disagreement)&&

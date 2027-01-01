@@ -75,7 +75,7 @@ export function heldCheck(id,ref,plot,asOf){
   if(id==='srf')return {date,history,kind:'보고',unit,sources,reason:operationBasis.srf};
  }else{
   if(!ref.conflict)return;
-  if(id==='nasdaq100_futures')check(selected.url===p.url&&selected.display===p.value+' '+unit);
+  if(id==='nasdaq100_futures'&&!ref.afterCutoff)check(selected.url===p.url&&selected.display===p.value+' '+unit);
   else check(selected.display===null&&selected.links?.includes(p.url)&&selected.links.includes(p.crossCheck?.url));
   add(p,'마감 보도');
  }

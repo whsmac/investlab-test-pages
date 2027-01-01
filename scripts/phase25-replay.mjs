@@ -1,3 +1,4 @@
+import {yahooBase,yahooHistory} from '../src/market/phase15-yahoo-vix.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {readFile,stat} from 'node:fs/promises';
 import {heldCheck,supplementalSeries} from './phase25-held-check.mjs';
@@ -298,7 +299,10 @@ function matchPoint(id,ref,plot){
  if(!Number.isFinite(value)||plot.lines[unit][index]!==value)
   throw Error(id+' 그래프 원값 불일치');
  let expected;
- if(paired&&id==='sox')expected=value.toFixed(2)+' pt';
+ if(ref.afterCutoff&&selected.source===point.source&&links[0]===point.url&&
+    !['vix','cnn_fear_greed','fear_greed'].includes(id))
+  expected=value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+unit;
+ else if(paired&&id==='sox')expected=value.toFixed(2)+' pt';
  else if(paired&&id==='fear_greed')expected=value+(ref.afterCutoff?'점':' 점');
  else if(id==='m2'&&unit==='USD 십억')expected=value+' 십억 USD';
  else if(id==='dram_price'&&unit==='USD/칩'||id==='nand_price'&&unit==='USD/wafer')expected=value+' '+MEMORY_SPOT.unit;
@@ -386,9 +390,18 @@ export function supplementalCheck(id,ref,inputs,files){
   expected=Number(value).toFixed(2)+' '+unit;
  }else if(id==='vix'&&quote.source==='Yahoo Finance · ^VIX 종가'){
   const r=scalarSources.get(id);
-  if(r?.date!==date||r.symbol!=='VIXCLS')return;
-  ({value,unit,source}=r);path=r.url;
+  if(r?.date===date&&r.symbol==='VIXCLS'){
+   ({value,unit,source}=r);path=r.url;
+  }else{
+   const saved=yahooBase.find(([day])=>day===date);
+   if(!saved||quote.links?.[0]!==yahooHistory||quote.kind!=='보고')return;
+   value=saved[1];source=quote.source;path=yahooHistory;unit='점';
+  }
   expected=value+(ref.afterCutoff?'점':' 점');
+ }else if(id==='sofr'&&quote.url===chartRoutes.get(id)[0]&&quote.kind==='보고'){
+  const rows=scalarSources.get(id).rows.filter(p=>p.date===date);
+  if(rows.length!==1||rows[0].estimated!==false||rows[0].sourceUrl!==chartRoutes.get(id)[1])return;
+  ({value,source,sourceUrl:path}=rows[0]);unit='%';expected=value+' %';
  }else return;
  if(!Number.isFinite(value)||display!==expected)throw Error(id+' 보관 자료 표시값 불일치');
  return {date,value,unit,source,path,kind:'보고',status:'동일 관측일 보관값 표시 일치'};
@@ -422,7 +435,7 @@ export function currentBindings(rows,items,files,fx,plots){
   if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
   const chart=checkReferencePoint(id,ref,plot);
   references[id]={ref,held,reportCheck:reportCheck(id,ref),
-   supplemental:supplementalCheck(id,ref,inputs,files),chart:{...chart,comparison:chartComparison(id,chart,plot)}};
+   supplemental:chart.value===undefined?supplementalCheck(id,ref,inputs,files):undefined,chart:{...chart,comparison:chartComparison(id,chart,plot)}};
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }

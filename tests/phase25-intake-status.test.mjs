@@ -294,3 +294,29 @@ test('수치가 없는 과거 사례에 현재 보고값을 소급 적용하지 
   assert.equal(historicalLimit(id,{...stats,pairs:1,held:29},'2026-12-29'),undefined);
  }
 });
+
+test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시점을 분리한다',()=>{
+ const day='2026-12-28';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'));
+ const read=id=>{
+  const row=rows.find(r=>r.route.id===id);
+  const r=observationSplit(row,day);
+  assert.ok(r.later);
+  return {...r,comparison:observationComparison(row,r,day)};
+ };
+ assert.equal(read('fed_assets').event.published,'2026-12-17');
+ assert.equal(read('fed_assets').date,'2026-12-16');
+ assert.equal(read('dow').date,'2026-12-24');
+ assert.equal(read('nasdaq').date,'2026-12-24');
+ assert.equal(read('btc').date,'2026-12-27');
+ assert.equal(read('srf').value,'0 USD 백만');
+ assert.equal(read('srf').receipt.late,true);
+ assert.match(read('us2y').comparison.change,/0 bp/);
+ assert.match(read('cdx_hy').comparison.change,/-0.02 가격 포인트/);
+ assert.match(read('sox').comparison.hold,/비교 보류/);
+ const nq=read('nasdaq100_futures');
+ assert.equal(nq.value,'');
+ assert.equal(nq.comparison.change,undefined);
+ assert.deepEqual(nq.comparison.separate.points.map(p=>p.value),[28186.75,28247.25]);
+ for(const id of ['gpu_price','institutional_buying','btc_etf'])assert.equal(read(id).date,undefined);
+});
