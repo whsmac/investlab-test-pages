@@ -1,5 +1,6 @@
 """Read phase25-replay.mjs --both JSON on stdin, local history CSV and --roles JSON.
 Or pipe phase25-replay.mjs DATA --bundle here with only the history CSV argument.
+Append --snapshot-csv to the bundled invocation for a single public 47-row CSV.
 Never attach private rows or promote them to model inputs.
 """
 import csv
@@ -90,6 +91,30 @@ def first_windows(records, cutoffs, snapshot, indicator=None):
              'publicationKind': label, 'observationUrl': observation_url, 'observations': sorted(dates),
              'firstLaterCutoff': next((d for d in cutoffs if d > published and d >= max(dates, default=published)), None)}
             for (published, source, url, kind, label, observation_url), dates in sorted(editions.items(), key=lambda item: item[0][:3])]
+
+
+def snapshot_reference(ref, cutoff):
+    """Separate observation dates from evidence of publication before the close."""
+    if not ref:
+        return None
+    raw = ref['date']
+    observed = day(raw + '-01') if len(raw) == 7 else day(raw[:10])
+    late = ref['afterCutoff']
+    if type(late) is not bool or (observed > cutoff and not late):
+        raise ValueError('Unmarked post-cutoff observation')
+    selected = ref.get('earlier') if late else ref
+    if not selected:
+        return None
+    if late and day(selected['date']) > cutoff:
+        raise ValueError('Future fallback observation')
+    disputed = bool(selected.get('disagreement') or selected.get('conflict'))
+    links = selected.get('links') if late else [selected['url']]
+    if not links or not all(link and link.startswith('https://') for link in links):
+        raise ValueError('Missing observation provenance')
+    return dict(date=selected['date'], source=selected['source'], kind=selected['kind'],
+                display=None if disputed else selected.get('display'), links=links,
+                timing='이전 관측 · 종가 전 공개 여부 별도' if late else ref.get('timing', ''),
+                disputed=disputed)
 
 
 def reference_limits(ref):
@@ -265,6 +290,9 @@ def review(periods, archive, roles, reports=None, receipts=None, current=None):
                                    publication_gap(key, ref, inputs.get(key), rates.get(key)),
                                'earlierReference': earlier,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
+                               'snapshotReference': snapshot_reference(ref, snapshot) if checks is not None else None,
+                               'referenceAfterCutoff': ref.get('afterCutoff'),
+                               'referenceTiming': ref.get('timing'),
                                'referenceDisplay': ref.get('display'),
                                'reportCheck': checked,
                                'supplementalCheck': checks[key].get('supplemental') if checks is not None else None,
@@ -400,12 +428,50 @@ def retained_windows(periods, saved):
                 windows=[windows[k] for k in sorted(windows)])
 
 
+def write_snapshot(results, stream):
+    """Export common public fields only. Never flatten later observations into the review date."""
+    def rows(result):
+        for item in result['indicators']:
+            direct = item['verifiedInput'] or {}
+            pair = direct.get('pair', {})
+            ref = item['snapshotReference'] or {}
+            late = item if item['referenceAfterCutoff'] else {}
+            release = item['release'] if not late else None
+            held = item['heldEvidence'] or {}
+            timing_note = ref.get('timing') or item['publicationGap']
+            yield [item['id'], item['label'], result['referenceAsOf'],
+                   '직접 입력' if direct else '참고·보류', item['reviewRoute'],
+                   direct.get('date'), pair.get('current'), pair.get('unit'), direct.get('source'),
+                   direct.get('kind'), direct.get('file'), direct.get('generatedOn'),
+                   ref.get('date'), ref.get('display'), ref.get('source'), ref.get('kind'),
+                   ' | '.join(ref.get('links', [])), timing_note,
+                   (release or {}).get('published'), (release or {}).get('timing'),
+                   (release or {}).get('url'), held.get('reason') or ' · '.join(item['referenceLimits']),
+                   late.get('referenceDate'), late.get('referenceDisplay'), late.get('source'),
+                   late.get('referenceKind'), late.get('referenceUrl')]
+    common = list(rows(results['NDX']))
+    if (len(common) != 47 or len({r[0] for r in common}) != 47
+            or common != list(rows(results['SPX']))):
+        raise ValueError('NDX/SPX common snapshot mismatch')
+    stream.write('\ufeff')
+    writer = csv.writer(stream)
+    writer.writerow(['ID', 'NDX·SPX 공통 지표', '전망 기준일', 'v3 역할', '대조 경로', '입력 관측일',
+                     '입력값', '단위', '입력 출처', '입력 구분', '1.5 파일', '파일 생성일',
+                     '기준일 이내 관측', '참고값', '참고 출처', '참고 구분', '참고 링크',
+                     '시점 유의사항', '발표·보도일', '발표 구분', '발표 링크', '비교 제한',
+                     '사후 관측일', '사후 참고값', '사후 출처', '사후 구분', '사후 링크'])
+    writer.writerows(common)
+
+
 if __name__ == '__main__':
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as stream:
         archive = read_dates(stream)
     replay = json.load(sys.stdin)
+    export = sys.argv[2:] == ['--snapshot-csv']
+    if export and 'roles' not in replay:
+        raise ValueError('Snapshot CSV requires --bundle')
     if 'roles' in replay:
-        if len(sys.argv) != 2:
+        if not export and len(sys.argv) != 2:
             raise ValueError('Bundled replay already includes roles')
         roles = replay['roles']
         required = {'market-index-benchmarks', 'market-trends-public-review',
@@ -428,6 +494,9 @@ if __name__ == '__main__':
     extra = {}
     if 'savedTrends' in replay:
         extra['retained'] = retained_windows(replay['periods'], replay['savedTrends'])
+    if export:
+        write_snapshot(results, sys.stdout)
+        sys.exit(0)
     print(json.dumps({**extra, 'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
                       'inputScope': '직접 입력의 두 관측값과 1.5 파일·종목 대조 · generatedOn은 파일 생성일 · 최초 공개일 미확정',

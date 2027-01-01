@@ -1,8 +1,22 @@
 import unittest
-from scripts.phase25_replay_timing import retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_cutoff_separates_disputed_and_future_quotes(self):
+        cutoff = '2026-12-29'
+        old = dict(date=cutoff, kind='보고', display='12점', source='A', links=['https://a.org/'])
+        ref = dict(date='2026-12-31', afterCutoff=True, earlier=old, display='19점')
+        self.assertEqual(snapshot_reference(ref, cutoff)['display'], '12점')
+        self.assertIsNone(snapshot_reference(dict(ref, earlier=None), cutoff))
+        with self.assertRaises(ValueError):
+            snapshot_reference(dict(ref, afterCutoff=False), cutoff)
+        old['disagreement'] = ['A', 'B']
+        self.assertIsNone(snapshot_reference(ref, cutoff)['display'])
+        old['date'] = '2026-12-30'
+        with self.assertRaises(ValueError):
+            snapshot_reference(ref, cutoff)
+
     def test_retained_windows_are_separate_from_forecast(self):
         end, cutoff = '2023-11-15', '2025-01-30'
         gap = dict(asOf=cutoff, first='2023-11-16', ticker='^TNX', ends=[end],
