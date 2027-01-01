@@ -609,6 +609,10 @@ def write_snapshot(results, stream):
             review = item.get('priorReview')
             if review:
                 timing_note = f"{review['source']} · {review['date']} 기준 · {review['checked']} 확인 · {review['note']} · {review['url']}"
+            disagreement = (item.get('earlierReference') or {}).get('disagreement')
+            if disagreement:
+                timing_note += ' · 수치 보류 · ' + ' / '.join(disagreement)
+            late_release = late.get('release') or {}
             yield [item['id'], item['label'], result['referenceAsOf'],
                    '직접 입력' if direct else '참고·보류', item['reviewRoute'],
                    direct.get('date'), pair.get('current'), pair.get('unit'), direct.get('source'),
@@ -620,7 +624,9 @@ def write_snapshot(results, stream):
                    late.get('referenceDate'), late.get('referenceDisplay'), late.get('source'),
                    late.get('referenceKind'), late.get('referenceUrl'),
                    *evidence_columns(item, result['referenceAsOf']), *comparison_columns(item),
-                   *tracker_columns(item, result['referenceAsOf'])]
+                   *tracker_columns(item, result['referenceAsOf']),
+                   late_release.get('published'), late_release.get('timing'),
+                   late_release.get('source'), late_release.get('url')]
     common = list(rows(results['NDX']))
     if (len(common) != 47 or len({r[0] for r in common}) != 47
             or common != list(rows(results['SPX']))):
@@ -638,7 +644,8 @@ def write_snapshot(results, stream):
                      '트래커 대조 결과', '트래커 기준·보류 사유', '트래커 이전 기간', '트래커 이전 값',
                      '트래커 비교 기간', '트래커 비교 값', '트래커 단위', '트래커 증감(기준일 이내 관측)',
                      '트래커 사후 증감', '트래커 이전 출처', '별도 근거(모델 제외)', '별도 자료 A',
-                     '별도 자료 B', '별도 증감(계산)', '별도 원문'])
+                     '별도 자료 B', '별도 증감(계산)', '별도 원문',
+                     '사후 자료 발표·보도일', '사후 발표 구분', '사후 발표 출처', '사후 발표 원문'])
     writer.writerows(common)
 
 

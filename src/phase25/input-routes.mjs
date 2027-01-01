@@ -383,6 +383,20 @@ export function observationSplit({route,input,reference:ref},asOf){
   note:other?'출처 불일치 · 수치 보류': '관측일 기준 · 종가 전 공개 미확인'};
 }
 
+// A receipt without a usable cutoff value is still a hold. Zero is valid.
+export function observationHeld(r){
+ return Boolean(r.held||r.conflict||(r.later&&(r.value==null||r.value==='')));
+}
+
+export function laterCaption(r){
+ const {later, laterEvent:event}=r;
+ if(!later)return;
+ const repeated=r.date===later.date&&r.value===later.display&&r.source===later.source&&
+  r.kind===later.kind&&r.event?.published&&event?.published>r.event.published;
+ return ['사후',later.date+' 기준',repeated?'동일 관측 재보도':later.display,later.kind,
+  event?.published,event?.timing,later.source].filter(Boolean).join(' · ');
+}
+
 // Compare only the observation selected for this cutoff. A newer headline
 // and any separate series keep their own changes, units and provenance.
 export function observationComparison(row,r,asOf,chartFor){
@@ -486,7 +500,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
  const records=rows.map(row=>observationSplit(row,asOf));
  const comparisons=records.map((r,i)=>observationComparison(rows[i],r,asOf,chartFor));
  const count=records.filter(r=>r.later).length;
- const held=records.filter(r=>r.held||r.conflict).length;
+ const held=records.filter(observationHeld).length;
  if(!records.some(r=>r.date||r.later))return;
  const panel=fold(overview,asOf+' 기준 · 이후 자료 '+count+'개 · 수치 보류 '+held+'개');
  panel.className+=' route-split';
@@ -494,9 +508,9 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
  const stats=rows.map(caseStats);
  const withCases=stats.some(s=>s?.total);
  const groups=[
-  ['review','사후 자료 또는 수치 보류',r=>r.later||r.held],
+  ['review','사후 자료 또는 수치 보류',r=>r.later||observationHeld(r)],
   ['later','사후 자료',r=>r.later],
-  ['held','수치 보류',r=>r.held||r.conflict],
+  ['held','수치 보류',observationHeld],
   ['change','기준 관측값 변화',(_,i)=>comparisons[i].change],
   ['pair','이전 원문 연결',(_,i)=>comparisons[i].url],
   ['hold','변화 비교 보류',(_,i)=>comparisons[i].hold],
@@ -583,7 +597,7 @@ function observationPanel(overview,rows,asOf,symbol,selectRow,chartFor,coverage)
    el(b,'span',[r.source,r.other?.source].filter(Boolean).join(' / '));
    if(r.event)el(b,'span',r.event.published+' '+r.event.timing+' · '+r.event.source);
    if(r.receipt)el(b,'span','1.5 수집 '+r.receipt.collectedAt+' · 발표 시각과 별도');
-   if(r.later)el(b,'span',['사후',r.later.date,r.later.display,r.later.kind].join(' · ')).className='split-later';
+   if(r.later)el(b,'span',laterCaption(r)).className='split-later';
    if(mode.value==='priorReports'){
     const ends=coverage(i)?.beforeEnds;
     if(ends?.length)el(b,'span','두 값 공개 확인 · 사례 종료일 '+ends.join(' / ')).className='split-extra';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {intakeStatus,restoredIntake} from '../src/phase25/intake-status.mjs';
-import {inputRoutes,routeCsv,observationSplit,observationComparison} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeCsv,observationHeld,laterCaption,observationSplit,observationComparison} from '../src/phase25/input-routes.mjs';
 import {ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 
 test('dated receipt join keeps late observations, estimates and excluded sources separate',()=>{
@@ -323,6 +323,11 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
  assert.equal(nq.comparison.change,undefined);
  assert.deepEqual(nq.comparison.separate.points.map(p=>p.value),[28186.75,28247.25]);
  const gpu=read('gpu_price');
+ assert.match(laterCaption(gpu),/동일 관측 재보도.*2026-12-29/);
+ assert.match(laterCaption(read('fed_assets')), /2026-12-23 기준.*2026-12-28.*장 마감 후/);
+ assert.ok(observationHeld(nq));
+ assert.ok(!observationHeld(read('srf')));
+ assert.ok(!observationHeld(gpu));
  assert.equal(gpu.comparison.change,undefined);
  assert.match(gpu.comparison.hold,/후속 보도/);
  const offer=rows.find(r=>r.route.id==='gpu_price');
@@ -333,6 +338,7 @@ test('12월 28일 보관본은 사후 표제와 공개 그래프의 관측 시�
   assert.equal(r.date,undefined);
   assert.equal(r.event,undefined);
   assert.equal(r.value,undefined);
+  assert.ok(observationHeld(r));
   assert.ok(r.review.checked<day);
   assert.equal(observationSplit(rows.find(x=>x.route.id===id),r.review.checked).review,undefined);
  }
