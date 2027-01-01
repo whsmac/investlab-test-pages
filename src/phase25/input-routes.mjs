@@ -735,7 +735,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
    button.textContent=name+' '+count;
    button.disabled=!count&&name!=='전체'&&active!==members;
   }
-  reset.hidden=!terms[0]&&!history?.active();
+  reset.hidden=!terms[0]&&!history?.active()&&(!active||active===filters[0]?.members);
   let count=0;
   rows.forEach((row,i)=>{
    const visible=matches[i]&&(!active||active.includes(i));
@@ -752,7 +752,6 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   const card=el(grid,'button');
   card.type='button';
   card.dataset.id=route.id;
-  if(route.id===state.visited)card.setAttribute('aria-current','true');
   el(card,'span',route.label);
   const statusLine=el(card,'span');
   const display=routeDisplay(input,reference);
@@ -840,11 +839,6 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   }
   box.open=true;
   overview.open=true;
-  if(card){
-   grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
-   card.setAttribute('aria-current','true');
-   state.visited=card.dataset.id;
-  }
   const target=end?overview.querySelector('.case-date select'):card&&!card.hidden?card:overview.querySelector('summary');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:target===card?'center':'start'});
@@ -1129,6 +1123,9 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    const selected=list.find(v=>v.route.id===picker.value);
    const {route:r,input,window,sessions,reason,reference}=selected;
    state.id=r.id;
+   // All navigation paths share the detail selection, including index switches.
+   grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
+   grid.querySelector('[data-id="'+r.id+'"]').setAttribute('aria-current','true');
    updateSteps();
    audit.select(r);
    const head=el(section,'div');

@@ -5,11 +5,13 @@ The archived 2026-12-29 fixture tests its original eligibility window.
 import sys
 import json
 from playwright.sync_api import sync_playwright
-from datetime import date,timedelta
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import math
 base='http://127.0.0.1:8765/'
-rows=[dict(ticker=t,source_symbol=s,date=str(date.today()-timedelta(days=1249-i)),close=v+1.1*i+135*math.sin(i*.56)+52*math.sin(i*.85),currency='USD',unit='index_points',price_basis='index_close') for t,s,v in [('NDX','^NDX',21000),('SPX','^GSPC',5000)] for i in range(1250)]
+# Match the UTC cutoff enforced by the benchmark reader even after KST midnight.
+today=datetime.now(timezone.utc).date()
+rows=[dict(ticker=t,source_symbol=s,date=str(today-timedelta(days=1249-i)),close=v+1.1*i+135*math.sin(i*.56)+52*math.sin(i*.85),currency='USD',unit='index_points',price_basis='index_close') for t,s,v in [('NDX','^NDX',21000),('SPX','^GSPC',5000)] for i in range(1250)]
 calls=[]
 published=next((Path(a) for a in sys.argv[1:] if a!='--core'),None)
 def serve(route):
@@ -103,7 +105,9 @@ with sync_playwright() as pw:
    for button in buttons.all():
     button.click()
     assert int(button.inner_text().split()[-1])==cards.count()
-   buttons.first.click()
+   assert p.locator('.route-reset').is_visible()
+   p.locator('.route-reset').click()
+   assert cards.count()==47 and p.locator('.route-reset').is_hidden()
    search=p.locator('.route-finder input')
    search.fill('usdkrw')
    assert cards.count()==1 and buttons.first.inner_text()=='전체 1'
@@ -111,6 +115,21 @@ with sync_playwright() as pw:
    assert cards.count()==0
    p.locator('.route-reset').click()
    assert cards.count()==47 and not search.input_value()
+   cards.first.click()
+   p.get_by_text('↑ 지표 목록으로',exact=True).click()
+   expected=cards.nth(2).get_attribute('data-id')
+   cards.nth(1).click()
+   p.locator('.route-steps button').last.click()
+   p.locator('.indicator-shortcut').click()
+   current=p.locator('.route-overview button[aria-current=true]')
+   assert current.get_attribute('data-id')==expected
+   assert current.locator('b').text_content()==p.locator('.route-value strong').first.text_content()
+   search.fill(expected)
+   for symbol in ['SPX','NDX']:
+    p.locator('.route-finder .route-indices').get_by_text(symbol,exact=True).click()
+    assert search.input_value()==expected and current.is_visible()
+    assert current.get_attribute('data-id')==expected
+    assert current.locator('b').text_content()==p.locator('.route-value strong').first.text_content()
   if n=='13':
    # Local-only client for the archive test. Network routes remain intercepted.
    p.evaluate("""()=>{
