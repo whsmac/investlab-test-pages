@@ -469,9 +469,19 @@ function caseDirectionList(parent,input,item){
  const ready=rows?.length&&rows.length===input.windows.total;
  const counts=el(parent,'div');
  counts.className='route-directions direction-counts';
- const {same,opposite,flat}=input.directions;
+ const read=directReader(input,item);
+ const verified=new Map();
+ const totals={same:0,opposite:0,flat:0};
+ if(ready)for(const event of rows){
+  const pair=read(event);
+  if(!pair)continue;
+  verified.set(event.end,pair);
+  totals[pair.direction]++;
+ }
+ const {same,opposite,flat}=ready?totals:input.directions;
+ const comparable=ready?verified.size:input.comparable;
  for(const [key,label,n] of [['same','같은 방향',same],['opposite','반대 방향',opposite],
-  ['flat','보합 포함',flat],['excluded','비교 제외',input.windows.total-input.comparable]]){
+  ['flat','보합 포함',flat],['excluded','비교 제외',input.windows.total-comparable]]){
   const button=el(counts,'button');
   button.type='button';button.disabled=!ready||!n;
   button.dataset.filter=key;
@@ -489,7 +499,6 @@ function caseDirectionList(parent,input,item){
   el(filter,'span','관측일 차이');
   el(filter,'strong',offsets.size+'건');
  }
- const read=directReader(input,item);
  const format=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6});
  const labels=directionLabels;
  const drawer=fold(parent,'사례 종료일별 비교 · '+rows.length+'건');
@@ -499,9 +508,9 @@ function caseDirectionList(parent,input,item){
   const cell=el(list,'li');
   cell.dataset.end=end;
   cell.dataset.result=status;
-  cell.dataset.group=from?status:'excluded';
+  cell.dataset.group=verified.has(end)?status:'excluded';
   el(cell,'time',end).dateTime=end;
-  el(cell,'b',from?labels[status]:'비교 제외');
+  el(cell,'b',verified.has(end)?labels[status]:from?'보고값·방향 대조 필요':'비교 제외');
   el(cell,'span',from?'관측 '+from+' → '+to:directionReason(input,end,status));
   if(!from||to>end)continue;
   const offset=offsets.get(end);
@@ -509,7 +518,7 @@ function caseDirectionList(parent,input,item){
    cell.dataset.offset='true';
    el(cell,'span','지수 거래일 '+offset.indexPrior+' → '+end).className='offset-days';
   }
-  const pair=read({from,to,end});
+  const pair=verified.get(end);
   if(!pair)continue;
   const delta=caseDifference(input.id,pair);
   if(delta)el(cell,'span','보고 '+format.format(pair.fromValue)+' → '+format.format(pair.toValue)+' '+input.unit+

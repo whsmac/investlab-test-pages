@@ -954,3 +954,28 @@ test('선행 증감은 SOFR 후속 적용일 또는 양쪽 CNN 보도가 종료�
  assert.equal(news(end),undefined);
  assert.equal(news(from),undefined);
 });
+
+test('비교 구간은 선행 자료로 보충하지 않고 상충·당일·사후 발표를 구분한다',async()=>{
+ const {pairReview,pairLabels}=await import('../src/phase25/case-observations.mjs');
+ const end='2026-10-21';
+ const pair={from:'2026-10-07',to:'2026-10-14',fromValue:0,toValue:-1,unit:'십억 USD',
+  fromEdition:'2026-10-09',toEdition:'2026-10-16'};
+ const review=extra=>pairReview('institutional_buying',{...pair,...extra},end);
+ assert.equal(review({}).pairLabel,pairLabels.before);
+ assert.match(review({}).pairDetail,/기관 실거래와 구분/);
+ assert.equal(review({toEdition:end}).pairLabel,pairLabels.unknown);
+ assert.equal(review({toEdition:'2026-10-22'}).pairLabel,pairLabels.after);
+ assert.equal(review({conflicts:[{}]}).pairLabel,pairLabels.held);
+ assert.equal(review({reason:'보류',earlier:pair}).pairLabel,pairLabels.held);
+ assert.equal(review({toEdition:null,earlier:pair}).pairLabel,pairLabels.unknown);
+});
+
+test('v3 공개 종가의 방향과 출처가 저장된 사례에 일치해야 표시한다',async()=>{
+ const {directReader}=await import('../src/phase25/case-date.mjs');
+ const input={id:'sp500',source:'Yahoo Finance',unit:'점',fields:[12],previousValue:11,signs:[1]};
+ const from='2026-10-13',to='2026-10-14',event={from,to,end:to,status:'opposite'};
+ const read=(source,status)=>directReader(input,{...input,rows:[{date:from,value:11,source},{date:to,value:10,source}]})({...event,status});
+ assert.equal(read(input.source,'opposite')?.toValue,10);
+ assert.equal(read(input.source,'same'),undefined);
+ assert.equal(read('other','opposite'),undefined);
+});

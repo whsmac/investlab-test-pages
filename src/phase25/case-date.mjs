@@ -1,7 +1,7 @@
 import {caseGaps,gapRows} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
-import {indexObservations,observationRows,caseUseGrid,caseUseRows,usePeriods} from './case-observations.mjs';
+import {indexObservations,observationRows,caseUseGrid,caseUseRows,usePeriods,pairLabels} from './case-observations.mjs';
 import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
@@ -30,11 +30,17 @@ export function directReader(input,item){
    series.set(p.date,series.has(p.date)?null:p);
   }
  }
- return ({end,from,to})=>{
+ return ({end,from,to,status})=>{
   if(!from||!to||from>=to||to>end)return;
   const a=series.get(from),b=series.get(to);
   if(![a,b].every(p=>p&&Number.isFinite(p.value)&&reportedClose(p)&&matchesInputSeries(input.id,p))||quoteBreak(a,b))return;
-  return {from,to,fromValue:a.value,toValue:b.value,unit:input.unit};
+  if([a,b].some(p=>(p.source||item.binding?.source)!==input.source))return;
+  const sign=Math.sign(input.fields?.[0]-input.previousValue);
+  if(!Number.isFinite(sign)||input.signs?.[0]!==sign)return;
+  const vote=sign*Math.sign(b.value-a.value);
+  const direction=vote>0?'same':vote<0?'opposite':'flat';
+  if(status!==direction)return;
+  return {from,to,fromValue:a.value,toValue:b.value,unit:input.unit,direction};
  };
 }
 
@@ -538,7 +544,11 @@ function observationBrowser(parent,openCase,symbol,asOf){
 function caseUsePanel(parent,symbol,asOf,sessions,openCase){
  const detail=fold(parent,'지표별 사례 분포 · 수치 확인 경로');
  detail.className='case-use';
- const mode=select(detail,'집계 기준',{cases:'사례 수 · 수치 확인 경로',timing:'관측 수치 · 사례별 공개 시점'});
+ const mode=select(detail,'집계 기준',{cases:'사례 수 · 수치 확인 경로',timing:'관측 수치 · 사례별 공개 시점',pairs:'비교에 쓰인 두 값 · 공개 시점'});
+ const scope=el(detail,'label');
+ const early=el(scope,'input');
+ early.type='checkbox';
+ scope.append(' 두 값 모두 종료일 전 공개된 참고 사례만');
  const save=el(detail,'button','사례 분포 CSV');
  save.type='button';
 
@@ -553,27 +563,32 @@ function caseUsePanel(parent,symbol,asOf,sessions,openCase){
   }
   if(!grid)return;
   const timing=mode.value==='timing';
-  const labels=timing?Object.values(usePeriods):['관측표','별도 근거만','수치 미확인'];
-  list.classList.toggle('by-period',timing);
+  const pairs=mode.value==='pairs';
+  const labels=pairs?Object.values(pairLabels):timing?Object.values(usePeriods):['관측표','별도 근거만','수치 미확인'];
+  scope.hidden=!pairs;
+  const focused=pairs&&early.checked;
+  const visible=focused?grid.map(cells=>cells.filter(c=>c.pairLabel===pairLabels.before)).filter(cells=>cells.length):grid;
+  list.classList.toggle('by-period',timing||pairs);
   list.scrollTop=0;
   list.replaceChildren();
-  save.disabled=!grid.length;
-  save.onclick=()=>saveCsv(publicCsv(caseUseRows(grid,symbol,asOf),true),
-   'InvestLab-'+symbol+'-case-use-'+asOf+'.csv');
+  save.disabled=!visible.length;
+  save.textContent=focused?'종료일 전 공개 CSV':'사례 분포 CSV';
+  save.onclick=()=>saveCsv(publicCsv(caseUseRows(visible,symbol,asOf),true),
+   'InvestLab-'+symbol+(focused?'-before-close-':'-case-use-')+asOf+'.csv');
   const totals=labels.map(()=>0);
-  for(const cells of grid){
+  for(const cells of visible){
    if(!cells.length)continue;
    const {id,label}=cells[0].reader;
    const entries=timing?cells.flatMap(c=>c.evidence.map(({fields,use})=>({
     session:c.session,status:usePeriods[use.period??'unknown'],fields
    }))):cells;
-   const groups=labels.map(status=>entries.filter(c=>c.status===status));
+   const groups=labels.map(status=>entries.filter(c=>(pairs?c.pairLabel:c.status)===status));
    const row=el(list,'article');
    el(row,'strong',label);
    const bar=el(row,'div');
    bar.className='use-track';
    const actions=el(row,'section');
-   const leads=cells.filter(c=>c.lead);
+   const leads=focused?[]:cells.filter(c=>c.lead);
    if(leads.length){
     const info=fold(row,'선행 구간 증감 · '+leads.length+'건 (모델 제외)');
     info.className='case-leads';
@@ -592,6 +607,7 @@ function caseUsePanel(parent,symbol,asOf,sessions,openCase){
    const links=el(row,'section');
    links.className='use-links';
    for(const [i,group] of groups.entries()){
+    if(focused&&!group.length)continue;
     totals[i]+=group.length;
     el(bar,'i').style.width=(100*group.length/Math.max(1,entries.length))+'%';
     const button=el(actions,'button',labels[i]+' '+group.length);
@@ -607,19 +623,20 @@ function caseUsePanel(parent,symbol,asOf,sessions,openCase){
      button.setAttribute('aria-expanded','true');
      for(const c of group){
       const end=c.session.end;
-      const caption=timing?c.fields[2]+' 기준 · '+c.fields[3]+' '+c.fields[4]+' · '+c.fields[5]:
+      const caption=pairs?c.pairDetail:timing?c.fields[2]+' 기준 · '+c.fields[3]+' '+c.fields[4]+' · '+c.fields[5]:
        c.count?c.count+'건 · '+c.role:c.reason||c.role;
       const go=el(links,'button',end+' 사례 · '+caption);
       go.type='button';
       go.onclick=()=>openCase(id,end,go);
      }
     };
+    if(focused)button.click();
    }
   }
-  legend.textContent=labels.map((label,i)=>label+' '+totals[i]).join(' / ')+
-   (timing?' · 같은 수치는 사례별로 한 번씩 집계합니다. 공개 시점은 모델 반영 여부와 별개입니다.':' · 지표별 사례 수 기준 (사후 자료 포함)');
+  legend.textContent=focused?'종료일 전 공개 · '+visible.length+'개 지표 · '+totals[0]+'건 · 모델 제외':labels.map((label,i)=>label+' '+totals[i]).join(' / ')+
+   (pairs?' · 실제 비교 구간 기준입니다. 선행 구간과 별도 근거는 제외합니다.':timing?' · 같은 수치는 사례별로 한 번씩 집계합니다. 공개 시점은 모델 반영 여부와 별개입니다.':' · 지표별 사례 수 기준 (사후 자료 포함)');
  }
- detail.ontoggle=mode.onchange=draw;
+ detail.ontoggle=mode.onchange=early.onchange=draw;
  return (unique,readers)=>{pending={unique,readers};draw();};
 }
 

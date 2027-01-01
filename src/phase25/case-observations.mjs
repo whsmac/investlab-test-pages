@@ -1,5 +1,5 @@
 import {validDay} from '../market/phase15-model.mjs';
-import {observationTiming} from './case-reports.mjs';
+import {observationTiming,caseDifference,pairTiming,caseTiming} from './case-reports.mjs';
 import {evidenceValue,evidencePeriod} from './case-supplements.mjs';
 
 // A repeated citation adds a use, never a second observation. Different
@@ -73,6 +73,22 @@ export function observationRows(unique){
   })];
 }
 
+// Inspect the original pair only. Supplementary values, even two dated
+// reports, cannot establish that the requested comparison was available.
+export const pairLabels={before:'두 값 종료일 전',direct:'v3 직접 비교',after:'사후 공개 포함',unknown:'시점 미확인',held:'비교 제외'};
+export function pairReview(id,w,end){
+ const delta=caseDifference(id,w);
+ if(!delta||w.status==='참고 단일값'||w.to>end||w.conflicts?.length)
+  return {pairLabel:pairLabels.held,pairDetail:w.reason||w.role||'비교 보류'};
+ const key=w.direct?'direct':pairTiming(id,w,end)??'unknown';
+ const signed=n=>(n>0?'+':'')+n;
+ const change=signed(delta.value)+(delta.upper===undefined?'':' ~ '+signed(delta.upper))+' '+delta.unit;
+ const basis=w.direct?w.timing:caseTiming(id,w,end);
+ const scope=id==='institutional_buying'?'미국 주식형 펀드 순유입 · 기관 실거래와 구분':
+  id==='algo_buying'?'미국 주식 횡보 가정 · CTA 매수 전망 추정':w.kind;
+ return {pairLabel:pairLabels[key],pairDetail:[w.from+' → '+w.to,change,scope,basis].filter(Boolean).join(' · ')};
+}
+
 // Count once per indicator and case. One observation can be primary in one
 // window and supplementary in another, even when its source and date match.
 export function caseUseGrid(unique,symbol,asOf,sessions,readers){
@@ -90,7 +106,7 @@ export function caseUseGrid(unique,symbol,asOf,sessions,readers){
  return [...grid.values()].map(cells=>[...cells.values()].map(c=>{
   const status=c.primary?'관측표':c.support?'별도 근거만':'수치 미확인';
   const record=c.reader.read(c.session);
-  return {...c,status,count:c.primary+c.support-c.common,lead:record.lead,role:record.role,reason:record.reason};
+  return {...c,...pairReview(c.reader.id,record,c.session.end),status,count:c.primary+c.support-c.common,lead:record.lead,role:record.role,reason:record.reason};
  }));
 }
 
@@ -104,8 +120,8 @@ function useCitation({fields,use}){
 }
 
 export function caseUseRows(grid,symbol,asOf){
- return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점',...Object.values(usePeriods),'선행 구간 증감·공표 근거(모델 제외)','선행 근거 URL'],
+ return [['지수','전망 기준일','지표 ID','지표','시작일','종료일','수치 확인 경로','사례 내 중복 제외 수치','관측표 수치','별도 근거 수치','공통 수치','활용','보류 사유','관측별 기준일·값·보고/추정·출처·공개 시점',...Object.values(usePeriods),'선행 구간 증감·공표 근거(모델 제외)','선행 근거 URL','비교 구간 구분','비교 구간·증감·근거'],
   ...grid.flat().map(c=>[symbol,asOf,c.reader.id,c.reader.label,c.session.start,c.session.end,
    c.status,c.count,c.primary,c.support,c.common,c.role,c.reason,c.evidence.map(useCitation).join(' | '),
-   ...Object.keys(usePeriods).map(k=>c.evidence.filter(e=>(e.use.period??'unknown')===k).length),c.lead?.text,c.lead?.url])];
+   ...Object.keys(usePeriods).map(k=>c.evidence.filter(e=>(e.use.period??'unknown')===k).length),c.lead?.text,c.lead?.url,c.pairLabel,c.pairDetail])];
 }
