@@ -137,6 +137,23 @@ with sync_playwright() as pw:
     assert search.input_value()==expected and current.is_visible()
     assert current.get_attribute('data-id')==expected
     assert current.locator('b').text_content()==p.locator('.route-value strong').first.text_content()
+   if published and generated in ('2026-12-29','2026-12-30'):
+    search.fill('sofr')
+    p.locator('.route-overview button[data-id="sofr"]').click()
+    receipt=p.locator('.reference-plot details')
+    assert not receipt.evaluate('d=>d.open')
+    receipt.locator('summary').click()
+    dates=receipt.locator('select')
+    dates.select_option(index=0)
+    proof=receipt.locator('a').first
+    original=(proof.text_content(),proof.get_attribute('href'))
+    switch=p.locator('.route-indices').last
+    switch.get_by_text('SPX',exact=True).click()
+    assert dates.is_visible() and dates.input_value()=='0'
+    assert (proof.text_content(),proof.get_attribute('href'))==original
+    receipt.locator('summary').click()
+    switch.get_by_text('NDX',exact=True).click()
+    assert not receipt.evaluate('d=>d.open')
   if n=='13':
    # Local-only client for the archive test. Network routes remain intercepted.
    p.evaluate("""()=>{

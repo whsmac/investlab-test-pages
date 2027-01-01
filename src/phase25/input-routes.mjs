@@ -1122,12 +1122,19 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  const audit=routeChecks(box,rows);
  const picker=select(detail,'지표 선택',{});
  const section=el(detail,'article');
+ function saveReceipt(){
+  // Read synchronously before removal, even if a toggle event is still queued.
+  const point=state.readings?.get(state.id);
+  const receipt=section.querySelector('.reference-plot details');
+  if(point&&receipt)point.open=receipt.open;
+ }
  function draw(selectedId){
   picker.replaceChildren();
   const list=groups.find(([role])=>role===filter.value)[1];
   for(const {route} of list)picker.add(new Option(route.label,route.id));
   if(selectedId)picker.value=selectedId;
   function show(){
+   saveReceipt();
    openCase=undefined;
    section.replaceChildren();
    const selected=list.find(v=>v.route.id===picker.value);
@@ -1226,9 +1233,11 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     }:undefined;
     const selectPoint=plot(canvasBox,chart.lines,chart.labels,[],{calendar:true,sources:chart.sources,breaks:chart.breaks,solid:true,step:r.id==='fed_target_range',formatValue,onRead,
      readingNote:i=>observationReading(chart.samples?.[i],asOf)});
+    // Keep an explicitly opened receipt only for this exact observation.
+    if(restored>=0&&saved.open)citation.open=true;
     if(restored>=0)selectPoint?.(restored);
     if(citation&&selectPoint)citation.ontoggle=()=>{
-     if(!citation.open)return;
+     if(!citation.isConnected||!citation.open)return;
      if(!dates){
       dates=select(citation,'관측일 선택',chart.labels.map((label,i)=>
        label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
@@ -1411,7 +1420,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    button.scrollIntoView({block:'center'});
   });
  }
- return {dispose:audit.dispose,openOverview};
+ return {dispose(){saveReceipt();audit.dispose();},openOverview};
 }
 
 // Excel truncates cells beyond 32,767 characters. Preserve short exports
