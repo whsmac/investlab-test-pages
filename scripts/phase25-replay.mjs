@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {savedTrendGaps} from './phase25-saved-trends.mjs';
+import {referencePlot} from '../src/phase25/reference-history.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
@@ -87,6 +88,26 @@ export function replay(rows,items,publication){
  const flatMapePct=windows.length?windows.reduce((sum,w)=>sum+Math.abs(100*(w.base/w.reported-1)),0)/windows.length:null;
  return {windows,held,scores,flatMapePct,indicators:[...indicators.values()],excluded:Object.keys(models).filter(id=>id!==focusModel)};
 }
+// Public citations only. Do not infer a publication day from a quote,
+// collection receipt or first release of a subsequently revised series.
+export function datedReports(asOf){
+ const kinds={
+  dow:'보고',nasdaq:'보고',cnn_fear_greed:'보고 · 2차 마감 보도 · 공식 종가 미확인',
+  retail_buying:'추정',algo_buying:'추정',institutional_buying:'추정 · ICI 별도 참고',
+  sp500_forward_pe:'보고/선행 추정',nasdaq100_forward_pe:'보고/선행 추정',
+  sox_forward_pe:'보고/추정',dram_price:'보고',nand_price:'보고',hbm_price:'보고/추정',gpu_price:'호가 추정'
+ };
+ const reports={};
+ for(const [id,kind] of Object.entries(kinds)){
+  const samples=referencePlot(id,asOf)?.samples??[];
+  for(const {date,published,source,url,publicationKind} of samples){
+   if(!validDay(date)||!validDay(published)||date>published||published>asOf||
+      !source?.trim()||!url?.startsWith('https://'))continue;
+   (reports[id]??=[]).push({date,published,source,url,kind,publicationKind});
+  }
+ }
+ return reports;
+}
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
@@ -99,6 +120,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const periods=period==='--both'?{recent:run(false),prior:run(true)}:null;
  const results=periods?null:run(period==='--previous');
  const output=periods?{periods}:{results};
+ if(periods){
+  const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
+  output.datedReports=datedReports(asOf);
+ }
  if(saved)output.savedTrends=savedTrendGaps(periods?Object.values(periods):[results],saved);
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',
   source:'Yahoo Finance 보고 · 연준 H.10 DEXKOUS 보고',reads:Object.fromEntries(reads),...output},null,2));

@@ -64,7 +64,26 @@ def public_timing(ref, cutoff):
     return '이전 발표·보도'
 
 
-def review(periods, archive, roles):
+def first_windows(records, cutoffs, snapshot):
+    # One observation per citation. Count distinct editions separately so
+    # a single article quoting multiple periods is not several releases.
+    editions = defaultdict(list)
+    for record in records:
+        published = day(record['published'])
+        url = urlparse(record['url'])
+        if (not day(record['date']) <= published <= snapshot or url.scheme != 'https'
+                or not url.hostname or not record['source'].strip() or not record['kind'].strip()):
+            raise ValueError('Invalid dated public report')
+        key = (published, record['source'], record['url'], record['kind'], record.get('publicationKind'))
+        if record['date'] not in editions[key]:
+            editions[key].append(record['date'])
+    return [{'published': published, 'source': source, 'url': url, 'kind': kind,
+             'publicationKind': label, 'observations': sorted(dates),
+             'firstLaterCutoff': next((d for d in cutoffs if d > published), None)}
+            for (published, source, url, kind, label), dates in sorted(editions.items(), key=lambda item: item[0][:3])]
+
+
+def review(periods, archive, roles, reports=None):
     report = {}
     for symbol in ('NDX', 'SPX'):
         rows = roles['results'][symbol]['rows']
@@ -72,6 +91,9 @@ def review(periods, archive, roles):
         counts = defaultdict(Counter)
         releases = defaultdict(Counter)
         seen = set()
+        snapshot = day(roles['results'][symbol]['asOf'])
+        bindings = {r['id']: r['source'] for r in rows if r['pair']}
+        last_end = None
         ids = None
         for name in ('prior', 'recent'):
             result = periods[name][symbol]
@@ -79,17 +101,23 @@ def review(periods, archive, roles):
             if len(rows) != 47 or registered != refs.keys() or len(registered) != 47 or len(result['indicators']) != 47 or (ids and registered != ids):
                 raise ValueError('Inconsistent tracker registry')
             ids = registered
+            if not set(reports or {}) <= ids:
+                raise ValueError('Unknown report indicator')
+            usage = Counter()
             for window in result['windows']:
                 cutoff = day(window['asOf'])
                 prediction, = window['predictions']
                 direct = set(prediction['inputs'])
-                if prediction['id'] != 'consensus' or cutoff in seen or not direct <= ids or len(direct) != len(prediction['inputs']):
+                if not direct or prediction['id'] != 'consensus' or cutoff in seen or not direct <= ids or len(direct) != len(prediction['inputs']):
                     raise ValueError('Invalid v3 window')
-                if cutoff > day(roles['results'][symbol]['asOf']):
-                    raise ValueError('Replay newer than reference snapshot')
+                end = day(window['through'])
+                if not cutoff < end <= snapshot or (last_end and cutoff < last_end):
+                    raise ValueError('Overlapping or out-of-range v3 outcomes')
+                last_end = end
+                usage.update(direct)
                 evidence = prediction['evidence']
                 if (len(evidence) != len(direct) or {v['id'] for v in evidence} != direct
-                        or any(not v['source'] or v['estimated'] is not False
+                        or any(not v['source'] or v['source'] != bindings.get(v['id']) or v['estimated'] is not False
                                or not day(v['previousDate']) < day(v['date']) <= cutoff for v in evidence)):
                     raise ValueError('Inconsistent public input evidence')
                 seen.add(cutoff)
@@ -97,6 +125,9 @@ def review(periods, archive, roles):
                     status = 'v3 직접 입력' if key in direct else timing(archive.get(key), cutoff)
                     counts[key][status] += 1
                     releases[key][public_timing(refs[key], cutoff)] += 1
+            if any(usage[d['id']] != d['used'] for d in result['indicators']):
+                raise ValueError('Direct usage differs from replay evidence')
+        cutoffs = sorted(seen)
         indicators = []
         for row in rows:
             key = row['id']
@@ -104,6 +135,7 @@ def review(periods, archive, roles):
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
                                'snapshotInputSource': row['source'] if row['pair'] else None,
                                'snapshotInputKind': row['kind'] if row['pair'] else None,
+                               'datedReports': first_windows((reports or {}).get(key, []), cutoffs, snapshot),
                                'publicReferenceTiming': releases[key], 'referenceDate': ref.get('date'),
                                'referenceKind': ref.get('kind'), 'source': ref.get('source'),
                                'release': ref.get('release'), 'referenceUrl': ref.get('url')})
@@ -112,10 +144,28 @@ def review(periods, archive, roles):
     return report
 
 
+def shared_editions(results):
+    # The same dashboard may report multiple indices. Count the dated URL
+    # once across indicators and symbols, keeping distinct evaluation dates.
+    editions = {}
+    for symbol, result in results.items():
+        for row in result['indicators']:
+            for record in row['datedReports']:
+                key = (record['published'], record['url'])
+                item = editions.setdefault(key, {'published': key[0], 'url': key[1],
+                                                 'indicators': {}, 'firstLaterCutoff': {}})
+                item['indicators'][row['id']] = row['label']
+                item['firstLaterCutoff'][symbol] = record['firstLaterCutoff']
+    return [editions[k] for k in sorted(editions)]
+
+
 if __name__ == '__main__':
     with open(sys.argv[1], encoding='utf-8-sig', newline='') as stream:
         archive = read_dates(stream)
     with open(sys.argv[2], encoding='utf-8') as stream:
         roles = json.load(stream)
+    replay = json.load(sys.stdin)
+    results = review(replay['periods'], archive, roles, replay.get('datedReports'))
     print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
-                      'results': review(json.load(sys.stdin)['periods'], archive, roles)}, ensure_ascii=False, indent=2))
+                      'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
+                      'sharedEditions': shared_editions(results), 'results': results}, ensure_ascii=False, indent=2))
