@@ -93,7 +93,24 @@ with sync_playwright() as pw:
    p.locator('form').last.locator('input').first.fill("999999")
    p.get_by_text('단계 추가').click()
    p.wait_for_selector('[role=alert]')
-  if n=='11':assert '하락 사례' in p.inner_text('main')
+  if n=='11':
+   assert '하락 사례' in p.inner_text('main')
+   assert p.locator('header #view').input_value()=='11'
+   p.locator('.indicator-shortcut').click()
+   cards=p.locator('.route-overview button:visible')
+   assert cards.count()==47
+   buttons=p.locator('.route-filters button')
+   for button in buttons.all():
+    button.click()
+    assert int(button.inner_text().split()[-1])==cards.count()
+   buttons.first.click()
+   search=p.locator('.route-finder input')
+   search.fill('usdkrw')
+   assert cards.count()==1 and buttons.first.inner_text()=='전체 1'
+   search.fill('no-such-indicator')
+   assert cards.count()==0
+   p.locator('.route-reset').click()
+   assert cards.count()==47 and not search.input_value()
   if n=='13':
    # Local-only client for the archive test. Network routes remain intercepted.
    p.evaluate("""()=>{

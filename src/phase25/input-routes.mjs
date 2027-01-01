@@ -292,6 +292,15 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  const total=el(finder,'output');
  const controls=el(overview,'div');
  controls.className='route-filters';
+ const reset=el(overview,'button','검색·필터 초기화');
+ reset.type='button';
+ reset.className='route-reset';
+ const filters=[];
+ reset.onclick=()=>{
+  search.value=state.query='';
+  controls.firstElementChild.click();
+  search.focus();
+ };
  const grid=el(overview,'div');
  grid.className='route-overview';
  const normalize=text=>text.toLowerCase().replace(/\s+/g,'');
@@ -300,12 +309,19 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
    input?.date??reference?.date,input?(input.estimated?'추정':'보고'):reference?.kind,
    reference?.cutoff?.source,reference?.cutoff?.alternate?.source,reference?.cutoff?.date].join(' ')));
  const trends=new Set(),contexts=new Set(),separate=new Set();
- let active=()=>true;
+ let active;
  function refresh(){
-  const query=normalize(search.value);
+  const terms=search.value.toLowerCase().trim().split(/\s+/);
+  const matches=keywords.map(text=>terms.every(term=>text.includes(term)));
+  for(const {name,button,members} of filters){
+   const count=members.filter(i=>matches[i]).length;
+   button.textContent=name+' '+count;
+   button.disabled=!count&&name!=='전체'&&active!==members;
+  }
+  reset.hidden=!terms[0];
   let count=0;
   rows.forEach((row,i)=>{
-   const visible=active(row)&&keywords[i].includes(query);
+   const visible=matches[i]&&(!active||active.includes(i));
    grid.children[i].hidden=!visible;
    if(visible)count++;
   });
@@ -380,14 +396,16 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   ['비교값 표시',r=>contexts.has(r)],
   ['별도 참고',r=>separate.has(r)]
  ]){
-  const count=rows.filter(match).length;
+  const members=rows.flatMap((row,i)=>match(row)?[i]:[]);
+  const count=members.length;
   if(!count||count===rows.length&&name!=='전체')continue;
   const button=el(controls,'button',name+' '+count);
   button.type='button';
+  filters.push({name,button,members});
   button.setAttribute('aria-pressed',String(name==='전체'));
   button.onclick=()=>{
    for(const item of controls.children)item.setAttribute('aria-pressed',String(item===button));
-   state.filter=name;active=match;refresh();
+   state.filter=name;active=members;refresh();
   };
   if(state.filter===name)button.click();
  }

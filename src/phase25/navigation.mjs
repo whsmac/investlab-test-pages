@@ -23,3 +23,17 @@ if(!view){
  picker.onchange=()=>location.assign(picker.value);
  nav.after(picker);
 }
+else {
+ // Reuse the existing selector and return link. Keep hash navigation and
+ // the selected index intact, including in the offline review document.
+ const back=header.children[1];
+ view.add(new Option(back.textContent,'08'),0);
+ view.value=current;
+ const change=view.onchange;
+ view.onchange=event=>{
+  if(view.value!=='08')return change.call(view,event);
+  view.value=current;
+  back.click();
+ };
+ nav.after(view);
+}

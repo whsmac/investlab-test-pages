@@ -173,3 +173,25 @@ button+.route-indices{margin-left:8px}
 .route-value .comparison-evidence{min-width:0;text-align:left;padding:6px 0}
 .route-value .comparison-evidence summary{cursor:pointer;white-space:normal}
 .route-value .route-secondary{font-size:15px;font-weight:500;color:#c1ddff}
+
+/* One navigation row, with the same destinations at every width. */
+main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
+@media(max-width:1099px){
+ main>header:has(#view){gap:6px;letter-spacing:0}
+ main>header>#view{display:block;flex:1;min-width:0;max-width:340px;margin:0;padding:0 4px;font-size:14px}
+ main>header:has(#view)>:is(a,button){white-space:nowrap;flex-shrink:0}
+ main:has(header>#view)>h1{grid-column:1/-1;margin:12px 0 6px}
+}
+@media(max-width:600px){
+ main>label:has(select:disabled){margin:4px 0}
+ main>label>select:disabled{background:transparent;border:0;opacity:1;color:#d5e2f5;padding:0;height:28px;min-height:28px;appearance:none}
+ #app[data-screen="11"]:has(>.indicator-shortcut:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
+ #app[data-screen="11"]>:not(label,.indicator-shortcut){grid-column:1/-1}
+ #app[data-screen="11"]>.indicator-shortcut{margin:0;font-size:14px}
+}
+@media(min-width:368px) and (max-width:480px){
+ .route-filters:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .route-filters button{padding:4px 2px;word-break:keep-all}
+}
+.route-filters button:disabled:not([aria-pressed=true]){opacity:.6;cursor:default}
+.route-reset{margin:0 0 10px;color:var(--blue)}
