@@ -65,10 +65,11 @@ export function render(root,market){
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    // Link by trading-session offset only when the historical anchor aligns.
    let selectCase;
-   const selectPattern=plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1,onRead:i=>selectCase?.(i)});
+   const selectPattern=plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1,onRead:i=>selectCase?.(i),
+    readingNote:i=>i===n-1?last.date+' / '+m.end:undefined});
    const basis=fold(graph,last.date+' · 사례 출처와 모델 기준');
    el(basis,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
-   if(summary)el(graph,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
+   if(summary)el(basis,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
    if(exact&&future.length){
     if(shares?.has(m.end))
      el(detail,'small','제안 v75 · 모델 사례 '+matches.length+'개 중 이 구간의 비교 가중치 '+fmt(shares.get(m.end).percent)+'% · 적중 확률이 아닙니다.');

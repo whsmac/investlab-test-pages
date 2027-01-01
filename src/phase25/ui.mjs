@@ -92,7 +92,7 @@ export function chartPointer(node,pick){
  node.onpointercancel=()=>{touch=null;};
 }
 
-export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead,readingNote}={}){
+export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],reference=-1,breaks=[],solid=false,step=false,formatValue=fmt,onRead,readingNote,legendLabels=[]}={}){
  const palette=['#6bcaff','#ffcb74','#76efb8','#ef92d4'];
  const names=Object.keys(lines),data=Object.values(lines),values=data.flat().filter(Number.isFinite);
  if(!values.length||!labels.length)return;
@@ -103,7 +103,7 @@ export function plot(root,lines,labels,marks=[],{calendar=false,sources=[],refer
  const canvas=el(root,'canvas');
  const legend=el(root,'div');legend.className='plot-legend';
  const reading=el(root,'output');reading.className='plot-reading';
- names.forEach((name,i)=>el(legend,'span',(i===dash?'┄ ':'━ ')+name).style.color=colors[i]);
+ names.forEach((name,i)=>el(legend,'span',(i===dash?'┄ ':'━ ')+(legendLabels[i]??name)).style.color=colors[i]);
  const ratios=positions(labels,calendar);
  const sameDate=calendar&&new Set(labels).size!==labels.length;
  const sync=pointControls(reading,selectPoint);

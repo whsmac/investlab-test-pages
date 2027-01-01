@@ -19,6 +19,7 @@ export function render(root,market){
   el(root,'a','08 시장 예측 →').href='market-forecast.html';return;
  }
  const model=select(root,'모델',Object.fromEntries(archive.map(r=>[r.model,r.model])));
+ if(archive.some(r=>r.model===models[focusModel]))model.value=models[focusModel];
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
  const area=el(root,'section');
@@ -38,7 +39,12 @@ export function render(root,market){
    for(const v of results)actual[v.i]=v.close;
    const chart=el(grid,'div');chart.className='validation-chart';
    const box=el(grid,'div');box.className='validation-results';
-   plot(chart,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date),[],{reference:base?.close===r.values[0]?0:-1});
+   plot(chart,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date),[],{reference:base?.close===r.values[0]?0:-1,
+    legendLabels:base?[r.date+' 실제 보고 '+fmt(base.close)]:[],
+    readingNote:i=>{
+     const v=results.find(point=>point.i===i);
+     return v?v.date+' · 방향 '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%':undefined;
+    }});
    el(fold(chart,r.date+' · 출처와 전망 저장 시각'),'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){
@@ -93,7 +99,11 @@ export function render(root,market){
     }
     pick.onchange=compare;compare();
    }
-   if(!results.length)return el(box,'p','발행 이후 비교 가능한 실제 종가 대기');
+   if(!results.length){
+    const waiting=base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
+    el(box,'p',waiting).className='validation-pending';
+    return;
+   }
    el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
    const table=fold(box,'거래일별 방향과 오차');
    for(const v of results)el(table,'p',v.date+' · '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%\n전망 '+fmt(v.predicted)+' '+sign(v.direction)+' / 실제 '+fmt(v.close)+' '+sign(v.actual));

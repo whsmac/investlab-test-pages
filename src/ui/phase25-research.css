@@ -370,3 +370,30 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .pair-release-list [data-time=after]{color:var(--gold)}
 .pair-release-list [data-time=same]{color:var(--blue)}
 @media(max-width:650px){#app .pair-release-list button{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the figures readable before expanding source notes. */
+#app :is(.strategy-profit,.validation-pending){
+ padding:12px 14px;border-left:3px solid var(--blue);background:#0d182a;
+ font-size:clamp(16px,1.3vw,21px);font-weight:650;line-height:1.55;font-variant-numeric:tabular-nums
+}
+#app .strategy-estimate summary,.validation-results>h2,.briefing-grid article>b{
+ color:#f5f9ff;font-size:clamp(18px,1.45vw,24px);line-height:1.45;word-break:keep-all
+}
+#app .strategy-estimate summary{color:var(--gold)}
+#app .strategy-input-link{width:100%;text-align:left;color:var(--blue);line-height:1.5}
+#app .privacy-choice:not([hidden]){
+ display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+ padding:10px;background:#0d182a;border-radius:8px;color:#eef5ff;min-height:48px
+}
+#app .privacy-choice input{flex:none;accent-color:#6bcaff}
+#app .upload-panel form>button{width:100%;font-weight:650}
+#app .upload-panel .member-upload{color:var(--gold);border-color:currentColor}
+#app .briefing-grid article{scroll-margin-top:20px}
+#app .briefing-grid article details{border:0;margin:4px 0;padding:0}
+#app .briefing-grid article summary{color:#b8d8f7}
+#app .briefing-grid article details p{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #app :is(input,textarea,select),main>label>select{font-size:16px}
+ #app .plot-legend{font-size:14px;row-gap:4px}
+ #app .plot-reading{padding:9px 10px}
+}

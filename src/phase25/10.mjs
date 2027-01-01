@@ -139,10 +139,11 @@ export async function render(root,market){
    for(const line of replayText(replay))el(panel,'p',line);
   }
   if(!Number.isFinite(fx?.close)||fx.close<=0||!Number.isFinite(Date.parse(fx.date))||fx.date>last.date||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
-  el(fold(info,'원화 환산 USD/KRW '+fmt(fx.close)+' · 보고'),'p',fx.date+' '+fx.source+' 보고 · 원화 환산 USD/KRW '+fmt(fx.close));
+  const estimateRate=fold(info,'원화 환산 USD/KRW '+fmt(fx.close)+' · 보고');
+  el(estimateRate,'p',fx.date+' '+fx.source+' 보고 · 원화 환산 USD/KRW '+fmt(fx.close));
   const rate=coverage?.used.find(r=>r.id==='usdkrw');
   if(Number.isFinite(rate?.fields?.[0])&&(rate.date!==fx.date||rate.source!==fx.source))
-   el(info,'small','모델 입력 환율 · '+rate.date+' '+rate.source+' '+(rate.estimated?'추정':'보고')+' · '+fmt(rate.fields[0]));
+   el(estimateRate,'small','모델 입력 환율 · '+rate.date+' '+rate.source+' '+(rate.estimated?'추정':'보고')+' · '+fmt(rate.fields[0]));
   if(!form.checkValidity())return;
   const [shares,cash,fee,annual,endFx,weight]=fields.map(f=>f.valueAsNumber);
   const stress=holdingStress(replay,quote,shares,cash);
@@ -152,8 +153,15 @@ export async function render(root,market){
    stress.forEach((v,i)=>el(panel,'p',(i?'비교일 ':'발표 대응일 ')+v.date+' 재현 · 추정 손익 '+fmt(v.usd)+' USD · 현금 포함 '+fmt(v.pct)+'%'));
   }
   const path=leveraged(future,quote.close,ticker==='TQQQ'?3:2,annual/100);
-  el(info,'p',ticker+' 추정 $'+fmt(path.at(-1))+' · 일별 복리, 연 비용 252거래일 배분');
-  if(!shares&&!cash)return el(info,'p','보유 수량 또는 현금을 입력하면 계획과 손익을 계산합니다.');
+  const estimate=fold(info,ticker+' 추정 $'+fmt(path.at(-1)));
+  estimate.className='strategy-estimate';
+  el(estimate,'p','일별 복리, 연 비용 252거래일 배분');
+  if(!shares&&!cash){
+   const open=el(info,'button','보유 수량 또는 현금을 입력하면 계획과 손익을 계산합니다.');
+   open.type='button';open.className='strategy-input-link';
+   open.onclick=()=>{form.parentElement.open=true;fields[0].focus();fields[0].select();};
+   return;
+  }
   if(mode.value==='rules'){
    if(!selected.some(r=>!r.paused))return el(info,'p','현재 모델과 종목의 활성 규칙이 없습니다.');
    if(selected.some(r=>checkTrade(r,data,last)===null))return el(info,'p','등록일 시세 또는 주식 분할 확인 전 단계 계산을 보류합니다.');
@@ -169,7 +177,7 @@ export async function render(root,market){
      (a.buy?'매수 ':'매도 ')+a.pct+'% · '+fmt(trade.qty)+'주 · 이후 현금 '+fmt(trade.cashRatio)+'%':'가용 현금 또는 보유분 부족'));
    }
    for(const day of new Set(plan.trades.map(t=>t.day)))marks.push([actual.length-1+day,plan.trades.filter(t=>t.day===day).map(t=>t.stage).join('/')+'단계']);
-   el(info,'p','추정 손익 · 실행 '+fmt(plan.active)+'원 / 미실행 '+fmt(plan.hold)+'원');
+   el(info,'p','추정 손익 · 실행 '+fmt(plan.active)+'원 / 미실행 '+fmt(plan.hold)+'원').className='strategy-profit';
    return;
   }
   const buy=path.at(-1)>path[0]*(1+fee/100);
@@ -182,7 +190,7 @@ export async function render(root,market){
    el(info,'p','+'+t.day+'거래일 · '+(buy?'현금':'보유분')+' '+weight+'% '+(buy?'매수':'매도')+' · '+fmt(t.qty)+'주 · 이후 현금 '+fmt(t.cashRatio)+'%');
   }
   if(!plan.trades.length)el(info,'p','사용 가능한 현금 또는 보유분이 없어 유지');
-  el(info,'p','추정 손익 · 실행 '+fmt(plan.active)+'원 / 미실행 '+fmt(plan.hold)+'원');
+  el(info,'p','추정 손익 · 실행 '+fmt(plan.active)+'원 / 미실행 '+fmt(plan.hold)+'원').className='strategy-profit';
   el(fold(info,'계산 가정'),'p','만기 전망이 수수료를 반영한 기준가보다 높으면 만기 전 예상 최저점에 매수, 그 외에는 최고점에 매도합니다. 소수점 거래 가정이며 비중·비용·환율은 입력값입니다.');
  }
  function persist(){localStorage.setItem(key,JSON.stringify(rules));update();}

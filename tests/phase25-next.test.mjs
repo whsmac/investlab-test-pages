@@ -9,7 +9,7 @@ const matches=Array.from({length:20},(_,i)=>({end:date(i+1)}));
 function sample(){
  const dates=Array.from({length:30},(_,i)=>date(i));
  return new Map(trackerDefinitions.map(d=>[d.id,{...d,alternativeDefinition:null,modelEligible:true,status:'정상',maxAgeDays:10,estimated:false,
-  rows:periodDates(d.cadence,dates).map((date,i)=>({date,availableOn:date,source:'fixture',
+  rows:periodDates(d.cadence,dates).map((date,i)=>({date,availableOn:date,source:d.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'fixture',
    value:d.kind==='multi'?{growth:i,margin:i}:d.kind==='range'?{lower:i,upper:i+1}:i}))}]));
 }
 test('all 47 eligible fixture series can participate, with no gold or duplicated ids',()=>{

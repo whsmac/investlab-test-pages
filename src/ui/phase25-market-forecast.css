@@ -115,7 +115,7 @@ header:has(.forecast-picker) span{white-space:nowrap}
  .screen-links a:hover,.screen-links a:focus-visible{background:#1a304c}
  .screen-links [aria-current]{background:#1a3854;color:#8edaff;box-shadow:inset 0 -2px var(--blue)}
  .forecast-side :is(#news,.more,summary){font-size:16px}
- .forecast-side #headline{white-space:normal;line-height:1.6}
+ .forecast-side #headline{line-height:1.6}
 }
 
 .point-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0}

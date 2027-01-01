@@ -1,6 +1,6 @@
 // Use the same font to measure and draw both SVG and canvas labels.
 export function axisFont(width){
- return width>=540?'15px system-ui':'13px system-ui';
+ return width>=540?'16px system-ui':'14px system-ui';
 }
 
 // Preserve trading-session offsets. Only dated reports use elapsed calendar time.

@@ -86,12 +86,16 @@ export function render(root,market){
   for(const r of rows){
    const row=el(daily,'article');
    if(r===focus)requestAnimationFrame(()=>row.scrollIntoView());
-   el(row,'b',r.title);el(row,'p',r.source+' · '+(r.observationBasis?'보도 ':'')+r.date+' · '+(r.classification||'개인 자료'));
-   if(r.marketDay)el(row,'small','시장 기준일 '+r.marketDay);
-   el(row,'p',r.body.slice(0,150));if(r.url){
-    const link=el(row,'a','출처 원문 →');
+   el(row,'b',r.title);
+   const detail=fold(row,r.source+' · '+r.date);
+   el(detail,'p',r.source+' · '+(r.observationBasis?'보도 ':'')+r.date+' · '+(r.classification||'개인 자료'));
+   if(r.marketDay)el(detail,'small','시장 기준일 '+r.marketDay);
+   el(detail,'p',r.body);
+   if(r.url){
+    const link=el(detail,'a','출처 원문 →');
     link.href=r.url;link.rel='noopener noreferrer';link.target='_blank';
-   }else el(fold(row,'원문'),'p',r.body);
+   }
+   if(r===focus)detail.open=true;
   }
   const key=libraryKey()+'.discussion.'+day.value;
   const memo=el(el(daily,'label','토의 메모 · 현재 탭'),'textarea');

@@ -71,11 +71,14 @@ export function render(root,market,shareClient=null){
  const url=input(extra,'발행기관 원문 주소(선택)','url');url.required=false;
  const personal=input(meta,'개인용 · 전체 회원에게 공유하지 않음','checkbox');
  personal.required=false;
+ personal.parentElement.className='privacy-choice';
  const submit=el(form,'button','자료 반영');
  function scopeLabel(){
   const eligible=!meta.disabled;
   personal.parentElement.hidden=!eligible;
-  submit.textContent=eligible&&memberKind(type.value)&&!personal.checked?'보관 및 전체 회원에게 원문 공유':'내 보관함에 비공개로 저장';
+  const shared=eligible&&memberKind(type.value)&&!personal.checked;
+  submit.classList.toggle('member-upload',shared);
+  submit.textContent=shared?'보관 및 전체 회원에게 원문 공유':'내 보관함에 비공개로 저장';
  }
  personal.onchange=scopeLabel;
  type.onchange=()=>{extra.hidden=extra.disabled=type.value!=='target';scopeLabel();};type.onchange();
