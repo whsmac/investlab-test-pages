@@ -835,3 +835,23 @@ test('분기 순이익은 발표 월 전에 공개 처리하지 않고 당시 �
  assert.match(fall[2].scope,/19.4% 대비 \+1.7%p/);
  assert.ok(read('2026-11-25','2026-12-03').every(p=>p.value!==null));
 });
+
+test('종료일 전 공개 목록은 같은 발표의 당일 사례·충돌·문서 위치를 제외하고 원본 참조를 유지한다',async()=>{
+ const {indexEvidence,filterEvidence,indexedEvidenceRows,caseSupplements}=await import('../src/phase25/case-supplements.mjs');
+ const index=new Map(),d={id:'nasdaq100_growth_margin',label:'나스닥100 실적'},asOf='2026-12-29';
+ for(const [symbol,end] of [['NDX','2026-11-12'],['SPX','2026-11-05']]){
+  const points=caseSupplements(d.id,{start:'2026-10-16',end},asOf);
+  for(const p of points.filter(p=>p.published==='2026-11-05'))indexEvidence(index,symbol,asOf,end,d,p);
+ }
+ for(const [metric,fields] of [['문서',{value:null}],['보도 차이',{conflict:true}],['일자 불명',{published:null}],['0',{value:0}]]){
+  indexEvidence(index,'NDX',asOf,'2026-11-12',d,{metric,date:'2026-10-23',published:'2026-11-05',value:1,...fields});
+ }
+ const before=filterEvidence(index,'before');
+ assert.equal(before.size,5);
+ const rows=indexedEvidenceRows(before,['NDX','SPX']).slice(1);
+ assert.ok(rows.every(row=>row[10]===1&&row[13]===1&&row[16]===''&&!row[11].includes('SPX')));
+ assert.ok(rows.some(row=>row[5]===0));
+ assert.equal(filterEvidence(index,'same').size,4);
+ for(const k of ['documents','conflict','unknown'])assert.equal(filterEvidence(index,k).size,1);
+ assert.equal([...index.values()][0].uses.size,2);
+});

@@ -465,7 +465,7 @@ export function summary({results,shared,publication,etfs,sixMonthEtfs}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now,{caseMatrix:['--timing-review-csv','--related-evidence-csv','--case-matrix-csv','--case-summary-csv','--case-observations-csv','--case-supplements-csv'].includes(process.argv[3]),windowCsv:process.argv[3]==='--windows-csv',compareArchived:process.argv.includes('--compare-archived'),compareWatch:process.argv[3]==='--watch-csv',sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareHeld:process.argv[3]==='--held-csv',comparePairs:process.argv[3]==='--source-pairs-csv',comparePeriods:process.argv[3]==='--index-periods-csv',compareSamples:process.argv[3]==='--samples-csv',compareMajor:process.argv[3]==='--phase15-csv',compareFlows:process.argv[3]==='--flow-csv',compareFunds:process.argv[3]==='--fund-csv'});
+ const now=new Date(),data=await audit(process.argv[2],now,{caseMatrix:['--prior-evidence-csv','--timing-review-csv','--related-evidence-csv','--case-matrix-csv','--case-summary-csv','--case-observations-csv','--case-supplements-csv'].includes(process.argv[3]),windowCsv:process.argv[3]==='--windows-csv',compareArchived:process.argv.includes('--compare-archived'),compareWatch:process.argv[3]==='--watch-csv',sessionMap:process.argv[3]==='--session-map',compareRates:process.argv[3]==='--rate-receipts-csv',compareHeld:process.argv[3]==='--held-csv',comparePairs:process.argv[3]==='--source-pairs-csv',comparePeriods:process.argv[3]==='--index-periods-csv',compareSamples:process.argv[3]==='--samples-csv',compareMajor:process.argv[3]==='--phase15-csv',compareFlows:process.argv[3]==='--flow-csv',compareFunds:process.argv[3]==='--fund-csv'});
  if(process.argv[3]==='--windows-csv')process.stdout.write(data.windows);
  else if(process.argv[3]==='--intake-csv'){
   const {intakeCsv}=await import('./phase25-major-audit.mjs');
@@ -513,6 +513,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   }
   console.log(JSON.stringify({basis:saved?'saved-audit':'published-files',files,results},null,2));
  }else if(process.argv[3]==='--coverage-csv')process.stdout.write(coverageCsv(data.results));
+ else if(process.argv[3]==='--prior-evidence-csv')process.stdout.write(relatedEvidenceCsv(data.results,'before'));
  else if(process.argv[3]==='--related-evidence-csv')process.stdout.write(relatedEvidenceCsv(data.results));
  else if(process.argv[3]==='--case-supplements-csv')process.stdout.write(caseSupplementsCsv(data.results));
  else if(process.argv[3]==='--case-observations-csv')process.stdout.write(caseObservationsCsv(data.results));

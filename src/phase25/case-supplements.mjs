@@ -241,20 +241,37 @@ export function heldEvidenceType(points){
 
 // Count distinct supporting values separately from the case comparisons.
 // Document locations have no numeric observation, including when dated.
+function evidencePeriod(p,end){
+ if(!Number.isFinite(p.value)&&!isRange(p.value))return 'documents';
+ const date=p.vintage??p.published;
+ if(!validDay(end)||p.disputed)return 'unknown';
+ if(p.nextBusinessDay&&p.date===end)return 'after';
+ if(!validDay(date)&&!validDay(date+'-01'))return 'unknown';
+ if(date===end)return 'same';
+ if(date>end)return 'after';
+ if(date===end.slice(0,7)||p.unconfirmed)return 'unknown';
+ return 'before';
+}
+
 export function evidenceTiming(points,end){
  const counts={before:0,same:0,after:0,unknown:0};
  for(const p of points??[]){
-  if(!Number.isFinite(p.value)&&!isRange(p.value))continue;
-  const date=p.vintage??p.published;
-  const known=validDay(date)||validDay(date+'-01');
-  if(validDay(end)&&p.nextBusinessDay&&p.date===end&&!p.disputed)counts.after++;
-  else if(!validDay(end)||!known||p.disputed)counts.unknown++;
-  else if(date===end)counts.same++;
-  else if(date>end)counts.after++;
-  else if(date===end.slice(0,7)||p.unconfirmed)counts.unknown++;
-  else counts.before++;
+  const period=evidencePeriod(p,end);
+  if(period!=='documents')counts[period]++;
  }
  return counts;
+}
+
+// Filter individual uses before exporting or counting observations. A shared
+// report may precede one case close and coincide with another.
+export function filterEvidence(index,period){
+ if(period==='all')return index;
+ const result=new Map();
+ for(const [key,row] of index){
+  const uses=new Map([...row.uses].filter(([,use])=>use.category===period));
+  if(uses.size)result.set(key,{...row,uses});
+ }
+ return result;
 }
 
 // A public observation may support several cases. Keep timing per use.
@@ -268,7 +285,8 @@ export function indexEvidence(unique,symbol,asOf,end,d,p){
  const ref=symbol+' '+asOf+' / '+end;
  const text=[ref,p.timing,p.scope].filter(Boolean).join(' · ');
  if(row.uses.has(ref)&&row.uses.get(ref).text!==text)throw Error(d.id+' 사례별 근거 불일치 '+ref);
- row.uses.set(ref,{symbol,end,timing:p.timing,text,scope:p.scope,conflict:p.conflict});
+ const category=p.conflict?'conflict':evidencePeriod(p,end);
+ row.uses.set(ref,{symbol,end,timing:p.timing,text,scope:p.scope,conflict:p.conflict,category});
 }
 
 // Group observations, never case references. A different tenor or measure

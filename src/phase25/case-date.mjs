@@ -4,7 +4,7 @@ import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mj
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows,parallelEvidence} from './case-supplements.mjs';
+import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows,parallelEvidence,filterEvidence} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {quoteBreak} from './public-breaks.mjs';
@@ -443,25 +443,45 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const evidenceSave=el(more,'button','전체 근거 CSV');
  evidenceSave.type='button';
  evidenceSave.disabled=true;
+ const labels={all:'전체',before:'종료일 전 공개 · 보도 불일치 제외',same:'종료일 당일 · 마감 전 여부 미확인',
+  after:'종료일 이후 공개',unknown:'공개 시점 미확인',conflict:'보도 불일치',documents:'문서 위치만'};
+ const period=select(more,'사례별 공개 구분',labels);
+ period.className='case-evidence-period';
  const renderEvidence=evidenceBrowser(more,openCase,false,items=>{
   const {id,point}=items[0];
   saveCsv(publicCsv(indexedEvidenceRows(new Map(items.entries()),[symbol]),true),
    'InvestLab-'+symbol+'-'+id+'-'+point.date+'-as-of-'+asOf+'.csv');
  });
- let index,selection;
+ let index,selection,allEvidence;
  function showEvidence(){
   if(!more.open||wrap.hidden)return;
   const selected=selectedReaders(visibleEntries());
   const key=JSON.stringify(selected.map(r=>r.id));
   if(key===selection)return;
-  index=historyIndex(symbol,asOf,sessions.values(),selected);
-  renderEvidence(index);
+  allEvidence=historyIndex(symbol,asOf,sessions.values(),selected);
   selection=key;
+  const totals=new Map();
+  for(const row of allEvidence.values()){
+   for(const category of new Set([...row.uses.values()].map(u=>u.category))){
+    totals.set(category,(totals.get(category)??0)+1);
+   }
+  }
+  for(const option of period.options){
+   const n=option.value==='all'?allEvidence.size:totals.get(option.value)??0;
+   option.textContent=labels[option.value]+' · '+n+'건';
+  }
+  period.onchange();
+ }
+ period.onchange=()=>{
+  if(!allEvidence)return;
+  index=filterEvidence(allEvidence,period.value);
+  renderEvidence(index);
+  evidenceSave.textContent=period.value==='all'?'전체 근거 CSV':'공개 구분 CSV';
   const n=index.size;
   const docs=[...index.values()].filter(row=>row.point.value==null).length;
-  result.textContent=n?'중복 제외 · 수치 '+(n-docs)+'건 · 문서 위치 '+docs+'건 · 모델 제외':'선택 지표에 별도 근거 없음';
+  result.textContent=n?'중복 제외 · 수치 '+(n-docs)+'건 · 문서 위치 '+docs+'건 · 모델 제외':'현재 선택에 맞는 근거 없음';
   evidenceSave.disabled=!n;
- }
+ };
  more.ontoggle=showEvidence;
  // Bars, cards and exports share a snapshot only within this index and cutoff.
  const readers=rows.map(row=>{
@@ -494,7 +514,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   const ids=new Set(visible.map(e=>e.id));
   return readers.filter(r=>ids.has(r.id));
  }
- evidenceSave.onclick=()=>download(()=>publicCsv(indexedEvidenceRows(index,[symbol]),true),'evidence-history-'+sessions.size+'-selected-on');
+ evidenceSave.onclick=()=>download(()=>publicCsv(indexedEvidenceRows(index,[symbol]),true),'evidence-history-'+period.value+'-'+sessions.size+'-selected-on');
  bulk.onclick=()=>download((_symbol,_asOf,_session,visible)=>{
   return historyCsv(symbol,asOf,sessions.values(),selectedReaders(visible));
  },'history-'+sessions.size+'-selected-on');

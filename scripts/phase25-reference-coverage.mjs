@@ -1,5 +1,5 @@
 import {addTimingReview,timingReviewRows} from '../src/phase25/timing-review.mjs';
-import {indexEvidence,indexedEvidenceRows} from '../src/phase25/case-supplements.mjs';
+import {indexEvidence,indexedEvidenceRows,filterEvidence} from '../src/phase25/case-supplements.mjs';
 export {indexEvidence};
 import {evidenceLabel} from '../src/phase25/case-overview.mjs';
 import {evidenceText,caseSupplements,relatedEvidence,heldEvidenceType,evidenceValue} from '../src/phase25/case-supplements.mjs';
@@ -354,11 +354,11 @@ export function caseSupplementsCsv(results){
    p.unit,p.kind,p.source,p.url,p.scope,[...uses].join(' | ')])]);
 }
 
-export function relatedEvidenceCsv(results){
+export function relatedEvidenceCsv(results,period='all'){
  const unique=new Map();
  caseMatrixRows(results,(symbol,asOf,end,d,w,extra,points)=>{
   for(const p of points)indexEvidence(unique,symbol,asOf,end,d,p);
  });
  const symbols=Object.keys(results).sort();
- return encodeCsv(indexedEvidenceRows(unique,symbols));
+ return encodeCsv(indexedEvidenceRows(filterEvidence(unique,period),symbols));
 }
