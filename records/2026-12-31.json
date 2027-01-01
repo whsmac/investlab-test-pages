@@ -1,0 +1,248 @@
+{
+  "format": "INVESTLAB_SHADOW_OBSERVATION_V1",
+  "modelCommit": "081c11c9eae6dfb17b66a304787e727d1e465084",
+  "sourceRun": 53183402808,
+  "asOf": "2026-12-31",
+  "parameters": {
+    "lookback": 60,
+    "window": 40,
+    "horizon": 20,
+    "minMatches": 20,
+    "maxMatches": 30,
+    "maxDistance": 2.5,
+    "crashThresholdPct": 10,
+    "alertThresholdPct": 30,
+    "market": "NDX"
+  },
+  "logisticParameters": {
+    "minTraining": 60,
+    "minClass": 5,
+    "lambda": 0.02,
+    "iterations": 200,
+    "learningRate": 0.15,
+    "clip": 5
+  },
+  "notificationsEnabled": false,
+  "series": {
+    "NDX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-31",
+      "referenceClose": 27264.359375,
+      "tailStart": "2026-10-07",
+      "tailCount": 60,
+      "tailDigest": "cf79de9c06ac1b0469176033b27ea6520a6cafe18050b220b89eff976a05a92f",
+      "inputDigest": "b620cfbb0b89e2c5e5aa286e9234012ee5d96af594ce5dab8402f9d41a58de79",
+      "v2Frequency": 0,
+      "v3Score": 9.018646003085468,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 0.9069258900110344,
+          "p10": -4.271657229717979,
+          "p90": 4.681056687440631,
+          "positiveFrequency": 63.333333333333336,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 0
+        },
+        "10": {
+          "n": 30,
+          "median": 3.3488078551679235,
+          "p10": -0.7933207379231377,
+          "p90": 6.133409282774331,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 3.3333333333333335,
+          "downsideTouchFrequency": 0
+        },
+        "20": {
+          "n": 30,
+          "median": 4.133884703047763,
+          "p10": -0.5697362580457039,
+          "p90": 8.665976049032112,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 10,
+          "downsideTouchFrequency": 0
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "SPX": {
+      "status": "FROZEN",
+      "priceBasis": "index_close",
+      "observedThrough": "2026-12-31",
+      "referenceClose": 7265.60986328125,
+      "tailStart": "2026-10-07",
+      "tailCount": 60,
+      "tailDigest": "9b14f48ba417a02a84e1533408d9ef7095703f621576e9d8170a3a8ee6617e55",
+      "inputDigest": "a4e063f14e71ca1c8b9cbaac017c3f8a5d72c7aa244674367f5c8f1b43b3b0dc",
+      "v2Frequency": 6.666666666666667,
+      "v3Score": 6.151547484266851,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 1.5169586124130552,
+          "p10": -1.8230322057373227,
+          "p90": 3.846771652323605,
+          "positiveFrequency": 76.66666666666667,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 0
+        },
+        "10": {
+          "n": 30,
+          "median": 3.3511155199386855,
+          "p10": -2.6891896276515657,
+          "p90": 5.124404121525521,
+          "positiveFrequency": 80,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 0
+        },
+        "20": {
+          "n": 30,
+          "median": 4.203834131475914,
+          "p10": -4.897077252024162,
+          "p90": 6.543047223109912,
+          "positiveFrequency": 80,
+          "upsideTouchFrequency": 0,
+          "downsideTouchFrequency": 6.666666666666667
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TSLA": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-31",
+      "referenceClose": 389.989990234375,
+      "tailStart": "2026-10-07",
+      "tailCount": 60,
+      "tailDigest": "9a2dffb15bef26a55d0642dfd809e3e7a8763dbab5d20d8752d5e35dc5fb7083",
+      "inputDigest": "7cbf02606ce50918dee4c792818cd871a41dfa12437f179b0fb0f50f2b9117cb",
+      "v2Frequency": 36.666666666666664,
+      "v3Score": 34.52486342570129,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": -1.976927082445895,
+          "p10": -7.103888162615804,
+          "p90": 7.4898449898935695,
+          "positiveFrequency": 30,
+          "upsideTouchFrequency": 10,
+          "downsideTouchFrequency": 10
+        },
+        "10": {
+          "n": 30,
+          "median": 0.6710381323304815,
+          "p10": -11.135797735940558,
+          "p90": 15.510519176698947,
+          "positiveFrequency": 56.666666666666664,
+          "upsideTouchFrequency": 26.666666666666668,
+          "downsideTouchFrequency": 20
+        },
+        "20": {
+          "n": 30,
+          "median": 1.7518471382175105,
+          "p10": -17.542966089885578,
+          "p90": 17.556424202091815,
+          "positiveFrequency": 53.333333333333336,
+          "upsideTouchFrequency": 36.666666666666664,
+          "downsideTouchFrequency": 36.666666666666664
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "TQQQ": {
+      "status": "UNAVAILABLE"
+    },
+    "QLD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-31",
+      "referenceClose": 73.58000183105469,
+      "tailStart": "2026-10-07",
+      "tailCount": 60,
+      "tailDigest": "4f6c5a8f102441aad52fe45d93d72ee2359e852fac2d986a87f317c8c17ae034",
+      "inputDigest": "7d2082ffe675516ab6b8978a6375661f4b266dc9f5837ee657d09f692533abbe",
+      "v2Frequency": 26.666666666666668,
+      "v3Score": 23.657158121700625,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 1.8162432894433977,
+          "p10": -10.410165597297807,
+          "p90": 8.427506770572338,
+          "positiveFrequency": 60,
+          "upsideTouchFrequency": 6.666666666666667,
+          "downsideTouchFrequency": 16.666666666666668
+        },
+        "10": {
+          "n": 30,
+          "median": 5.879750473124357,
+          "p10": -3.521340559475676,
+          "p90": 11.804467803743895,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 23.333333333333332,
+          "downsideTouchFrequency": 23.333333333333332
+        },
+        "20": {
+          "n": 30,
+          "median": 8.68262132743014,
+          "p10": -4.4499215624606,
+          "p90": 16.36045840940568,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 56.666666666666664,
+          "downsideTouchFrequency": 26.666666666666668
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "USD": {
+      "status": "FROZEN",
+      "priceBasis": "split_adjusted_close",
+      "observedThrough": "2026-12-31",
+      "referenceClose": 40.369998931884766,
+      "tailStart": "2026-10-07",
+      "tailCount": 60,
+      "tailDigest": "71972a5c57cdfd2ac8e11cce1ae0dae2e273e846ddec808dd18275fb12f3ae98",
+      "inputDigest": "028ec2169bdfdfe627292f61f95eb5ce234db9575bd073d4f3d2d78b8c742967",
+      "v2Frequency": 23.333333333333332,
+      "v3Score": 48.67650437566826,
+      "returnHorizons": {
+        "5": {
+          "n": 30,
+          "median": 6.381944503839754,
+          "p10": -5.714536889095369,
+          "p90": 15.272719458749458,
+          "positiveFrequency": 80,
+          "upsideTouchFrequency": 46.666666666666664,
+          "downsideTouchFrequency": 6.666666666666667
+        },
+        "10": {
+          "n": 30,
+          "median": 11.290306833049213,
+          "p10": -2.496002906129738,
+          "p90": 21.92774799044007,
+          "positiveFrequency": 83.33333333333333,
+          "upsideTouchFrequency": 73.33333333333333,
+          "downsideTouchFrequency": 6.666666666666667
+        },
+        "20": {
+          "n": 30,
+          "median": 10.473656050302992,
+          "p10": -6.146866315938217,
+          "p90": 29.56333912339832,
+          "positiveFrequency": 70,
+          "upsideTouchFrequency": 80,
+          "downsideTouchFrequency": 23.333333333333332
+        }
+      },
+      "readiness": "RESEARCH_ONLY"
+    },
+    "BITU": {
+      "status": "UNAVAILABLE"
+    }
+  },
+  "recordedAt": "2027-01-01T18:51:17.463Z",
+  "session": "2026-12-31",
+  "nextSession": "2027-01-04",
+  "observationMode": "DAILY_RESEARCH_ONLY"
+}

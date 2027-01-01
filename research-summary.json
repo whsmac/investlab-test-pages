@@ -1,16 +1,16 @@
 {
   "format": "INVESTLAB_RESEARCH_DASHBOARD_V1",
-  "asOf": "2026-12-24",
-  "observedThrough": "2026-12-24",
-  "sourceRun": 51823609616,
+  "asOf": "2026-12-31",
+  "observedThrough": "2026-12-31",
+  "sourceRun": 53183402808,
   "modelCommit": "081c11c9eae6dfb17b66a304787e727d1e465084",
   "notificationsEnabled": false,
   "retrospective": true,
   "series": {
     "NDX": {
-      "observedThrough": "2026-12-24",
-      "v2": 6.666666666666667,
-      "v3": 16.374725649472293,
+      "observedThrough": "2026-12-31",
+      "v2": 0,
+      "v3": 9.018646003085468,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -40,9 +40,9 @@
       }
     },
     "SPX": {
-      "observedThrough": "2026-12-24",
+      "observedThrough": "2026-12-31",
       "v2": 6.666666666666667,
-      "v3": 11.610592293291008,
+      "v3": 6.151547484266851,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -72,9 +72,9 @@
       }
     },
     "TSLA": {
-      "observedThrough": "2026-12-24",
-      "v2": 33.333333333333336,
-      "v3": 40.93464927455987,
+      "observedThrough": "2026-12-31",
+      "v2": 36.666666666666664,
+      "v3": 34.52486342570129,
       "matches": 30,
       "training": 201,
       "v2Status": "RESEARCH_BLOCKED",
@@ -134,9 +134,9 @@
       }
     },
     "QLD": {
-      "observedThrough": "2026-12-24",
-      "v2": 23.333333333333332,
-      "v3": 33.87715827209565,
+      "observedThrough": "2026-12-31",
+      "v2": 26.666666666666668,
+      "v3": 23.657158121700625,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -166,9 +166,9 @@
       }
     },
     "USD": {
-      "observedThrough": "2026-12-24",
-      "v2": 33.333333333333336,
-      "v3": 52.417699208645615,
+      "observedThrough": "2026-12-31",
+      "v2": 23.333333333333332,
+      "v3": 48.67650437566826,
       "matches": 30,
       "training": 244,
       "v2Status": "RESEARCH_BLOCKED",
@@ -235,43 +235,43 @@
   },
   "returnResearch": {
     "format": "INVESTLAB_RETURN_RESEARCH_V1",
-    "asOf": "2026-12-24",
-    "observedThrough": "2026-12-24",
-    "sourceRun": 51823609616,
+    "asOf": "2026-12-31",
+    "observedThrough": "2026-12-31",
+    "sourceRun": 53183402808,
     "retrospective": true,
     "notificationsEnabled": false,
     "series": {
       "NDX": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 1.150888149033713,
-            "p10": -3.9737224831691473,
-            "p90": 3.875247317931757,
+            "median": 0.9069258900110344,
+            "p10": -4.271657229717979,
+            "p90": 4.681056687440631,
             "positiveFrequency": 63.333333333333336,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "10": {
             "n": 30,
-            "median": 1.70996569431483,
-            "p10": -5.395134524021319,
-            "p90": 5.833712767797158,
-            "positiveFrequency": 73.33333333333333,
-            "upsideTouchFrequency": 0,
+            "median": 3.3488078551679235,
+            "p10": -0.7933207379231377,
+            "p90": 6.133409282774331,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 3.3333333333333335,
             "downsideTouchFrequency": 0
           },
           "20": {
             "n": 30,
-            "median": 2.5640323310683444,
-            "p10": -2.2573914597933267,
-            "p90": 8.054271359679564,
-            "positiveFrequency": 70,
-            "upsideTouchFrequency": 6.666666666666667,
-            "downsideTouchFrequency": 6.666666666666667
+            "median": 4.133884703047763,
+            "p10": -0.5697362580457039,
+            "p90": 8.665976049032112,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 10,
+            "downsideTouchFrequency": 0
           }
         },
         "notificationsEnabled": false,
@@ -331,33 +331,33 @@
       },
       "SPX": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 0.7562101538130972,
-            "p10": -2.478416269416425,
-            "p90": 2.894959963032893,
-            "positiveFrequency": 66.66666666666667,
+            "median": 1.5169586124130552,
+            "p10": -1.8230322057373227,
+            "p90": 3.846771652323605,
+            "positiveFrequency": 76.66666666666667,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "10": {
             "n": 30,
-            "median": 1.9202654577789469,
-            "p10": -1.4616415636299604,
-            "p90": 4.165659399151232,
-            "positiveFrequency": 83.33333333333333,
+            "median": 3.3511155199386855,
+            "p10": -2.6891896276515657,
+            "p90": 5.124404121525521,
+            "positiveFrequency": 80,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "20": {
             "n": 30,
-            "median": 2.674754888498865,
-            "p10": -5.1656911795890945,
-            "p90": 5.56047394935769,
-            "positiveFrequency": 70,
+            "median": 4.203834131475914,
+            "p10": -4.897077252024162,
+            "p90": 6.543047223109912,
+            "positiveFrequency": 80,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 6.666666666666667
           }
@@ -419,35 +419,35 @@
       },
       "TSLA": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": -0.2600710363413472,
-            "p10": -6.298187932106313,
-            "p90": 11.59950045901447,
-            "positiveFrequency": 50,
-            "upsideTouchFrequency": 16.666666666666668,
-            "downsideTouchFrequency": 6.666666666666667
+            "median": -1.976927082445895,
+            "p10": -7.103888162615804,
+            "p90": 7.4898449898935695,
+            "positiveFrequency": 30,
+            "upsideTouchFrequency": 10,
+            "downsideTouchFrequency": 10
           },
           "10": {
             "n": 30,
-            "median": -0.046550387606286714,
-            "p10": -9.03566964252378,
-            "p90": 15.183265212368568,
-            "positiveFrequency": 50,
-            "upsideTouchFrequency": 36.666666666666664,
-            "downsideTouchFrequency": 16.666666666666668
+            "median": 0.6710381323304815,
+            "p10": -11.135797735940558,
+            "p90": 15.510519176698947,
+            "positiveFrequency": 56.666666666666664,
+            "upsideTouchFrequency": 26.666666666666668,
+            "downsideTouchFrequency": 20
           },
           "20": {
             "n": 30,
-            "median": 4.415748096317785,
-            "p10": -16.737039394913037,
-            "p90": 21.38867486813908,
-            "positiveFrequency": 66.66666666666667,
-            "upsideTouchFrequency": 46.666666666666664,
-            "downsideTouchFrequency": 33.333333333333336
+            "median": 1.7518471382175105,
+            "p10": -17.542966089885578,
+            "p90": 17.556424202091815,
+            "positiveFrequency": 53.333333333333336,
+            "upsideTouchFrequency": 36.666666666666664,
+            "downsideTouchFrequency": 36.666666666666664
           }
         },
         "notificationsEnabled": false,
@@ -507,7 +507,7 @@
       },
       "TQQQ": {
         "status": "EXCLUDED",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 0,
         "horizons": null,
         "notificationsEnabled": false,
@@ -567,35 +567,35 @@
       },
       "QLD": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 2.927090575145719,
-            "p10": -7.575712112148519,
-            "p90": 8.336328326586314,
-            "positiveFrequency": 66.66666666666667,
+            "median": 1.8162432894433977,
+            "p10": -10.410165597297807,
+            "p90": 8.427506770572338,
+            "positiveFrequency": 60,
             "upsideTouchFrequency": 6.666666666666667,
-            "downsideTouchFrequency": 6.666666666666667
+            "downsideTouchFrequency": 16.666666666666668
           },
           "10": {
             "n": 30,
-            "median": 2.9261441642772223,
-            "p10": -3.626516191485072,
-            "p90": 12.589605378360252,
-            "positiveFrequency": 73.33333333333333,
-            "upsideTouchFrequency": 26.666666666666668,
-            "downsideTouchFrequency": 16.666666666666668
+            "median": 5.879750473124357,
+            "p10": -3.521340559475676,
+            "p90": 11.804467803743895,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 23.333333333333332,
+            "downsideTouchFrequency": 23.333333333333332
           },
           "20": {
             "n": 30,
-            "median": 7.935751179776718,
-            "p10": -10.195168280156423,
-            "p90": 18.980532568614517,
-            "positiveFrequency": 70,
-            "upsideTouchFrequency": 50,
-            "downsideTouchFrequency": 23.333333333333332
+            "median": 8.68262132743014,
+            "p10": -4.4499215624606,
+            "p90": 16.36045840940568,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 56.666666666666664,
+            "downsideTouchFrequency": 26.666666666666668
           }
         },
         "notificationsEnabled": false,
@@ -655,35 +655,35 @@
       },
       "USD": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 2.554169618421076,
-            "p10": -9.964668546640755,
-            "p90": 12.135185243729836,
-            "positiveFrequency": 60,
-            "upsideTouchFrequency": 30,
-            "downsideTouchFrequency": 13.333333333333334
+            "median": 6.381944503839754,
+            "p10": -5.714536889095369,
+            "p90": 15.272719458749458,
+            "positiveFrequency": 80,
+            "upsideTouchFrequency": 46.666666666666664,
+            "downsideTouchFrequency": 6.666666666666667
           },
           "10": {
             "n": 30,
-            "median": 5.8020665932182585,
-            "p10": -8.20726185145186,
-            "p90": 16.126218700472315,
-            "positiveFrequency": 60,
-            "upsideTouchFrequency": 46.666666666666664,
-            "downsideTouchFrequency": 23.333333333333332
+            "median": 11.290306833049213,
+            "p10": -2.496002906129738,
+            "p90": 21.92774799044007,
+            "positiveFrequency": 83.33333333333333,
+            "upsideTouchFrequency": 73.33333333333333,
+            "downsideTouchFrequency": 6.666666666666667
           },
           "20": {
             "n": 30,
-            "median": 4.536124033091015,
-            "p10": -6.818639713530419,
-            "p90": 22.988677283405043,
-            "positiveFrequency": 66.66666666666667,
-            "upsideTouchFrequency": 53.333333333333336,
-            "downsideTouchFrequency": 33.333333333333336
+            "median": 10.473656050302992,
+            "p10": -6.146866315938217,
+            "p90": 29.56333912339832,
+            "positiveFrequency": 70,
+            "upsideTouchFrequency": 80,
+            "downsideTouchFrequency": 23.333333333333332
           }
         },
         "notificationsEnabled": false,
@@ -743,7 +743,7 @@
       },
       "BITU": {
         "status": "EXCLUDED",
-        "observedThrough": "2026-12-24",
+        "observedThrough": "2026-12-31",
         "matches": 0,
         "horizons": null,
         "notificationsEnabled": false,
@@ -804,7 +804,7 @@
     },
     "performanceAsOf": "2026-12-04"
   },
-  "recordedAt": "2026-12-25T17:42:23.068Z",
+  "recordedAt": "2027-01-01T18:51:17.463Z",
   "historicalMetricSourceRun": 47607409680,
   "historicalMetricAsOf": "2026-12-04"
 }
