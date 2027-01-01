@@ -334,7 +334,7 @@ test('금리 관측 중복과 직접 입력 산정 기준 변경은 비교에서
 });
 
 test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보도는 분리한다',async()=>{
- const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {comparisonEvidence,separateReference}=await import('../src/phase25/comparison-evidence.mjs');
  const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
  const {referencePlot}=await import('../src/phase25/reference-history.mjs');
  const day='2026-12-29';
@@ -361,6 +361,13 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  assert.match(at('cnn_fear_greed').timing,/사후 참고/);
  assert.match(at('retail_buying').timing,/종가 전 공개 미확인/);
  assert.equal(at('pension_buying').points[0].value,32);
+ const note=id=>separateReference(id,at(id),day);
+ assert.match(note('pension_buying'),/Goldman 2026-12-18 32 십억 USD .*BofA 2026-12-17 83 십억 USD · 합산 제외/);
+ assert.match(note('btc_etf'),/742일 중 반올림 후 717일 일치 · 순유입 미확정/);
+ assert.match(note('nasdaq100_futures'),/28,021.25 \/ 28,201.5 pt · 정산가 미확인/);
+ assert.match(note('hbm_price'),/보도 추정 \+62 USD\/스택/);
+ assert.equal(separateReference('retail_buying',at('retail_buying'),'2026-12-28'),undefined);
+ assert.equal(note('cnn_fear_greed'),undefined);
  assert.equal(at('sofr'),undefined);
  const btc=trackerReference('btc',null,{},day);
  assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);

@@ -165,3 +165,11 @@ button+.route-indices{margin-left:8px}
 .route-overview button:has(.route-prior) span:nth-child(2){grid-row:6}
 .route-overview .route-prior{font-variant-numeric:tabular-nums;color:#e2eeff}
 .route-value .route-prior{flex-basis:100%;font-size:15px;color:#e2eeff;font-weight:500}
+.route-overview button:has(.route-secondary) span:nth-child(2){grid-row:6}
+.route-overview .route-secondary,.route-value .comparison-evidence{
+ flex-basis:100%;border-top:1px solid #354967;padding-top:6px;margin-top:4px;
+ font:inherit;font-size:14px;line-height:1.5;color:#c1ddff;word-break:keep-all;font-variant-numeric:tabular-nums
+}
+.route-value .comparison-evidence{min-width:0;text-align:left;padding:6px 0}
+.route-value .comparison-evidence summary{cursor:pointer;white-space:normal}
+.route-value .route-secondary{font-size:15px;font-weight:500;color:#c1ddff}

@@ -146,3 +146,36 @@ export function comparisonEvidence(id,ref,asOf,chart){
   p.edition,p.published?p.published+' 발표·보도':id==='btc_etf'?'':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
  return {type,kind,basis:detail,timing,unit,change:change&&parseFloat(change)>0?'+'+change:change,points:points.map(p=>({text:describe(p),url:p.url,date:p.date,value:p.value,published:p.published}))};
 }
+
+// Summarize only validated pairs. Never treat a source difference, a
+// different metric or a count of matching days as a move in the headline.
+export function separateReference(id,evidence,asOf){
+ if(!evidence||!validDay(asOf))return;
+ const {points,kind,change,unit}=evidence;
+ if(points.some(p=>p.date>asOf||p.published>asOf))return;
+ const [a,b]=points;
+ const period=a.date===b.date?a.date:a.date+' ~ '+b.date;
+ const left=a.value.toLocaleString('ko-KR'),right=b.value.toLocaleString('ko-KR');
+ let text;
+ switch(id){
+  case 'btc':text='StatMuse 일말 '+kind+' '+change;break;
+  case 'hbm_price':text='HBM3E 36GB 장기 계약가 '+kind+' '+change;break;
+  case 'retail_buying':
+   text='Vanda 1~11월 누적 '+kind+' 전년 대비 '+change+' · 원차트 미대조';break;
+  case 'nasdaq100_futures':
+   text='정규장 마감 '+kind+' '+left+' / '+right+' '+unit+' · 정산가 미확인';break;
+  case 'pension_buying':
+   return '별도 참고 · 연말 매수 '+kind+' · Goldman '+a.date+' '+left+' '+unit+
+    ' / BofA '+b.date+' '+right+' '+unit+' · 합산 제외';
+  case 'btc_etf':
+   text='공란 제외 '+FARSIDE_B174.nonblankRows+'일 중 반올림 후 '+right+'일 일치 · 순유입 미확정';break;
+  case 'sox_forward_pe':
+   text='Nasdaq 선행 P/E '+kind+' · 두 발표판 '+left+' / '+right+'배';break;
+  case 'sp500_growth_margin':
+   text='FactSet '+annual.target+' '+kind+' · 이익 성장률 '+left+'% / 순이익률 '+right+'%';break;
+  case 'nasdaq100_growth_margin':
+   text='Chart in Motion CY2027 '+kind+' · EPS 성장률 '+left+'% / 매출 성장률 '+right+'%';break;
+  default:return;
+ }
+ return '별도 참고 · '+(id==='btc_etf'?period+'까지':period)+' · '+text;
+}

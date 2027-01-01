@@ -9,7 +9,7 @@ import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
-import {comparisonEvidence} from './comparison-evidence.mjs';
+import {comparisonEvidence,separateReference} from './comparison-evidence.mjs';
 import {reportFacts} from './report-samples.mjs';
 import {monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
@@ -299,7 +299,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   normalize([route.id,route.label,route.source,input?.source,reference?.source,
    input?.date??reference?.date,input?(input.estimated?'추정':'보고'):reference?.kind,
    reference?.cutoff?.source,reference?.cutoff?.alternate?.source,reference?.cutoff?.date].join(' ')));
- const trends=new Set(),contexts=new Set();
+ const trends=new Set(),contexts=new Set(),separate=new Set();
  let active=()=>true;
  function refresh(){
   const query=normalize(search.value);
@@ -354,6 +354,15 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
    keywords[grid.children.length-1]+=' '+normalize(context);
    el(card,'span',context).className='route-prior';
   }
+  if(hold&&!input&&!context){
+   const evidence=comparisonEvidence(route.id,reference,asOf,chart??chartFor(row));
+   const note=separateReference(route.id,evidence,asOf);
+   if(note){
+    separate.add(row);
+    keywords[grid.children.length-1]+=' '+normalize([note,evidence.basis,...evidence.points.map(p=>p.text)].join(' '));
+    el(card,'span',note).className='route-secondary';
+   }
+  }
   card.onclick=()=>{
    overview.open=false;
    selectRow(row,card);
@@ -368,7 +377,8 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   ['출처 충돌',r=>!!routeConflict(r.reference).summary],
   ['기준 종가 이후',r=>!r.input&&referenceAvailability(r.route.id,r.reference,asOf).later],
   ['추이 그래프',r=>trends.has(r)],
-  ['비교값 표시',r=>contexts.has(r)]
+  ['비교값 표시',r=>contexts.has(r)],
+  ['별도 참고',r=>separate.has(r)]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;
@@ -549,6 +559,14 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
    el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=chartFor(selected);
+   const evidence=!input&&comparisonEvidence(r.id,reference,asOf,chart);
+   const secondary=separateReference(r.id,evidence,asOf);
+   const sourceBox=secondary&&fold(head,'');
+   if(sourceBox){
+    const toggle=sourceBox.querySelector('summary');
+    el(toggle,'span',secondary).className='route-secondary';
+    toggle.title='별도 참고값 출처와 기준일';
+   }
    const context=observationContext(selected,asOf,chart);
    if(context)el(head,'span',context).className='route-prior';
    const hosted=!input&&hostedPlot(r.id,asOf);
@@ -652,9 +670,10 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     }
    }
-   const evidence=!input&&comparisonEvidence(r.id,reference,asOf,chart);
    if(evidence){
-    const drawer=fold(section,[evidence.type,evidence.change,evidence.timing].filter(Boolean).join(' · '));
+    const title=[evidence.type,evidence.change,evidence.timing].filter(Boolean).join(' · ');
+    const drawer=sourceBox||fold(section,title);
+    if(sourceBox)el(drawer,'p',title);
     drawer.classList.add('comparison-evidence');
     el(drawer,'p',evidence.basis);
     for(const point of evidence.points){
@@ -849,7 +868,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context].filter(Boolean).join(' · '),comparisons,urls)]);
+   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context,separateReference(r.id,evidence,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }
