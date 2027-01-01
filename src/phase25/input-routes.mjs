@@ -12,7 +12,7 @@ import {referenceRelease,releaseBoundary,samplePublication} from './receipt-cale
 import {caseDifference,reviewColumns} from './case-reports.mjs';
 import {annual} from './earnings.mjs';
 import {directReader,directionLabels,directionReason,dateReview,publicCsv} from './case-date.mjs';
-import {issuedValue,publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
+import {issuedValue,publicComparison,publicValue,inputPairSource,benchmarkSourceSymbol} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -706,10 +706,20 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  const grid=el(overview,'div');
  grid.className='route-overview';
  const normalize=text=>text.toLowerCase().replace(/\s+/g,'');
- const keywords=rows.map(({route,input,reference})=>
-  normalize([route.id,route.label,route.source,input?.source,reference?.source,
-   input?.date??reference?.date,input?(input.estimated?'추정':'보고'):reference?.kind,
-   reference?.cutoff?.source,reference?.cutoff?.alternate?.source,reference?.cutoff?.date].join(' ')));
+ // Index the same receipts as the folded detail without opening the charts.
+ // The input date and any separately cited report date are independent.
+ const keywords=rows.map(({route,input,reference})=>{
+  const pair=inputPairSource(input,asOf);
+  const release=!input&&reference&&referenceRelease(route.id,reference);
+  const cutoff=reference?.cutoff;
+  return [route.id,route.label,route.source,input?.source,input?.date,
+   input&&(input.estimated?'추정':'보고'),pair?.ticker,benchmarkSourceSymbol(pair?.ticker),
+   pair?.file,pair&&input.previousDate,
+   reference?.source,reference?.date,reference?.kind,release?.source,release?.published,
+   cutoff?.source,cutoff?.date,cutoff?.prior?.date,cutoff?.alternate?.source,
+   ...(reference?.comparisons??[]).flatMap(c=>[c.source,c.comparisonSource])]
+   .filter(Boolean).map(normalize).join(' ');
+ });
  const trends=new Set(),contexts=new Set(),separate=new Set();
  const dateFilter=f=>['전체','직접 입력','그 외'].includes(f.name);
  let active;

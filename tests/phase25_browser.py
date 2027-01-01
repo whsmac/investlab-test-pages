@@ -111,6 +111,13 @@ with sync_playwright() as pw:
    search=p.locator('.route-finder input')
    search.fill('usdkrw')
    assert cards.count()==1 and buttons.first.inner_text()=='전체 1'
+   if published and generated in ('2026-12-29','2026-12-30'):
+    for term,expected in [('FGScore','cnn_fear_greed'),('2026-11-13 LSEG','sp500_forward_pe'),
+                          ('^TNX','us10y'),('^GSPC','sp500'),('^NDX','nasdaq100'),('CL=F','wti')]:
+     search.fill(term)
+     assert cards.count()==1 and cards.first.get_attribute('data-id')==expected,term
+    search.fill('market-index-benchmarks.json')
+    assert set(cards.evaluate_all('els=>els.map(e=>e.dataset.id)'))=={'sp500','nasdaq100'}
    search.fill('no-such-indicator')
    assert cards.count()==0
    p.locator('.route-reset').click()

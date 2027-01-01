@@ -30,6 +30,9 @@ function consistentQuote(row){
 // 1.5 strips these optional fields during projection. Check them while
 // the provider row is still available, including during offline replay.
 const benchmarkSymbols=new Map([['SPX','^GSPC'],['NDX','^NDX']]);
+export function benchmarkSourceSymbol(ticker){
+ return benchmarkSymbols.get(ticker);
+}
 const trendUnits=new Map(['us10y','wti','gold'].map(id=>{
  const def=byId.get(id);
  return [def.binding.symbol,def.unit];
@@ -40,7 +43,7 @@ export function matchesInputSeries(id,row){
  const ticker=byId.get(id)?.binding?.symbol;
  if(!ticker||!row||row.ticker!==undefined&&row.ticker!==ticker)return false;
  if(id==='usdkrw')return fxSourceMatches(row,row.source==='Yahoo Finance KRW=X');
- return row.source_symbol===undefined||row.source_symbol===(benchmarkSymbols.get(ticker)??ticker);
+ return row.source_symbol===undefined||row.source_symbol===(benchmarkSourceSymbol(ticker)??ticker);
 }
 
 function consistentInstrument(row){
@@ -52,7 +55,7 @@ function consistentInstrument(row){
  return (currency===undefined||currency==='USD')&&
   (unit===undefined||unit===(index?'index_points':trendUnits.get(ticker)))&&
   (price_basis===undefined||price_basis===(index?'index_close':'unadjusted_close'))&&
-  (source_symbol===undefined||source_symbol===(index?benchmarkSymbols.get(ticker):ticker));
+  (source_symbol===undefined||source_symbol===(index?benchmarkSourceSymbol(ticker):ticker));
 }
 
 // A published reader drops reference flags, links and series identifiers.
