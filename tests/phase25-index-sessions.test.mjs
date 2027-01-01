@@ -40,10 +40,16 @@ test('both indices missing the same close stop matching and issued scoring witho
 
 test('replay checks intermediate observed closes, even when the final price is unchanged',()=>{
  const outcomes=[5,6,7,8,9,12,13,14,15,16].map(n=>({date:'2026-01-'+String(n).padStart(2,'0'),close:100+n}));
- const observations=outcomes.map(p=>({...p,ticker:'SPX'}));
+ const observations=[{date:'2026-01-02',close:102},...outcomes].map(p=>({...p,ticker:'SPX'}));
  const files=new Map([['market-index-benchmarks',{observations,source:'Yahoo Finance'}]]);
- const verify=()=>verifyOutcomes({files,symbol:'SPX'},'2026-01-02',outcomes);
+ const verify=()=>verifyOutcomes({files,symbol:'SPX'},'2026-01-02',outcomes,102);
  verify();
+ observations.push({...observations[0]});
+ assert.throws(verify,/기준 종가 불일치/);
+ observations.pop();
+ observations[0].close++;
+ assert.throws(verify,/기준 종가 불일치/);
+ observations[0].close--;
  observations[4].close++;
  assert.throws(verify,/불일치/);
 });
@@ -72,7 +78,7 @@ test('replay detects a method change between the forecast close and the first ou
  const outcomes=[5,6,7,8,9,12,13,14,15,16].map(n=>({date:'2026-01-'+String(n).padStart(2,'0'),close:100+n}));
  const observations=[{date:'2026-01-02',close:102},...outcomes].map(p=>({...p,ticker:'NDX',basis:'close'}));
  const files=new Map([['market-index-benchmarks',{observations,source:'Yahoo Finance'}]]);
- const verify=()=>verifyOutcomes({files,symbol:'NDX'},observations[0].date,outcomes);
+ const verify=()=>verifyOutcomes({files,symbol:'NDX'},observations[0].date,outcomes,102);
  verify();
  observations[0].basis='other';
  assert.throws(verify,/불일치/);

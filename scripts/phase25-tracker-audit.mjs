@@ -33,7 +33,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {proposal,forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
-import {weightedMedian,trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {minimumComparisons,weightedMedian,trackerAges,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 
@@ -153,15 +153,20 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
  const totalWeight=weights.reduce((a,b)=>a+b,0);
  const expected=cases.map(()=>1);
  const age=trackerAges['일간']*dayMs;
- for(const input of used){
+ // Recount short histories against the same raw publication, without
+ // emitting them as inputs or including them in the weight calculation.
+ const held=(coverage.excluded??[]).filter(d=>d.shortage&&Object.hasOwn(publicSeries,d.id));
+ for(const input of [...used,...held]){
+  const shortage=input.shortage;
   const [file,ticker]=publicSeries[input.id];
   const data=files.get(file);
   const rows=publishedRows(input.id,data).filter(r=>r.ticker===ticker)
    .map(r=>({date:r.trading_date??r.date,value:closeNumber(r),breakBefore:r.breakBefore,expiration:r.expiration,basis:r.basis,quoteModel:r.quoteModel,eligible:eligibleClose(input.id,r)}))
    .filter(r=>input.id!=='wti'||r.date<data.generated_on)
    .sort((a,b)=>a.date.localeCompare(b.date));
-  const anchor=rows.find(r=>r.date===input.date);
-  if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
+  const anchorDate=shortage?.date??input.date;
+  const anchor=rows.find(r=>r.date===anchorDate);
+  if(anchorDate&&!anchor)throw Error(input.id+' 기준 관측 누락');
   const shortEnds=[],offsets=[];
   let count=0,discontinuous=0,stale=0,same=0,opposite=0;
   for(const [i,{end}] of cases.entries()){
@@ -170,6 +175,7 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
    const indexPrior=previous?.get(end);
    const offset=j>=1&&indexPrior&&(indexPrior!==rows[j-1].date||end!==rows[j].date);
    const record=(reason,status)=>{
+    if(shortage)return;
     if(input.caseDirections){
      const item=input.caseDirections[i];
      if(item?.end!==end||item.status!==status||item.from!==(reason?undefined:rows[j-1].date)||
@@ -197,11 +203,18 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
    if(offset)offsets.push({indexPrior,end,prior:a.date,last:b.date});
    count++;
+   if(shortage)continue;
    const vote=input.signs[0]*Math.sign(b.value-a.value);
    record('',vote>0?'same':vote<0?'opposite':'flat');
    if(vote===1)same++;
    if(vote===-1)opposite++;
    expected[i]+=0.5*vote/groups.get(input.group)/groups.size;
+  }
+  if(shortage){
+   if(count!==shortage.comparable||shortage.total!==cases.length||shortage.required!==minimumComparisons(cases.length)||
+      count>=shortage.required||shortage.short!==shortEnds.length||shortage.stale!==stale||
+      shortage.discontinuous!==discontinuous)throw Error(input.id+' 비교 이력 부족 집계 불일치');
+   continue;
   }
   if(previous&&JSON.stringify(offsets)!==JSON.stringify(input.sessionOffsets??[]))
    throw Error(input.id+' 지수·지표 관측일 대조 불일치');

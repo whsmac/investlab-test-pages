@@ -206,8 +206,12 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
    return previous;
   });
   const comparable=past.filter(Boolean).length;
-  if(comparable<minimumComparisons(matches.length)){
-   excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
+  const required=minimumComparisons(matches.length);
+  if(comparable<required){
+   // Preserve counts for rejected public pairs without adding a vote or retaining raw rows.
+   const shortage=missing&&{...missing,comparable,required,date:current.date,source:current.source};
+   excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족',
+    ...(shortage&&{shortage})});continue;
   }
   shortHistory.ends.sort();
   // Count only scalar public comparisons already used for the vote.

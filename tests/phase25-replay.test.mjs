@@ -11,6 +11,11 @@ test('replay uses disjoint mature windows, same samples and excludes future obse
  assert.deepEqual(a.scores.map(s=>s.id),["consensus"]);
  assert.ok(a.windows.every(w=>w.predictions.length===1&&w.predictions[0].id==="consensus"));
  assert.equal(a.windows.length,25);
+ assert.equal(a.indicators.length,47);
+ for(const d of a.indicators){
+  assert.equal(d.used,a.windows.filter(w=>w.predictions[0].inputs.includes(d.id)).length);
+  assert.equal(d.used+Object.values(d.exclusions).reduce((sum,n)=>sum+n,0),25);
+ }
  assert.ok(a.windows.every((w,i)=>!i||a.windows[i-1].through===w.asOf));
  assert.ok(a.scores.every(s=>s.n===25&&s.hits===25&&Number.isFinite(s.mapePct)));
  assert.ok(a.flatMapePct>0);
@@ -1032,4 +1037,27 @@ test('월별 미확인 대상은 지표·월 기준으로 합치고 각 사례�
  assert.equal(row[14],2);
  assert.match(row[15],/2025-01-27.*확인된 쪽.*org\/a.*2024-12-09.*보관 표본.*org\/b/);
  assert.equal(rows[2][14],1);
+});
+
+test('a public pair one comparison short is reconciled but does not change weights',async()=>{
+ const {scoreDirections}=await import('../src/phase25/tracker-model.mjs');
+ const {verifyConsensusWindows}=await import('../scripts/phase25-tracker-audit.mjs');
+ const def=trackerDefinitions.find(d=>d.id==='us10y');
+ const rows=Array.from({length:11},(_,i)=>({date:'2026-03-'+String(i+1).padStart(2,'0'),value:4+i/100,source:def.binding.source}));
+ const cases=rows.slice(0,10).map(r=>({end:r.date}));
+ const item={...def,status:'정상',estimated:false,rows};
+ const coverage=scoreDirections(new Map([[def.id,item]]),cases,rows.at(-1).date,true,new Map());
+ const d=coverage.excluded.find(d=>d.id===def.id);
+ assert.equal(d.shortage.comparable,9);
+ assert.equal(d.shortage.required,10);
+ assert.equal(d.shortage.short,1);
+ assert.ok(coverage.weights.every(w=>w===1));
+ const observations=rows.map(r=>({ticker:'^TNX',trading_date:r.date,close_price:r.value}));
+ const files=new Map([['market-trends-public-review',{observations,source:'Yahoo Finance'}]]);
+ const ledger=[];
+ const verify=()=>verifyConsensusWindows({cases,coverage},files,ledger);
+ assert.equal(verify(),10);
+ assert.deepEqual(ledger,[]);
+ d.shortage.comparable++;
+ assert.throws(verify,/비교 이력 부족 집계 불일치/);
 });

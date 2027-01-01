@@ -1,3 +1,4 @@
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap} from '../src/phase25/index-sessions.mjs';
 import {reportedMarketClose} from '../src/phase25/public-inputs.mjs';
@@ -21,19 +22,23 @@ export function visibleOn(row,asOf){
 // The active candidate must not lose eligible windows to an archived model.
 // Verify realized observations separately from the forecast history.
 // A shifted or revised close must not enter either score.
-export function verifyOutcomes({files,symbol},asOf,outcomes){
+export function verifyOutcomes({files,symbol},asOf,outcomes,baseClose){
  const table=files.get('market-index-benchmarks');
- const anchor=table.observations.find(r=>r.ticker===symbol&&r.date===asOf);
+ const anchors=table.observations.filter(r=>r.ticker===symbol&&r.date===asOf);
+ const [anchor]=anchors;
+ if(!validDay(asOf)||!Number.isFinite(baseClose)||outcomes.length!==proposal.horizon||anchors.length!==1||!reportedMarketClose(anchor)||!(Number(anchor.close)>0)||
+    Number(anchor.close)!==baseClose)throw Error(symbol+' 사후 평가 기준 종가 불일치 '+asOf);
  const rows=table.observations.filter(r=>r.ticker===symbol&&r.date>asOf&&r.date<=outcomes.at(-1).date)
   .sort((a,b)=>a.date.localeCompare(b.date));
  if(!reportedMarketClose(table)||rows.length!==proposal.horizon||outcomes.length!==rows.length||
-   rows.some((r,i)=>!reportedMarketClose(r)||quoteBreak(i?rows[i-1]:anchor,r)||r.date!==outcomes[i].date||
+   rows.some((r,i)=>!validDay(r.date)||r.date<=(i?rows[i-1].date:asOf)||!reportedMarketClose(r)||quoteBreak(i?rows[i-1]:anchor,r)||r.date!==outcomes[i].date||
     !(outcomes[i].close>0)||Number(r.close)!==outcomes[i].close||
     indexGap(i?rows[i-1].date:asOf,r.date)))throw Error(symbol+' 사후 평가 종가·거래일 불일치 '+asOf);
 }
 
 export function replay(rows,items,publication){
  const windows=[],held=[];
+ const indicators=new Map(trackerDefinitions.map(({id,label})=>[id,{id,label,used:0,exclusions:{},shortages:[]}]));
  const {horizon}=proposal;
  // Last 25 complete, nonoverlapping 10-session outcomes. Use the same sessions for holding.
  for(let end=rows.length-1-25*horizon;end+horizon<rows.length;end+=horizon){
@@ -53,19 +58,31 @@ export function replay(rows,items,publication){
   }
   let verifiedPath;
   if(publication){
-   verifyOutcomes(publication,asOf,outcomes);
+   verifyOutcomes(publication,asOf,outcomes,latest.close);
    const {symbol,files}=publication;
    for(const input of f.coverage.used)verifyPublishedPair(input,files,asOf);
    verifyConsensusWindows(f,files);
    verifiedPath=verifyConsensusPath(symbol,f,files,asOf);
   }
+  // Only count scored windows, using the candidate's actual input decisions.
+  const seen=new Set();
+  for(const d of [...f.coverage.used,...f.coverage.excluded]){
+   const entry=indicators.get(d.id);
+   if(!entry||seen.has(d.id))throw Error(asOf+' 지표 중복·미등록 '+d.id);
+   seen.add(d.id);
+   if(f.coverage.used.includes(d)){entry.used++;continue;}
+   if(!d.reason)throw Error(asOf+' '+d.id+' 제외 사유 누락');
+   entry.exclusions[d.reason]=(entry.exclusions[d.reason]??0)+1;
+   if(d.shortage)entry.shortages.push({asOf,...d.shortage,kind:'보고'});
+  }
+  if(seen.size!==indicators.size)throw Error(asOf+' 지표 누락');
   windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions,verifiedPath});
  }
  const errors=windows.map(w=>Math.abs(100*(w.predictions[0].estimate/w.reported-1)));
  const hits=windows.filter(w=>Math.sign(w.predictions[0].estimate-w.base)===Math.sign(w.reported-w.base)).length;
  const scores=[{id:focusModel,hits,n:windows.length,mapePct:errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:null}];
  const flatMapePct=windows.length?windows.reduce((sum,w)=>sum+Math.abs(100*(w.base/w.reported-1)),0)/windows.length:null;
- return {windows,held,scores,flatMapePct,excluded:Object.keys(models).filter(id=>id!==focusModel)};
+ return {windows,held,scores,flatMapePct,indicators:[...indicators.values()],excluded:Object.keys(models).filter(id=>id!==focusModel)};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
