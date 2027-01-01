@@ -192,8 +192,8 @@ export function referenceCoverage(id,previous,cases,asOf){
       &&!sorted.some(day=>prior<day&&day<end)){
     const p=indexed.get(prior);
     w.unit=ref.unit;
-    w.alternateSession={nextBusinessDay:id==='sofr',from:prior,to:end,fromValue:p.value,toValue:b.value,fromUrl:url(p),toUrl:url(b),
-     note:from+' 공동 미관측 · 별도 기간 보고값 · 모델 제외'+(id==='sofr'?' · 종료일분 다음 영업일 공표':'')};
+    w.alternateSession={unit:w.unit,nextBusinessDay:id==='sofr',from:prior,to:end,fromValue:p.value,toValue:b.value,fromUrl:url(p),toUrl:url(b),
+     note:from+' 4개 시계열 공동 미관측 · 휴무 여부 미확인 · 별도 기간 보고값 · 모델 제외'+(id==='sofr'?' · 종료일분 다음 영업일 공표':'')};
    }
    return w;
   }

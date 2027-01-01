@@ -70,7 +70,10 @@ export function caseReports(d,asOf){
   const b=known.at(-1),a=known.at(-2);
   if(b.excludeChange)return hold(b.excludeChange,b.excludeChange==='보도 날짜 불일치'?{...b,published:undefined}:b);
   if(monthly&&(!a||a.date!==months[0]||b.date!==months[1])){
-   const held=hold('연속 두 월말 잔액 미확인');
+   const missing=months.filter(day=>!known.some(p=>p.date===day));
+   const gaps=missing.map(day=>day+' '+(candidates.some(p=>p.date===day)?'종료일 전 발표 미확인':
+    day<samples[0].date?'보관 시작일 이전':day>samples.at(-1).date?'보관 종료일 이후':'보관판 잔액 미확인'));
+   const held={...hold(['연속 두 월말 잔액 미확인',...gaps].join(' · ')),from:months[0],to:months[1]};
    if(known.length!==1)return held;
    const side=b.date===months[0]?'from':'to';
    return {...held,partial:side,source:b.source,[side]:b.date,[side+'Value']:b.value,

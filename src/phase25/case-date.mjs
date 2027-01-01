@@ -109,6 +109,13 @@ function render(host,id,r,counts){
     el(panel,'b',(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
    }
    el(panel,'span','미국 주식형 펀드 순유입 · 모델 제외');
+  }else if(r.alternateSession){
+   const a=r.alternateSession;
+   const change=caseDifference(id,a);
+   el(panel,'span','별도 기간 · '+a.from+' → '+a.to);
+   el(panel,'b',value(a.fromValue)+' → '+value(a.toValue)+' '+a.unit);
+   if(change)el(panel,'span','기간 증감 '+signed(change.value)+' '+change.unit);
+   el(panel,'span',a.note);
   }else if(samples.length===1){
    const [p]=samples;
    el(panel,'span',p.metric+' · 모델 제외');
@@ -138,12 +145,14 @@ function comparisonRows(symbol,asOf,session,entries){
  const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B','단위',
   '보고·추정','출처','원문 A','발표·보도일 A','원문 B','발표·보도일 B','상한 원문','보류 사유','당시 공개 구분','대조 결과',
   '증감 또는 하한 증감','상한 증감','증감 단위','인용판 A','인용판 B','종목 코드','별도 참고 근거(계산 제외)','출처 확인일','확인 대상','자료 제약','확인 경로','거래일별 대조 기록(수치 아님)','관측 A 공개 시점','관측 B 공개 시점',
-  ...Object.values(timingNames).map(label=>'별도 수치 · '+label+'(건)'),'문서 위치만(건)','판본 설명 A','판본 설명 B','확인된 최초 발표일 A','확인된 최초 발표일 B']];
+  ...Object.values(timingNames).map(label=>'별도 수치 · '+label+'(건)'),'문서 위치만(건)','판본 설명 A','판본 설명 B','확인된 최초 발표일 A','확인된 최초 발표일 B',
+  '별도 기간 시작','별도 기간 종료','별도 보고값 A','별도 보고값 B','별도 기간 증감(모델 제외)','별도 증감 단위','별도 원문 A','별도 원문 B','별도 기간 제약']];
  const raw=v=>Number.isFinite(v)?v:v==null?'':v.lower+'~'+v.upper;
  for(const {id,label,record:r} of entries){
   const delta=caseDifference(id,r);
   const counts=evidenceTiming(r.points,session.end);
   const evidence=evidenceText(r.points);
+  const alt=r.alternateSession,change=alt&&caseDifference(id,alt);
   data.push([symbol,asOf,session.start,session.end,id,label,r.role,
    r.from,r.reason?'':raw(r.fromValue),r.to,r.reason?'':raw(r.toValue),r.unit,r.kind,r.source,
    r.fromUrl,validDay(r.fromEdition)?r.fromEdition:null,r.toUrl,validDay(r.toEdition)?r.toEdition:null,r.upperUrl,r.reason,
@@ -151,7 +160,8 @@ function comparisonRows(symbol,asOf,session,entries){
    r.fromVintage,r.toVintage,r.ticker,evidence,...(r.reason?reviewColumns(id):['','','','']),r.checks,
    ...['from','to'].map(side=>observationTiming(id,r,session.end,side)?.label),
    ...Object.keys(timingNames).map(k=>counts[k]),r.points?.filter(p=>p.value===null).length??0,
-   validDay(r.fromEdition)?null:r.fromEdition,validDay(r.toEdition)?null:r.toEdition,r.fromFirst,r.toFirst]);
+   validDay(r.fromEdition)?null:r.fromEdition,validDay(r.toEdition)?null:r.toEdition,r.fromFirst,r.toFirst,
+   alt?.from,alt?.to,alt?.fromValue,alt?.toValue,change?.value,change?.unit,alt?.fromUrl,alt?.toUrl,alt?.note]);
  }
  return data;
 }

@@ -571,6 +571,10 @@ test('shared funding gap retains actual dates only as separate evidence',async()
   assert.equal(w.toValue,values[1]);
   assert.equal(w.toUrl,q.toUrl);
   assert.deepEqual([q.from,q.to,q.fromValue,q.toValue],[prior,end,...values]);
+  const {caseDifference}=await import('../src/phase25/case-reports.mjs');
+  assert.equal(caseDifference(id,w),undefined);
+  assert.deepEqual(caseDifference(id,q),{value:{on_rrp:98,srf:-4,sofr:1,us2y:13}[id],unit:['sofr','us2y'].includes(id)?'bp':'USD 백만'});
+  assert.match(q.note,/휴무 여부 미확인/);
   assert.equal(check(missing).alternateSession,undefined);
  }
 });
@@ -665,6 +669,9 @@ test('a single FINRA month and disputed weekly releases stay out of paired chang
  const asOf='2026-12-29';
  const month=caseReports({id:'margin_debt'},asOf)({start:'2025-11-10',end:'2025-12-08'});
  assert.equal(relatedEvidence(month,[])[0].value,1214321);
+ assert.equal(month.from,'2025-10-31');
+ assert.equal(month.fromValue,undefined);
+ assert.match(month.reason,/2025-10-31 보관 시작일 이전/);
  assert.equal(caseDifference('margin_debt',month),undefined);
  const session={start:'2026-03-16',end:'2026-04-13'},id='institutional_buying';
  const record=referenceCase(id,session,null,referenceCoverage(id,new Map(),[session],asOf));
