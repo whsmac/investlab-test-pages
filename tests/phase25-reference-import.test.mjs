@@ -127,3 +127,28 @@ test('47개 지표 대조 내역의 출처 번호는 실제 원문을 가리키�
  const bad={source:'a',url:'https://a.test',detail:'보고',comparisonSource:'b'};
  assert.throws(()=>comparisonSources({comparisons:[bad]},'nasdaq'),/대조 원문/);
 });
+
+test('발표 일정·물가 인용판·참고 그래프는 대조 원문으로만 연결한다',async()=>{
+ const {routeEvidence}=await import('../src/phase25/input-routes.mjs');
+ const {comparisonSources}=await import('../scripts/phase25-reference-coverage.mjs');
+ const urls=new Set();
+ for(const day of ['2026-12-28','2026-12-29']){
+  const rows=inputRoutes({used:[],excluded:[]},true,{},day);
+  for(const {route:{id},reference} of rows){
+   if(ids.includes(id))continue;
+   const {comparisons}=routeEvidence(id,reference,day,false);
+   const source=comparisonSources(reference,id,comparisons);
+   assert.ok(source.notes&&source.urls,id);
+   if(/^(cpi|ppi|pce)_/.test(id))assert.match(source.notes,/관측월별 인용판/);
+   for(const c of comparisons){
+    assert.ok(source.notes.includes(c.detail),id);
+    for(const url of [c.url,c.comparisonUrl].filter(Boolean)){
+     assert.ok(source.urls.split(' ').includes(url),id);
+     urls.add(url);
+    }
+   }
+  }
+ }
+ for(const id of ids)for(const url of urls)
+  assert.equal(reportedClose(quote(id,url)),false,id+' '+url);
+});

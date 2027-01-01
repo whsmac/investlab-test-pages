@@ -1,3 +1,4 @@
+import {PORTFOLIO_PRICE_URL} from '../src/market/load-published-portfolio-history.mjs';
 import {indexObservations,observationRows} from '../src/phase25/case-observations.mjs';
 import {addTimingReview,timingReviewRows} from '../src/phase25/timing-review.mjs';
 import {indexEvidence,indexedEvidenceRows,filterEvidence} from '../src/phase25/case-supplements.mjs';
@@ -9,7 +10,7 @@ import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {referenceCase} from '../src/phase25/case-coverage.mjs';
 export {referenceCoverage} from '../src/phase25/case-coverage.mjs';
 
-import {referenceAvailability,routeDisplay} from '../src/phase25/input-routes.mjs';
+import {referenceAvailability,routeDisplay,routeEvidence} from '../src/phase25/input-routes.mjs';
 import {reportingCalendar,referenceRelease} from '../src/phase25/receipt-calendar.mjs';
 import {releaseSessions} from '../src/phase25/release-calendar.mjs';
 
@@ -37,8 +38,7 @@ function sessionValue(value,unit){
 
 // Retain the original link order, then append any second sources.
 // An observation may have independent checks even when used directly.
-export function comparisonSources(reference,id){
- const comparisons=reference?.comparisons??[];
+export function comparisonSources(reference,id,comparisons=reference?.comparisons??[]){
  const links=[...new Set([reference?.comparisonUrl,...comparisons.map(x=>x.url),
   ...comparisons.map(x=>x.comparisonUrl)].filter(Boolean))];
  const notes=comparisons.map(x=>{
@@ -79,8 +79,18 @@ export function coverageCsv(results){
    const side=point=>point?[point.label,point.date,point.value+' '+point.unit].join(' · '):'';
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
+   const {comparisons}=routeEvidence(d.id,r,asOf,d.used);
+   if(d.used){
+    const source=c.inputCitation;
+    // H.10 identifies the provider, while the quotes came from the portfolio file.
+    const expected=d.id==='usdkrw'?PORTFOLIO_PRICE_URL:o.url;
+    if(!source||source.url!==expected||!o.publishedPair||source.source!==o.publishedPair.file+' · '+o.publishedPair.ticker||
+       new URL(source.url).pathname.split('/').at(-1)!==o.publishedPair.file)
+     throw Error(d.id+' 직접 입력 원문 확인 필요');
+    comparisons.push(source);
+   }
+   const evidence=comparisonSources(r,d.id,comparisons);
    // A single feed can cover both the cutoff and the holiday review.
-   const evidence=comparisonSources(r,d.id);
    const sources=[...new Set(c.reviewLinks?.map(link=>link.url))];
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,

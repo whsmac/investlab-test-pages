@@ -1,3 +1,5 @@
+import {extendedCalendar} from './release-calendar.mjs';
+import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
 import {reviewReceipts} from './review-receipts.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
@@ -223,6 +225,10 @@ const tracker=INDICATORS.filter(d=>d.tracker);
 export const directSeries=Object.freeze(['nasdaq100','sp500','us10y','wti','usdkrw']);
 const ndxHistory=referenceKey(dashboardReference({id:'nasdaq100'},'1Y')?.url);
 const comparisonUrls=referenceSet([cftcArchive.url,cftcCurrentUrl,SENTIMENT_PUBLIC.vix.url,
+ ...extendedCalendar.map(entry=>entry[4]),
+ ...Object.values(PUBLIC_HOSTED_RISK).map(r=>hostedRiskChart(r).image),
+ ...['cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core']
+  .flatMap(id=>PUBLIC_GAP_REFS[id].points.map(p=>p.sourceUrl)),
  ...reviewReceipts.filter(r=>!directSeries.includes(r.id)).map(r=>r.url),
  ...tracker.filter(d=>!directSeries.includes(d.id)).map(d=>dashboardReference(d,'1Y')?.url)]);
 for(const links of [...Object.values(excludedReferences),...historyLinks.values(),...chipLinks.values(),

@@ -1679,6 +1679,50 @@ function referenceText(note,comparisons,urls){
  return repeated.length<=limit?repeated:render(true,'all');
 }
 
+// Both public exports use the same release, chart and report citations.
+// A direct input needs its actual market chart, never a reference substitute.
+export function routeEvidence(id,ref,asOf,direct,chart=direct?null:referencePlot(id,asOf)){
+ const comparisons=[...(ref?.comparisons??[])];
+ if(ref?.cutoff){
+  const {prior,url,source}=ref.cutoff;
+  comparisons.unshift(ref.cutoff);
+  if(prior&&prior.url!==url)comparisons.push({source,detail:prior.date+' 직전 종가 보고',url:prior.url});
+ }
+ const event=!direct&&releaseCitation(id,ref,asOf);
+ if(event)comparisons.push(event);
+ const evidence=direct?undefined:comparisonEvidence(id,ref,asOf,chart);
+ if(evidence){
+  const {type,basis,change,timing,points}=evidence;
+  const [a,b]=points;
+  comparisons.push({source:type,detail:[basis,change,timing,a.text].filter(Boolean).join(' · '),url:a.url},
+   {source:'대조 근거',detail:b.text,url:b.url});
+ }
+ const hosted=!direct&&hostedPlot(id,asOf);
+ const timing=!direct&&ref&&chartTiming(id,ref,asOf,chart,hosted);
+ if(priceIds.includes(id)&&chart?.samples)comparisons.push(...priceCitations(chart.samples));
+ if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
+ for(const {crossCheck,receipt,balance,credit,session,published,source,url,date} of chart?.samples??[]){
+  if(session&&published&&['dow','nasdaq'].includes(id))comparisons.push({source,url,
+   detail:date+' 마감 보고 · '+session+' · 참고 전용'});
+  if(credit)comparisons.push(credit);
+  if(balance?.week)comparisons.push({source:'Federal Reserve H.4.1',detail:balance.week.detail,url:balance.week.url});
+  if(crossCheck)comparisons.push(crossCheck);
+  if(receipt&&!comparisons.some(c=>c.url===receipt.url&&c.detail.includes(receipt.note)))
+   comparisons.push({source:'뉴욕연준 별도 수집 기록',detail:receipt.note,url:receipt.url});
+ }
+ if(hosted)comparisons.push({source:hosted.source,detail:hosted.detail+' · 외부 그래프',url:hosted.image});
+ if(!direct)comparisons.push(...chartCitations(id,chart,asOf));
+ if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
+ const summary=!direct&&(hosted?hostedCloseFacts(id,asOf,ref,hosted):reportFacts(id,asOf));
+ const useNote=!direct&&referenceUseNote(chart,hosted,summary,asOf);
+ if(summary){
+  const text=[summary.basis,summary.kind,...(summary.perSource?[]:summary.facts.map(pair=>pair.join(' ')))].join(' · ');
+  for(const [i,{label,url}] of summary.citations.entries())
+   comparisons.push({source:i?'근거':'핵심 수치',detail:i?label:text+' · '+label,url});
+ }
+ return {comparisons,hosted,evidence,useNote};
+}
+
 // Export public evidence only. Keep columns explicit so later internal
 // metadata or raw observations cannot accidentally appear in a download.
 export function routeCsv(rows,symbol,asOf,model,market,chartFor){
@@ -1689,47 +1733,10 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const pair=inputPairSource(v,asOf);
   const basis=reason??v?.description??'과거 지표 변화 비교';
-  const comparisons=[...(ref?.comparisons??[])];
-  if(ref?.cutoff){
-   const {prior,url,source}=ref.cutoff;
-   comparisons.unshift(ref.cutoff);
-   if(prior&&prior.url!==url)comparisons.push({source,detail:prior.date+' 직전 종가 보고',url:prior.url});
-  }
-  const event=!v&&releaseCitation(r.id,ref,asOf);
-  if(event)comparisons.push(event);
   const chart=v&&r.id!=='usdkrw'?null:chartFor?chartFor(row):
    v?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
   const context=observationContext(row,asOf,chart);
-  const evidence=v?undefined:comparisonEvidence(r.id,ref,asOf,chart);
-  if(evidence){
-   const {type,basis,change,timing,points}=evidence;
-   const [a,b]=points;
-   comparisons.push({source:type,detail:[basis,change,timing,a.text].filter(Boolean).join(' · '),url:a.url},
-    {source:'대조 근거',detail:b.text,url:b.url});
-  }
-  const hosted=!v&&hostedPlot(r.id,asOf);
-  const timing=!v&&ref&&chartTiming(r.id,ref,asOf,chart,hosted);
-  if(priceIds.includes(r.id)&&chart?.samples)comparisons.push(...priceCitations(chart.samples));
-  if(chart?.notice)comparisons.push({source:chart.source,detail:chart.notice,url:chart.samples[0].url});
-  for(const {crossCheck,receipt,balance,credit,session,published,source,url,date} of chart?.samples??[]){
-   if(session&&published&&['dow','nasdaq'].includes(r.id))comparisons.push({source,url,
-    detail:date+' 마감 보고 · '+session+' · 참고 전용'});
-   if(credit)comparisons.push(credit);
-   if(balance?.week)comparisons.push({source:'Federal Reserve H.4.1',detail:balance.week.detail,url:balance.week.url});
-   if(crossCheck)comparisons.push(crossCheck);
-   if(receipt&&!comparisons.some(c=>c.url===receipt.url&&c.detail.includes(receipt.note)))
-    comparisons.push({source:'뉴욕연준 별도 수집 기록',detail:receipt.note,url:receipt.url});
-  }
-  if(hosted)comparisons.push({source:hosted.source,detail:hosted.detail+' · 외부 그래프',url:hosted.image});
-  if(!v)comparisons.push(...chartCitations(r.id,chart,asOf));
-  if(timing)comparisons.push({source:'기준 구분',detail:timing,url:ref.url});
-  const summary=!v&&(hosted?hostedCloseFacts(r.id,asOf,ref,hosted):reportFacts(r.id,asOf));
-  const useNote=!v&&referenceUseNote(chart,hosted,summary,asOf);
-  if(summary){
-   const text=[summary.basis,summary.kind,...(summary.perSource?[]:summary.facts.map(pair=>pair.join(' ')))].join(' · ');
-   for(const [i,{label,url}] of summary.citations.entries())
-    comparisons.push({source:i?'근거':'핵심 수치',detail:i?label:text+' · '+label,url});
-  }
+  const {comparisons,hosted,evidence,useNote}=routeEvidence(r.id,ref,asOf,!!v,chart);
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const receipts=row.reviewLinks??[];
   const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,hosted?.url,window?.url,ref?.comparisonUrl,...comparisons.flatMap(c=>[c.url,c.comparisonUrl]),...links,...receipts.map(c=>c.url)].filter(Boolean))];

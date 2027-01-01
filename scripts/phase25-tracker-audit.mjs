@@ -420,8 +420,8 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
   const releaseFor=releaseLookup(rows);
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
+   const receipt=inputPairSource(row,rows.at(-1).date);
    if(row){
-    const receipt=inputPairSource(row,rows.at(-1).date);
     const [file,ticker]=publicSeries[id]??[];
     if(!receipt||receipt.file!==file+'.json'||receipt.ticker!==ticker)
      throw Error(id+' 직접 입력 게시 파일·종목 코드 대조 필요');
@@ -435,6 +435,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false,compareR
    const connection={...(roles.get(id).sessionEvidence&&{sessionEvidence:roles.get(id).sessionEvidence}),route:item?.binding?.route??null,rows:item?.rows?.length??0,
     exclusion:coverage.excluded.find(d=>d.id===id)?.reason??null,
     ...(reviewLinks.length?{reviewLinks}:{}),
+    ...(receipt&&{inputCitation:{source:receipt.source,url:receipt.url,detail:receipt.detail}}),
     release:releaseFor(id,reference?.date,row?undefined:reference),
     caseCounts,
     separateHistory:caseCounts?separateHistory:referenceCoverage(id,previous,selected.cases,rows.at(-1).date)};
