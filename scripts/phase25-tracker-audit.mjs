@@ -168,29 +168,34 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
    // Record only dates and public provenance. Never turn a later close into a prior observation.
    const indexPrior=previous?.get(end);
    const offset=j>=1&&indexPrior&&(indexPrior!==rows[j-1].date||end!==rows[j].date);
-   const record=reason=>{
-    caseInputs?.push({id:input.id,end,reason,file:file+'.json',ticker,
+   const record=(reason,status)=>{
+    if(input.caseDirections){
+     const item=input.caseDirections[i];
+     if(item?.end!==end||item.status!==status||item.from!==(reason?undefined:rows[j-1].date)||
+        item.to!==(reason?undefined:rows[j].date))throw Error(input.id+' 사례별 방향·관측일 불일치 '+end);
+    }
+    caseInputs?.push({id:input.id,end,reason,direction:reason?'비교 제외':({same:'같은 방향',opposite:'반대 방향',flat:'보합 포함'})[status],file:file+'.json',ticker,
      ...(!reason&&{from:rows[j-1].date,to:rows[j].date,fromValue:rows[j-1].value,toValue:rows[j].value,offset})});
     ledger?.push([input.id,ticker,file+'.json',input.source,'보고',rows[0]?.date,
     cases[i].start,end,rows[j-1]?.date,rows[j]?.date,reason?'중립':'비교',reason,...(previous?[indexPrior,!reason&&indexPrior?(offset?'관측일 다름':'일치'):'']:[])]);
    };
    if(j<1){
     shortEnds.push(end);
-    record(j<0?'게시 이력 시작 전':'관측 1건 · 직전값 없음');
+    record(j<0?'게시 이력 시작 전':'관측 1건 · 직전값 없음','short');
     continue;
    }
    const a=rows[j-1],b=rows[j];
    if(a.date===b.date||rows[j-2]?.date===a.date)throw Error(input.id+' 과거 비교 원행 중복 '+end);
    if((anchor&&(b.basis!==anchor.basis||b.quoteModel!==anchor.quoteModel))||interrupted(input.id,a,b)){
-    discontinuous++;record('기준 또는 시계열 단절');continue;
+    discontinuous++;record('기준 또는 시계열 단절','break');continue;
    }
-   if(!freshPair(a.date,b.date,end,age)){stale++;record('허용 간격 초과');continue;}
+   if(!freshPair(a.date,b.date,end,age)){stale++;record('허용 간격 초과','stale');continue;}
    if(!a.eligible||!b.eligible||!Number.isFinite(a.value)||!Number.isFinite(b.value))
     throw Error(input.id+' 과거 비교 원행 확인 필요 '+end);
    if(offset)offsets.push({indexPrior,end,prior:a.date,last:b.date});
-   record('');
    count++;
    const vote=input.signs[0]*Math.sign(b.value-a.value);
+   record('',vote>0?'same':vote<0?'opposite':'flat');
    if(vote===1)same++;
    if(vote===-1)opposite++;
    expected[i]+=0.5*vote/groups.get(input.group)/groups.size;

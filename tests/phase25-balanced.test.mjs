@@ -1416,6 +1416,11 @@ test('public direction totals exclude missing pairs and separate flat votes',()=
  item.rows[12].value=180;
  const result=weigh(new Map([[item.id,item]]),matches,date(29),true);
  assert.deepEqual(result.used[0].directions,{same:17,opposite:1,flat:1});
+ const history=result.used[0].caseDirections;
+ assert.deepEqual(history[4],{end:date(5),status:'break'});
+ assert.deepEqual(history[7],{end:date(8),from:date(7),to:date(8),status:'flat'});
+ assert.equal(history[11].status,'opposite');
+ assert.deepEqual(history.map(v=>v.end),matches.map(v=>v.end));
  assert.equal(result.used[0].comparable,19);
  assert.equal(result.weights.filter(w=>w===1).length,2);
 });

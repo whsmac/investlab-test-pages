@@ -179,14 +179,26 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   // historical rows or change the alignment and group weights.
   const missing=!comparison&&Number.isFinite(current.previousValue)?
    {total:matches.length,short:0,discontinuous:0,stale:0}:null;
-  const shortHistory={ends:[]},sessionOffsets=[];
+  const shortHistory={ends:[]},sessionOffsets=[],caseDirections=[];
   let otherEdition=0;
   const past=matches.map(m=>{
+   const short=missing?.short,stale=missing?.stale;
    const previous=comparison?read(m.end):read(m.end,missing,shortHistory);
    if(previous&&(previous.source!==current.source||previous.estimated!==current.estimated)){
     otherEdition++;
-    if(missing)missing.discontinuous++;
+    if(missing){
+     missing.discontinuous++;
+     caseDirections.push({end:m.end,status:'break'});
+    }
     return null;
+   }
+   if(missing){
+    // Store dates and category only. Public quotes stay in the original series.
+    if(previous){
+     const vote=current.signs[0]*previous.signs[0];
+     caseDirections.push({end:m.end,from:previous.previousDate,to:previous.date,
+      status:vote>0?'same':vote<0?'opposite':'flat'});
+    }else caseDirections.push({end:m.end,status:missing.short>short?'short':missing.stale>stale?'stale':'break'});
    }
    if(missing&&previous&&m.indexPrior&&(m.indexPrior!==previous.previousDate||m.end!==previous.date)){
     sessionOffsets.push({indexPrior:m.indexPrior,end:m.end,prior:previous.previousDate,last:previous.date});
@@ -201,7 +213,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   // Count only scalar public comparisons already used for the vote.
   const directions=missing?{same:0,opposite:0,flat:0}:null;
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
-    comparable,...(missing&&{windows:missing,directions}),...current,
+    comparable,...(missing&&{windows:missing,directions,caseDirections}),...current,
     ...(sessionOffsets.length&&{sessionOffsets}),...(shortHistory.ends.length&&{shortHistory})});
   past.forEach((p,i)=>{
    if(!p)return;

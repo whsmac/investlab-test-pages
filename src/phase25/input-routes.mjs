@@ -426,6 +426,23 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  };
 }
 
+function caseDirectionList(parent,input){
+ const rows=input.caseDirections;
+ if(!rows?.length||rows.length!==input.windows.total)return;
+ const labels={same:'같은 방향',opposite:'반대 방향',flat:'보합 포함',
+  short:'관측 쌍 부족',stale:'허용 간격 초과',break:'출처·기준 또는 시계열 단절'};
+ const drawer=fold(parent,'사례 종료일별 비교 · '+rows.length+'건');
+ const list=el(drawer,'ol');
+ list.className='case-directions';
+ for(const {end,from,to,status} of [...rows].sort((a,b)=>b.end.localeCompare(a.end))){
+  const cell=el(list,'li');
+  cell.dataset.result=status;
+  el(cell,'time',end).dateTime=end;
+  el(cell,'b',from?labels[status]:'비교 제외');
+  el(cell,'span',from?'관측 '+from+' → '+to:labels[status]);
+ }
+}
+
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut,state={}){
  const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
@@ -727,6 +744,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
       el(cell,'dd',n+'건');
      }
      if(input.windows.short)el(stats,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
+     caseDirectionList(stats,input);
      el(stats,'small','두 시점의 지표 변화 방향을 비교합니다. 보합과 비교 제외 사례는 가중치 조정에 기여하지 않습니다.');
     }
     const receipt=fold(provenance,'직접 입력 근거 · '+pair.ticker);

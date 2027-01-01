@@ -208,3 +208,10 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .route-directions>div{padding:8px 12px;border:1px solid var(--edge);border-radius:8px;background:#101c30}
 .route-directions dt{color:#c3d2e8;font-size:14px}
 .route-directions dd{margin:0;color:white;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.case-directions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.case-directions li{display:grid;grid-template-columns:1fr auto;gap:4px;padding:10px;background:#101c30;border-inline-start:3px solid currentColor;color:#afbed3;font-size:15px}
+.case-directions [data-result=same]{color:#64e6cd}
+.case-directions [data-result=opposite]{color:#ffc47d}
+.case-directions time{color:#f1f6ff}
+.case-directions span{grid-column:1/-1;color:#c3d2e8;font-size:14px}
+.case-directions li>b{color:inherit;font-size:15px}
