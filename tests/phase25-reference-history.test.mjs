@@ -1017,6 +1017,10 @@ test('H.4.1 comparisons respect post-close publication and separate the weekly b
   const context=day=>displayComparisonContext({route:{id},reference:ref(day)},day,referencePlot(id,day));
   assert.match(context(before),/^2026-12-16 수요일 잔액 .*2026-12-17 발표/);
   assert.doesNotMatch(ref(before).note,/같은 주 평균/);
+  const points=referencePlot(id,after).samples;
+  const receipt=points.at(-1).balance.priorReceipt;
+  assert.equal(receipt.url,'https://www.federalreserve.gov/releases/h41/20261217/');
+  assert.ok(receipt.detail.includes('2026-12-16 수요일 잔액 '+points.at(-2).value.toLocaleString('ko-KR')+' USD 백만 (보고)'));
   assert.equal(context(after).includes('주간 평균과 방향 반대'),!!delta);
   if(!delta){
    assert.doesNotMatch(ref(after).note,/같은 주 평균/);

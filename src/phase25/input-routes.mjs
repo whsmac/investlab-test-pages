@@ -227,6 +227,7 @@ function chartCitations(id,chart,asOf){
  }
  if(p.upperUrl)refs.push({source:p.source,detail:'상한 원문',url:p.upperUrl});
  if(priorUrl&&priorUrl!==p.url)refs.push({source:'직전 관측',detail:'그래프 비교 원문',url:priorUrl});
+ if(p.balance?.priorReceipt)refs.push(p.balance.priorReceipt);
  if(p.decision)refs.push({source:'적용 결정',detail:p.decision.detail,url:p.decision.url});
  if(p.release)refs.push({source:p.release.agency,url:p.release.link,
   detail:p.release.day+(p.release.afterClose?' 장 마감 후':'')+' 발표 · 최초 발표값 여부 미확인'});
@@ -1302,6 +1303,12 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     el(figure,'b',[r.label,chart.basis,chart.kind,input?'입력값 이력':'참고 전용'].filter(Boolean).join(' · '));
     const formatValue=input?v=>publicValue({...input,fields:[v],unit:''}).trim():
      chart.samples?v=>referenceValue(r.id,v):undefined;
+    // Read the plotted series, not the headline (which can quote another edition).
+    const pointValue=i=>Object.entries(chart.lines).flatMap(([unit,line])=>{
+     if(!Number.isFinite(line[i]))return [];
+     const value=formatValue(line[i]);
+     return [unit.endsWith(' %')?unit.slice(0,-2)+' '+value+'%':value+' '+unit];
+    }).join(' / ');
     const canvasBox=el(figure,'div');
     const citation=chart.samples&&fold(figure,'선택한 관측값 출처');
     const stamp=citation&&el(citation.querySelector('summary'),'span');
@@ -1326,7 +1333,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      citation.querySelectorAll('a').forEach(a=>a.remove());
      const link=el(citation,'a');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-     link.textContent=source+' · '+detail;
+     link.textContent=[source,pointValue(i),detail].filter(Boolean).join(' · ');
      if(chart.pair&&chart.samples[i].endpoint&&chart.pair.url!==url){
       const file=el(citation,'a',' · 1.5 게시 파일 '+chart.pair.source+' ↗');
       file.href=chart.pair.url;file.target='_blank';file.rel='noopener noreferrer';
@@ -1342,6 +1349,11 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      if(crossCheck){
       const other=el(citation,'a',' · '+crossCheck.source+' · '+crossCheck.detail+' ↗');
       other.href=crossCheck.url;other.target='_blank';other.rel='noopener noreferrer';
+     }
+     if(balance?.priorReceipt){
+      const {source,detail,url}=balance.priorReceipt;
+      const previous=el(citation,'a',' · '+source+' · '+detail+' ↗');
+      previous.href=url;previous.target='_blank';previous.rel='noopener noreferrer';
      }
      if(upperUrl){
       const upper=el(citation,'a');
@@ -1368,7 +1380,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      if(!citation.isConnected||!citation.open)return;
      if(!dates){
       dates=select(citation,'관측일 선택',chart.labels.map((label,i)=>
-       label+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
+       [label,pointValue(i)].filter(Boolean).join(' · ')+(chart.samples[i].endpoint?' · '+chart.samples[i].endpoint:'')+(chart.samples[i].sameSource?' · 동일 출처 비교':'')));
       dates.onchange=()=>selectPoint(dates.selectedIndex);
       const jump=el(citation,'button','↑ 선택한 지점으로');
       jump.type='button';

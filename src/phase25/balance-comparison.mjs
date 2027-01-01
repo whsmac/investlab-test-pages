@@ -33,6 +33,14 @@ export function balanceComparisons(id,plot,asOf){
   const prior=plot.labels[i-1];
   const detail=basis+' · '+prior+' 대비 '+signed(delta)+' '+unit+' (계산)';
   b.balance={prior,delta,unit,detail};
+  // FRED uses a stable series URL. Link the dated Board release separately.
+  const release=a.release;
+  if(weekly&&prior===a.date&&validDay(release?.day)&&release.day>=a.date&&release.day<asOf&&
+     release.day<b.release?.day&&release.link==='https://www.federalreserve.gov/releases/h41/'+release.day.replaceAll('-','')+'/'){
+   b.balance.priorReceipt={source:'전주 H.4.1',url:release.link,
+    detail:prior+' 수요일 잔액 '+a.value.toLocaleString('ko-KR')+' '+unit+' (보고) · '+
+     release.day+(release.afterClose?' 장 마감 후':'')+' 발표 · 최초 발표값 여부 미확인'};
+  }
   const ref=weekly&&reviewedWeek(id,b.date,b.value,b.release,asOf);
   if(!ref)continue;
   const {average,averageWeeklyChange:change}=ref;
