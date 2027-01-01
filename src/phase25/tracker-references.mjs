@@ -4,7 +4,7 @@ import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
-import {roundedFlow,clientBreakdown} from './fund-flow-reference.mjs';
+import {roundedFlow,clientBreakdown,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {pairedReports,pairSummary} from './paired-reports.mjs';
@@ -15,7 +15,6 @@ import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} fr
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {dashboardNote,dashboardReports} from './dashboard-valuation.mjs';
-import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
 import {HY_BOUNDARY_SOURCES} from '../market/phase15-hy-boundary-local-report.mjs';
@@ -489,10 +488,13 @@ function referenceComparisons(id,asOf){
     (r.basis?' · '+r.basis:'')+publicationNote(r.published,asOf)});
   }
   for(const r of [...l.otherVintages,l.priorVintage]){
-   const earlier=l.points.find(p=>p.date===r.date&&p.published<r.published);
-   reports.push({source:l.source,url:r.url,detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
+   const pair=fundReportPair(r);
+   const earlier=pair?.first;
+   reports.push({source:l.source,url:r.url,
+    ...(pair?{comparisonSource:pair.comparisonSource,comparisonUrl:pair.comparisonUrl}:{}),
+    detail:r.date+' 종료 주간 · '+r.published+' 후속 보도 · '+l.kind+
     ' · 미국 주식형 펀드 순유입 '+(roundedFlow(r)?'약 ':'')+r.value+' 십억 USD'+
-    (earlier?' · '+earlier.published+' 보도 '+earlier.value+' 십억 USD와 차이':'')+
+    (earlier?' · '+earlier.published+' 보도 '+earlier.value+' 십억 USD와 차이 · '+pair.note:'')+
     (r.basis?' · '+r.basis:'')+' · 덮어쓰기 및 중복 집계 제외'+publicationNote(r.published,asOf)});
   }
  }

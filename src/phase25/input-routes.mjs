@@ -1632,10 +1632,12 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
 // verbatim and group consecutive source citations only when necessary.
 function referenceText(note,comparisons,urls){
  const limit=32767;
- const render=(group,indexed)=>[note,...comparisons.map(({source,detail,url},i)=>{
+ const render=(group,indexed)=>[note,...comparisons.map(({source,detail,url,comparisonSource,comparisonUrl},i)=>{
   const prefix=group&&i>0&&source===comparisons[i-1].source?'':source+' · ';
   const link=indexed&&url&&(indexed==='all'||!prefix)?'참고 링크 '+(urls.indexOf(url)+1)+'번':url;
-  return prefix+detail+' · '+link;
+  const other=comparisonUrl&&comparisonSource&&comparisonUrl!==url?
+   ' · '+comparisonSource+' · 참고 링크 '+(urls.indexOf(comparisonUrl)+1)+'번':'';
+  return prefix+detail+' · '+link+other;
  })].filter(Boolean).join(' / ');
  const text=render(false,false);
  if(text.length<=limit)return text;
@@ -1699,7 +1701,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   }
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const receipts=row.reviewLinks??[];
-  const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,hosted?.url,window?.url,ref?.comparisonUrl,...comparisons.map(c=>c.url),...links,...receipts.map(c=>c.url)].filter(Boolean))];
+  const urls=[...new Set([v?.url,v?.secondUrl,pair?.url,hosted?.url,window?.url,ref?.comparisonUrl,...comparisons.flatMap(c=>[c.url,c.comparisonUrl]),...links,...receipts.map(c=>c.url)].filter(Boolean))];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
   const state=review?.items.find(v=>v.id===r.id);
   if(state)check[2]=[check[2],review.checkedOn+' '+state.label,state.required&&'1.5 B690 대조 대상 '+state.required,state.reason,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');

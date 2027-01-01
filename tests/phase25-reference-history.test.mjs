@@ -1206,3 +1206,32 @@ test('외부 그래프의 날짜 없는 직전값 대신 보관 종가 두 건�
  assert.ok(!etf.exclusions.join(' ').includes('12-28'));
  assert.equal(reportFacts('btc_etf','2026-12-28').exclusions,undefined);
 });
+
+test('weekly Lipper re-quotes link to the same week without revising the cutoff',async()=>{
+ const {fundReportPair,fundFlowAt,fundFlowFacts}=await import('../src/phase25/fund-flow-reference.mjs');
+ const {LIPPER_US_EQUITY:fund}=await import('../src/market/phase15-use-followup.mjs');
+ const later=[...fund.otherVintages,fund.priorVintage];
+ const pairs=later.map(p=>fundReportPair(p));
+ assert.equal(new Set(later.map(p=>p.date)).size,20);
+ assert.equal(pairs.filter(p=>p.note.includes('차액 산출 보류')).length,3);
+ assert.equal(pairs.filter(p=>p.note.includes('전주 대비 아님')).length,19);
+ const first=pairs[0].first;
+ assert.equal(fundReportPair(later[0],[first,first]),undefined);
+ assert.equal(fundReportPair({...later[0],published:first.published}),undefined);
+ assert.equal(fundReportPair({...later[0],url:''}),undefined);
+ assert.equal(fundFlowAt('2026-12-28').change,null);
+ assert.match(fundFlowFacts('2026-12-28').citations.at(-1).label,/같은 주간 보도값 차이 0\.55/);
+ const day='2026-12-29';
+ assert.equal(fundFlowAt(day).change,42.55);
+ const {inputRoutes,routeCsv}=await import('../src/phase25/input-routes.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day);
+ const cells=routeCsv(rows,'NDX',day,'v3').split('\r\n').find(l=>l.includes('"institutional_buying"')).split('","');
+ const urls=cells[14].split(' ');
+ const reports=rows.find(r=>r.route.id==='institutional_buying').reference.comparisons.filter(c=>c.comparisonSource?.endsWith('앞선 보도'));
+ assert.equal(reports.length,22);
+ for(const c of reports){
+  const index=urls.indexOf(c.comparisonUrl);
+  assert.ok(index>=0);
+  assert.ok(cells[25].includes(c.comparisonSource+' · 참고 링크 '+(index+1)+'번'));
+ }
+});

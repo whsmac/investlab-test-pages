@@ -5,6 +5,22 @@ import {trackerAges} from './tracker-model.mjs';
 
 // Reuters rounded its later account of the week ended September 9.
 export const roundedFlow=p=>p.date==='2026-09-09'&&p.published==='2026-09-18'&&p.value===-32;
+// Match by the week being reported. A single article can cover two weeks,
+// and a week can be quoted again in more than one subsequent article.
+export function fundReportPair(later,rows=fund.points){
+ const valid=p=>validDay(p?.date)&&validDay(p.published)&&p.date<=p.published&&
+  Number.isFinite(p.value)&&p.url?.startsWith('https://');
+ if(!valid(later))return;
+ const matches=rows.filter(p=>p.date===later.date);
+ const [first]=matches;
+ if(matches.length!==1||!valid(first)||first.published>=later.published||
+    first.url===later.url||first.value===later.value)return;
+ const precision=roundedFlow(later)||first.basis?.includes('정밀도');
+ const difference=Math.abs(Math.round(later.value*100)-Math.round(first.value*100))/100;
+ const note=precision?'표시 정밀도 차이 · 차액 산출 보류':
+  '같은 주간 보도값 차이 '+difference.toFixed(2)+' 십억 USD · 전주 대비 아님';
+ return {first,note,comparisonSource:first.published+' 앞선 보도',comparisonUrl:first.url};
+}
 
 // A dated news report does not establish that it was available at that
 // day's close. Never overwrite the original or look past a disputed week.
@@ -19,7 +35,8 @@ export function fundFlowAt(asOf){
  const conflicts=[...fund.otherVintages,fund.priorVintage].filter(r=>known(r)&&
   [prior,latest].some(p=>p.date===r.date&&p.value!==r.value));
  const change=conflicts.length?null:Number((latest.value-prior.value).toFixed(2));
- const summary=conflicts.length?'후속 보도 수치 불일치 · 증감 보류':
+ const summary=conflicts.length?['후속 보도 수치 불일치 · 증감 보류',
+   ...conflicts.map(r=>{const pair=fundReportPair(r);return pair&&r.date+' 종료 · '+pair.note;})].filter(Boolean).join(' · '):
   '전주 대비 '+(change>0?'+':'')+change.toFixed(2)+' 십억 USD';
  const describe=r=>r.date+' 종료 '+r.value+' ('+r.published+' 보도)';
  return {prior,latest,change,conflicts,observations:rows.length,source:fund.source,kind:fund.kind,
@@ -43,7 +60,8 @@ export function fundFlowFacts(asOf){
   timing:reports.map(p=>p.published).sort().at(-1)+' 보도까지 · 기준일 전 공개분 · ICI와 합산 및 모델 입력 제외',
   facts,links:[...new Set(reports.map(p=>p.url))],
   citations:reports.map((p,i)=>({label:source+' · '+p.date+' 종료 주간 · '+p.published+
-   (i<2?' 보도':' 후속 보도')+' · '+amount(p),url:p.url}))};
+   (i<2?' 보도':' 후속 보도')+' · '+amount(p)+
+   (i<2?'':' · '+(fundReportPair(p)?.note??'차액 산출 보류')),url:p.url}))};
 }
 
 // The reported net is authoritative for the citation. Component arithmetic
