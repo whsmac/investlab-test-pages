@@ -119,7 +119,7 @@ const hbmReferences=referenceSet([
 // Strip link fragments and tracking parameters, keeping the article path.
 const articleKey=v=>typeof v==='string'?referenceKey(v).split(/[?#]/,1)[0].replace(/\/$/,''):null;
 const forecastArticles=new Set([
- ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying'].includes(f.id)&&f.kind?.includes('추정')).map(f=>f.url),
+ ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying','pension_buying'].includes(f.id)&&f.kind?.includes('추정')).flatMap(f=>[f.url,...(f.corroboration??[])]),
  GS_FLOW.url,CTA_CORROBORATED_REFERENCE.corroboration.url,CTA_CORROBORATED_REFERENCE.modelDateSource.url,
  PENSION_MID_REVISION.corroboration.url,PENSION_MID_REVISION.alternate.url,...[...CTA_EARLIER_REPORTS,...CTA_PUBLIC_REFERENCE.points].map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,CTA_PUBLIC_REFERENCE.latestRange.url,RETAIL_REPORT.url,
  PENSION_NOVEMBER_REPORT.url,PENSION_PRIOR_REPORTS.month.url,PENSION_PRIOR_REPORTS.quarter.url,PENSION_PRIOR_REPORTS.quarter.corroborationUrl,

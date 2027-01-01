@@ -482,8 +482,11 @@ test('6f5e3bb keeps secondary conflicts and independent estimates outside the di
  assert.ok(nq.comparisons.some(c=>c.url.includes('help.yahoo.com')&&c.detail.includes('시간별 스냅샷')));
  assert.ok(nq.comparisons.some(c=>c.url.includes('cmegroup.com')&&c.detail.includes('일별 공보')));
  assert.equal(nq.display,'28021.25 pt');
- assert.ok(nq.comparisons.some(c=>c.url.includes('littlebirdtrading.com')&&
-  /28201.50 pt .*28021.25 pt .*2026-12-30 28008.00 pt .*전망 기준일 이후/.test(c.detail)));
+ const pair=nq.comparisons.find(c=>c.url.includes('profitabul.com')&&c.detail.startsWith('2026-12-29 정규장'));
+ assert.match(pair.comparisonUrl,/littlebirdtrading\.com/);
+ assert.match(pair.detail,/28021\.25 pt .*28201\.50 pt .*180\.25 pt .*전망 기준일 이후 확인/);
+ const later=nq.comparisons.find(c=>c.url===pair.comparisonUrl);
+ assert.match(later.detail,/2026-12-29까지 공통 관측 6일 중 6일 불일치.*2026-12-30 정규장 마감 보고 28008\.00 pt .*전망 기준일 이후 관측/);
  assert.match(ref('nasdaq100_growth_margin').note,/구성사 기준 2026-12-30 · 2026-12-31 확인.*전망 기준일 이후 확인/);
  assert.match(ref('nasdaq100_growth_margin').comparisons[0].detail,/자료 기준 · 성장률 산정일 미확인/);
  assert.match(cnn.kind,/종가 미확정/);

@@ -97,3 +97,24 @@ test('client differences require distinct earlier publications with aligned nume
  assert.equal(clientWeekTotal(s,s.ytd.published),undefined);
  assert.equal(clientWeekTotal({...s,unit:'USD'},asOf),undefined);
 });
+
+test('one pension estimate, its components and republication retain separate information dates',async()=>{
+ const {PUBLIC_FACTS}=await import('../src/market/phase15-public-evidence.mjs');
+ const {pensionBreakdown}=await import('../src/phase25/flow-editions.mjs');
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const revision=follow.PENSION_REVISION_REFERENCE;
+ const fact=PUBLIC_FACTS.find(f=>f.url===revision.priorBreakdown.url);
+ const entry=date=>{
+  const rows=trackerReference('pension_buying',null,null,date).comparisons.filter(c=>c.url===fact.url);
+  assert.equal(rows.length,1);
+  return rows[0];
+ };
+ assert.equal(entry('2026-12-27').comparisonUrl,undefined);
+ const r=entry('2026-12-28');
+ assert.equal(r.comparisonUrl,fact.corroboration[0]);
+ assert.match(r.detail,/모델 기준일 미확인.*월말 매수 21.*분기말 매수 42.*구성액 합계 63.*보도 총액 일치/);
+ assert.match(entry('2026-12-30').detail,/12-15 전망 추정 내역 .*12-30 후속 보도/);
+ assert.ok(alternativeInput({id:fact.id,rows:[{sourceUrl:r.comparisonUrl+'?ref=archive'}]}));
+ assert.match(pensionBreakdown({...fact,value:64},asOf).detail,/총액과 불일치/);
+ assert.match(pensionBreakdown({...fact,unit:'USD'},asOf).detail,/확인 보류/);
+});

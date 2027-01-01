@@ -1,7 +1,7 @@
 import {gpuMonthCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
-import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
+import {modelDateReceipt,pensionEditions,pensionBreakdown} from './flow-editions.mjs';
 import {btcReview} from './btc-daily.mjs';
 import {verifiedEtfTotals,etfSessions} from './etf-reconciliation.mjs';
 import {cftcArchive,earlierGpuOffer} from './archived-reports.mjs';
@@ -453,11 +453,13 @@ function referenceComparisons(id,asOf){
  if(id==='algo_buying')return ctaReports(asOf);
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  const facts=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value));
- const reports=facts.filter(f=>id!=='pension_buying'||f.url!==PENSION_MID_REVISION.url||f.value!==PENSION_MID_REVISION.value).map(f=>({
-  url:f.url,source:f.source,
-  detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,'기준일 '+(f.asOf??'미확인'),
-   '보도 '+f.publishedOn,f.population,f.note].filter(Boolean).join(' · ')+publicationNote(f.publishedOn,asOf)
- }));
+ const reports=facts.filter(f=>id!=='pension_buying'||f.url!==PENSION_MID_REVISION.url||f.value!==PENSION_MID_REVISION.value).map(f=>{
+  const parts=pensionBreakdown(f,asOf);
+  return {url:f.url,source:f.source,
+   ...(parts?.comparisonUrl&&{comparisonSource:parts.comparisonSource,comparisonUrl:parts.comparisonUrl}),
+   detail:[f.metric,f.value+' '+f.unit,f.kind,f.target,parts?.detail??'기준일 '+(f.asOf??'미확인'),
+    '보도 '+f.publishedOn,f.population,parts?'32 십억 USD 전망과 시작일·잔여 기간·메모 동일성 미확인 · 직접 차감 제외':f.note].filter(Boolean).join(' · ')+publicationNote(f.publishedOn,asOf)};
+ });
  if(id==='retail_buying'){
   const {source,url,published,points}=RETAIL_REPORT;
   const [a,b]=points;
@@ -494,15 +496,12 @@ function referenceComparisons(id,asOf){
  }
  if(id==='pension_buying'){
   const mid=PENSION_MID_REVISION;
-  const r=PENSION_REVISION_REFERENCE,b=r.priorBreakdown,d=r.latestDirection;
-  const firstDate=!asOf||asOf>=r.published?r.priorDate+' 전망 추정 내역 ('+r.published+' 후속 보도 기준)':'모델 기준일 미확인 · 전망 추정 내역';
+  const r=PENSION_REVISION_REFERENCE,d=r.latestDirection;
   reports.push(...pensionCitations(asOf),
    {source:r.source,url:r.url,
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
     ' → '+mid.date+' '+mid.value+' → '+r.date+' '+r.value+' 십억 USD · '+r.target+' 대상 · 수정 전망은 월말 '+d.monthly+'·분기말 '+d.quarterly+
-    ' (각 금액 미확인) · 같은 목표일의 수정 전망 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)},
-   {source:b.source,url:b.url,detail:b.published+' 보도 · '+r.target+' 대상 · '+firstDate+' · 월말 매수 '+
-    b.monthly+' · 분기말 매수 '+b.quarterly+' 십억 USD · 기존 전망의 구성액으로 중복 합산 제외'+publicationNote(b.published,asOf)});
+    ' (각 금액 미확인) · 같은 목표일의 수정 전망 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)});
   reports.push(...pensionReports(asOf));
  }
  // One article can report several observation weeks. Match the full

@@ -1,3 +1,4 @@
+import {PUBLIC_FACTS} from '../src/market/phase15-public-evidence.mjs';
 import {btcDaily} from '../src/phase25/btc-daily.mjs';
 import {curatedEditions} from '../src/market/phase15-curated-report-policy.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
@@ -50,7 +51,7 @@ async function sourceModules(scope='major'){
   if(scope==='rates')return await Promise.all([load('public-gap-followup'),load('index-public-history'),load('official-gap-keys'),load('recurring-receipts')]);
   return await Promise.all([load('tracker-layout'),load('overview-model'),load('registry'),
    load('dashboard-reference'),load('use-followup'),load('public-gap-followup'),load('memory-spot-reference'),
-   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts'),load('hy-boundary-local-report')]);
+   load('btc-farside-audit'),load('ndx-valuation-report'),load('index-public-history'),load('btc-etf-local-history'),load('annual-preview'),import(pathToFileURL(join(dir,'src/ui/phase15-tracker-layout.mjs')).href),load('public-scalar-history'),load('recurring-receipts'),load('finra-reference'),load('h41-basis-reference'),load('cdx-public-daily'),load('ap-close-local-report'),load('memory-spot-prior-report'),load('yahoo-vix'),load('curated-report-policy'),load('curated-report-receipts'),load('hy-boundary-local-report'),load('public-evidence')]);
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
@@ -354,7 +355,9 @@ export async function majorCsv(items,results,report='major',checkChart,fx){
  const funds=[['1.5 배포 기준','지수','전망 기준일',...fundColumns]];
  const review=[['1.5 배포 기준','지수','전망 기준일',...flowColumns]];
  const [{TRACKER_LAYOUT,BUYING_SUPPLEMENT_IDS},{majorIndexModel,MAJOR_INDEX_IDS},{PERIODS},
-  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated,hyArchive]=await sourceModules();
+  dashboard,follow,gap,{MEMORY_SPOT:spot},flows,{NDX_XTB_REPORT:xtb},history,coin,{preview2027},{cnnTrackerView,chipPriceViews,DRAM_LATEST_PUBLIC,DRAM_PREVIOUS_PUBLIC},scalars,receipts,finra,h41,cdx,ap,priorSpot,yahooVix,policy,curated,hyArchive,evidence]=await sourceModules();
+ const flowFacts=rows=>rows.filter(r=>['pension_buying','institutional_buying','retail_buying'].includes(r.id));
+ assert.deepStrictEqual(flowFacts(PUBLIC_FACTS),flowFacts(evidence.PUBLIC_FACTS),'1.5 수급 보도 근거 불일치');
  for(const id of ['gpu_price','btc_etf']){
   const belongs=r=>r.id===id;
   assert.deepStrictEqual(curatedEditions(id),policy.curatedEditions(id),id+' 1.5 보도판 불일치');
