@@ -1,8 +1,30 @@
 import unittest
-from scripts.phase25_replay_timing import held_source_timing, paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
+from scripts.phase25_replay_timing import reconcile_editions, held_source_timing, paired_scores, release_interval, window_decisions, evidence_columns, snapshot_reference, retained_windows, first_windows, shared_editions, match_inputs, coverage_summary
 
 
 class ReportTiming(unittest.TestCase):
+    def test_saved_wti_is_not_a_revision_until_the_close_is_final(self):
+        meta = dict(file='quotes.json', ticker='CL=F', generatedOn='2026-12-30',
+                    source='Yahoo Finance', kind='보고')
+        pair = dict(previous=79.89, current=78.93, unit='USD/배럴')
+        item = dict(meta, date='2026-12-29', previousDate='2026-12-28', pair=pair)
+        row = dict(id='wti', verifiedInput=item)
+        result = {'NDX': dict(indicators=[row])}
+        base = dict(meta, id='wti', unit=pair['unit'], olderGeneratedOn='2026-12-29')
+        a = dict(base, date=item['previousDate'], value=79.89, olderValue=79.89,
+                 status='일치', uses={'NDX 현재 직전': 1})
+        b = dict(base, date=item['date'], value=78.93, olderValue=80.39,
+                 status='선물 종가 확정 전', uses={'NDX 현재 입력': 1})
+        replay = dict(editionCheck=[a, b], periods={})
+        self.assertEqual(reconcile_editions(replay, result), {'일치': 1, '선물 종가 확정 전': 1})
+        self.assertIn('2026-12-29 관측분 선물 종가 확정 전', row['editionNote'])
+        for change in [dict(status='보고값 차이'), dict(value=80.39), dict(ticker='CL'),
+                       dict(uses={'NDX 현재 입력': 2}), dict(source='Yahoo')]:
+            with self.assertRaises(ValueError):
+                reconcile_editions(dict(replay, editionCheck=[a, dict(b, **change)]), result)
+        with self.assertRaises(ValueError):
+            reconcile_editions(dict(replay, editionCheck=[a, b, b]), result)
+
     def test_held_period_is_not_a_release_date(self):
         source = dict(source='Farside', checked='2026-12-29', url='https://farside.co.uk/')
         held = dict(first='2024-01-11', date='2026-12-24', checked=source['checked'],

@@ -648,6 +648,8 @@ def write_snapshot(results, stream):
             disagreement = (item.get('earlierReference') or {}).get('disagreement')
             if disagreement:
                 timing_note += ' · 수치 보류 · ' + ' / '.join(disagreement)
+            if item.get('editionNote'):
+                timing_note += ' · ' + item['editionNote']
             late_release = late.get('release') or {}
             yield [item['id'], item['label'], result['referenceAsOf'],
                    '직접 입력' if direct else '참고·보류', item['reviewRoute'],
@@ -706,6 +708,65 @@ def window_decisions(window, inputs, registered):
         if generated and day(generated) < evidence[key]['date']:
             raise ValueError('Observation after file generation: ' + key)
     return evidence
+
+
+def reconcile_editions(replay, results):
+    """Bind the two saved editions to each real use without counting reused quotes twice."""
+    points = {}
+    for p in replay['editionCheck']:
+        key = (p['id'], day(p['date']))
+        old, value = p['olderValue'], p['value']
+        generated, older = p['generatedOn'], p['olderGeneratedOn']
+        if (key in points or p['kind'] != '보고' or type(value) not in (int, float)
+                or not abs(value) < float('inf')
+                or (p['id'] != 'usdkrw' and not day(older) < day(generated))
+                or (p['id'] == 'wti' and key[1] >= generated)):
+            raise ValueError('Invalid edition observation: ' + str(key))
+        if old is None:
+            if p['status'] not in ('보관본에 없음', '보관본 보고값 확인 필요'):
+                raise ValueError('Missing earlier quote: ' + str(key))
+        else:
+            expected = ('선물 종가 확정 전' if p['id'] == 'wti' and key[1] >= older
+                        else '일치' if old == value else '보고값 차이')
+            if type(old) not in (int, float) or not abs(old) < float('inf') or p['status'] != expected:
+                raise ValueError('Invalid edition status: ' + str(key))
+        points[key] = p
+
+    uses = defaultdict(Counter)
+    for symbol, result in results.items():
+        rows = {r['id']: r for r in result['indicators']}
+        inputs = {k: r['verifiedInput'] for k, r in rows.items() if r['verifiedInput']}
+
+        def record(key, date, role, value=None):
+            p = points.get((key, date))
+            binding = inputs[key]
+            provider = 'Federal Reserve H.10 DEXKOUS' if key == 'usdkrw' else 'Yahoo Finance'
+            if (not p or any(p[k] != binding[k] for k in ('file', 'ticker', 'generatedOn'))
+                    or p['unit'] != binding['pair']['unit'] or p['source'] != provider
+                    or not binding['source'].startswith(provider) or (value is not None and p['value'] != value)):
+                raise ValueError('Edition binding mismatch: ' + key + ' ' + date)
+            uses[key, date][symbol + ' ' + role] += 1
+            return p['status']
+
+        for key, item in inputs.items():
+            prior = record(key, item['previousDate'], '현재 직전', item['pair']['previous'])
+            latest = record(key, item['date'], '현재 입력', item['pair']['current'])
+            edition = points[key, item['date']]['olderGeneratedOn'] or '생성일 미확인'
+            rows[key]['editionNote'] = (f'1.5 이전 보관본({edition}) 대조 · '
+                                        f"{item['previousDate']} 관측분 {prior} · {item['date']} 관측분 {latest}")
+        index = 'nasdaq100' if symbol == 'NDX' else 'sp500'
+        for period in replay['periods'].values():
+            for w in period[symbol]['windows']:
+                for key, e in window_decisions(w, inputs, set(rows)).items():
+                    d = w['decisions'][key]
+                    record(key, e['previousDate'], '모의 직전', d['previousValue'])
+                    record(key, e['date'], '모의 입력', d['value'])
+                record(index, w['asOf'], '기준 종가', w['base'])
+                for date in w['sessions']:
+                    record(index, date, '평가 종가', w['reported'] if date == w['through'] else None)
+    if points.keys() != uses.keys() or any(p['uses'] != dict(uses[k]) for k, p in points.items()):
+        raise ValueError('Edition usage mismatch')
+    return dict(Counter(p['status'] for p in points.values()))
 
 
 def release_interval(editions, previous, cutoff):
@@ -889,6 +950,8 @@ if __name__ == '__main__':
             result['forecastPath'] = path
             result['forecastScope'] = '트래커 방향 합의 v3 · 기준일 이후 10거래일 추정 · 지수 포인트'
     extra = {}
+    if 'editionCheck' in replay:
+        extra['editionCounts'] = reconcile_editions(replay, results)
     if 'savedTrends' in replay:
         extra['retained'] = retained_windows(replay['periods'], replay['savedTrends'])
     if paired or ('roles' in replay and any('sessions' in w for p in replay['periods'].values()
