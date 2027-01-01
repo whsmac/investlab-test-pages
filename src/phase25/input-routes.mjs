@@ -32,13 +32,31 @@ import {addTrend,priorQuote} from './indicator-trend.mjs';
 import {el,fold,select,plot} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
-function reviewLinks(receipt){
- if(!receipt)return [];
- // Only the public source metadata of reviewed receipts, never account rows.
- return [receipt,...receipt.extra].filter(r=>r.timing&&r.url?.startsWith('https://')).map(r=>({
-  url:r.url,label:[r===receipt?'정기 점검':'추가 대조',r.date,r.kind,new URL(r.url).hostname].join(' · '),
-  timing:[r.timing,r!==receipt&&receiptStatus(r)].filter(Boolean).join(' · ')
- }));
+function reviewLinks(receipt,checked,checkedOn){
+ const trail=checked?.trail;
+ // Preserve the last reviewed source through holidays and failed checks.
+ // Different dates on one URL are distinct observations, not extra votes.
+ const links=[],seen=new Set();
+ function add(r,scope,caption){
+  if(!r?.timing||!r.url?.startsWith('https://'))return;
+  const key=[r.date,r.url,r.kind,r.timing].join('|');
+  if(seen.has(key))return;
+  seen.add(key);
+  links.push({scope,url:r.url,
+   label:[caption,r.date,r.kind,new URL(r.url).hostname].join(' · '),
+   timing:[r.timing,scope!=='current'&&receiptStatus(r),
+    checked.id==='nasdaq100_futures'&&!r.kind.includes('정산')&&'공식 정산가 미확인',
+    checked.id==='btc_etf'&&r.url.startsWith('https://www.coinboss.com/')&&'CoinBoss 보고 · 출처 간 일치 판정과 별도',
+    scope==='archive'&&!receipt&&checkedOn+' KST '+checked.status,
+    scope==='archive'&&'보관 기록 · 수치 입력 제외'].filter(Boolean).join(' · ')});
+ }
+ add(receipt,'current','정기 점검');
+ for(const extra of receipt?.extra??[])add(extra,'extra','추가 대조');
+ if(trail){
+  if(trail.latest!==trail.byClose)add(trail.latest,'archive','이전 점검 관측');
+  add(trail.byClose,'archive','기준 종가까지 수집한 기록');
+ }
+ return links;
 }
 
 export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},asOf,now=new Date()){
@@ -47,7 +65,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
   return validDay(start)&&validDay(end)&&validDay(prior)&&start<=prior&&prior<end&&end<=asOf;
  });
  const review=intakeStatus(asOf,now);
- const fresh=new Map(review?.rows.filter(r=>r.outcome==='new-observation'&&r.date&&r.url?.startsWith('https://'))
+ const reviewed=new Map(review?.rows
   .map(r=>[r.id,r]));
  const direct=new Map(coverage.used.map(v=>[v.id,v]));
  const excluded=new Map(coverage.excluded.map(v=>[v.id,v.reason]));
@@ -73,7 +91,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
   // Compare public receipt dates only. A matching day does not verify a quote.
-  const receipt=!input&&fresh.get(id);
+  const checked=!input&&reviewed.get(id);
+  const receipt=checked?.outcome==='new-observation'&&checked.date&&checked.url?.startsWith('https://')?checked:null;
   const update=receipt&&[
    review.checkedOn+' KST 점검',new URL(receipt.url).hostname,
    receipt.date+' 관측',receipt.kind,
@@ -96,7 +115,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
    update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
-  return {route,input,window,sessions,role,sessionEvidence,separateHistory,caseCounts,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt)};
+  return {route,input,window,sessions,role,sessionEvidence,separateHistory,caseCounts,reason:input?null:reason,reference,reviewLinks:reviewLinks(receipt,checked,review?.checkedOn)};
  });
 }
 

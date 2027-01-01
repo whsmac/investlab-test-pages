@@ -140,9 +140,9 @@ test('관측일이 기준일 이내인 후속 수집 기록을 미래 관측과 
 test('정기 점검과 추가 대조 원문은 CSV에서 같은 주소를 재사용하고 수치 입력과 분리한다',()=>{
  const day='2026-12-29',at=new Date('2026-12-30T22:34:11.398Z');
  const rows=inputRoutes({used:[],excluded:[]},true,{},day,at);
- const linked=rows.filter(r=>r.reviewLinks.length);
+ const linked=rows.filter(r=>r.reviewLinks.some(l=>l.scope==='current'));
  assert.equal(linked.length,12);
- assert.equal(linked.flatMap(r=>r.reviewLinks).length,13);
+ assert.equal(linked.flatMap(r=>r.reviewLinks).filter(l=>l.scope!=='archive').length,13);
  const csv=routeCsv(rows,'SPX',day,'v3');
  const lines=csv.split('\r\n').slice(1);
  for(const row of linked){
@@ -411,4 +411,29 @@ test('January 2 holiday review keeps six later receipts separate from December 2
   assert.ok(!('value' in row));
  }
  assert.notEqual(intakeStatus(audit.asOf,new Date(+at-1)).checkedOn,audit.checkedOn);
+});
+
+test('휴일과 점검 실패에도 출처 이력은 남고 직접 입력과 중복 집계되지 않는다',()=>{
+ const at=new Date('2027-01-01T22:32:57.449Z'),day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,at);
+ const get=id=>rows.find(r=>r.route.id===id).reviewLinks;
+ const csv=routeCsv(rows,'NDX',day,'v3').split('\r\n').slice(1);
+ assert.equal(rows.filter(r=>get(r.route.id).length).length,39);
+ assert.equal(rows.filter(r=>r.reviewLinks.some(l=>l.scope==='current')).length,6);
+ assert.match(get('gpu_price')[0].timing,/2027-01-02 KST 점검 실패/);
+ assert.match(get('nasdaq100_futures')[0].timing,/공식 정산가 미확인/);
+ assert.match(get('btc_etf')[0].timing,/CoinBoss 보고/);
+ const sofr=get('sofr');
+ assert.equal(sofr.length,2);
+ assert.match(sofr[0].timing,/소급 제외/);
+ assert.match(sofr[1].label,/기준 종가까지 수집한 기록 · 2026-12-24/);
+ for(const [i,{reviewLinks}] of rows.entries()){
+  const cells=csv[i].slice(1,-1).split('","'),urls=cells[14].split(' ');
+  assert.equal(cells[18],'');
+  for(const link of reviewLinks){
+   assert.equal(urls.filter(u=>u===link.url).length,1);
+   assert.ok(cells[17].includes(link.label+' · '+link.timing+' · 참고 링크 '+(urls.indexOf(link.url)+1)+'번'));
+   assert.doesNotMatch(JSON.stringify(link),/phase15_|receiptKey|rowsSha|"value"/);
+  }
+ }
 });

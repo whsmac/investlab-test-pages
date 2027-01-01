@@ -62,6 +62,8 @@ export function coverageCsv(results){
    const side=point=>point?[point.label,point.date,point.value+' '+point.unit].join(' · '):'';
    if(d.used!==!!o||!!p.change===!!p.hold||!c||d.used&&(!c.route||!c.rows||c.exclusion))
     throw Error(symbol+' '+d.id+' 활용 상태 확인 필요');
+   // A single feed can cover both the cutoff and the holiday review.
+   const sources=[...new Set(c.reviewLinks?.map(link=>link.url))];
    rows.push([symbol,asOf,d.id,d.label,d.role,c.route,c.rows,d.reason,
     o?o.values.join(' / ')+' '+o.unit:r?.display,o?.date??r?.date,o?.classification??r?.kind,
     o?.source??r?.source,o?.url??r?.url,p.change??p.hold,h?.source,h?.url,h?.kind,h?.observations,
@@ -71,8 +73,8 @@ export function coverageCsv(results){
     h?.reports?.current.map(r=>r.date+' 마감 '+r.value+'점 ('+r.published+' 보도)').join(' / '),
     h?.reports?.current.map(r=>r.url).join(' / '),
     o?'':referenceAvailability(d.id,r,asOf).label,!o&&r?.conflict?'출처 충돌':'',
-    c.reviewLinks?.map(link=>link.label+' · '+link.timing).join(' / '),
-    c.reviewLinks?.map(link=>link.url).join(' / '),
+    c.reviewLinks?.map(link=>link.label+' · '+link.timing+' · 점검 원문 '+(sources.indexOf(link.url)+1)+'번').join(' / '),
+    sources.join(' / '),
     routeDisplay(o&&{id:d.id,fields:o.values,unit:o.unit},r),
     o?o.description:r?.note,
     o?'':[...new Set([r?.comparisonUrl,...(r?.comparisons??[]).map(p=>p.url)].filter(Boolean))].join(' '),
