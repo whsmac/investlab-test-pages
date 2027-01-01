@@ -1,3 +1,4 @@
+import {validDay} from '../market/phase15-model.mjs';
 import {DRAM_SPOT_PRIOR_REPORT as priorSpot} from '../market/phase15-memory-spot-prior-report.mjs';
 import {HBM4_ANNUAL_PRICE_REFERENCE as annual,HBM_TF_ROADSHOW_REFERENCE as road,
  MICRON_HBM_CONTRACT_DIRECTION as micron} from '../market/phase15-use-followup.mjs';
@@ -118,8 +119,36 @@ const morning=DRAM_PREVIOUS_PUBLIC.prior;
 // Customer quotes are cross-sectional. The older stack report shares a
 // source page with HBM3E, but neither the product nor the unit is the same.
 const outlook=hbm4.independent,followup=contract.corroboration;
+// The second report names NVIDIA only. Its "others" bucket cannot
+// confirm either of the two remaining customer estimates.
+export function hbmCustomerCheck(asOf,report=hbm4){
+ const {rows,independent:other}=report;
+ if(![asOf,report.reportDate,report.published].every(validDay)||report.reportDate>report.published||
+    report.published>=asOf||report.unit!=='USD/GB'||report.sku!=='HBM4'||!rows.length||
+    new Set(rows.map(r=>r.buyer)).size!==rows.length||
+    !rows.every(r=>r.buyer&&Number.isFinite(r.perGB)&&r.perGB>0&&r.perGB/8===r.perGb))return;
+ const conversion='단위 환산 (1 GB = 8 Gb) · '+rows.map(r=>r.buyer+' '+r.perGb).join(' / ')+' USD/Gb';
+ const price=rows.find(r=>r.buyer==='NVIDIA')?.perGB;
+ const [low,high]=other?.nvidia??[];
+ if(!price||other?.published!==report.published||!other.source||!other.url?.startsWith('https://')||
+    other.url===report.url||![low,high].every(Number.isFinite)||low<=0||low>high)return {note:conversion};
+ const position=price<low?'하회':price>high?'상회':'범위 내';
+ return {note:conversion+' · NVIDIA '+price+' USD/GB는 Fubon 전망 '+low+'~'+high+' USD/GB '+position+
+  ' · 기타 고객 범위는 개별 고객과 대조 제외',comparisonSource:other.source,comparisonUrl:other.url};
+}
+
+// Compare the published percentage to rounded annual estimates within
+// one edition. This is neither a forecast revision nor a spot return.
+export function blendedPriceCheck(asOf,report=road){
+ const {estimate2026:start,forecast2027:end,reportedGrowthPct:reported}=report.blended;
+ if(!validDay(asOf)||!validDay(report.published)||report.published>=asOf||report.unit!=='USD/Gb'||
+    ![start,end,reported].every(Number.isFinite)||start<=0||end<=0)return;
+ const rate=(end/start-1)*100;
+ return {note:'표시값 기준 혼합 가격 상승률 '+rate.toFixed(2)+'% (계산) · '+
+  (Math.round(rate)===reported?'정수 반올림 시 보도값 일치':'보도값과 차이 · 원수치 확인 보류')};
+}
 const hbm4Reports=[
- {source:hbm4.source,url:hbm4.url,published:hbm4.published,
+ {source:hbm4.source,url:hbm4.url,published:hbm4.published,check:hbmCustomerCheck,
   detail:hbm4.reportDate+' 보고서 인용 · '+hbm4.vendor+' '+hbm4.sku+' · '+hbm4.kind+' · '+
    hbm4.rows.map(r=>r.buyer+' '+r.perGB).join(' / ')+' '+hbm4.unit+' · '+hbm4.basis},
  {source:outlook.source,url:outlook.url,published:outlook.published,
@@ -144,7 +173,7 @@ const annualReferences=[
    ' · '+annual.kind+' · 기존 보도 대조 · 계약일·원계약 미확인 · 신규 체결 제외'},
  {source:prior.source,url:prior.url,published:prior.published,
   detail:'2027년 HBM 혼합 평균판매가격 전년 대비 +'+prior.reportedGrowthPct+'% 전망 · 기존 발표 재사용'},
- {source:road.source,url:road.url,published:road.published,
+ {source:road.source,url:road.url,published:road.published,check:blendedPriceCheck,
   detail:road.kind+' · '+road.unit+' · 혼합 평균판매가격 2026년 '+blended.estimate2026+' 추정 → 2027년 '+
    blended.forecast2027.toFixed(2)+' 전망 (보도 +'+blended.reportedGrowthPct+'%) · 기존 전망 유지 발언 · 수정폭 계산 제외 · '+
    'HBM4 2026년 '+generation.estimate2026Lower+' 이상 추정 → 2027년 '+generation.forecast2027Low+'~'+

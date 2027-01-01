@@ -206,10 +206,12 @@ function cnnReports(asOf){
 }
 
 function referenceComparisons(id,asOf){
- const chip=(chipReferences[id]??[]).map(({source,url,date,published,detail,changeNote})=>({
-  source,url,detail:detail+(changeNote&&validDay(asOf)&&date<=asOf?' · '+changeNote:'')+(published?' · '+published+' 발표'+publicationNote(published,asOf):
-   date&&asOf&&date>asOf?' · 전망 기준일 이후 자료':'')
- }));
+ const chip=(chipReferences[id]??[]).map(({source,url,date,published,detail,changeNote,check})=>{
+  const extra=check?.(asOf);
+  return {source,url,...(extra?.comparisonUrl&&{comparisonSource:extra.comparisonSource,comparisonUrl:extra.comparisonUrl}),
+   detail:detail+(extra?' · '+extra.note:'')+(changeNote&&validDay(asOf)&&date<=asOf?' · '+changeNote:'')+(published?' · '+published+' 발표'+publicationNote(published,asOf):
+   date&&asOf&&date>asOf?' · 전망 기준일 이후 자료':'')};
+ });
  if(id==='dram_price'||id==='nand_price')return chip;
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
