@@ -9,7 +9,7 @@ import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
 import {caseDifference} from './case-reports.mjs';
 import {directReader,directionLabels,directionReason,dateReview,publicCsv} from './case-date.mjs';
-import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
+import {issuedValue,publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -283,9 +283,70 @@ export function observationContext({input,reference:ref,route},asOf,chart){
  }
 }
 
+function saveRouteCsv(csv,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=name;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+// An earlier observation recovered later is evidence, never an issued input.
+export function observationSplit({route,input,reference:ref},asOf){
+ if(input){
+  const value=validDay(input.date)&&input.date<=asOf&&input.id===route.id?issuedValue(input):'';
+  return value?{value,date:input.date,kind:'보고',source:input.source,url:input.publicSourceUrl,note:'직접 입력'}:{note:'공개 입력값 확인 보류'};
+ }
+ if(!ref)return {note:'참고값 미확인'};
+ const timing=referenceAvailability(route.id,ref,asOf);
+ if(!timing.later){
+  const held=!!ref.conflict;
+  return {date:ref.date,value:held?'':ref.display,kind:ref.kind,source:ref.source,url:ref.url,
+   held,note:[held&&(ref.comparisonHold||'출처 불일치 · 수치 보류'),timing.label,'참고'].filter(Boolean).join(' · ')};
+ }
+ const p=ref.cutoff;
+ const later={later:ref,note:timing.label+' · 이전 관측 미확인'};
+ if(!p||!validDay(p.date)||p.date>asOf||!Number.isFinite(p.value)||!p.source||!p.url)return later;
+ const other=p.alternate;
+ return {...later,date:p.date,value:other?'':p.value+'점',kind:'보고',source:p.source,url:p.url,
+  conflict:other?p.value+'점 / '+other.value+'점':null,other,
+  note:other?'출처 불일치 · 수치 보류': '관측일 기준 · 종가 전 공개 미확인'};
+}
+
+function observationPanel(overview,rows,asOf,symbol,selectRow){
+ if(!validDay(asOf))return;
+ const records=rows.map(row=>observationSplit(row,asOf));
+ const count=records.filter(r=>r.later).length;
+ const held=records.filter(r=>r.held||r.conflict).length;
+ if(!count&&!held)return;
+ const panel=fold(overview,asOf+' 기준 · 이후 자료 '+count+'개 · 수치 보류 '+held+'개');
+ panel.className+=' route-split';
+ el(panel,'p','전체 지표 기준 · 관측일이 앞서도 종가 전에 공개됐다는 뜻은 아닙니다. 참고값은 모델 계산에서 제외합니다.');
+ const grid=el(panel,'div');
+ grid.className='split-grid';
+ records.forEach((r,i)=>{
+  if(!r.later&&!r.held)return;
+  const b=el(grid,'button');
+  b.type='button';
+  el(b,'strong',rows[i].route.label);
+  el(b,'b',r.conflict||r.value||'비교 보류');
+  el(b,'span',[r.date,r.kind,r.note].filter(Boolean).join(' · '));
+  el(b,'span',[r.source,r.other?.source].filter(Boolean).join(' / '));
+  if(r.later)el(b,'span',['사후',r.later.date,r.later.display,r.later.kind].join(' · '));
+  b.onclick=()=>{overview.open=false;selectRow(rows[i]);};
+ });
+ const download=el(panel,'button','전체 '+rows.length+'개 관측일 대조 CSV');
+ download.type='button';
+ download.onclick=()=>saveRouteCsv(publicCsv([
+  ['지수','전망 기준일','지표 ID','지표','활용','관측 기준','관측값(종가 전 공개 보장 없음)','보고·추정','출처','원문','구분','불일치 값(출처 순)','대조 출처','대조 원문','사후 기준','사후 표시값','사후 보고·추정','사후 출처','사후 원문','관측 근거·제약'],
+  ...records.map((r,i)=>[symbol,asOf,rows[i].route.id,rows[i].route.label,rows[i].role,r.date,r.value,r.kind,r.source,r.url,r.note,r.conflict,r.other?.source,r.other?.url,r.later?.date,r.later?.display,r.later?.kind,r.later?.source,r.later?.url,
+   r.later?.cutoff?.detail||(r.held?rows[i].reference.note:undefined)])
+ ]),'InvestLab-'+symbol+'-'+asOf+'-observations.csv');
+}
+
 function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,market){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
+ observationPanel(overview,rows,asOf,symbol,selectRow);
  const finder=el(overview,'div');
  finder.className='route-finder';
  indexButtons(finder,symbol,state,'list');
@@ -647,10 +708,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  }
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model,market,chartFor)],{type:'text/csv;charset=utf-8'}));
-  a.download=asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv';
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  saveRouteCsv(routeCsv(rows,symbol,asOf,model,market,chartFor),
+   asOf?'InvestLab-'+symbol+'-'+asOf+'-47.csv':'InvestLab-public-references-47.csv');
  };
  const back=el(box,'button','↑ 지표 목록으로');
  back.type='button';

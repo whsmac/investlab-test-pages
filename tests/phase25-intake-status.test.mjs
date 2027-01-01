@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {intakeStatus,restoredIntake} from '../src/phase25/intake-status.mjs';
-import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
+import {inputRoutes,routeCsv,observationSplit} from '../src/phase25/input-routes.mjs';
 import {ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 
 test('dated receipt join keeps late observations, estimates and excluded sources separate',()=>{
@@ -207,4 +207,18 @@ test('점검 실패와 이전 보관 기록을 분리하고 같은 수집 건은
  }
  const old=intakeStatus(asOf,new Date('2026-12-29T22:36:05.415Z'));
  assert.ok(old.rows.every(r=>!r.trail.latest||r.trail.latest.date<=asOf));
+});
+
+test('전망 기준일과 사후값을 분리하고 서로 다른 보고값은 채택하지 않는다',()=>{
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'));
+ const read=id=>observationSplit(rows.find(row=>row.route.id===id),day);
+ assert.equal(read('vix').value,'15.55점');
+ assert.equal(read('fear_greed').value,'12점');
+ assert.equal(read('cnn_fear_greed').value,'');
+ assert.equal(read('cnn_fear_greed').conflict,'54점 / 52점');
+ for(const id of ['btc_etf','nasdaq100_futures'])assert.equal(read(id).value,'');
+ const row=rows.find(r=>r.route.id==='vix');
+ assert.equal(observationSplit(row,'2026-12-28').value,undefined);
+ assert.equal(observationSplit({...row,input:{private:true}},day).value,undefined);
 });
