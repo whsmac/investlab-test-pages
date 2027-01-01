@@ -193,6 +193,10 @@ export function inputPairSource(input,asOf){
   ['과거 사례 '+w.total+'건 중 비교 '+input.comparable+'건',w.short&&'관측 쌍 부족 '+w.short+'건',
    w.discontinuous&&'출처·기준 또는 시계열 단절 '+w.discontinuous+'건',w.stale&&'허용 간격 초과 '+w.stale+'건',
    w.total>input.comparable&&'미비교 구간은 중립 처리'].filter(Boolean).join(' · '):'';
+ const d=input.directions;
+ const directions=coverage&&d&&[d.same,d.opposite,d.flat].every(n=>Number.isInteger(n)&&n>=0)&&
+  d.same+d.opposite+d.flat===input.comparable?
+  '현재와 같은 방향 '+d.same+'건 · 반대 '+d.opposite+'건 · 보합 포함 '+d.flat+'건 · 비교 제외 '+(w.total-input.comparable)+'건':'';
  const h=input.shortHistory;
  const range=coverage&&w.short&&validDay(h?.first)&&h.first<=asOf&&Array.isArray(h.ends)&&
   h.ends.length===w.short&&h.ends.every(d=>validDay(d)&&d<h.first)?
@@ -203,6 +207,6 @@ export function inputPairSource(input,asOf){
   '지수와 관측일이 다른 비교 '+offsets.length+'건 · '+offsets.map(p=>
    '지수 '+p.indexPrior+'→'+p.end+' / 지표 '+p.prior+'→'+p.last).join(' · '):'';
  const detail=input.previousDate+' '+prior+' → '+input.date+' '+publicValue(input)+
-  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'')+(range?' · '+range:'')+(timing?' · '+timing:'');
- return {url,file,ticker,source:file+' · '+ticker,detail};
+  ' · 보고값 · 표시 전 원수치로 방향 계산 · '+input.previousValue+' → '+input.fields[0]+' '+unit+(coverage?' · '+coverage:'')+(directions?' · '+directions:'')+(range?' · '+range:'')+(timing?' · '+timing:'');
+ return {url,file,ticker,directions,source:file+' · '+ticker,detail};
 }

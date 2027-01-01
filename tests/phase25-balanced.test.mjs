@@ -1395,3 +1395,27 @@ test('환율의 직전 관측일과 종료일 차이는 실제 날짜로 남기�
   {indexPrior:date(8),end:date(9),prior:date(7),last:date(9)}
  ]);
 });
+
+test('date-only after-close reports cannot enter that close or shift an already delayed release twice',async()=>{
+ const {reportedMarketClose}=await import('../src/phase25/public-inputs.mjs');
+ assert.equal(reportedMarketClose({ticker:'SPX',date:date(29),close:100,afterClose:true}),false);
+ const item=series('sp500'),items=new Map([[item.id,item]]);
+ const row=item.rows.at(-1);
+ row.afterClose=true;
+ assert.equal(weigh(items,matches,date(29),true).used[0].date,date(28));
+ assert.equal(weigh(items,matches,date(30),true).used[0].date,date(29));
+ row.publishedOn=date(30);
+ row.availableOn=date(31);
+ assert.equal(weigh(items,matches,date(31),true).used[0].known,date(31));
+});
+
+test('public direction totals exclude missing pairs and separate flat votes',()=>{
+ const item=series('us10y');
+ item.rows[5].breakBefore=true;
+ item.rows[8].value=item.rows[7].value;
+ item.rows[12].value=180;
+ const result=weigh(new Map([[item.id,item]]),matches,date(29),true);
+ assert.deepEqual(result.used[0].directions,{same:17,opposite:1,flat:1});
+ assert.equal(result.used[0].comparable,19);
+ assert.equal(result.weights.filter(w=>w===1).length,2);
+});

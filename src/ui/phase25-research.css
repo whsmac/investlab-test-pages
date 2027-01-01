@@ -204,3 +204,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 @media(min-width:700px){
  .reference-plot .observation-stamp{display:inline;margin-left:12px}
 }
+.route-directions{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin:8px 0}
+.route-directions>div{padding:8px 12px;border:1px solid var(--edge);border-radius:8px;background:#101c30}
+.route-directions dt{color:#c3d2e8;font-size:14px}
+.route-directions dd{margin:0;color:white;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}

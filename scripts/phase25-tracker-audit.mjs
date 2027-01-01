@@ -162,7 +162,7 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
   const anchor=rows.find(r=>r.date===input.date);
   if(input.date&&!anchor)throw Error(input.id+' 기준 관측 누락');
   const shortEnds=[],offsets=[];
-  let count=0,discontinuous=0,stale=0;
+  let count=0,discontinuous=0,stale=0,same=0,opposite=0;
   for(const [i,{end}] of cases.entries()){
    const j=rows.findLastIndex(r=>r.date<=end);
    // Record only dates and public provenance. Never turn a later close into a prior observation.
@@ -190,7 +190,10 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
    if(offset)offsets.push({indexPrior,end,prior:a.date,last:b.date});
    record('');
    count++;
-   expected[i]+=0.5*input.signs[0]*Math.sign(b.value-a.value)/groups.get(input.group)/groups.size;
+   const vote=input.signs[0]*Math.sign(b.value-a.value);
+   if(vote===1)same++;
+   if(vote===-1)opposite++;
+   expected[i]+=0.5*vote/groups.get(input.group)/groups.size;
   }
   if(previous&&JSON.stringify(offsets)!==JSON.stringify(input.sessionOffsets??[]))
    throw Error(input.id+' 지수·지표 관측일 대조 불일치');
@@ -200,6 +203,9 @@ export function verifyConsensusWindows({cases,coverage},files,ledger,previous,ca
   const w=input.windows;
   if(w&&(w.total!==cases.length||w.short!==short||w.discontinuous!==discontinuous||w.stale!==stale))
    throw Error(input.id+' 과거 비교 제외 사유 불일치');
+  const d=input.directions;
+  if(d&&(d.same!==same||d.opposite!==opposite||d.flat!==count-same-opposite))
+   throw Error(input.id+' 과거 사례 방향별 집계 불일치');
   if(count!==input.comparable)throw Error(input.id+' 과거 비교 가능 구간 불일치');
  }
  if(expected.some((v,i)=>!Number.isFinite(weights[i])||Math.abs(v-weights[i])>1e-12))

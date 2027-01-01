@@ -53,7 +53,18 @@ export function closeBoundaryDay(at){
  return new Date(Date.parse(utc)+86400000).toISOString().slice(0,10);
 }
 
+// A date-only after-close flag survives even without an exact timestamp.
+// Use the release day where available; do not shift a later availability twice.
+export function afterCloseDay(row){
+ if(row.afterClose!==true)return;
+ return publicationDay(row)??row.trading_date??row.date;
+}
+
 export function knownByClose(row,day){
+ if(row.afterClose===true){
+  const release=afterCloseDay(row);
+  if(!validDay(release)||release>=day)return false;
+ }
  return [row.publishedAt,row.verifiedAvailableAt].every(at=>{
   if(at==null)return true;
   const earliest=closeBoundaryDay(at);

@@ -716,6 +716,19 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
    if(input)el(provenance,'p',(value?value+' · ':'')+input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+comparisonText(selected,input.description??'과거 지표 변화 비교'));
    const pair=inputPairSource(input,asOf);
    if(pair){
+    if(pair.directions){
+     const stats=fold(section,'과거 '+input.windows.total+'개 사례 · 지표 방향 비교');
+     const {same,opposite,flat}=input.directions;
+     const counts=el(stats,'dl');
+     counts.className='route-directions';
+     for(const [label,n] of [['같은 방향',same],['반대 방향',opposite],['보합 포함',flat],['비교 제외',input.windows.total-input.comparable]]){
+      const cell=el(counts,'div');
+      el(cell,'dt',label);
+      el(cell,'dd',n+'건');
+     }
+     if(input.windows.short)el(stats,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
+     el(stats,'small','두 시점의 지표 변화 방향을 비교합니다. 보합과 비교 제외 사례는 가중치 조정에 기여하지 않습니다.');
+    }
     const receipt=fold(provenance,'직접 입력 근거 · '+pair.ticker);
     el(receipt,'p',pair.detail);
     const file=el(receipt,'a',pair.source+' ↗');

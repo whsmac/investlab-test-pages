@@ -1,7 +1,7 @@
 import {matchesInputSeries} from './public-inputs.mjs';
 import {sameQuoteMethod} from './public-breaks.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
-import {nonReportedClose,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
+import {afterCloseDay,nonReportedClose,matchesWeeklyAverage,announcedPolicy,sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay,closeBoundaryDay,closeReleaseDatesMatch} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -89,6 +89,8 @@ function signal(def,item,balanced,asOf){
   // For H.6 a release date alone does not establish availability at that close.
   const cutoff=board?.date??(def.id==='m2'&&source==='Federal Reserve Board H.6'?publishedDay:null);
   let usable=cutoff&&known<=cutoff?new Date(Date.parse(cutoff)+day).toISOString().slice(0,10):known;
+  const late=afterCloseDay(r);
+  if(late&&usable<=late)usable=new Date(Date.parse(late)+day).toISOString().slice(0,10);
   for(const at of [r.publishedAt,r.verifiedAvailableAt]){
    if(at==null)continue;
    const boundary=closeBoundaryDay(at);
@@ -196,12 +198,15 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
    excluded.push({id:def.id,reason:otherEdition?'동일 출처·보고/추정 구분의 비교 이력 부족':'비교 이력 부족'});continue;
   }
   shortHistory.ends.sort();
+  // Count only scalar public comparisons already used for the vote.
+  const directions=missing?{same:0,opposite:0,flat:0}:null;
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
-    comparable,...(missing&&{windows:missing}),...current,
+    comparable,...(missing&&{windows:missing,directions}),...current,
     ...(sessionOffsets.length&&{sessionOffsets}),...(shortHistory.ends.length&&{shortHistory})});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);
+   if(directions)directions[alignment[0]>0?'same':alignment[0]<0?'opposite':'flat']++;
    scores[i].push({group:def.group,value:alignment.reduce((v,x)=>v+x,0)/alignment.length});
   });
  }
