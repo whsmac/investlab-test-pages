@@ -1,21 +1,25 @@
 // Public 1.5 excerpts only. A report can describe a different maturity,
 // forecast horizon or measure. Never substitute these for v3 observations.
+import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {CDX_MATTERFACT_HISTORY as cdx,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,
  NDX_KRUNGSRI_EPS,NDX_QUARTER_REPORT,NDX_SIGNAL_FRESCO_PE,
- GPU_PUBLIC_MONTHS,HBM4_CUSTOMER_PRICE_REFERENCE,HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT,BOFA_CLIENT_FLOW,
+ CTA_EARLIER_REPORTS,HBM_GB_REPORTS,GPU_PUBLIC_MONTHS,HBM4_CUSTOMER_PRICE_REFERENCE,HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT,BOFA_CLIENT_FLOW,
  NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../market/phase15-use-followup.mjs';
 import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prior-local-report.mjs';
 
 const reports=new Map();
+const isRange=v=>Number.isFinite(v?.lower)&&Number.isFinite(v?.upper)&&v.lower<=v.upper;
+export const evidenceValue=v=>isRange(v)?v.lower+'~'+v.upper:v;
+
 function add(id,r,date,metric,value,unit,scope){
  const {source,url,kind,published=r.publishedOn}=r;
  const publicationMonth=r.publishedMonth;
  const monthOnly=published===undefined&&publicationMonth&&validDay(publicationMonth+'-01')&&date.slice(0,7)<=publicationMonth;
  const monthlyAsk=id==='gpu_price'&&published===null;
  if(!validDay(date)||(!monthOnly&&!monthlyAsk&&(!validDay(published)||date>published))||!source||!url?.startsWith('https://')||
-    !kind||value!==null&&!Number.isFinite(value))throw Error(id+' 별도 보관 자료 확인 필요');
+    !kind||value!==null&&!Number.isFinite(value)&&!isRange(value))throw Error(id+' 별도 보관 자료 확인 필요');
  if(!reports.has(id))reports.set(id,[]);
  reports.get(id).push({id,date,metric,value,unit,scope,source,url,kind,published:monthOnly?publicationMonth:published});
 }
@@ -26,6 +30,11 @@ for(const r of GPU_PUBLIC_MONTHS){
  add('gpu_price',{source:'GPU Poet · eBay',url:r.sourceUrl,published:null,kind:'추정 · 월간 매물 호가'},
   r.date,'H100 PCIe '+r.date.slice(0,7)+' 월간 호가',r.value,'USD/카드',
   '월말은 집계월 표시 · 게시일 미확인 · 일별 호가 및 실제 체결가와 분리');
+}
+// Preserve both ends of one reported range. A Gb is not a GB or a stack.
+for(const r of HBM_GB_REPORTS){
+ add('hbm_price',{...r,published:r.date,kind:'2차 보도 추정'},r.date,'HBM3E 보도 범위',
+  {lower:r.low,upper:r.high},'USD/Gb','보도일 기준 · 계약 조건 미확인 · 스택 가격 및 변동 비교 제외');
 }
 const customer=HBM4_CUSTOMER_PRICE_REFERENCE;
 for(const r of customer.rows){
@@ -100,7 +109,26 @@ function laterCitations(id,start,end,asOf){
    scope:'공통 인용판 · 당시 공개 근거로 사용하지 않음',source:p.source,url:p.url,kind:plot.kind,published:p.published}));
 }
 
+// Only attach unmatched editions. The primary valuation window still requires
+// publication strictly before the case close.
+function otherEditions(id,start,end,asOf){
+ if(id==='algo_buying'){
+  return CTA_EARLIER_REPORTS.filter(r=>r.date>=start&&r.date<end&&r.basis?.includes('불일치'))
+   .map(r=>({id,date:r.date,metric:'CTA 미국 주식 1주 매수 전망',value:r.weekly,unit:'십억 USD',
+    kind:r.kind,source:r.source,url:r.url,published:null,disputed:true,scope:r.basis+' · 실거래 및 증감 제외'}));
+ }
+ const key=id==='nasdaq100_forward_pe'?'ndx':id==='sox_forward_pe'?'sox':null;
+ if(!key)return [];
+ return dashboardEditions(asOf).filter(r=>start<=r.date&&r.date<=end&&!r.article&&
+  (r.published===null||validDay(r.published)&&r.published>=r.date&&r.published>=end&&r.published<=asOf))
+  .map(r=>({id,date:r.date,metric:key.toUpperCase()+' 12개월 선행 P/E',value:r[key].value,unit:'배',
+   kind:'보고서의 선행 추정',source:'Nasdaq Global Markets Dashboard',url:r.url,published:r.published,
+   scope:dashboardNote(r[key],key.toUpperCase())+(r[key].repeated?' · 직전 판과 배수·평균 동일':'')+
+    ' · 당일 이용 근거 및 일별 증감 제외'}));
+}
+
 function timing(p,end){
+ if(p.disputed)return '보도 날짜 불일치 · 사후 참고';
  const date=p.published;
  if(!date)return '게시일 미확인 · 사후 참고';
  if(date.length===7&&date===end.slice(0,7))return '종료월 공개 · 발표일 미확인';
@@ -112,7 +140,7 @@ export function caseSupplements(id,{start,end},asOf){
  if(!validDay(start)||!validDay(end)||!validDay(asOf)||start>=end||end>asOf)return [];
  const items=(reports.get(id)??[]).filter(p=>p.date>=start&&p.date<=end&&
   (p.published===null||(p.published.length===7?p.published<asOf.slice(0,7):p.published<=asOf)));
- return items.concat(laterCitations(id,start,end,asOf)).map(p=>{
+ return items.concat(laterCitations(id,start,end,asOf),otherEditions(id,start,end,asOf)).map(p=>{
   const label=timing(p,end);
   return {...p,unconfirmed:p.value!==null&&label!=='종료일 전 공개',timing:label};
  });
@@ -120,13 +148,13 @@ export function caseSupplements(id,{start,end},asOf){
 
 // Preserve each observation's own date, edition and measure. Do not combine
 // samples, other tenors or partial windows into the requested closing pair.
-export function relatedEvidence(r,extras){
+export function relatedEvidence(r,extras,end){
  const points=[];
  function point(metric,record,side,scope){
   const date=record[side],value=record[side+'Value'];
   if(!date||value==null)return;
   points.push({metric,date,value,scope,unit:r.unit,source:r.source,kind:r.kind,
-   published:record[side+'Edition'],url:record[side+'Url']});
+   published:record[side+'Edition'],vintage:record[side+'Vintage'],url:record[side+'Url']});
  }
  if(r.reason){
   if(r.conflicts?.length){
@@ -152,18 +180,27 @@ export function relatedEvidence(r,extras){
  // Only merge roles from the same series. Extras can have different tenors.
  const unique=new Map();
  for(const p of points){
-  const key=JSON.stringify([p.date,p.url,p.published,p.unit,p.source,p.kind]);
+  const key=JSON.stringify([p.date,p.url,p.published,p.vintage,p.unit,p.source,p.kind]);
   const existing=unique.get(key);
   if(!existing){unique.set(key,p);continue;}
   if(existing.value!==p.value)throw Error(p.date+' 동일 관측의 별도 근거 충돌');
   existing.metric=[...new Set([existing.metric,p.metric])].join(' / ');
   existing.scope=[...new Set([existing.scope,p.scope].filter(Boolean))].join(' · ');
  }
+ // Edition labels can be prose. Only an explicit day or month establishes
+ // timing, and a later edition does not date the first release.
+ if(validDay(end))for(const p of unique.values()){
+  const date=p.vintage??p.published;
+  const dated=validDay(date)||validDay(date+'-01');
+  const label=timing({published:dated?date:null},end);
+  p.unconfirmed=label!=='종료일 전 공개';
+  p.timing=p.vintage?'인용판 기준 · '+label:label;
+ }
  return [...unique.values(),...extras];
 }
 
 
 export function heldEvidenceType(points){
- if(points.some(p=>Number.isFinite(p.value)))return 'evidence';
+ if(points.some(p=>Number.isFinite(p.value)||isRange(p.value)))return 'evidence';
  return points.length?'documents':'unmatched';
 }

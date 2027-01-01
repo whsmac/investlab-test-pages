@@ -672,3 +672,33 @@ test('a single FINRA month and disputed weekly releases stay out of paired chang
   [['2026-04-06',7.05],['2026-04-10',5.42]]);
  assert.equal(caseDifference(id,record),undefined);
 });
+
+test('undated and later dashboard estimates remain separate from eligible editions',async()=>{
+ const {caseSupplements:read,heldEvidenceType,evidenceValue}=await import('../src/phase25/case-supplements.mjs');
+ const {caseReports}=await import('../src/phase25/case-reports.mjs');
+ const spring={start:'2026-05-27',end:'2026-06-24'},fall={start:'2026-10-16',end:'2026-11-12'};
+ const asOf='2026-12-29';
+ for(const [id,value] of [['nasdaq100_forward_pe',24.96],['sox_forward_pe',28.13]]){
+  const [item]=read(id,spring,asOf);
+  assert.deepEqual([item.date,item.value,item.published,item.unconfirmed],['2026-06-02',value,null,true]);
+  const quotes=end=>read(id,fall,end).filter(p=>p.source==='Nasdaq Global Markets Dashboard');
+  assert.equal(quotes(fall.end).length,0);
+  assert.deepEqual(quotes(asOf).map(p=>[p.date,p.published]),[['2026-11-10','2026-11-13']]);
+ }
+ const [cta]=read('algo_buying',spring,asOf);
+ assert.equal(cta.unconfirmed,true);
+ assert.equal(caseReports({id:'algo_buying'},asOf)(spring).toEdition,undefined);
+ const range=read('hbm_price',fall,asOf).find(p=>p.unit==='USD/Gb');
+ assert.equal(evidenceValue(range.value),'1.5~2.5');
+ assert.equal(heldEvidenceType([range]),'evidence');
+});
+
+test('partial observations use dated vintages and never infer dates from descriptive labels',async()=>{
+ const {relatedEvidence}=await import('../src/phase25/case-supplements.mjs');
+ const month={partial:'to',reason:'자료 부족',to:'2025-11',toValue:2.6,toEdition:'BLS 역사표'};
+ const entry=patch=>relatedEvidence({...month,...patch},[],'2025-12-08')[0];
+ assert.equal(entry({}).unconfirmed,true);
+ assert.match(entry({toVintage:'2026-12-10'}).timing,/인용판 기준 · 종료일 이후/);
+ assert.equal(entry({toVintage:'2025-12'}).unconfirmed,true);
+ assert.equal(entry({toVintage:'2025-12-07'}).unconfirmed,false);
+});

@@ -278,14 +278,15 @@ export function referenceCounts(id,cases,asOf,reference,e,h){
   }
   if(w.samples?.length)sampled++;
   const extraRows=caseSupplements(id,session,asOf);
+  const points=relatedEvidence(w,extraRows,session.end);
   if(w.reason){
-   const type=heldEvidenceType(relatedEvidence(w,extraRows));
+   const type=heldEvidenceType(points);
    if(type==='evidence')supportedHolds++;
    if(type==='documents')documentHolds++;
   }
   const evidence=extraRows.filter(p=>p.value!==null);
   if(evidence.length)extra++;
-  if(evidence.some(p=>p.unconfirmed))unconfirmed++;
+  if(points.some(p=>p.unconfirmed))unconfirmed++;
  }
  const detail=['과거 '+cases.length+'건 · 사후 참고(모델 제외)','두 값 대조 '+pairs+'건',
   singles&&'단일값 '+singles+'건','보류 '+held+'건',sampled&&'보류 중 구간 표본 '+sampled+'건',

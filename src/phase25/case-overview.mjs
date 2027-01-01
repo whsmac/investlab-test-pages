@@ -14,6 +14,7 @@ function notes(s){
  return [s.topCount&&'주요 사유 · '+s.topReason+' '+s.topCount+'건',
   !s.direct&&s.held&&('보류 중 별도 수치 '+s.supportedHolds+' · 문서 위치만 '+s.documentHolds+' · 별도 근거 없음 '+s.unmatched),
   s.publication&&s.pairs&&('두 값 공개 시점 · 종료일 전 '+s.publication.before+' / 이후 포함 '+s.publication.after+' / 미확인 '+s.publication.unknown),
+  s.unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+s.unconfirmed+'건',
   !s.pairs&&s.late&&'종료일 이후 공개판 포함 '+s.late+'건'].filter(Boolean);
 }
 
@@ -45,6 +46,7 @@ export function caseOverview(parent,rows,state,refresh){
   unmatched:['보류 중 별도 근거 없음',s=>s?.unmatched>0],
   before:['두 값 모두 종료일 전 공개',s=>s?.publication?.before>0],
   unknown:['두 값 공개 시점 미확인',s=>s?.publication?.unknown>0],
+  citation:['별도 자료 중 종료일 전 공개 미확인',s=>s?.unconfirmed>0],
   late:['종료일 이후 공개판 포함',s=>s?.late>0]
  };
  const choices=Object.fromEntries(Object.entries(modes).map(([key,[label]])=>[key,label]));

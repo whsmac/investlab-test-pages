@@ -240,3 +240,5 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-publication button{padding:6px 9px;font-size:14px}
 .case-publication button[aria-pressed=true]{border-color:#7cdacb;color:#adffee;background:#123638}
 .case-publication button[data-timing=after][aria-pressed=true]{border-color:#ffd087;color:#ffdfae;background:#423119}
+
+.case-evidence li.case-unconfirmed{border-inline-start:3px solid #ffc47d}

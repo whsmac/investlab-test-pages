@@ -56,7 +56,7 @@ export function caseReports(d,asOf){
   const known=candidates.filter(p=>!p.published||p.published<end);
   if(!known.length)return hold('종료일 전 발표 미확인 · '+candidates[0].published+' 발표·보도',candidates[0]);
   const b=known.at(-1),a=known.at(-2);
-  if(b.excludeChange)return hold(b.excludeChange,b);
+  if(b.excludeChange)return hold(b.excludeChange,b.excludeChange==='보도 날짜 불일치'?{...b,published:undefined}:b);
   if(monthly&&(!a||a.date!==months[0]||b.date!==months[1])){
    const held=hold('연속 두 월말 잔액 미확인');
    if(known.length!==1)return held;
