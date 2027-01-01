@@ -7,7 +7,7 @@ import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
 import {caseDifference} from './case-reports.mjs';
-import {directReader,directionLabels,dateReview,publicCsv} from './case-date.mjs';
+import {directReader,directionLabels,directionReason,dateReview,publicCsv} from './case-date.mjs';
 import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
@@ -498,7 +498,7 @@ function caseDirectionList(parent,input,item){
   cell.dataset.group=from?status:'excluded';
   el(cell,'time',end).dateTime=end;
   el(cell,'b',from?labels[status]:'비교 제외');
-  el(cell,'span',from?'관측 '+from+' → '+to:labels[status]);
+  el(cell,'span',from?'관측 '+from+' → '+to:directionReason(input,end,status));
   if(!from||to>end)continue;
   const offset=offsets.get(end);
   if(offset&&offset.prior===from&&offset.last===to){

@@ -107,15 +107,16 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
    if(r.kind&&!r.reason)el(detail,'small',r.kind);
    showRelated(detail,points);
    if((showCitations&&points.some(p=>p.unconfirmed))||(r.reason&&points.length&&selectedEnd===session.end))detail.querySelector('.case-evidence').parentElement.open=true;
-   if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note&&!['vix','hy_spread'].includes(id))return;
+   const audit=r.reason?reviewColumns(id):[];
+   if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note&&!audit[0])return;
    const sources=fold(detail,'출처·발표일 및 보고/추정');
    if(r.reason&&!points.length&&selectedEnd===session.end)sources.open=true;
    if(r.source)el(sources,'p',[r.source,r.kind].filter(Boolean).join(' · '));
    if(r.note)el(sources,'small',r.note);
-   if(r.reason&&['vix','hy_spread'].includes(id)){
-    const [checked,source,summary,urls]=reviewColumns(id);
+   if(audit[0]){
+    const [checked,source,summary,urls]=audit;
     el(sources,'p',[checked+' 대조 기록',source,summary].join(' · '));
-    for(const url of urls.split(' ')){
+    for(const url of new Set(urls.split(/\s+/).filter(x=>x.startsWith('https://')))){
      const link=el(el(sources,'p'),'a',new URL(url).hostname+' ↗');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     }
@@ -131,7 +132,11 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
     }
    }
   }
-  picker.onchange=draw;
+  function selectCurrent(){
+   selectedEnd=picker.value;
+   draw();
+  }
+  picker.onchange=selectCurrent;
   for(const [key,label] of groups){
    const button=el(tabs,'button',label+' '+counts[key]);
    button.type='button';button.disabled=!counts[key];button.dataset.key=key;
@@ -148,8 +153,7 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
       jump.onclick=()=>{
        const i=subset.findIndex(v=>v.session.end===picker.value);
        picker.value=subset[(i+1)%subset.length].session.end;
-       selectedEnd=picker.value;
-       draw();
+       selectCurrent();
       };
      }
     }
@@ -165,7 +169,7 @@ export function referenceCasePanel(parent,row,cases,asOf,viewDate){
      jump.onclick=()=>{
       const i=dates.findIndex(v=>v.session.end===picker.value);
       picker.value=dates[(i+1)%dates.length].session.end;
-      draw();
+      selectCurrent();
      };
     }
     picker.replaceChildren();

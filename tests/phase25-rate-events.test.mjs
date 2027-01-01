@@ -745,6 +745,7 @@ test('선택 사례 CSV는 음수와 0을 수치로 보존하고 보류값과 �
  assert.match(held,/"'=VIX","참고 보류","2026-11-10","","2026-11-11",""/);
  assert.match(held,/사례 종가 미확인.*15 · 추정 · 별도 자료 · 당시 공개 미확인.*원자료 미보존/);
  assert.ok(!held.includes('-300'));
+ assert.match(held,/,0,0,0,1,0$/);
 });
 
 test('사례 별도 근거 CSV는 문서·범위·0을 구분하고 모든 항목을 모델에서 제외한다',async()=>{
@@ -761,4 +762,19 @@ test('사례 별도 근거 CSV는 문서·범위·0을 구분하고 모든 항�
  assert.match(range,/"가격","2026-11-01",10,12,/);
  assert.match(zero,/"증감","2026-11-01",0,""/);
  for(const line of [doc,range,zero])assert.match(line,/"보도 추정","보관본".*"제외"$/);
+});
+
+test('표시 지표의 사례별 CSV는 게시 시작 전과 첫 관측을 구분하고 이후 수치를 소급하지 않는다',async()=>{
+ const {directionReason,historyCsv}=await import('../src/phase25/case-date.mjs');
+ const input={shortHistory:{first:'2026-08-11',ends:['2026-08-10','2026-08-11']}};
+ assert.equal(directionReason(input,'2026-08-09','short'),'관측 쌍 부족');
+ const sessions=input.shortHistory.ends.map(end=>({start:'2026-07-10',end}));
+ const csv=historyCsv('NDX','2026-12-29',sessions,[{id:'us10y',label:'10년물',read:({end})=>({
+  role:'v3 제외',direct:true,reason:directionReason(input,end,'short'),unit:'%',toValue:5,kind:'보고',source:'보관본'
+ })}]);
+ const lines=csv.trim().split('\r\n');
+ assert.equal(lines.length,3);
+ assert.match(lines[1],/게시 이력 시작 전/);
+ assert.match(lines[2],/관측 1건 · 직전값 없음/);
+ for(const line of lines.slice(1))assert.match(line,/"v3 제외","","","","","%","보고","보관본"/);
 });
