@@ -809,3 +809,22 @@ test('날짜별 공개 시점은 참고 대조만 집계하고 별도 수치와 
   support:{evidence:1,documents:0,unmatched:0},mixed:1
  });
 });
+
+test('공개 확인 목록은 사후 공개와 짝을 이룬 미확인 값과 단일값을 보존하고 동일 출처·판본만 합친다',async()=>{
+ const {addTimingReview,timingReviewRows}=await import('../src/phase25/timing-review.mjs');
+ const index=new Map(),d={id:'sofr',label:'SOFR'};
+ const sample={from:'2026-01-02',fromValue:0,to:'2026-01-05',toValue:1,kind:'보고',source:'NY Fed',unit:'%'};
+ const add=(symbol,r)=>addTimingReview(index,symbol,'2026-01-06','2026-01-05',d,r);
+ for(const symbol of ['NDX','SPX','SPX'])add(symbol,sample);
+ add('NDX',{...sample,direct:true});
+ add('NDX',{...sample,reason:'비교 보류'});
+ assert.equal(index.size,1);
+ const row=timingReviewRows(index)[1];
+ assert.equal(row[4],0);
+ assert.equal(row.at(-2),2);
+ assert.match(row.at(-1),/NDX .* A .*SPX .* A /);
+ add('NDX',{...sample,fromEdition:'2026-01-05'});
+ add('NDX',{status:'참고 단일값',to:'2026-01-01',toValue:1});
+ assert.equal(index.size,3);
+ assert.ok(timingReviewRows(index).some(r=>r.at(-1).includes('단일값')));
+});

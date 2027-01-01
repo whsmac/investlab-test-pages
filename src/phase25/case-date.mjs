@@ -1,5 +1,6 @@
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
+import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
@@ -279,6 +280,10 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
  const mode=select(tools,'비교 기준',{all:'전체 지표',timing:'참고 대조 · 공개 시점',support:'참고 보류 · 별도 근거'});
  const save=el(tools,'button','날짜별 요약 CSV');
  save.type='button';
+ const review=el(tools,'button');
+ review.type='button';
+ let pending;
+ review.onclick=()=>saveCsv(publicCsv(timingReviewRows(pending),true),'InvestLab-'+symbol+'-timing-'+asOf+'.csv');
  const legend=el(panel,'div');
  legend.className='case-bar-key';
  const list=el(panel,'div');
@@ -293,6 +298,15 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
   data??=[...sessions.values()].map(session=>({...dateBreakdown(readers,session),session}));
   const group=mode.value,labels=barGroups[group];
   const role={all:'전체',timing:'참고 대조',support:'참고 보류'}[group];
+  review.hidden=group!=='timing';
+  if(!review.hidden&&!pending){
+   pending=new Map();
+   for(const session of sessions.values())for(const reader of readers){
+    addTimingReview(pending,symbol,asOf,session.end,reader,reader.read(session));
+   }
+   review.disabled=!pending.size;
+   review.textContent='공개 확인 필요 · 단일값 포함 '+pending.size+'건 CSV';
+  }
   legend.replaceChildren();
   list.replaceChildren();
   buttons.clear();
@@ -351,7 +365,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const roles=['전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
  const heldRoles=Object.keys(heldLabels);
  const categories=Object.fromEntries(Object.keys(timingNames).map(k=>['support-'+k,k]));
- roles.push(...heldRoles,...Object.keys(categories));
+ roles.push('공개 확인 필요',...heldRoles,...Object.keys(categories));
  const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,heldLabels[k]??k])));
  role.value=roles.includes(state.caseRole)?state.caseRole:'전체';
  const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인',mixed:'두 값 공개 시점 구분이 다름'};
@@ -446,6 +460,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    timing.value=state.caseTiming='all';
    return;
   }
+  parent.classList.toggle('review-timing',role.value==='공개 확인 필요');
   state.caseEnd=picker.value;
   if(rendered===state.caseEnd)return;
   const session=sessions.get(picker.value);
@@ -454,6 +469,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    const id=row.route.id;
    const record=readers[i].read(session);
    entries[i]={id,label:row.route.label,record,publication:record.direct?undefined:pairTiming(id,record,session.end)};
+   entries[i].pending=pendingTiming(id,record,session.end);
    entries[i].mixed=mixedTiming(id,record,session.end);
    if(record.role==='참고 보류')entries[i].support=heldEvidenceType(record.points);
    const card=parent.querySelector('.route-overview').children[i];
@@ -462,12 +478,17 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    entries[i].counts=evidenceTiming(record.points,session.end);
    render(host,id,record,entries[i].counts);
    if(entries[i].mixed){
-    const labels={before:'종료일 전',same:'당일',after:'종료일 이후',unknown:'미확인'};
+    const labels={before:'종료일 전',same:'당일 마감 전 여부 미확인',after:'종료일 이후',unknown:'공개일 미확인'};
     el(host,'span',entries[i].mixed.map((t,i)=>(i?'B ':'A ')+labels[t.key]).join(' · ')).className='route-hold';
+   }else if(entries[i].pending.length){
+    const sides=entries[i].pending.map(p=>p.side==='from'?'A':'B');
+    const prefix=record.status==='참고 단일값'?'단일값':sides.join('·');
+    el(host,'span',prefix+' 공개 시점 확인 필요').className='route-hold case-pending';
    }
   }
   for(const option of role.options){
    const key=option.value;
+   if(key==='공개 확인 필요')option.textContent=key+' · 단일값 포함 '+entries.filter(e=>e.pending.length).length+'개';
    if(Object.hasOwn(categories,key)){
     const period=categories[key];
     option.textContent='별도 수치 포함 · '+timingNames[period]+' '+entries.filter(e=>e.counts[period]).length+'개';
@@ -490,8 +511,8 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   timing.value=state.caseTiming='all';
   return true;
  }
- return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
-  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
+ return {sync,updateCount,selectDate,referenceOnly:()=>timing.value!=='all'||role.value==='공개 확인 필요'||role.value.startsWith('참고')||heldRoles.includes(role.value)||Object.hasOwn(categories,role.value),
+  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||(role.value==='공개 확인 필요'&&entries[i].pending.length>0)||entries[i].record.role===role.value||entries[i].support===role.value||entries[i].counts[categories[role.value]]>0)&&
   matchesTiming(entries[i],timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
    ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
 }

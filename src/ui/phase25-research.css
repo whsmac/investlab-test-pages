@@ -300,3 +300,4 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-bar-track i{background:var(--part);flex-basis:0}
 #app .case-bar-list button[aria-pressed=true]{background:#1c3b55;border-color:#7dc6ff}
 @media(max-width:650px){#app .case-bar-list button{grid-template-columns:5.6em 1fr repeat(var(--columns),1.5em);gap:3px}}
+.by-case-date:not(.review-timing) .case-day-card .case-pending{display:none}

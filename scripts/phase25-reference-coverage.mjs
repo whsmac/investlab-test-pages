@@ -1,3 +1,4 @@
+import {addTimingReview,timingReviewRows} from '../src/phase25/timing-review.mjs';
 import {indexEvidence,indexedEvidenceRows} from '../src/phase25/case-supplements.mjs';
 export {indexEvidence};
 import {evidenceLabel} from '../src/phase25/case-overview.mjs';
@@ -197,6 +198,14 @@ function caseMatrixRows(results,visit){
   }
  }
  return rows;
+}
+
+export function timingReviewCsv(results){
+ const index=new Map();
+ caseMatrixRows(results,(symbol,asOf,end,d,w)=>{
+  if(!d.used)addTimingReview(index,symbol,asOf,end,d,w);
+ });
+ return encodeCsv(timingReviewRows(index));
 }
 
 export function caseMatrixCsv(results){
