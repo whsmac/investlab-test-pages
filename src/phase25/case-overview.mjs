@@ -5,13 +5,30 @@ export function caseStats({input,caseCounts:c}){
   const {total,short,discontinuous,stale}=input.windows;
   const reasons=[['관측 쌍 부족',short],['출처·기준 또는 시계열 단절',discontinuous],['허용 간격 초과',stale]];
   const [topReason,topCount]=reasons.sort((a,b)=>b[1]-a[1])[0];
-  return {total,pairs:input.comparable,singles:0,held:total-input.comparable,topReason,topCount,direct:true};
+  return {total,pairs:input.comparable,singles:0,held:total-input.comparable,directions:input.directions,offsets:input.sessionOffsets?.length??0,topReason,topCount,direct:true};
  }
  if(c)return {...c,total:c.pairs+c.singles+c.held};
 }
 
+// Append only public aggregates to the existing download. Empty means
+// inapplicable or unavailable, while a measured zero stays numeric.
+export const caseColumns=['과거 사례 수','두 값 대조','단일값','비교 제외·보류','주요 제외·보류 사유','주요 사유 건수',
+ '직접 입력 · 같은 방향','직접 입력 · 반대 방향','직접 입력 · 보합 포함',
+ '참고 대조 · 종료일 전 공개','참고 대조 · 이후 공개판 포함','참고 대조 · 공개 시점 미확인',
+ '보류 · 별도 수치','보류 · 문서 위치만','보류 · 별도 근거 없음','별도 수치 중 종료일 전 공개 미확인 사례 수','직접 입력 · 지수와 관측일이 다른 비교(중복 합산 제외)'];
+export function caseFields(row){
+ const s=caseStats(row);
+ if(!s)return Array(caseColumns.length).fill('');
+ const d=s.directions,p=s.publication;
+ return [s.total,s.pairs,s.singles,s.held,s.topCount?s.topReason:'',s.topCount||'',
+  d?.same,d?.opposite,d?.flat,p?.before,p?.after,p?.unknown,
+  s.supportedHolds,s.documentHolds,s.unmatched,s.unconfirmed,s.offsets];
+}
+
 function notes(s){
  return [s.topCount&&'주요 사유 · '+s.topReason+' '+s.topCount+'건',
+  s.offsets&&'지수와 관측일이 다른 비교 '+s.offsets+'건',
+  s.directions&&('같은 방향 '+s.directions.same+' · 반대 방향 '+s.directions.opposite+' · 보합 포함 '+s.directions.flat),
   !s.direct&&s.held&&('보류 중 별도 수치 '+s.supportedHolds+' · 문서 위치만 '+s.documentHolds+' · 별도 근거 없음 '+s.unmatched),
   s.publication&&s.pairs&&('두 값 공개 시점 · 종료일 전 '+s.publication.before+' / 이후 포함 '+s.publication.after+' / 미확인 '+s.publication.unknown),
   s.unconfirmed&&'별도 자료 중 종료일 전 공개 미확인 '+s.unconfirmed+'건',

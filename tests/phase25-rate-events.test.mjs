@@ -703,3 +703,17 @@ test('사례 목록은 직접 입력의 제외 구간과 참고 단일값을 구
  assert.equal(reference.pairs,0);
  assert.equal(caseStats({}),undefined);
 });
+
+test('case export separates direct direction votes from retrospective evidence and missing data',async()=>{
+ const {caseColumns,caseFields}=await import('../src/phase25/case-overview.mjs');
+ const direct=caseFields({input:{windows:{total:3,short:1,stale:0,discontinuous:0},
+  comparable:2,directions:{same:1,opposite:0,flat:1},sessionOffsets:[{end:'2026-11-12'}]}});
+ assert.equal(direct.length,caseColumns.length);
+ assert.deepEqual(direct.slice(0,4),[3,2,0,1]);
+ assert.deepEqual(direct.slice(6,9),[1,0,1]);
+ assert.equal(direct.at(-1),1);
+ const ref=caseFields({caseCounts:{pairs:1,singles:0,held:2,publication:{before:0,after:1,unknown:0},
+  supportedHolds:1,documentHolds:0,unmatched:1,unconfirmed:1}});
+ assert.deepEqual(ref.slice(9),[0,1,0,1,0,1,1,undefined]);
+ assert.ok(caseFields({}).every(v=>v===''));
+});

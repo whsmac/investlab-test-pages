@@ -1,4 +1,4 @@
-import {caseOverview,caseSummary} from './case-overview.mjs';
+import {caseOverview,caseSummary,caseFields,caseColumns} from './case-overview.mjs';
 import {referenceCasePanel} from './reference-case-panel.mjs';
 import {referenceCoverage,referenceCounts} from './case-coverage.mjs';
 import {sessionEvidenceFor} from './public-history-reference.mjs';
@@ -439,7 +439,29 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
 
 function caseDirectionList(parent,input,item){
  const rows=input.caseDirections;
- if(!rows?.length||rows.length!==input.windows.total)return;
+ const ready=rows?.length&&rows.length===input.windows.total;
+ const counts=el(parent,'div');
+ counts.className='route-directions direction-counts';
+ const {same,opposite,flat}=input.directions;
+ for(const [key,label,n] of [['same','같은 방향',same],['opposite','반대 방향',opposite],
+  ['flat','보합 포함',flat],['excluded','비교 제외',input.windows.total-input.comparable]]){
+  const button=el(counts,'button');
+  button.type='button';button.disabled=!ready||!n;
+  button.dataset.filter=key;
+  button.setAttribute('aria-pressed','false');
+  el(button,'span',label);
+  el(button,'strong',n+'건');
+ }
+ if(input.windows.short)el(parent,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
+ if(!ready)return;
+ const offsets=new Map((input.sessionOffsets??[]).map(o=>[o.end,o]));
+ if(offsets.size){
+  const filter=el(counts,'button');
+  filter.type='button';filter.dataset.filter='offset';
+  filter.setAttribute('aria-pressed','false');
+  el(filter,'span','관측일 차이');
+  el(filter,'strong',offsets.size+'건');
+ }
  const series=new Map();
  if(item?.id===input.id&&!item.private&&item.unit===input.unit){
   for(const p of item.rows??[]){
@@ -456,16 +478,35 @@ function caseDirectionList(parent,input,item){
  for(const {end,from,to,status} of [...rows].sort((a,b)=>b.end.localeCompare(a.end))){
   const cell=el(list,'li');
   cell.dataset.result=status;
+  cell.dataset.group=from?status:'excluded';
   el(cell,'time',end).dateTime=end;
   el(cell,'b',from?labels[status]:'비교 제외');
   el(cell,'span',from?'관측 '+from+' → '+to:labels[status]);
   if(!from||to>end)continue;
+  const offset=offsets.get(end);
+  if(offset&&offset.prior===from&&offset.last===to){
+   cell.dataset.offset='true';
+   el(cell,'span','지수 거래일 '+offset.indexPrior+' → '+end).className='offset-days';
+  }
   const a=series.get(from),b=series.get(to);
   if(![a,b].every(p=>p&&reportedClose(p)&&matchesInputSeries(input.id,p))||quoteBreak(a,b))continue;
   const delta=caseDifference(input.id,{from,to,fromValue:a.value,toValue:b.value,unit:input.unit});
   if(delta)el(cell,'span','보고 '+format.format(a.value)+' → '+format.format(b.value)+' '+input.unit+
    ' · 증감 '+(delta.value>0?'+':'')+format.format(delta.value)+' '+delta.unit);
  }
+ const summary=drawer.querySelector('summary');
+ const title=summary.textContent;
+ function filterCases(active){
+  for(const button of counts.children)button.setAttribute('aria-pressed',String(button===active));
+  const key=active?.dataset.filter;
+  for(const cell of list.children)cell.hidden=key==='offset'?!cell.dataset.offset:!!key&&cell.dataset.group!==key;
+  summary.textContent=active?active.firstElementChild.textContent+' · '+active.lastElementChild.textContent:title;
+ }
+ for(const button of counts.children)button.onclick=()=>{
+  filterCases(button.getAttribute('aria-pressed')==='true'?null:button);
+  drawer.open=true;
+ };
+ drawer.ontoggle=()=>{if(!drawer.open)filterCases(null);};
 }
 
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut,state={}){
@@ -762,15 +803,6 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    if(pair){
     if(pair.directions){
      const stats=fold(section,'과거 '+input.windows.total+'개 사례 · 지표 방향 비교');
-     const {same,opposite,flat}=input.directions;
-     const counts=el(stats,'dl');
-     counts.className='route-directions';
-     for(const [label,n] of [['같은 방향',same],['반대 방향',opposite],['보합 포함',flat],['비교 제외',input.windows.total-input.comparable]]){
-      const cell=el(counts,'div');
-      el(cell,'dt',label);
-      el(cell,'dd',n+'건');
-     }
-     if(input.windows.short)el(stats,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
      caseDirectionList(stats,input,market?.items?.get(input.id));
      el(stats,'small','두 시점의 지표 변화 방향을 비교합니다. 보합과 비교 제외 사례는 가중치 조정에 기여하지 않습니다.');
     }
@@ -894,7 +926,8 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
  const review=disposition();
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · '+reviewEdition+' 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약']];
+ const withCases=rows.some(({input,caseCounts})=>input?.windows||caseCounts);
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록','직접 입력값','입력 단위','1.5 공개 참고값 (계산 제외 · '+reviewEdition+' 및 게시 보조 환율)','참고 기준일','참고 보고·추정','참고 출처','참고 원문','참고 제약',...(withCases?caseColumns:[])]];
  for(const row of rows){
   const {role,route:r,input:v,window,sessions,reason,reference:ref}=row;
   const pair=inputPairSource(v,asOf);
@@ -955,7 +988,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context,separateReference(r.id,evidence,asOf)].filter(Boolean).join(' · '),comparisons,urls)]);
+   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context,separateReference(r.id,evidence,asOf)].filter(Boolean).join(' · '),comparisons,urls),...(withCases?caseFields(row):[])]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

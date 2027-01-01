@@ -242,3 +242,9 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-publication button[data-timing=after][aria-pressed=true]{border-color:#ffd087;color:#ffdfae;background:#423119}
 
 .case-evidence li.case-unconfirmed{border-inline-start:3px solid #ffc47d}
+.direction-counts button{margin:0;padding:9px 12px;text-align:left;border:1px solid var(--edge);background:#101c30;color:#c3d2e8;font-size:15px}
+.direction-counts button strong{display:block;color:white;font-size:21px;font-variant-numeric:tabular-nums}
+.direction-counts button[aria-pressed=true]{background:#184977;border-color:#78c6ff}
+.direction-counts button:disabled{opacity:1;cursor:default}
+.case-directions li[hidden]{display:none}
+.case-directions span.offset-days{color:#ffcf85}
