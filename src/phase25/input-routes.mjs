@@ -1263,7 +1263,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
      readings.set(r.id,{date:chart.labels[i],url:sample.url,source:sample.source});
      const {published}=samplePublication(sample,asOf);
      stamp.textContent=[chart.labels[i],chart.kind,published&&published!==chart.labels[i]&&
-      published+' 발표·보도'].filter(Boolean).join(' · ');
+      published+(sample.publicationKind==='공통 인용판'?' 공통 인용판':' 발표·보도')].filter(Boolean).join(' · ');
      if(!citation.open||!dates)return;
      dates.selectedIndex=i;
      const {source,url,upperUrl,release,crossCheck,receipt,monthly,balance,decision}=chart.samples[i];

@@ -1,10 +1,11 @@
 // Side-by-side observations are not time series. Never turn disagreements,
 // repeated editions or two different metrics into a price change.
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,
- PENSION_MID_REVISION,SOX_NTM} from '../market/phase15-use-followup.mjs';
+ PENSION_MID_REVISION,SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
 import {NQ_RTH_REFERENCE,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {BTC_ETF_HISTORY_RECEIPT as receipt} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
+import {stackReports} from './chip-references.mjs';
 import {annual} from './earnings.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -110,15 +111,31 @@ function alternate(id,chart,asOf,ref){
    ...[a,b].map(p=>({...p,date:p.date.slice(0,7),published:p.release?.day})),
    (b.value-a.value).toFixed(1)+'%p'];
  }
- if(chart.samples.length<2||id!=='hbm_price'&&chart.samples.length!==2)return;
- const a=chart.samples.at(-2);
- if(a.value==null||b.value==null)return;
- if(id==='retail_buying'&&a.value>0&&a.date.endsWith('-11-30')&&b.date.endsWith('-11-30')&&
-    Number(b.date.slice(0,4))-Number(a.date.slice(0,4))===1)
-  return ['Vanda 1~11월 누적 추정 · 원차트 미대조','십억 USD',a,b,
-   '약 '+Math.round((b.value-a.value)/a.value*100)+'%'];
- if(id==='hbm_price'&&a.source===b.source&&chart.lines['USD/스택'])
-  return [chart.basis+' · 보도 추정','USD/스택',a,b,(b.value-a.value)+' USD/스택'];
+ // A shared URL is not enough to identify a contract or reporting period.
+ // Reconcile both endpoints with the stored reports and the plotted change.
+ const retail=id==='retail_buying';
+ if(!retail&&id!=='hbm_price')return;
+ const reports=retail?RETAIL_REPORT.points:stackReports(asOf);
+ const unit=retail?'십억 USD':'USD/스택';
+ const a=chart.samples.at(-2),move=b.estimateChange;
+ if(reports.length!==2||(retail&&chart.samples.length!==2)||!a||!move||
+    move.unit!==unit||move.prior!==a.date||
+    move.url!==a.url||move.value!==a.value||move.delta!==b.value-a.value||
+    chart.kind!=='보도 추정'||!a.source||a.source!==b.source)return;
+ if(!reports.every((report,i)=>{
+  const p=i===0?a:b;
+  return !p.excludeChange&&!p.comparisonHold&&p.date===report.date&&p.value===report.value&&
+   chart.labels?.at(i-2)===p.date&&chart.lines?.[unit]?.at(i-2)===p.value&&
+   (retail?p.source===RETAIL_REPORT.source&&p.url===RETAIL_REPORT.url&&
+    p.publicationKind==='공통 인용판'&&p.published===RETAIL_REPORT.published:
+    p.url===report.url&&p.published===report.date);
+ }))return;
+ if(retail){
+  if(a.value<=0||!a.date.endsWith('-11-30')||!b.date.endsWith('-11-30')||
+     Number(b.date.slice(0,4))-Number(a.date.slice(0,4))!==1)return;
+  return ['Vanda 1~11월 누적 추정 · 원차트 미대조',unit,a,b,'약 '+Math.round(move.delta/a.value*100)+'%'];
+ }
+ return [chart.basis+' · 보도 추정',unit,a,b,move.delta+' '+unit];
 }
 
 // Classification applies to the separate evidence, never the primary series.
@@ -155,8 +172,9 @@ export function comparisonEvidence(id,ref,asOf,chart){
   ' '+unit+' · 등락폭 아님':basis;
  const type=change?'별도 자료 변화량':'출처·항목별 대조';
  const {kind,timing}=comparisonStatus(id,points,asOf);
- const describe=p=>[p.label,p.date,kind,p.value.toLocaleString('ko-KR')+' '+unit,
-  p.edition,p.published?p.published+' 발표·보도':id==='btc_etf'?'':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
+ const describe=p=>[p.label,(id==='retail_buying'||id==='hbm_price')&&p.source,p.date,kind,p.value.toLocaleString('ko-KR')+' '+unit,
+  p.edition,p.publicationKind==='공통 인용판'?p.published+' 공통 인용판 · 최초 공개일 미확인':
+   p.published?p.published+' 발표·보도':id==='btc_etf'?'':p.edition?'최초 발표일 미확인':'발표일 미확인'].filter(Boolean).join(' · ');
  return {type,kind,basis:detail,timing,unit,change:change&&parseFloat(change)>0?'+'+change:change,points:points.map(p=>({text:describe(p),url:p.url,date:p.date,value:p.value,published:p.published}))};
 }
 
@@ -175,9 +193,10 @@ export function separateReference(id,evidence,asOf){
   case 'cpi_core':
    return '별도 참고 · BLS 전년 동월비 보고 · '+a.date+' '+left+'% → '+b.date+' '+right+'% ('+change+')';
   case 'btc':text='StatMuse 일말 '+kind+' '+change;break;
-  case 'hbm_price':text='HBM3E 36GB 장기 계약가 '+kind+' '+change;break;
+  case 'hbm_price':text='HBM3E 36GB 장기 계약가 '+kind+' '+change+' ('+left+' → '+right+' '+unit+')';break;
   case 'retail_buying':
-   text='Vanda 1~11월 누적 '+kind+' 전년 대비 '+change+' · 원차트 미대조';break;
+   return '별도 참고 · Vanda 1~11월 누적 '+kind+' · '+a.date.slice(0,4)+'년 약 '+left+
+    ' → '+b.date.slice(0,4)+'년 약 '+right+' '+unit+' ('+change+') · 원차트 미대조';
   case 'nasdaq100_futures':
    text='정규장 마감 '+kind+' '+left+' / '+right+' '+unit+' · 정산가 미확인';break;
   case 'pension_buying':

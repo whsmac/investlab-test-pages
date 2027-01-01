@@ -384,6 +384,37 @@ test('보류 근거는 비교 가능한 별도 자료만 계산하고 사후 보
  assert.equal(comparisonEvidence('btc',{...btc,comparisons:[]},day),undefined);
 });
 
+test('Vanda 공통 인용판과 HBM 스택당 추정치는 보관본과 일치하는 쌍만 비교한다',async()=>{
+ const {comparisonEvidence,separateReference}=await import('../src/phase25/comparison-evidence.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const day='2026-12-29';
+ for(const id of ['retail_buying','hbm_price']){
+  const read=chart=>comparisonEvidence(id,trackerReference(id,null,{},day),day,chart);
+  const chart=referencePlot(id,day);
+  const evidence=read(chart);
+  const note=separateReference(id,evidence,day);
+  assert.ok(evidence.points.every(p=>p.text.includes(chart.samples.at(-1).source)));
+  if(id==='retail_buying'){
+   assert.match(note,/2025년 약 175 → 2026년 약 55 십억 USD/);
+   assert.ok(evidence.points.every(p=>p.text.includes('2026-12-29 공통 인용판 · 최초 공개일 미확인')));
+  }else assert.match(note,/370 → 432 USD\/스택/);
+  for(const mutate of [
+   p=>p.estimateChange.unit='USD/Gb',p=>p.estimateChange.delta++,
+   p=>p.comparisonHold='보류',p=>p.published='2026-12-27'
+  ]){
+   const copy=structuredClone(chart);
+   mutate(copy.samples.at(-1));
+   assert.equal(read(copy),undefined);
+  }
+  const copy=structuredClone(chart);
+  copy.samples.at(-1).value++;
+  copy.samples.at(-1).estimateChange.delta++;
+  copy.lines[evidence.unit][copy.samples.length-1]++;
+  assert.equal(read(copy),undefined);
+ }
+});
+
 test('물가 인용판과 최초 발표일을 구분하고 공백 월은 판본 범위에서 제외한다',async()=>{
  const {referencePlot,priceIds}=await import('../src/phase25/reference-history.mjs');
  const {priceCitations}=await import('../src/phase25/inflation-editions.mjs');
