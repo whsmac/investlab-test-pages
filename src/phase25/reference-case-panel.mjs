@@ -1,7 +1,7 @@
 import {el,fold,select} from './ui.mjs';
 import {caseSupplements,relatedEvidence} from './case-supplements.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {caseReports,caseTiming,pairTiming,reviewColumns} from './case-reports.mjs';
+import {caseReports,caseTiming,pairTiming,caseDifference,reviewColumns} from './case-reports.mjs';
 
 const number=new Intl.NumberFormat('ko-KR',{maximumSignificantDigits:10});
 function valueText(value){
@@ -69,6 +69,14 @@ export function referenceCasePanel(parent,row,cases,asOf){
      el(cell,'dt',r[side]);
      el(cell,'dd',[valueText(r[side+'Value']),r.unit].filter(Boolean).join(' '));
     }
+    const delta=caseDifference(id,r);
+    if(delta){
+     const cell=el(values,'div');
+     const signed=v=>(v>0?'+':'')+number.format(v);
+     el(cell,'dt','증감');
+     el(cell,'dd',(delta.upper==null?signed(delta.value):
+      '하한 '+signed(delta.value)+' · 상한 '+signed(delta.upper))+' '+delta.unit);
+    }
     el(detail,'p',caseTiming(id,r,session.end));
    }
    if(r.kind&&!r.reason)el(detail,'small',r.kind);
@@ -87,8 +95,9 @@ export function referenceCasePanel(parent,row,cases,asOf){
    }
    for(const [key,title] of [['from','관측 A'],['to','관측 B'],['upper','상한']]){
     const url=r[key+'Url'],edition=r[key+'Edition'];
-    if(!url&&!edition)continue;
-    const line=el(sources,'p',[r[key]||title,edition&&'발표·보도 또는 판본 '+edition].filter(Boolean).join(' · '));
+    const vintage=r[key+'Vintage'],first=r[key+'First'];
+    if(!url&&!edition&&!vintage&&!first)continue;
+    const line=el(sources,'p',[r[key]||title,first&&'최초 발표 '+first,vintage&&'인용판 '+vintage,edition&&edition!==first&&edition!==vintage&&'발표·보도 또는 판본 '+edition].filter(Boolean).join(' · '));
     if(url?.startsWith('https://')){
      const link=el(line,'a',' 원문 ↗');
      link.href=url;link.target='_blank';link.rel='noopener noreferrer';

@@ -122,3 +122,15 @@ export function earlierCase(id,session,previous,records){
   toUrl:cnn?b.url:b.sourceUrl,fromEdition:a.published,toEdition:b.published,
   note:cnn?'종료일 전 보도 · 2차 자료':'선행 적용일 · 실제 공표 시각 미확인'};
 }
+
+// Differences are in observation units, never returns or model signals.
+export function caseDifference(id,w){
+ if(w.reason||!w.from||!w.to||w.from>=w.to||!w.unit||w.status==='참고 단일값')return;
+ const {fromValue:a,toValue:b}=w;
+ const bp=w.unit==='%'&&['us2y','us10y','sofr','fed_target_range'].includes(id);
+ const unit=bp?'bp':w.unit==='%'?'%p':w.unit;
+ const diff=(x,y)=>Number(((y-x)*(bp?100:1)).toFixed(6));
+ if(Number.isFinite(a)&&Number.isFinite(b))return {value:diff(a,b),unit};
+ if(id==='fed_target_range'&&[a,b].every(v=>Number.isFinite(v?.lower)&&Number.isFinite(v?.upper)&&v.lower<=v.upper))
+  return {value:diff(a.lower,b.lower),upper:diff(a.upper,b.upper),unit};
+}

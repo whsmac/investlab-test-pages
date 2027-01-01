@@ -1,5 +1,5 @@
 import {caseSupplements,relatedEvidence} from '../src/phase25/case-supplements.mjs';
-import {caseReports,caseTiming,reviewColumns} from '../src/phase25/case-reports.mjs';
+import {caseReports,caseTiming,caseDifference,reviewColumns} from '../src/phase25/case-reports.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 import {referenceCase} from '../src/phase25/case-coverage.mjs';
 export {referenceCoverage} from '../src/phase25/case-coverage.mjs';
@@ -160,7 +160,7 @@ function caseRecord(d,session,inputs,reports){
 function caseMatrixRows(results,visit){
  const rows=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','활용','관측 A','값 A','관측 B','값 B',
   '단위','자료 구분','출처','원문 A','발표·보도일 또는 판본 A','원문 B','발표·보도일 또는 판본 B','상한 원문','보류 사유','비고','지수 직전 거래일','사례 종료일 기준 공개 구분',
-  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)','별도 자료(모델 제외)','수치 없는 문서 위치','별도 기간(모델 제외)','별도 관측 A','별도 값 A','별도 원문 A','별도 관측 B','별도 값 B','별도 원문 B','종료일 전 공개 미확인 별도 수치 수','보류 중 확인된 월','보류 중 확인된 일자','v3 기준일 대비 지표 방향']];
+  '선행 대조(모델 제외)','3거래일 전','선행 값 A','발표·보도일 A','원문 A(선행)','2거래일 전','선행 값 B','발표·보도일 B','원문 B(선행)','물가 인용판 A','물가 인용판 B','확인된 최초 발표 A','확인된 최초 발표 B','구간 내 관측일·보고값·출처(사후 참고, 종료일 대조 제외)','별도 자료(모델 제외)','수치 없는 문서 위치','별도 기간(모델 제외)','별도 관측 A','별도 값 A','별도 원문 A','별도 관측 B','별도 값 B','별도 원문 B','종료일 전 공개 미확인 별도 수치 수','보류 중 확인된 월','보류 중 확인된 일자','v3 기준일 대비 지표 방향','증감 B−A(범위는 하한)','상한 증감','증감 단위']];
  for(const [symbol,{asOf,definitions,sessionMap,verifiedWindows,caseInputs}] of Object.entries(results)){
   if(!verifiedWindows||verifiedWindows!==sessionMap.length||new Set(sessionMap.map(s=>s.end)).size!==verifiedWindows||
    definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47)throw Error(symbol+' 대조 범위 확인 필요');
@@ -171,6 +171,7 @@ function caseMatrixRows(results,visit){
   for(const session of sessionMap)for(const d of definitions){
    const {start,end,prior}=session;
    const w=caseRecord(d,session,inputs,reports),p=w.earlier,q=w.alternateSession;
+   const delta=caseDifference(d.id,w);
    const extra=caseSupplements(d.id,session,asOf);
    visit?.(symbol,asOf,end,d,w,extra);
    const value=v=>v==null?'':typeof v==='number'?v:v.lower+'~'+v.upper;
@@ -181,7 +182,7 @@ function caseMatrixRows(results,visit){
     w.fromVintage,w.toVintage,w.fromFirst,w.toFirst,
     w.samples?.map(p=>p.date+' '+p.value+' '+w.unit+' '+p.url).join(' · '),
     extra.filter(p=>p.value!==null).length,extra.filter(p=>p.value===null).length,
-    q?.note,q?.from,q?.fromValue,q?.fromUrl,q?.to,q?.toValue,q?.toUrl,extra.filter(p=>p.unconfirmed).length,w.partial&&w[w.partial],w.singleDay&&w[w.singleDay],w.direction]);
+    q?.note,q?.from,q?.fromValue,q?.fromUrl,q?.to,q?.toValue,q?.toUrl,extra.filter(p=>p.unconfirmed).length,w.partial&&w[w.partial],w.singleDay&&w[w.singleDay],w.direction,delta?.value,delta?.upper,delta?.unit]);
   }
  }
  return rows;

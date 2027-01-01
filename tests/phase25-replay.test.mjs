@@ -631,3 +631,14 @@ test('reference pairs require two dated releases strictly before the cutoff',asy
  assert.equal(timing({toValue:null}),undefined);
  assert.equal(pairTiming('sofr',{...row,to:end},end),'after');
 });
+
+test('historical differences preserve units, bounds and held observations',async()=>{
+ const {caseDifference}=await import('../src/phase25/case-reports.mjs');
+ const row={from:'2026-04-01',to:'2026-04-02',fromValue:4.68,toValue:4.59,unit:'%'};
+ assert.deepEqual(caseDifference('us2y',row),{value:-9,unit:'bp'});
+ assert.deepEqual(caseDifference('ppi_core',row),{value:-0.09,unit:'%p'});
+ assert.deepEqual(caseDifference('fed_target_range',{...row,fromValue:{lower:4,upper:4.25},
+  toValue:{lower:3.75,upper:4.25}}),{value:-25,upper:0,unit:'bp'});
+ for(const patch of [{reason:'단절'},{toValue:null},{from:row.to},{status:'참고 단일값'}])
+  assert.equal(caseDifference('us2y',{...row,...patch}),undefined);
+});

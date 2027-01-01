@@ -6,7 +6,9 @@ import {priceCitations} from './inflation-editions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {nyFedReceipt} from './scalar-reference.mjs';
 import {referenceRelease,releaseBoundary,samplePublication} from './receipt-calendar.mjs';
-import {publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
+import {caseDifference} from './case-reports.mjs';
+import {quoteBreak} from './public-breaks.mjs';
+import {reportedClose,matchesInputSeries,publicComparison,publicValue,inputPairSource} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
@@ -435,9 +437,17 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  };
 }
 
-function caseDirectionList(parent,input){
+function caseDirectionList(parent,input,item){
  const rows=input.caseDirections;
  if(!rows?.length||rows.length!==input.windows.total)return;
+ const series=new Map();
+ if(item?.id===input.id&&!item.private&&item.unit===input.unit){
+  for(const p of item.rows??[]){
+   if(input.id==='usdkrw'&&p.source!=='Federal Reserve H.10 DEXKOUS')continue;
+   series.set(p.date,series.has(p.date)?null:p);
+  }
+ }
+ const format=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6});
  const labels={same:'같은 방향',opposite:'반대 방향',flat:'보합 포함',
   short:'관측 쌍 부족',stale:'허용 간격 초과',break:'출처·기준 또는 시계열 단절'};
  const drawer=fold(parent,'사례 종료일별 비교 · '+rows.length+'건');
@@ -449,6 +459,12 @@ function caseDirectionList(parent,input){
   el(cell,'time',end).dateTime=end;
   el(cell,'b',from?labels[status]:'비교 제외');
   el(cell,'span',from?'관측 '+from+' → '+to:labels[status]);
+  if(!from||to>end)continue;
+  const a=series.get(from),b=series.get(to);
+  if(![a,b].every(p=>p&&reportedClose(p)&&matchesInputSeries(input.id,p))||quoteBreak(a,b))continue;
+  const delta=caseDifference(input.id,{from,to,fromValue:a.value,toValue:b.value,unit:input.unit});
+  if(delta)el(cell,'span','보고 '+format.format(a.value)+' → '+format.format(b.value)+' '+input.unit+
+   ' · 증감 '+(delta.value>0?'+':'')+format.format(delta.value)+' '+delta.unit);
  }
 }
 
@@ -755,7 +771,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
       el(cell,'dd',n+'건');
      }
      if(input.windows.short)el(stats,'p','비교 제외 중 관측값 쌍 부족 '+input.windows.short+'건');
-     caseDirectionList(stats,input);
+     caseDirectionList(stats,input,market?.items?.get(input.id));
      el(stats,'small','두 시점의 지표 변화 방향을 비교합니다. 보합과 비교 제외 사례는 가중치 조정에 기여하지 않습니다.');
     }
     const receipt=fold(provenance,'직접 입력 근거 · '+pair.ticker);
