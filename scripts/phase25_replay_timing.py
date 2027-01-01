@@ -464,6 +464,32 @@ def evidence_columns(item, cutoff):
     return [observed, basis, evidence['kind'], source, path, status]
 
 
+def comparison_columns(item):
+    direct = item['verifiedInput']
+    if direct:
+        pair = direct['pair']
+        change = direct.get('change') or {}
+        return ['v3 직접 입력 · 직전 관측 대비', direct['previousDate'], pair['previous'],
+                direct['date'], pair['current'], pair['unit'], change.get('display'),
+                direct['source'], direct['file']]
+    chart = item['chartCheck'] or {}
+    comparison = chart.get('comparison') or {}
+    if not comparison or comparison.get('hold'):
+        reason = comparison.get('hold') or (item['heldEvidence'] or {}).get('reason')
+        return [reason or '그래프 증감 대조 대상 외'] + [None] * 8
+    def show(value):
+        return ' / '.join(map(str, value)) if isinstance(value, list) else value
+    if (not comparison['prior'] < comparison['date'] or comparison['unit'] != chart['unit']
+            or comparison['date'] != chart['date'][:len(comparison['date'])]):
+        raise ValueError('Invalid comparison period: ' + item['id'])
+    links = [comparison['url']]
+    if comparison.get('upperUrl'):
+        links.append(comparison['upperUrl'])
+    return [comparison['basis'], comparison['prior'], show(comparison['from']),
+            comparison['date'], show(comparison['to']), comparison['unit'],
+            f"{show(comparison['delta'])} {comparison['changeUnit']}", comparison['source'], ' | '.join(links)]
+
+
 def write_snapshot(results, stream):
     """Export common public fields only. Never flatten later observations into the review date."""
     def rows(result):
@@ -485,7 +511,7 @@ def write_snapshot(results, stream):
                    (release or {}).get('url'), held.get('reason') or ' · '.join(item['referenceLimits']),
                    late.get('referenceDate'), late.get('referenceDisplay'), late.get('source'),
                    late.get('referenceKind'), late.get('referenceUrl'),
-                   *evidence_columns(item, result['referenceAsOf'])]
+                   *evidence_columns(item, result['referenceAsOf']), *comparison_columns(item)]
     common = list(rows(results['NDX']))
     if (len(common) != 47 or len({r[0] for r in common}) != 47
             or common != list(rows(results['SPX']))):
@@ -497,7 +523,9 @@ def write_snapshot(results, stream):
                      '기준일 이내 관측', '참고값', '참고 출처', '참고 구분', '참고 링크',
                      '시점 유의사항', '발표·보도일', '발표 구분', '발표 링크', '비교 제한',
                      '사후 관측일', '사후 참고값', '사후 출처', '사후 구분', '사후 링크',
-                     '대조 기준일·기간', '기준 구분', '대조 자료 구분', '대조 출처', '대조 원문·파일', '대조 결과'])
+                     '대조 기준일·기간', '기준 구분', '대조 자료 구분', '대조 출처', '대조 원문·파일', '대조 결과',
+                     '증감 기준·제외 사유', '이전 기간', '이전 값', '비교 기간', '비교 값', '값 단위',
+                     '증감(계산)', '이전 출처', '이전 원문·파일'])
     writer.writerows(common)
 
 

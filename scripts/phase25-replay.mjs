@@ -22,7 +22,7 @@ import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {quoteBreak} from '../src/phase25/public-breaks.mjs';
 import {indexGap,consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
 import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mjs';
-import {reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
+import {directChange,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
 import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
@@ -290,6 +290,57 @@ function matchPoint(id,ref,plot){
  return {status,date:point.date,basis:article?'보도일':'관측 기간',value,unit,source:point.source,url:point.url};
 }
 
+// Audit the point actually selected by the reference, not the last plot row.
+// Never bridge a missing month or treat a same-provider interval as a day.
+export function chartComparison(id,chart,plot){
+ if(chart.value===undefined)return;
+ const fail=()=>{throw Error(id+' 그래프 비교 기준·변화량 불일치');};
+ const index=plot.samples.findIndex(p=>p.date===chart.date);
+ const point=plot.samples[index];
+ if(!point)fail();
+ const monthly=point.monthly;
+ const change=point.sameSource??point.estimateChange??point.balance??point.daily;
+ if(monthly?.gap)return {hold:monthly.note};
+ if(!change&&!monthly&&!point.bounds)return {hold:point.comparisonHold||'비교 근거 없음'};
+ const month=monthly||change?.prior.length===7;
+ const period=p=>month?p.date.slice(0,7):p.date;
+ const j=point.sameSource?plot.samples.findIndex(p=>p.date===change.prior):index-1;
+ const prev=plot.samples[j];
+ if(!prev||j>=index||!validDay(prev.date)||period(prev)>=period(point)||!prev.url?.startsWith('https://')||!prev.source)fail();
+ const meta={prior:period(prev),date:period(point),source:prev.source,url:prev.url,unit:chart.unit};
+ if(point.bounds){
+  if(point.bounds.length!==2||!prev.upperUrl?.startsWith('https://')||
+     prev.value.lower>prev.value.upper)fail();
+  for(const [i,key] of ['lower','upper'].entries()){
+   const q=point.bounds[i];
+   if(q.prior!==prev.date||q.value!==prev.value[key]||q.unit!=='bp'||
+      q.url!==(i?prev.upperUrl:prev.url)||plot.lines[i?'상한 %':'하한 %'][j]!==q.value||
+      q.delta!==Math.round((point.value[key]-q.value)*100))fail();
+  }
+  return {...meta,upperUrl:prev.upperUrl,basis:'효력일 하한·상한 순서',
+   from:[prev.value.lower,prev.value.upper],to:[point.value.lower,point.value.upper],
+   delta:point.bounds.map(q=>q.delta),changeUnit:'bp'};
+ }
+ if(!Number.isFinite(prev.value)||plot.lines[chart.unit][j]!==prev.value)fail();
+ if(monthly){
+  const next=new Date(period(prev)+'-01T00:00:00Z');
+  next.setUTCMonth(next.getUTCMonth()+1);
+  if(next.toISOString().slice(0,7)!==period(point)||monthly.url!==prev.url||chart.unit!=='%')fail();
+  const from=Number(prev.value.toFixed(1)),to=Number(point.value.toFixed(1));
+  const delta=Number((to-from).toFixed(1));
+  if(monthly.label!==('전월 대비 '+(delta>0?'+':'')+delta.toFixed(1)+'%p'))fail();
+  return {...meta,basis:'전월 대비 · 표시값 기준',from,to,delta,changeUnit:'%p'};
+ }
+ const changeUnit=chart.unit==='%'?'bp':chart.unit;
+ const delta=Number(((point.value-prev.value)*(chart.unit==='%'?100:1)).toFixed(3));
+ if(change.prior!==period(prev)||change.unit!==changeUnit||change.delta!==delta||
+    (change.value!==undefined&&change.value!==prev.value)||(change.url&&change.url!==prev.url)||
+    (point.sameSource&&prev.source!==point.source))fail();
+ const basis=point.sameSource?'동일 출처 · 직전 관측 아님':change.gap?'관측 간격 있음 · 전일 대비 아님':
+  point.estimateChange?'추정값 간 차이':point.balance?'잔액 차이':'직전 관측 대비';
+ return {...meta,basis,from:prev.value,to:point.value,delta,changeUnit};
+}
+
 // File/series checks are distinct from chart matches. Do not substitute
 // a later Yahoo FX quote for H.10, or an adjacent day for a missing quote.
 export function supplementalCheck(id,ref,inputs,files){
@@ -337,6 +388,7 @@ export function currentBindings(rows,items,files,fx){
   if(Object.hasOwn(inputs,id)||generatedOn!==null&&(!validDay(generatedOn)||generatedOn<date))
    throw Error(id+' 입력 파일 생성일·중복 확인 필요');
   inputs[id]={file,ticker,generatedOn,date,previousDate,source,kind:'보고',
+   change:directChange(id,unit,previousValue,fields[0]),
    pair:{previous:previousValue,current:fields[0],unit}};
  }
  const references={};
@@ -346,8 +398,9 @@ export function currentBindings(rows,items,files,fx){
   const plot=referencePlot(id,asOf);
   const held=heldCheck(id,ref,plot,asOf);
   if(held&&input)throw Error(id+' 보류 자료 직접 입력 확인 필요');
+  const chart=checkReferencePoint(id,ref,plot);
   references[id]={ref,held,reportCheck:reportCheck(id,ref),
-   supplemental:supplementalCheck(id,ref,inputs,files),chart:checkReferencePoint(id,ref,plot)};
+   supplemental:supplementalCheck(id,ref,inputs,files),chart:{...chart,comparison:chartComparison(id,chart,plot)}};
  }
  return {asOf,model:selected.model,inputs,references,path:selected.estimates.map(p=>+p.close.toFixed(2))};
 }

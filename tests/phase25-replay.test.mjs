@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1215,4 +1215,34 @@ test('supplemental FX compares only the matching Yahoo report, never the H.10 mo
  data.rows[0].estimated=false;
  data.rows.push({...data.rows[0]});
  assert.throws(check,/중복/);
+});
+
+test('stored reference comparisons use the selected date and distinguish missing months and provider gaps',async()=>{
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ function fixture(id,date,unit){
+  const plot=structuredClone(referencePlot(id,'2026-12-29'));
+  const point=plot.samples.find(p=>p.date===date);
+  const check=()=>chartComparison(id,{date,value:point.value,unit},plot);
+  return {plot,point,check};
+ }
+ const sox=fixture('sox','2026-12-29','pt');
+ assert.equal(sox.check().prior,'2026-12-24');
+ assert.equal(sox.check().delta,-108.45);
+ sox.point.sameSource.prior='2026-12-28';
+ assert.throws(sox.check,/불일치/);
+ const cpi=fixture('cpi_core','2026-11-01','%');
+ assert.match(cpi.check().hold,/공표 공백/);
+ assert.equal(cpi.check().delta,undefined);
+ const pce=fixture('pce_core','2026-11-01','%');
+ assert.equal(pce.check().delta,0.1);
+ pce.point.monthly.label='전월 대비 +0.1%';
+ assert.throws(pce.check,/불일치/);
+ const target=fixture('fed_target_range','2026-12-10','%');
+ assert.deepEqual(target.check().delta,[25,25]);
+ target.point.bounds[1].value=4.25;
+ assert.throws(target.check,/불일치/);
+ const rate=fixture('sofr','2026-12-28','%');
+ assert.match(rate.check().basis,/전일 대비 아님/);
+ rate.point.daily.unit='%';
+ assert.throws(rate.check,/불일치/);
 });
