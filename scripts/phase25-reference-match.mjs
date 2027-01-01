@@ -1,3 +1,4 @@
+import {dashboardReports} from '../src/phase25/dashboard-valuation.mjs';
 import {gpuOfferPair} from '../src/phase25/chip-references.mjs';
 import cryptoMood from '../src/phase25/reviewed-crypto.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -131,7 +132,8 @@ export function compareReference(d,asOf,modules){
  const q=dashboard.dashboardReference({id},'1Y');
  if(!q)fail();
  if(id==='nasdaq100_forward_pe'){
-  const n=follow.NASDAQ_NTM.at(-1);
+  const n=dashboardReports('NDX',asOf,follow).at(-1);
+  if(!n)fail();
   if(r.kind!=='보고/선행 추정'||r.date!==n.date||r.published!==n.published||r.url!==n.url||r.display!==n.value+' 배'||
      r.comparisonUrl!==q.url||!r.note.includes(q.source+' '+xtb.publishedOn+' 보고/추정 '+q.value+'배'))fail();
   return check({...q,date:xtb.publishedOn+' 보도'},'Nasdaq 평가일과 XTB 보도일 별도 대조');

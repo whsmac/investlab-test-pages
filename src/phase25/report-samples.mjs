@@ -93,10 +93,8 @@ export function reportSamples(id,asOf){
   case 'sox_forward_pe':{
    const key=id==='sox_forward_pe'?'sox':'ndx';
    const editions=dashboardEditions(asOf).filter(p=>p.known);
-   const points=editions.map((p,i)=>{
-    const quote=p[key],prior=editions[i-1]?.[key];
-    // Compare only visible editions. A repeated quote is not a daily observation.
-    const repeated=quote.value===prior?.value&&quote.average===prior.average;
+   const points=editions.map(p=>{
+    const quote=p[key],{repeated}=quote;
     const benchmark={average:quote.average,gap:quote.gap,repeated,
      detail:dashboardNote(quote,key.toUpperCase())+(repeated?' · 직전 표시판과 동일 · 일별 변동 미확인':'')};
     return {...p,value:quote.value,benchmark,source:'Nasdaq Global Markets Dashboard'};

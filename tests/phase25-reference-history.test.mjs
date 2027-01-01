@@ -903,3 +903,39 @@ test('이후 확인한 밸류에이션·CDX 집계 방식·HBM 페이지는 이�
   for(const c of rows)assert.match(c.detail,/전망 기준일 이후/);
  }
 });
+
+test('선행 P/E 카드·차트·보류 비교는 기준일 전 발표된 공통 대시보드만 사용한다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const {dashboardReports,dashboardEditions}=await import('../src/phase25/dashboard-valuation.mjs');
+ const {reportSamples}=await import('../src/phase25/report-samples.mjs');
+ const {checkChange}=await import('../scripts/phase25-change-audit.mjs');
+ const id='nasdaq100_forward_pe',sox='sox_forward_pe';
+ const ref=(id,day)=>trackerReference(id,null,{},day);
+ assert.equal(ref(id,'2026-04-10'),null);
+ assert.ok(ref(id,'2026-04-11').comparisonHold);
+ for(const [day,prior,last] of [
+  ['2026-08-21','2026-05-20','2026-08-05'],
+  ['2026-10-05','2026-08-05','2026-09-28'],
+  ['2026-12-17','2026-11-10','2026-12-02'],
+  ['2026-12-18','2026-11-10','2026-12-02'],
+  ['2026-12-19','2026-12-02','2026-12-15']
+ ]){
+  const r=ref(id,day);
+  assert.equal(r.date,last);
+  assert.ok(r.published<day);
+  const audit=checkChange({id,reference:r,comparison:{change:r.changeLabel},connection:{}},day);
+  assert.deepEqual([audit.old,audit.period],[prior,last]);
+  const pair=comparisonEvidence(sox,ref(sox,day),day);
+  assert.deepEqual(pair.points.map(p=>p.date),[prior,last]);
+  for(const key of [id,sox])
+   assert.deepEqual(reportSamples(key,day).samples.slice(-2).map(p=>p.date),[prior,last]);
+ }
+ const day='2026-12-29';
+ const rows=dashboardEditions(day).filter(p=>p.known);
+ assert.equal(rows.filter(p=>p.sox.repeated).length,4);
+ assert.equal(rows.find(p=>p.date==='2026-09-28').sox.repeated,false);
+ const [n,s]=['NDX','SOX'].map(k=>dashboardReports(k,day).at(-1));
+ for(const other of [[s,s],[{...s,url:'https://example.org/'}],[{...s,published:'2026-12-17'}]])
+  assert.deepEqual(dashboardReports('NDX',day,{NASDAQ_NTM:[n],SOX_NTM:other}),[]);
+});

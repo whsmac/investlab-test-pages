@@ -1,19 +1,20 @@
+import {dashboardReports} from '../src/phase25/dashboard-valuation.mjs';
 import {btcDaily} from '../src/phase25/btc-daily.mjs';
 // Read only published observations. Never reconstruct a price from a quoted rate.
 import {heldContext} from './phase25-held-evidence.mjs';
 import {stackReports} from '../src/phase25/chip-references.mjs';
 import {publicSnapshot,fsrPrior,hyPrior,hyPriorPct} from '../src/phase25/tracker-references.mjs';
 import {ICI_DOMESTIC} from '../src/market/phase15-public-gap-followup.mjs';
-import {RETAIL_REPORT,NASDAQ_NTM,ctaComparablePoints,PENSION_MID_REVISION} from '../src/market/phase15-use-followup.mjs';
+import {RETAIL_REPORT,ctaComparablePoints,PENSION_MID_REVISION} from '../src/market/phase15-use-followup.mjs';
 import {adjacentPeriods,isBoardBalance} from '../src/phase25/observation-status.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-function priorPoint(id,r){
+function priorPoint(id,r,asOf){
  if(id==='sp500_forward_pe')return fsrPrior;
  if(id==='hy_spread'){
   return {date:hyPrior?.asOf,value:hyPriorPct,url:hyPrior?.url};
  }
- if(id==='nasdaq100_forward_pe')return NASDAQ_NTM.at(-2);
+ if(id==='nasdaq100_forward_pe')return dashboardReports('NDX',asOf).at(-2);
  if(id==='pension_buying')return PENSION_MID_REVISION;
  if(id==='institutional_buying')return ICI_DOMESTIC.points.at(-2);
  if(id==='algo_buying'){
@@ -106,7 +107,7 @@ export function checkChange(d,asOf){
   check(amount,unit);
   return {basis:policy?'결정문 변동폭':'게시 호가 변동률',amount,unit};
  }
- const prev=o?{date:o.previousDate,value:o.publishedPair.previousValue,url:o.url}:priorPoint(id,r);
+ const prev=o?{date:o.previousDate,value:o.publishedPair.previousValue,url:o.url}:priorPoint(id,r,asOf);
  const date=o?.date??(id==='algo_buying'?r.published:r.asOf);
  const inflation=/^(ppi|pce|cpi)_/.test(id);
  const monthly=inflation||id==='m2'||id==='margin_debt';

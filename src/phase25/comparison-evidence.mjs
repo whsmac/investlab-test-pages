@@ -1,10 +1,11 @@
+import {dashboardReports} from './dashboard-valuation.mjs';
 import {ndxAnnualReport,spAnnualReport,citesAnnualReport} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 // Side-by-side observations are not time series. Never turn disagreements,
 // repeated editions or two different metrics into a price change.
 import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,
- SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
+ RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
 import {NQ_RTH_REFERENCE,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 export {etfTotals} from './etf-reconciliation.mjs';
@@ -51,7 +52,7 @@ export function sides(id,ref,asOf){
    {...a,label:'Goldman 모델'},{...b,label:'BofA 모델'}];
  }
  if(id==='sox_forward_pe'){
-  const [a,b]=SOX_NTM.filter(p=>validDay(p.published)&&p.published<=asOf&&p.date<=asOf).slice(-2);
+  const [a,b]=dashboardReports('SOX',asOf).slice(-2);
   if(!b||a.date>=b.date)return;
   return ['Nasdaq 선행 P/E 추정 · 일별 증감 및 WTS 상한과 별도','배',
    {...a,label:'직전 발표판'},{...b,label:'이후 발표판'}];

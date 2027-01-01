@@ -1,3 +1,4 @@
+import {dashboardReports} from '../src/phase25/dashboard-valuation.mjs';
 import {policyMove} from '../src/phase25/public-history-reference.mjs';
 import {releaseBoundary} from '../src/phase25/receipt-calendar.mjs';
 // Align with the forecast's two dates, not necessarily the last two points
@@ -50,7 +51,8 @@ export function changeReview(d,card,{dashboard,follow,gap,spot,sessions,chip,his
   const s=follow.SENTIMENT_PUBLIC[id];
   points=[{date:s.priorDate,value:s.prior},s];
  }else if(id==='nasdaq100_forward_pe'){
-  points=follow.NASDAQ_NTM;
+  points=dashboardReports('NDX',asOf,follow).slice(-2);
+  if(points.length!==2||points[0].date!==a.old||points[1].date!==date)fail();
  }else if(id==='algo_buying'){
   points=follow.ctaComparablePoints().map(p=>({...p,value:p.weekly}));
  }else if(id==='pension_buying'){

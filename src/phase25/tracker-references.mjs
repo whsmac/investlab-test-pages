@@ -13,7 +13,7 @@ import {cnnTracker,priorCnnReport} from './cnn-tracker.mjs';
 import {BASE_EDITION as fsrPublished,FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from '../market/phase15-account-fsr.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
-import {dashboardNote} from './dashboard-valuation.mjs';
+import {dashboardNote,dashboardReports} from './dashboard-valuation.mjs';
 import {fundFlowAt} from './fund-flow-reference.mjs';
 import {spxBoyce} from './valuation-history.mjs';
 import {annual} from './earnings.mjs';
@@ -369,6 +369,7 @@ function referenceComparisons(id,asOf){
   return comparisons;
  }
  if(id==='nasdaq100_forward_pe'){
+  const current=ndxEdition(asOf);
   const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT,b=NDX_BOYCE_PE,f=NDX_SIGNAL_FRESCO_PE;
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
    ' · 선행 추정 · 정확한 발표일과 산식 미확인 · Nasdaq 시계열과 별도'},
@@ -385,7 +386,7 @@ function referenceComparisons(id,asOf){
     detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'+reviewNote('2026-12-29',asOf)},valuationComparison(id,asOf),
    {source:'ChartRow · Nasdaq-100',url:valuationLinks.trailing,
     detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'+reviewNote('2026-12-29',asOf)},
-   ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf),...bnpValuations('ndx',asOf)];
+   ...ntmEditions(NASDAQ_NTM.filter(p=>p!==current),'NDX',asOf),...bnpValuations('ndx',asOf)];
  }
  if(id==='algo_buying')return ctaReports(asOf);
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
@@ -526,6 +527,7 @@ const comparisonLimits={
  pension_buying:'연말 매수 전망 · 잔여 기간 일치 미확인 · 실거래 증감 아님',
  btc_etf:'공란과 출처별 순유입 합계 불일치',
  sp500_forward_pe:'같은 산식의 직전 관측값 미연결',
+ nasdaq100_forward_pe:'기준일 전 발표가 확인된 동일 기준 보고판 두 건 미확보',
  sox_forward_pe:'상한만 보도 · 정확한 배수 미확인',
  sp500_growth_margin:'같은 전망 연도의 직전 추정 미확인',
  nasdaq100_growth_margin:'EPS 성장률과 순이익률은 다른 지표',
@@ -613,7 +615,7 @@ function supplementalBasis(id,r,asOf,gap){
    '% · 두 관측월 차이 '+(delta>0?'+':'')+delta.toFixed(1)+'%p · 전월 변화 아님'+annualNote;
  }
  if(id==='sox_forward_pe'){
-  const pair=SOX_NTM.filter(p=>validDay(p.published)&&p.published<=asOf&&p.date<=asOf).slice(-2);
+  const pair=dashboardReports('SOX',asOf).slice(-2);
   if(pair.length===2&&pair[0].date<pair[1].date)
    return 'Nasdaq 대시보드 선행 P/E 추정 · '+pair.map(p=>p.date+' '+p.value.toFixed(2)+'배').join(' / ')+
     ' · WTS와 별도 · 반복 표시는 일별 변동 근거에서 제외';
@@ -736,7 +738,7 @@ function publicChange(id,r,asOf){
   return {label,note:prev.date.slice(0,7)+' '+prev.value+' '+r.unit+' · '+label+' · 월말 잔고 기준'};
  }
  if(id==='nasdaq100_forward_pe'){
-  const prev=NASDAQ_NTM.at(-2);
+  const prev=dashboardReports('NDX',asOf).at(-2);
   if(!prev||prev.date>=r.date||![prev.value,r.value].every(Number.isFinite))return;
   const delta=Number((r.value-prev.value).toFixed(2));
   const label=prev.date+' 대비 '+(delta>0?'+':'')+delta+'배';
@@ -793,8 +795,12 @@ function comparison(id,r,asOf){
  }
  if(id==='nasdaq100_forward_pe'){
   const {publisher,publishedOn,kind,comparison:c}=NDX_XTB_REPORT;
-  return publisher+' '+publishedOn+' '+kind+' '+c.current+'배 · 관측 시각 미확인 · '+c.startYear+'~'+c.endYear+' 평균 '+c.average+'배 · '+c.percentile+'백분위 · Nasdaq 평가일 자료와 별도';
+  return publisher+' '+publishedOn+' '+kind+' '+c.current+'배 · 관측 시각 미확인 · '+c.startYear+'~'+c.endYear+' 평균 '+c.average+'배 · '+c.percentile+'백분위 · Nasdaq 평가일 자료와 별도'+publicationNote(publishedOn,asOf);
  }
+}
+
+function ndxEdition(asOf){
+ return asOf==null?NASDAQ_NTM.at(-1):dashboardReports('NDX',asOf).at(-1);
 }
 
 export function publicSnapshot(id,asOf){
@@ -808,7 +814,8 @@ export function publicSnapshot(id,asOf){
  if(mood)return {...mood,asOf:mood.date,unit:'점',
   ...(id==='vix'&&mood.observedAt?{note:'종가 표시 시각 '+mood.observedAt}: {})};
  if(id==='nasdaq100_forward_pe'){
-  const r=NASDAQ_NTM.at(-1);
+  const r=ndxEdition(asOf);
+  if(!r)return null;
   return {...r,asOf:r.date,source:'Nasdaq Global Indexes',unit:'배',kind:'보고/선행 추정',note:r.published+' 발표 · NTM P/E · '+dashboardNote(r,'NDX')+' · 동일 산식 장기 원표 미확인'};
  }
  if(id==='btc_etf'){

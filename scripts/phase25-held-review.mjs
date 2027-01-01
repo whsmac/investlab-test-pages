@@ -1,3 +1,4 @@
+import {dashboardReports} from '../src/phase25/dashboard-valuation.mjs';
 import {comparisonStatus} from '../src/phase25/comparison-evidence.mjs';
 // Check both sides against the pinned 1.5 release, independently of the display text.
 import {conflictEvidence} from './phase25-conflict-audit.mjs';
@@ -30,7 +31,7 @@ export function heldReview(d,asOf,modules){
   check(a,prior,'점');
   check(b,{date:prior.date,published:c.published,value:c.prior,url:c.url},'점');
  }else if(id==='sox_forward_pe'){
-  const pair=f.SOX_NTM.filter(p=>p.published<=asOf&&p.date<=asOf).slice(-2);
+  const pair=dashboardReports('SOX',asOf,f).slice(-2);
   check(a,pair[0],'배');
   check(b,pair[1],'배');
   if(a.date>=b.date||a.url===b.url)fail();
