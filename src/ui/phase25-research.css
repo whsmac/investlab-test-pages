@@ -258,3 +258,6 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-day-card .case-numbers{color:white;font-size:19px;line-height:1.35;font-weight:700}
 .by-case-date .route-filters button[hidden]{display:none}
 #app .case-day-card strong{font-size:15px}
+.case-day-card .case-support{display:grid;gap:4px;border-top:1px solid var(--edge);padding-top:6px;color:#c6daee}
+#app .case-day-card .case-support b{font-size:18px;color:white}
+.case-date button[hidden]{display:none}

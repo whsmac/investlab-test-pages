@@ -745,3 +745,19 @@ test('선택 사례 CSV는 음수와 0을 수치로 보존하고 보류값과 �
  assert.match(held,/사례 종가 미확인.*15 · 추정 · 별도 자료 · 당시 공개 미확인.*원자료 미보존/);
  assert.ok(!held.includes('-300'));
 });
+
+test('사례 별도 근거 CSV는 문서·범위·0을 구분하고 모든 항목을 모델에서 제외한다',async()=>{
+ const {evidenceCsv}=await import('../src/phase25/case-date.mjs');
+ const point={date:'2026-11-01',source:'보관본',url:'https://example.org/',kind:'보도 추정',timing:'게시일 미확인'};
+ const points=[{...point,metric:'문서',value:null},{...point,metric:'가격',value:{lower:10,upper:12}},{...point,metric:'증감',value:0}];
+ const csv=evidenceCsv('NDX','2026-12-29',{start:'2026-10-16',end:'2026-11-12'},[
+  {id:'hbm_price',label:'HBM',record:{role:'참고 보류',reason:'기간 불일치',points}},
+  {id:'us10y',label:'국채',record:{role:'v3 비교'}}
+ ]);
+ const [,doc,range,zero,...rest]=csv.trim().split('\r\n');
+ assert.deepEqual(rest,[]);
+ assert.match(doc,/"문서","2026-11-01","",""/);
+ assert.match(range,/"가격","2026-11-01",10,12,/);
+ assert.match(zero,/"증감","2026-11-01",0,""/);
+ for(const line of [doc,range,zero])assert.match(line,/"보도 추정","보관본".*"제외"$/);
+});

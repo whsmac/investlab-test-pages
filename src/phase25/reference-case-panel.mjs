@@ -28,7 +28,7 @@ function showRelated(parent,points){
    const link=el(source,'a',origin+' ↗');
    link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
   }else el(source,'span',origin);
-  el(source,'small',p.published?'발표·보도 또는 판본 '+p.published:'발표일 미확인');
+  el(source,'small',p.vintage?'인용판 '+p.vintage:p.published?'발표·보도 또는 판본 '+p.published:'발표일 미확인');
  }
 }
 
@@ -59,7 +59,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
   const picker=select(box,'사례 종료일',{});
   const detail=el(box,'div');
   detail.setAttribute('aria-live','polite');
-  let showCitations=false;
+  let showCitations=false,selectedEnd;
   function draw(){
    detail.replaceChildren();
    const {session,record:r,points,group}=entries.find(v=>v.session.end===picker.value);
@@ -86,7 +86,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
    }
    if(r.kind&&!r.reason)el(detail,'small',r.kind);
    showRelated(detail,points);
-   if(showCitations&&points.some(p=>p.unconfirmed))detail.querySelector('.case-evidence').parentElement.open=true;
+   if((showCitations&&points.some(p=>p.unconfirmed))||(r.reason&&points.length&&selectedEnd===session.end))detail.querySelector('.case-evidence').parentElement.open=true;
    if(!r.source&&!r.fromUrl&&!r.toUrl&&!r.note&&!['vix','hy_spread'].includes(id))return;
    const sources=fold(detail,'출처·발표일 및 보고/추정');
    if(r.source)el(sources,'p',[r.source,r.kind].filter(Boolean).join(' · '));
@@ -139,6 +139,7 @@ export function referenceCasePanel(parent,row,cases,asOf){
    };
   }
   choose=(mode,end)=>{
+   selectedEnd=mode==='date'?end:undefined;
    showCitations=mode==='citation';
    const item=entries.find(({session,record,group,points})=>{
     if(mode==='date')return session.end===end;

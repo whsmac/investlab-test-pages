@@ -26,6 +26,8 @@ export function directReader(input,item){
  };
 }
 
+const heldLabels={evidence:'별도 수치',documents:'문서 위치만',unmatched:'별도 근거 없음'};
+
 export function sessionRecord(row,session,asOf,item){
  const {input,route:{id},reference,sessionEvidence:e,separateHistory:h}=row;
  const {end}=session;
@@ -40,9 +42,9 @@ export function sessionRecord(row,session,asOf,item){
  }
  const r=referenceCase(id,session,e,h,!e&&!h?caseReports({id,reference},asOf):null);
  const points=relatedEvidence(r,caseSupplements(id,session,asOf),end);
- const held={evidence:'별도 수치',documents:'문서 위치만',unmatched:'별도 근거 없음'};
+
  return {...r,role:r.reason?'참고 보류':r.status??'참고 대조',
-  timing:r.reason?held[heldEvidenceType(points)]:caseTiming(id,r,end),points};
+  timing:r.reason?heldLabels[heldEvidenceType(points)]:caseTiming(id,r,end),points};
 }
 
 const fmt=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:6});
@@ -60,6 +62,21 @@ function render(host,id,r){
   el(host,'div',[r.from,r.to].filter(Boolean).join(' → '));
  }
  el(host,'div',r.timing);
+ if(r.reason&&r.points?.length){
+  const samples=r.points.filter(p=>p.value!=null);
+  const panel=el(host,'div');
+  panel.className='case-support';
+  // Never choose a winner between multiple reports or different bases.
+  if(samples.length===1){
+   const [p]=samples;
+   el(panel,'span',p.metric+' · 모델 제외');
+   el(panel,'b',[value(p.value),p.unit].filter(Boolean).join(' '));
+   el(panel,'span',[p.date,p.kind,p.timing].filter(Boolean).join(' · '));
+  }else if(samples.length){
+   el(panel,'span','수치 '+samples.length+'건 · 모델 제외');
+   if(samples.some(p=>p.unconfirmed))el(panel,'span','종료일 전 공개 미확인 포함');
+  }else el(panel,'span','문서 '+r.points.length+'건 · 수치 미확인');
+ }
  if(!r.reason)el(host,'div',[r.kind,r.source].filter(Boolean).join(' · '));
 }
 
@@ -91,13 +108,28 @@ export function selectedCaseCsv(symbol,asOf,session,entries){
  return publicCsv(data,true);
 }
 
+// One row per related observation, separate from the primary comparison.
+export function evidenceCsv(symbol,asOf,session,entries){
+ const data=[['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','기본 비교','보류 사유','별도 근거','관측 기준','값 또는 하한','상한','단위','보고·추정','출처','원문','발표·보도일','인용판','공개 시점','비교 범위','모델 반영']];
+ for(const {id,label,record} of entries){
+  for(const p of record.points??[]){
+   const numeric=Number.isFinite(p.value);
+   data.push([symbol,asOf,session.start,session.end,id,label,record.role,record.reason,p.metric,p.date,
+    numeric?p.value:p.value?.lower,p.value?.upper,p.unit,p.kind,p.source,p.url,p.published,p.vintage,p.timing,p.scope,'제외']);
+  }
+ }
+ return publicCsv(data,true);
+}
+
 export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  const sessions=new Map([...cases].sort((a,b)=>b.end.localeCompare(a.end)).map(s=>[s.end,s]));
  const wrap=el(parent,'div');
  wrap.className='case-date';
  const picker=select(wrap,'사례 종료일',Object.fromEntries([...sessions].map(([end,s])=>[end,s.start+' → '+end])));
  const roles=['전체','v3 비교','v3 제외','참고 대조','참고 단일값','참고 보류'];
- const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,k])));
+ const heldRoles=Object.keys(heldLabels);
+ roles.push(...heldRoles);
+ const role=select(wrap,'대조 결과',Object.fromEntries(roles.map(k=>[k,heldLabels[k]??k])));
  role.value=roles.includes(state.caseRole)?state.caseRole:'전체';
  const periods={all:'전체',before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'};
  const timing=select(wrap,'참고 두 값 공개 시점',periods);
@@ -115,21 +147,29 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
  const status=el(wrap,'output');
  const save=el(wrap,'button');
  save.type='button';
+ const supplemental=el(wrap,'button');
+ supplemental.type='button';
  const entries=[];
+ const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
  const updateCount=count=>{
   save.disabled=!count;
   save.textContent='선택 사례 CSV · '+count+'개';
+  const n=visibleEntries().reduce((sum,e)=>sum+(e.record.points?.length??0),0);
+  supplemental.hidden=!n;
+  supplemental.textContent='별도 근거 CSV · '+n+'건';
  };
- save.onclick=()=>{
-  const visible=entries.filter((_,i)=>!panels[i].parentElement.hidden);
+ function download(build,name){
+  const visible=visibleEntries();
   if(!visible.length||wrap.hidden)return;
   const a=document.createElement('a');
-  const csv=selectedCaseCsv(symbol,asOf,sessions.get(rendered),visible);
+  const csv=build(symbol,asOf,sessions.get(rendered),visible);
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='InvestLab-'+symbol+'-case-'+rendered+'-'+visible.length+'.csv';
+  a.download='InvestLab-'+symbol+'-'+name+'-'+rendered+'-'+visible.length+'.csv';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- };
+ }
+ save.onclick=()=>download(selectedCaseCsv,'case');
+ supplemental.onclick=()=>download(evidenceCsv,'evidence');
  if(sessions.has(state.caseEnd))picker.value=state.caseEnd;
  const panels=[];
  let rendered;
@@ -149,6 +189,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
    const id=row.route.id;
    const record=sessionRecord(row,session,asOf,market?.items?.get(id));
    entries[i]={id,label:row.route.label,record,publication:record.direct?undefined:pairTiming(id,record,session.end)};
+   if(record.role==='참고 보류')entries[i].support=heldEvidenceType(record.points);
    if(record.reason)held++;
    else if(record.direct)direct++;
    else if(record.status==='참고 단일값')single++;
@@ -158,6 +199,10 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
    host.className='case-day-card';
    render(host,id,record);
   }
+  for(const option of role.options){
+   const key=option.value;
+   if(heldRoles.includes(key))option.textContent='보류 · '+heldLabels[key]+' '+entries.filter(e=>e.support===key).length+'개';
+  }
   for(const option of timing.options){
    const key=option.value;
    if(key!=='all')option.textContent=periods[key]+' · '+entries.filter(e=>e.publication===key).length+'개';
@@ -166,7 +211,8 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol){
   rendered=picker.value;
  }
  picker.onchange=()=>{sync();refresh();};
- return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고'),
-  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value)&&
-  (timing.value==='all'||entries[i].publication===timing.value),text:i=>panels[i]?.textContent??''};
+ return {sync,updateCount,referenceOnly:()=>timing.value!=='all'||role.value.startsWith('참고')||heldRoles.includes(role.value),
+  directOnly:()=>role.value.startsWith('v3'),include:i=>(role.value==='전체'||entries[i].record.role===role.value||entries[i].support===role.value)&&
+  (timing.value==='all'||entries[i].publication===timing.value),text:i=>[panels[i].textContent,entries[i].record.source,
+   ...(entries[i].record.points??[]).flatMap(p=>[p.metric,p.source,p.date,p.kind])].join(' ')};
 }
