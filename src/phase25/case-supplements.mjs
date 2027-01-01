@@ -247,14 +247,40 @@ export function indexEvidence(unique,symbol,asOf,end,d,p){
  row.uses.set(ref,{symbol,end,timing:p.timing,text,scope:p.scope,conflict:p.conflict});
 }
 
+// Group observations, never case references. A different tenor or measure
+// is not a revision. A discrepancy requires an explicit source review.
+export function parallelEvidence(unique){
+ const dates=new Map();
+ for(const entry of unique.values()){
+  const {id,point:p}=entry;
+  if(!Number.isFinite(p.value)&&!isRange(p.value))continue;
+  const key=id+'|'+p.date;
+  if(!dates.has(key))dates.set(key,[]);
+  dates.get(key).push(entry);
+ }
+ const groups=new Map();
+ for(const [key,items] of dates){
+  if(items.length<2)continue;
+  const conflict=items.some(r=>[...r.uses.values()].some(u=>u.conflict));
+  const measures=new Set(items.map(r=>r.point.metric));
+  const label=conflict?'후속 보도 불일치 · 증감 제외':
+   measures.size>1?'서로 다른 항목 · 별도 비교':'복수 출처·판본 · 별도 확인';
+  items.sort((a,b)=>(a.point.published??'').localeCompare(b.point.published??''));
+  groups.set(key,{items,label,conflict});
+ }
+ return groups;
+}
+
 export function indexedEvidenceRows(unique,symbols){
+ const groups=parallelEvidence(unique);
  return [['지표 ID','지표','자료 구분','관측 기준일','발표·보도 또는 판본','값','단위','보고·추정','출처','원문',
   '참조 사례 수','지수·전망 기준일 / 사례 종료일·참고 범위(모델 제외)','인용판','참조 지수 수','공개 시점 판정 차이',
-  ...symbols.map(s=>s+' 사례 종료일 · 공개 시점')],
-  ...Array.from(unique.values(),({fields,vintage,uses})=>{
+  ...symbols.map(s=>s+' 사례 종료일 · 공개 시점'),'동일 기준일 수치 구분','동일 지표·기준일 수치 수'],
+  ...Array.from(unique.values(),({id,point,fields,vintage,uses})=>{
+   const group=point.value==null?null:groups.get(id+'|'+point.date);
    const list=[...uses.values()];
    return [...fields,list.length,list.map(u=>u.text).join(' | '),vintage,new Set(list.map(u=>u.symbol)).size,
     new Set(list.map(u=>u.timing)).size>1?'판정 다름':'',
-    ...symbols.map(s=>list.filter(u=>u.symbol===s).map(u=>u.end+' · '+u.timing).join(' | '))];
+    ...symbols.map(s=>list.filter(u=>u.symbol===s).map(u=>u.end+' · '+u.timing).join(' | ')),group?.label,group?.items.length];
   })];
 }

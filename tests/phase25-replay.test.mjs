@@ -795,3 +795,26 @@ test('발표판별 공개 시점은 사례 종료일 당일과 이후를 구분�
  assert.equal(mixedTiming(id,{...r,reason:'보류'},end),undefined);
  assert.match(caseTiming(id,{...r,fromVintage:'2026-05-31'},end),/불일치/);
 });
+
+test('동일 기준일의 복수 항목은 보도 충돌과 구분하고 문서·반복 참조는 수치 수에서 제외한다',async()=>{
+ const {indexEvidence,parallelEvidence,indexedEvidenceRows}=await import('../src/phase25/case-supplements.mjs');
+ const index=new Map();
+ const add=(id,metric,value,conflict=false)=>{
+  for(const symbol of ['NDX','SPX'])indexEvidence(index,symbol,'2026-12-29','2026-11-05',{id,label:id},
+   {metric,value,conflict,date:'2026-10-23',published:'2026-11-01',source:'공개 보도',url:'https://example.org/',unit:'%',kind:'보고'});
+ };
+ add('growth','매출',0);
+ add('growth','EPS',2);
+ add('growth','문서',null);
+ add('fund','첫 보도',2,true);
+ add('fund','후속 보도',1,true);
+ add('other','단일값',1);
+ const groups=parallelEvidence(index);
+ assert.equal(groups.size,2);
+ assert.equal(groups.get('growth|2026-10-23').conflict,false);
+ assert.equal(groups.get('fund|2026-10-23').conflict,true);
+ const [,first,second,doc]=indexedEvidenceRows(index,['NDX','SPX']);
+ assert.equal(first.at(-1),2);
+ assert.match(second.at(-2),/서로 다른 항목/);
+ assert.equal(doc.at(-1),undefined);
+});

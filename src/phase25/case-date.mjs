@@ -4,7 +4,7 @@ import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mj
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
-import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows} from './case-supplements.mjs';
+import {evidenceText,relatedEvidence,caseSupplements,heldEvidenceType,evidenceTiming,indexEvidence,indexedEvidenceRows,parallelEvidence} from './case-supplements.mjs';
 import {reportedClose,matchesInputSeries,inputPairSource} from './public-inputs.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {quoteBreak} from './public-breaks.mjs';
@@ -178,8 +178,13 @@ export function historyEvidence(symbol,asOf,sessions,readers){
 
 // Keep every citation's own end date. The current date filter only determines
 // which indicators are visible, never when a report was available.
-function evidenceBrowser(parent,openCase,review=false){
+function evidenceBrowser(parent,openCase,review=false,exportPair){
  const chooser=select(parent,'근거 지표',{});
+ const parallel=review?null:select(parent,'같은 기준일 대조',{});
+ const summary=el(parent,'div');
+ summary.className='case-parallel-summary';
+ const savePair=exportPair?el(parent,'button','선택 대조 CSV'):null;
+ if(savePair)savePair.type='button';
  const list=el(parent,'ul');
  list.className='case-evidence case-library';
  function update(index){
@@ -187,6 +192,18 @@ function evidenceBrowser(parent,openCase,review=false){
   for(const entry of index.values()){
    if(!groups.has(entry.id))groups.set(entry.id,[]);
    groups.get(entry.id).push(entry);
+  }
+  const pairs=review?new Map():parallelEvidence(index);
+  if(parallel){
+   const selected=parallel.value;
+   parallel.replaceChildren();
+   parallel.parentElement.hidden=!pairs.size;
+   el(parallel,'option','지표별 보기').value='';
+   for(const [key,{items,conflict}] of [...pairs].sort(([,a],[,b])=>b.items[0].point.date.localeCompare(a.items[0].point.date))){
+    const first=items[0];
+    el(parallel,'option',first.point.date+' · '+first.label+(conflict?' · 불일치':'')).value=key;
+   }
+   if(pairs.has(selected))parallel.value=selected;
   }
   const previous=chooser.value;
   chooser.replaceChildren();
@@ -198,15 +215,25 @@ function evidenceBrowser(parent,openCase,review=false){
   chooser.onchange=()=>{
    list.replaceChildren();
    list.scrollTop=0;
-   const items=groups.get(chooser.value)??[];
+   const group=pairs.get(parallel?.value);
+   chooser.parentElement.hidden=!!group||!groups.size;
+   const fund=group?.items[0].id==='institutional_buying';
+   summary.textContent=group?(fund?'미국 주식형 펀드 순유입 · 기관 실거래와 구분 · ':'')+group.label+' · '+group.items.length+'건 · 모델 제외':'';
+   if(savePair){
+    savePair.hidden=!group;
+    savePair.onclick=group?()=>exportPair(group.items):null;
+   }
+   summary.classList.toggle('route-hold',!!group?.conflict);
+   const items=group?.items??groups.get(chooser.value)??[];
    for(const {point:p,uses,id} of items.sort((a,b)=>b.point.date.localeCompare(a.point.date))){
     const cell=el(list,'li');
     if(p.metric)el(cell,'span',p.metric);
     const scopes=new Set([...uses.values()].map(u=>u.scope).filter(Boolean));
     el(cell,'b',p.value==null?'문서 위치만 확인':(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
     el(cell,'span',p.date+' 기준 · '+p.kind);
+    if(group&&p.published)el(cell,'span',(validDay(p.published)?'발표·보도일 ':'판본 ')+p.published);
     if(review)for(const scope of scopes)el(cell,'span',scope).className='route-hold';
-    if([...uses.values()].some(use=>use.conflict)){
+    if(!group&&[...uses.values()].some(use=>use.conflict)){
      cell.classList.add('case-unconfirmed');
      el(cell,'span',p.published+' 보도 · 수치 불일치로 증감 제외').className='route-hold';
     }
@@ -220,7 +247,7 @@ function evidenceBrowser(parent,openCase,review=false){
      const link=el(source,'a',p.source+' ↗');
      link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
     }else el(source,'span',p.source);
-    el(source,'div',p.published?'발표·보도 '+p.published:'발표일 미확인');
+    if(!group||!p.published)el(source,'div',p.published?(validDay(p.published)?'발표·보도 ':'판본 ')+p.published:'발표일 미확인');
     if(p.upperUrl?.startsWith('https://')){
      const upper=el(source,'a','상한 원문 ↗');
      upper.href=p.upperUrl;upper.target='_blank';upper.rel='noopener noreferrer';
@@ -231,6 +258,7 @@ function evidenceBrowser(parent,openCase,review=false){
     if(!review)for(const scope of scopes)el(source,'div',scope);
    }
   };
+  if(parallel)parallel.onchange=chooser.onchange;
   chooser.onchange();
  }
  return update;
@@ -411,10 +439,14 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  const more=fold(wrap,'전체 사례의 별도 근거');
  more.className='case-library-wrap';
  const result=el(more,'output');
- const evidenceSave=el(more,'button','근거 CSV');
+ const evidenceSave=el(more,'button','전체 근거 CSV');
  evidenceSave.type='button';
  evidenceSave.disabled=true;
- const renderEvidence=evidenceBrowser(more,openCase);
+ const renderEvidence=evidenceBrowser(more,openCase,false,items=>{
+  const {id,point}=items[0];
+  saveCsv(publicCsv(indexedEvidenceRows(new Map(items.entries()),[symbol]),true),
+   'InvestLab-'+symbol+'-'+id+'-'+point.date+'-as-of-'+asOf+'.csv');
+ });
  let index,selection;
  function showEvidence(){
   if(!more.open||wrap.hidden)return;
