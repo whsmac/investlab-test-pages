@@ -35,3 +35,23 @@ test('two quotes require the same displayed amount and both dated samples',()=>{
  data.samples[0].comparisonHold='다른 제품';
  assert.equal(quote('H100 · 47,811 USD/card'),undefined);
 });
+
+test('prior display follows the selected edition, units and verified comparison edge',async()=>{
+ const {inputRoutes,displayComparisonContext}=await import('../src/phase25/input-routes.mjs');
+ const {referencePlot}=await import('../src/phase25/reference-history.mjs');
+ const rows=inputRoutes({used:[],excluded:[]},true,{},date);
+ const read=(id,plot=referencePlot(id,date))=>displayComparisonContext(rows.find(r=>r.route.id===id),date,plot);
+ assert.match(read('sofr'),/2026-12-24 4.22 % · 전일 대비 아님/);
+ assert.match(read('institutional_buying'),/추정 · 2026-12-16 28.192/);
+ assert.match(read('nand_price'),/2026-12-14 9.375 USD\/wafer/);
+ assert.equal(read('cpi_core'),undefined);
+ assert.equal(read('dram_price'),undefined);
+ const plot=structuredClone(referencePlot('sofr',date));
+ const last=plot.samples.at(-1);
+ assert.equal(read('sofr',{...plot,lines:{bp:plot.lines['%']}}),undefined);
+ last.release={day:'2026-12-30'};
+ assert.equal(read('sofr',plot),undefined);
+ last.release=null;
+ last.value=plot.lines['%'][plot.labels.length-1]=4.27;
+ assert.equal(read('sofr',plot),undefined);
+});

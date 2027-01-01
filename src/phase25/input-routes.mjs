@@ -538,6 +538,33 @@ export function observationComparison(row,r,asOf,chartFor){
  return {change,start,end,prior:pair.gap?label+' · 전일 대비 아님':label,url:a.url};
 }
 
+// Show only the verified comparison pair for the displayed edition.
+// A chart can cover another product, source or release of the same series.
+export function displayComparisonContext(row,asOf,chart){
+ const existing=observationContext(row,asOf,chart);
+ if(existing||!validDay(asOf))return existing;
+ const {input,reference:ref,route:{id}}=row;
+ const reading=observationSplit(row,asOf);
+ if(!reading.value||reading.later||reading.held||(!input&&ref.comparisonHold))return;
+ const pair=observationComparison(row,reading,asOf,()=>chart);
+ if(!pair.change||!pair.prior||!pair.url||!pair.start||!pair.end)return;
+ if(input)return '직전 보고 · '+pair.prior;
+ const [a,b]=chart?.samples?.slice(-2)??[];
+ if(!a||!b||a.url!==pair.url||!a.source||!b.source||!chart.kind||
+    (a.source!==b.source&&b.daily?.url!==a.url)||
+    chart.labels.at(-2)!==pair.start||chart.labels.at(-1)!==pair.end||
+    [a,b].some(p=>samplePublication(p,asOf).status==='later'))return;
+ const [unit]=Object.keys(chart.lines);
+ const values=chart.lines[unit];
+ if(values.at(-2)!==a.value||values.at(-1)!==b.value)return;
+ const match=/^([-+]?\d+(?:\.(\d+))?)\s+(.+)$/.exec(ref.display.replaceAll(',',''));
+ if(!match||Number(match[1])!==Number(b.value.toFixed(match[2]?.length??0)))return;
+ const expected=id==='m2'?'십억 USD':id==='nand_price'?'USD (공개 호가 세션 평균)':unit;
+ if(match[3]!==expected||(id==='m2'&&unit!=='USD 십억')||
+    (id==='nand_price'&&unit!=='USD/wafer'))return;
+ return chart.kind+' · '+pair.prior;
+}
+
 // A saved reconciliation or an annual outlook identifies the series.
 // Neither supplies an observation in a historical case.
 export function historicalLimit(id,stats,asOf){
@@ -834,7 +861,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
     if(addTrend(card,chart,date,display,route.id))trends.add(row);
    }
   }
-  const context=observationContext(row,asOf,chart);
+  const context=displayComparisonContext(row,asOf,chart);
   if(context){
    contexts.add(row);
    keywords[grid.children.length-1]+=' '+normalize(context);
@@ -1209,7 +1236,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
     el(toggle,'span',secondary).className='route-secondary';
     toggle.title='별도 참고값 출처와 기준일';
    }
-   const context=observationContext(selected,asOf,chart);
+   const context=displayComparisonContext(selected,asOf,chart);
    if(context)el(head,'span',context).className='route-prior';
    const hosted=!input&&hostedPlot(r.id,asOf);
    const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
