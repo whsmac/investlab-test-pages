@@ -251,48 +251,96 @@ export function caseTotals(records){
  return totals;
 }
 
-function dateBars(parent,sessions,readers,picker,showAll){
+const barGroups={
+ all:{direct:'v3 비교',pair:'참고 대조',single:'단일값',held:'제외·보류'},
+ timing:{before:'종료일 전 공개',after:'종료일 이후 포함',unknown:'시점 미확인'},
+ support:heldLabels
+};
+
+export function dateBreakdown(readers,session){
+ const timing={before:0,after:0,unknown:0},support={evidence:0,documents:0,unmatched:0};
+ let mixed=0;
+ const records=readers.map(({id,read})=>{
+  const r=read(session);
+  if(r.role==='참고 대조'){
+   timing[pairTiming(id,r,session.end)??'unknown']++;
+   if(mixedTiming(id,r,session.end))mixed++;
+  }else if(r.role==='참고 보류')support[heldEvidenceType(r.points)]++;
+  return r;
+ });
+ return {all:caseTotals(records),timing,support,mixed};
+}
+
+function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf){
  const panel=fold(parent,readers.length+'개 지표 · 사례별 대조 현황');
  panel.className='case-bars';
- const labels={direct:'v3 비교',pair:'참고 대조',single:'단일값',held:'제외·보류'};
+ const tools=el(panel,'div');
+ tools.className='case-bar-tools';
+ const mode=select(tools,'비교 기준',{all:'전체 지표',timing:'참고 대조 · 공개 시점',support:'참고 보류 · 별도 근거'});
+ const save=el(tools,'button','날짜별 요약 CSV');
+ save.type='button';
+ const legend=el(panel,'div');
+ legend.className='case-bar-key';
+ const list=el(panel,'div');
+ list.className='case-bar-list';
  const buttons=new Map();
+ let data;
  function highlight(){
   for(const [end,b] of buttons)b.setAttribute('aria-pressed',String(end===picker.value));
  }
- panel.ontoggle=()=>{
+ function draw(){
   if(!panel.open)return;
-  if(!buttons.size){
-   const legend=el(panel,'div');
-   legend.className='case-bar-key';
-   for(const [key,label] of Object.entries(labels))el(legend,'span',label).dataset.part=key;
-   const list=el(panel,'div');
-   list.className='case-bar-list';
-   for(const session of sessions.values()){
-    const totals=caseTotals(readers.map(r=>r.read(session)));
-    const button=el(list,'button');
-    button.type='button';
-    const end=session.end;
-    buttons.set(end,button);
-    el(button,'time',end).dateTime=end;
-    const track=el(button,'span');
-    track.className='case-bar-track';
-    for(const [key,n] of Object.entries(totals)){
-     if(n){
-      const segment=el(track,'i');
-      segment.dataset.part=key;
-      segment.style.flexGrow=String(n);
-     }
-     el(button,'b',String(n)).dataset.part=key;
+  data??=[...sessions.values()].map(session=>({...dateBreakdown(readers,session),session}));
+  const group=mode.value,labels=barGroups[group];
+  const role={all:'전체',timing:'참고 대조',support:'참고 보류'}[group];
+  legend.replaceChildren();
+  list.replaceChildren();
+  buttons.clear();
+  list.style.setProperty('--columns',Object.keys(labels).length);
+  for(const [key,label] of Object.entries(labels))el(legend,'span',label).dataset.part=key;
+  const count=row=>Object.values(row[group]).reduce((a,b)=>a+b,0);
+  const max=Math.max(1,...data.map(count));
+  for(const row of data){
+   const end=row.session.end,totals=row[group];
+   const button=el(list,'button');
+   button.type='button';
+   buttons.set(end,button);
+   el(button,'time',end).dateTime=end;
+   const track=el(button,'span');
+   track.className='case-bar-track';
+   for(const [key,n] of Object.entries(totals)){
+    if(n){
+     const segment=el(track,'i');
+     segment.dataset.part=key;
+     segment.style.flexBasis=(100*n/max)+'%';
     }
-    button.setAttribute('aria-label',end+' · '+Object.entries(totals).map(([k,n])=>labels[k]+' '+n+'개').join(' · ')+' · 전체 보기');
-    button.onclick=()=>{panel.open=false;showAll(end);};
+    el(button,'b',String(n)).dataset.part=key;
    }
+   button.disabled=!count(row);
+   button.setAttribute('aria-label',end+' · '+Object.entries(totals).map(([k,n])=>labels[k]+' '+n+'개').join(' · ')+' · '+role+' 보기');
+   button.onclick=()=>{panel.open=false;showAll(end,role);};
   }
   highlight();
   const active=buttons.get(picker.value);
-  if(active)active.parentElement.scrollTop=active.offsetTop-(active.parentElement.clientHeight-active.offsetHeight)/2;
+  if(active)list.scrollTop=active.offsetTop-(list.clientHeight-active.offsetHeight)/2;
+ }
+ panel.ontoggle=mode.onchange=draw;
+ save.onclick=()=>{
+  const rows=[['지수','기준일','사례 시작일','사례 종료일',...Object.values(barGroups).flatMap(Object.values),'참고 대조 중 공개 시점 구분 다름']];
+  for(const row of data)rows.push([symbol,asOf,row.session.start,row.session.end,
+   ...Object.keys(barGroups).flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed]);
+  saveCsv(publicCsv(rows,true),'InvestLab-'+symbol+'-dates-'+asOf+'.csv');
  };
  return highlight;
+}
+
+function saveCsv(csv,name){
+ if(!csv)return;
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=name;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
 export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,openCase,showAll){
@@ -360,7 +408,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
    return cache.get(session.end);
   }};
  });
- const highlight=dateBars(wrap,sessions,readers,picker,showAll);
+ const highlight=dateBars(wrap,sessions,readers,picker,showAll,symbol,asOf);
  const entries=[];
  const visibleEntries=()=>entries.filter((_,i)=>!panels[i].parentElement.hidden);
  const updateCount=count=>{
@@ -375,13 +423,7 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
  function download(build,name){
   const visible=visibleEntries();
   if(!visible.length||wrap.hidden)return;
-  const a=document.createElement('a');
-  const csv=build(symbol,asOf,sessions.get(rendered),visible);
-  if(!csv)return;
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='InvestLab-'+symbol+'-'+name+'-'+rendered+'-'+visible.length+'.csv';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  saveCsv(build(symbol,asOf,sessions.get(rendered),visible),'InvestLab-'+symbol+'-'+name+'-'+rendered+'-'+visible.length+'.csv');
  }
  function selectedReaders(visible){
   const ids=new Set(visible.map(e=>e.id));
@@ -441,10 +483,10 @@ export function dateReview(parent,rows,cases,asOf,market,state,refresh,symbol,op
   rendered=picker.value;
  }
  picker.onchange=()=>{sync();refresh();};
- function selectDate(end){
+ function selectDate(end,filter='전체'){
   if(!sessions.has(end))return false;
   picker.value=end;
-  role.value=state.caseRole='전체';
+  role.value=state.caseRole=filter;
   timing.value=state.caseTiming='all';
   return true;
  }

@@ -305,7 +305,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  const dates=dated?dateReview(overview,rows,cases,asOf,market,state,refresh,symbol,(id,end,button)=>{
   overview.open=false;
   selectRow(rows.find(r=>r.route.id===id),{end,button});
- },end=>openOverview(null,end)):null;
+ },(end,filter)=>openOverview(null,end,filter)):null;
  const reset=el(overview,'button','검색·필터 초기화');
  reset.type='button';
  reset.className='route-reset';
@@ -445,8 +445,8 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
  controls.hidden=controls.childElementCount<2;
  refresh();
  return openOverview;
- function openOverview(card,end){
-  if(end&&dates?.selectDate(end)){
+ function openOverview(card,end,filter){
+  if(end&&dates?.selectDate(end,filter)){
    search.value=state.query='';
    history.showDate();
    controls.firstElementChild.click();

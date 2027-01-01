@@ -796,3 +796,16 @@ test('한 달만 확인된 경우 검증 CSV도 기본 비교값을 비우고 �
  assert.match(csv,/"2026-10","","2026-11","","%"/);
  assert.match(csv,/2026-11 · 확인된 월 · 0 · % · 보고 · 공개 월보.*https:\/\/example.org\/report/);
 });
+
+test('날짜별 공개 시점은 참고 대조만 집계하고 별도 수치와 시점 차이를 중복 합산하지 않는다',async()=>{
+ const {dateBreakdown}=await import('../src/phase25/case-date.mjs');
+ const pair={role:'참고 대조',from:'2026-01-01',to:'2026-01-02',fromValue:0,toValue:1};
+ const readers=[{direct:true,reason:'이력 부족'},pair,
+  {...pair,fromEdition:'2026-01-02',toEdition:'2026-01-05'},
+  {role:'참고 보류',reason:'기간 차이',points:[{value:0},{value:2}]},
+  {role:'참고 단일값',status:'참고 단일값'}].map(r=>({id:'btc',read:()=>r}));
+ assert.deepEqual(dateBreakdown(readers,{end:'2026-01-03'}),{
+  all:{direct:0,pair:2,single:1,held:2},timing:{before:0,after:1,unknown:1},
+  support:{evidence:1,documents:0,unmatched:0},mixed:1
+ });
+});
