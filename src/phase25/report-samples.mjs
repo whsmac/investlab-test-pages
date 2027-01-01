@@ -1,3 +1,4 @@
+import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
 // Display-only observations from existing 1.5 reports. Never infer a close
@@ -10,7 +11,7 @@ import {ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {annual} from './earnings.mjs';
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {RETAIL_REPORT,ctaComparablePoints,NDX_CY_ESTIMATE} from '../market/phase15-use-followup.mjs';
+import {RETAIL_REPORT,ctaComparablePoints} from '../market/phase15-use-followup.mjs';
 import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {spotSamples,stackHistory,DRAM_PREVIOUS_PUBLIC,DRAM_LATEST_PUBLIC} from './chip-references.mjs';
 import {publicSnapshot,fsrPrior} from './tracker-references.mjs';
@@ -160,15 +161,15 @@ export function reportFacts(id,asOf){
     label:[facts[i]?.join(' '),p.source,p.published+' 보도'].filter(Boolean).join(' · '),url:p.url})),
    facts,perSource:true};
  }
- if(id==='sp500_growth_margin'&&annual.published<=asOf)
+ if(id==='sp500_growth_margin'&&spAnnualReport(asOf))
   return {basis:annual.source+' · '+annual.target+' · '+annual.published+' 발표',kind:'추정',links:[annual.url],citations:[{label:annual.source+' · '+annual.published+' 발표',url:annual.url}],
    timing:annual.published+' 발표 · '+annual.target+' 연간 전망 · 이익 성장률과 순이익률은 별도 지표',
    facts:[['이익 성장률',annual.earnings+'%'],['매출 성장률',annual.revenue+'%'],['순이익률',annual.margin+'%']]};
- if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
-  const {asOf:day,url,earnings,revenue}=NDX_CY_ESTIMATE;
-  const eps=earnings.find(([y])=>y===2027)?.[1],sales=revenue.find(([y])=>y===2027)?.[1];
-  if(!Number.isFinite(eps)||!Number.isFinite(sales))return null;
-  return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:NDX_CY_ESTIMATE.source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
+ if(id==='nasdaq100_growth_margin'){
+  const report=ndxAnnualReport(asOf);
+  if(!report)return null;
+  const {date:day,url,eps,sales,source}=report;
+  return {basis:'Chart in Motion · CY2027 · '+day+' 자료 기준',kind:'자체 추정 · 컨센서스 별도',links:[url],citations:[{label:source+' · '+day+' 자료 기준 · 성장률 산정일 미확인 · CY2027 순이익률 미확보 · EPS·매출 성장률만으로 같은 기준의 순이익률 산출 불가',url}],
    timing:day+' 자료 기준 · 성장률 산정일 미확인 · 컨센서스와 자체 추정 간 증감 비교 제외',
    facts:[['EPS 성장률',eps+'%'],['매출 성장률',sales+'%'],['순이익률','미확보']]};
  }

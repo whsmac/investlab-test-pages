@@ -873,3 +873,33 @@ test('Goldman 전망 보도와 모델 기준일 확인, 후속 수정판을 시�
  assert.equal(revised.modelDateProof,undefined);
  assert.match(revised.changeLabel,/-20 십억 USD/);
 });
+
+test('연간 성장률은 같은 연도와 출처의 고유한 전망판만 대조한다',async()=>{
+ const {ndxAnnualReport}=await import('../src/phase25/annual-reports.mjs');
+ const {NDX_CY_ESTIMATE:n}=await import('../src/market/phase15-use-followup.mjs');
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ const {comparisonEvidence}=await import('../src/phase25/comparison-evidence.mjs');
+ const day='2026-12-29';
+ assert.equal(ndxAnnualReport('2026-12-28'),undefined);
+ for(const patch of [{earnings:[...n.earnings,[2027,24.1]]},{revenue:[[2026,21.3]]},{earnings:[[2027,NaN]]}])
+  assert.equal(ndxAnnualReport(day,{...n,...patch}),undefined);
+ for(const id of ['sp500_growth_margin','nasdaq100_growth_margin']){
+  const r=trackerReference(id,null,{},day);
+  const evidence=comparisonEvidence(id,r,day);
+  assert.equal(evidence.change,undefined);
+  const sp=id==='sp500_growth_margin';
+  assert.deepEqual(evidence.points.map(p=>p.value),sp?[16.4,16.4]:[24.1,21.3]);
+  const comparisons=r.comparisons.map(c=>({...c,detail:c.detail.replace('CY2027','CY2026')}));
+  assert.equal(comparisonEvidence(id,{...r,comparisons},day),undefined);
+  if(sp)assert.equal(comparisonEvidence(id,{...r,display:'이익 성장률 16.4%'},day),undefined);
+ }
+});
+
+test('이후 확인한 밸류에이션·CDX 집계 방식·HBM 페이지는 이전 기준일과 분리한다',async()=>{
+ const {trackerReference}=await import('../src/phase25/tracker-references.mjs');
+ for(const id of ['nasdaq100_forward_pe','sox_forward_pe','cdx_ig','hbm_price']){
+  const rows=trackerReference(id,null,{},'2026-12-28').comparisons.filter(c=>c.detail.includes('2026-12-29'));
+  assert.ok(rows.length);
+  for(const c of rows)assert.match(c.detail,/전망 기준일 이후/);
+ }
+});

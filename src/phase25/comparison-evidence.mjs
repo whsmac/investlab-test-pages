@@ -1,8 +1,9 @@
+import {ndxAnnualReport,spAnnualReport,citesAnnualReport} from './annual-reports.mjs';
 import {pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 // Side-by-side observations are not time series. Never turn disagreements,
 // repeated editions or two different metrics into a price change.
-import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,NDX_CY_ESTIMATE,
+import {CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,
  SOX_NTM,RETAIL_REPORT} from '../market/phase15-use-followup.mjs';
 import {NQ_RTH_REFERENCE,publicIndexReference} from '../market/phase15-index-public-history.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
@@ -64,16 +65,20 @@ export function sides(id,ref,asOf){
    {...base,label:'표시값 일치',value:f.matchedNonblank},
    {...base,label:'소수 첫째 자리 일치',value:f.matchedNonblankAtOneDecimal}];
  }
- if(id==='sp500_growth_margin'&&annual.published<=asOf){
+ if(id==='sp500_growth_margin'){
+  if(!citesAnnualReport(ref,spAnnualReport(asOf))||ref.published!==annual.published||
+     ref.display!=='순이익률 '+annual.margin+'%')return;
   const base={date:annual.published,published:annual.published,url:annual.url};
   return ['FactSet '+annual.target+' 추정 · 발표일 기준 · 서로 다른 항목','%',
    {...base,label:'이익 성장률',value:annual.earnings},{...base,label:'순이익률',value:annual.margin}];
  }
- if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
-  const n=NDX_CY_ESTIMATE,base={date:n.asOf,url:n.url};
+ if(id==='nasdaq100_growth_margin'){
+  const n=ndxAnnualReport(asOf);
+  if(!citesAnnualReport(ref,n))return;
+  const base={date:n.date,url:n.url};
   return ['Chart in Motion CY2027 자체 추정 · 성장률 산정일 미확인 · 순이익률 대체 제외','%',
-   {...base,label:'EPS 성장률',value:n.earnings.find(([year])=>year===2027)?.[1]},
-   {...base,label:'매출 성장률',value:n.revenue.find(([year])=>year===2027)?.[1]}];
+   {...base,label:'EPS 성장률',value:n.eps},
+   {...base,label:'매출 성장률',value:n.sales}];
  }
 }
 

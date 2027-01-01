@@ -1,3 +1,4 @@
+import {ndxAnnualReport,spAnnualReport} from './annual-reports.mjs';
 import {modelDateReceipt,pensionEditions} from './flow-editions.mjs';
 import {btcDaily} from './btc-daily.mjs';
 import {verifiedEtfTotals} from './etf-reconciliation.mjs';
@@ -49,9 +50,9 @@ const reviewDay='2026-12-31';
 export const reviewEdition=reviewDay+' KST 대조판';
 // 35e7f113 docs/phase15-spy-adr-coverage-20261231.md. Keep the same
 // citation-only policy as source-notes for product-restricted estimates.
-function valuationComparison(id){
+function valuationComparison(id,asOf){
  return {source:'Dollar Liquidity · 공개 표시',url:valuationLinks[id],
-  detail:'선행 P/E 추정 · 2026-12-28 및 2026-12-29 기준 · 앱 편입 조건으로 수치 제외 · 동일 산식 장기 이력 미확인'};
+  detail:'선행 P/E 추정 · 2026-12-28 및 2026-12-29 기준 · 앱 편입 조건으로 수치 제외 · 동일 산식 장기 이력 미확인'+reviewNote('2026-12-29',asOf)};
 }
 // Editions are dated references only. Repeated SOX estimates do not
 // establish a daily history, and an unknown release must stay unknown.
@@ -178,8 +179,10 @@ function referenceComparisons(id,asOf){
    ' ALFRED 발표판 · 이후 관측의 발표일과 구분'+publicationNote(hyPrior.publicationDate,asOf)}];
  if(id==='sp500_forward_pe')return [{source:spxBoyce.source,url:spxBoyce.sourceUrl,
   detail:spxBoyce.asOf+' 기준 · 정확한 일자 미확인 · '+spxBoyce.published+' 발표 · '+spxBoyce.kind+' '+spxBoyce.value+'배 · 연준 계열과 분리'+publicationNote(spxBoyce.published,asOf)}];
- if(id==='sp500_growth_margin')return [{source:annual.source,url:annual.url,
-  detail:annual.published+' 발표 · '+annual.target+' 추정 · 이익 성장률 '+annual.earnings+'% · 매출 성장률 '+annual.revenue+'% · 순이익률 '+annual.margin+'% · 동일 발표판 중복 집계 제외'+publicationNote(annual.published,asOf)}];
+ if(id==='sp500_growth_margin'){
+  const report=spAnnualReport(annual.published);
+  return report?[{...report,detail:report.detail+publicationNote(annual.published,asOf)}]:[];
+ }
  if(id==='nasdaq100_futures'){
   const access=NQ_YAHOO_PUBLIC_ACCESS;
   return [
@@ -198,7 +201,7 @@ function referenceComparisons(id,asOf){
  }
  if(id==='sox_forward_pe'){
   const report=SOX_PE_REPORT_SOURCES.corgi;
-  return [valuationComparison(id),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf),
+  return [valuationComparison(id,asOf),...ntmEditions(SOX_NTM,'SOX',asOf),...bnpValuations('sox',asOf),
    {source:report.publisher,url:report.url,detail:report.published+' 보도 · '+report.provider+
     ' · SOX NTM P/E 추정 · 2026-06-22 29.6배 / 2026-12-07 13.2배 · WTS 상한 및 Nasdaq 발표판과 별도'+publicationNote(report.published,asOf)}];
  }
@@ -291,19 +294,17 @@ function referenceComparisons(id,asOf){
     ' · '+spot.kind+' · '+spot.basis+publicationNote(spot.published,asOf)
   },{
    source:c.source,url:c.url,detail:c.published+' 보도 · 동일 현물 보도 재인용 · 추가 관측 제외'+publicationNote(c.published,asOf)
-  },...chip,hbmEstimate,{
+  },...chip,{...hbmEstimate,detail:hbmEstimate.detail+reviewNote(hbmEstimate.checked,asOf)},{
    source:chipSourceLabels.hbmChart,url:HBM_PUBLIC_METHOD.excludedURL,
    detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote+reviewNote(reviewDay,asOf)
   },...HBM_GB_REPORTS.slice(0,-1).map(p=>({source:p.source,url:p.url,
    detail:p.date+' 보도 · HBM3E '+p.low+'~'+p.high+' USD/Gb 추정 · 규격·계약조건 미확인 · 변동률 제외'+publicationNote(p.date,asOf)}))];
  }
  if(id==='nasdaq100_growth_margin'){
-  const {source,url,asOf:basis,earnings,revenue}=NDX_CY_ESTIMATE;
-  const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
+  const report=ndxAnnualReport(NDX_CY_ESTIMATE.asOf);
   const breadth=NDX_Q3_BREADTH;
   const q=NDX_QUARTER_REPORT,h=NDX_Q2_OFFICIAL,income=NDX_NET_INCOME_Q_REPORT;
-  const annual=eps&&sales?[{source,url,detail:basis+' 자료 기준 · 성장률 산정일 미확인 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
-   '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'+reviewNote(basis,asOf)}]:[];
+  const annual=report?[{source:report.source,url:report.url,detail:report.detail+reviewNote(report.date,asOf)}]:[];
   const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
   const past=NDX_KRUNGSRI_EPS,pre=NDX_Q3_PRESEASON;
   return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
@@ -355,7 +356,7 @@ function referenceComparisons(id,asOf){
    {source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
     'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 공식 종가와 구분'+
     (asOf&&t.asOf>asOf?' · 전망 기준일 이후 관측':'')},
-   {source:t.source,url:t.methodUrl,detail:t.asOf+' 기준 집계 방식 · 5년물 거래 명목금액 가중 · 거래 중앙값 및 정산가격과 구분'});
+   {source:t.source,url:t.methodUrl,detail:t.asOf+' 기준 집계 방식 · 5년물 거래 명목금액 가중 · 거래 중앙값 및 정산가격과 구분'+reviewNote(t.asOf,asOf)});
   const h=CDX_MATTERFACT_HISTORY,group=id==='cdx_ig'?h.ig:h.hy;
   // A weekly trade median is neither a close nor a continuous contract.
   for(const series of group.series.slice().reverse()){
@@ -379,11 +380,11 @@ function referenceComparisons(id,asOf){
    {source:b.source,url:b.url,detail:b.reportDate+' 분석 · '+b.published+' 공개 · 혼합 12개월 선행 P/E 추정 · '+
     b.firstDate+' '+b.firstValue+'배 → '+b.lastMonth+' '+b.lastValue+'배 · 11월 정확 기준일 미확인 · 일별 이력 제외'+publicationNote(b.published,asOf)},
    {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
-    detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'},
+    detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'+reviewNote('2026-12-29',asOf)},
    {source:'History of Market',url:valuationLinks.weekly,
-    detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
+    detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'+reviewNote('2026-12-29',asOf)},valuationComparison(id,asOf),
    {source:'ChartRow · Nasdaq-100',url:valuationLinks.trailing,
-    detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
+    detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'+reviewNote('2026-12-29',asOf)},
    ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf),...bnpValuations('ndx',asOf)];
  }
  if(id==='algo_buying')return ctaReports(asOf);
@@ -590,10 +591,9 @@ function supplementalBasis(id,r,asOf,gap){
   if(a.published<=asOf&&GS_FLOW.date<=asOf)
    return a.published+' 보도 · '+a.referenceDate+' 종가 참조 · 미국 주식 횡보 시 CTA 1주 '+a.value+' 십억 USD 추정 · 원모델 기준일 미확인';
  }
- if(id==='nasdaq100_growth_margin'&&NDX_CY_ESTIMATE.asOf<=asOf){
-  const {asOf:date,earnings,revenue}=NDX_CY_ESTIMATE;
-  const eps=earnings.find(([y])=>y===2027),sales=revenue.find(([y])=>y===2027);
-  if(eps&&sales)return 'Chart in Motion '+date+' 자료 기준 · CY2027 자체 추정 · EPS 성장률 '+eps[1]+'% / 매출 성장률 '+sales[1]+'% · 컨센서스와 분리';
+ if(id==='nasdaq100_growth_margin'){
+  const report=ndxAnnualReport(asOf);
+  if(report)return 'Chart in Motion '+report.date+' 자료 기준 · CY2027 자체 추정 · EPS 성장률 '+report.eps+'% / 매출 성장률 '+report.sales+'% · 컨센서스와 분리';
  }
  if(gap&&inflation.test(id)){
   const [a,b]=r.points.slice(-2);

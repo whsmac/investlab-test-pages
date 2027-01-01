@@ -102,7 +102,7 @@ const gpuReferences=referenceSet([
  ...DEFINITION_NOTES.filter(r=>r.key==='gpu_price@value_source').map(r=>r.corroboration),
  ...GPU_EXECUTED_ROLLING.points.flatMap(p=>[p.source,p.url,p.corroboration?.url].filter(Boolean)),GPU_RETAIL_OFFER_REFERENCE.source,GPU_RETAIL_OFFER_REFERENCE.url,GPU_PUBLIC_MTD.url]);
 export const hbmEstimate=Object.freeze({
-  source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
+  checked:'2026-12-29',source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
   detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
 });
 export const hbmRangeSeries='https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/';
