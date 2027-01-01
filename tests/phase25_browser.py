@@ -116,6 +116,18 @@ with sync_playwright() as pw:
                           ('^TNX','us10y'),('^GSPC','sp500'),('^NDX','nasdaq100'),('CL=F','wti')]:
      search.fill(term)
      assert cards.count()==1 and cards.first.get_attribute('data-id')==expected,term
+    if generated=='2026-12-30':
+     for term,expected in [('6개월 출처 충돌','sox'),('종가 후 수집','sofr'),
+                           ('종가 전 공개 미확인','gpu_price')]:
+      search.fill(term)
+      card=p.locator('.route-overview button[data-id="'+expected+'"]')
+      assert card.is_visible() and term in card.text_content()
+      card.click()
+      assert term in p.locator('.route-value small').text_content()
+      p.locator('.indicator-shortcut').click()
+     search.fill('종가 후 수집')
+     assert cards.count()==3
+     assert buttons.filter(has_text='기준 종가 이후').inner_text()=='기준 종가 이후 0'
     search.fill('market-index-benchmarks.json')
     assert set(cards.evaluate_all('els=>els.map(e=>e.dataset.id)'))=={'sp500','nasdaq100'}
    search.fill('no-such-indicator')

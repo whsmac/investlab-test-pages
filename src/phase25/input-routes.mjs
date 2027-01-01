@@ -261,6 +261,14 @@ export function routeConflict(reference){
  return {summary,periods};
 }
 
+// Keep the same caveats beside the value in both views. Collection after
+// close does not establish a late release or change the after-close filter.
+function valueCaveats({route,input,reference},asOf){
+ const timing=!input&&reference&&referenceAvailability(route.id,reference,asOf).label;
+ const {summary}=routeConflict(reference);
+ return [timing,summary&&input?'참고 자료 '+summary:summary].filter(Boolean).join(' · ');
+}
+
 function indexButtons(parent,symbol,state,position){
  if(!state.switchTo)return;
  const group=el(parent,'div');
@@ -771,13 +779,13 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   const date=input?input.date:reference?.date;
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
   const status=[role==='미사용'?'모델 미사용':role];
-  if(!input&&reference){
-   status.push('참고');
-   const timing=referenceAvailability(route.id,reference,asOf).label;
-   if(timing)status.push(timing);
+  if(!input&&reference)status.push('참고');
+  const caveats=valueCaveats(row,asOf);
+  if(caveats){
+   status.push(caveats);
+   keywords[grid.children.length-1]+=' '+normalize(caveats);
   }
   const {summary}=routeConflict(reference);
-  if(summary)status.push(input?'참고 자료 '+summary:summary);
   statusLine.textContent=status.join(' · ');
   if(input)statusLine.className='route-used';
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
@@ -1152,8 +1160,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
    if(change||hold)el(head,'span',change||hold).className=hold?'route-hold':'route-change';
    const date=input?input.date:reference?.date;
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
-   const availability=!input&&reference&&referenceAvailability(r.id,reference,asOf);
-   el(head,'small',[date,kind,availability?.later&&availability.label,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
+   el(head,'small',[date,kind,valueCaveats(selected,asOf),selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=chartFor(selected);
    const evidence=!input&&comparisonEvidence(r.id,reference,asOf,chart);
    const secondary=separateReference(r.id,evidence,asOf);
