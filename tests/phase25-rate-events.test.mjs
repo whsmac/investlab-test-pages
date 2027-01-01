@@ -854,3 +854,15 @@ test('사례 비중은 모델의 원래 순서로 연결하고 중복 종료일�
  assert.equal(caseShares([cases[0],cases[0]],[1,2]),undefined);
  assert.equal(caseShares(cases,[1,NaN,2]),undefined);
 });
+
+test('직접 비교 묶음은 관측일 차이와 제외를 나누고 전체 사례 비중을 그대로 사용한다',async()=>{
+ const {directionCoverage}=await import('../src/phase25/case-date.mjs');
+ const row=(excluded,offsets,percent)=>({direction:{same:2,opposite:3-excluded,flat:0,excluded},
+  offsets,session:{share:{percent}}});
+ const data=[row(0,[],40),row(2,[],20),row(2,['usdkrw'],15),row(0,[],25)];
+ const groups=directionCoverage(data);
+ assert.deepEqual(groups.map(g=>[g.key,g.rows.length,g.percent]),[
+  ['5-5-aligned',2,65],['3-5-aligned',1,20],['3-5-offset',1,15]]);
+ assert.equal(groups[0].rows[0].session.share.percent,40);
+ assert.ok(directionCoverage([...data,row(0,[])]).every(g=>g.percent===null));
+});

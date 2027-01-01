@@ -357,3 +357,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .route-split .split-grid .case-overview{min-width:0}
 .route-split .case-levels[hidden],.route-split small[hidden]{display:none}
 .route-split .split-grid .split-limit{color:var(--gold);line-height:1.5}
+.direction-coverage:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}
+#app .direction-coverage button{display:grid;text-align:left;gap:4px;padding:12px;margin:0;background:#122339;color:#c6daee;font-size:15px}
+#app .direction-coverage button[aria-pressed=true]{background:#184977;border-color:#78c6ff}
+.direction-coverage strong{font-size:21px;color:white;font-variant-numeric:tabular-nums}

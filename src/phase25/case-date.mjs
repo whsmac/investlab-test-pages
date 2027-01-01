@@ -329,6 +329,25 @@ export function dateBreakdown(readers,session){
  return {all:caseTotals(records),timing,support,mixed,direction,offsets,excluded};
 }
 
+// Partition the existing v3 cases, preserving each share's original
+// denominator even when the chart displays a single subset.
+export function directionCoverage(data){
+ const groups=new Map();
+ for(const row of data){
+  const {same,opposite,flat,excluded}=row.direction;
+  const used=same+opposite+flat;
+  const total=used+excluded;
+  const key=used+'-'+total+'-'+(row.offsets.length?'offset':'aligned');
+  if(!groups.has(key))groups.set(key,{key,label:used+' / '+total+'개 비교'+
+   (used?row.offsets.length?' · 관측일 차이':' · 관측일 일치':''),rows:[]});
+  groups.get(key).rows.push(row);
+ }
+ const weighted=data.every(r=>Number.isFinite(r.session.share?.percent));
+ return [...groups.values()].sort((a,b)=>b.rows.length-a.rows.length).map(g=>({
+  ...g,percent:weighted?g.rows.reduce((sum,r)=>sum+r.session.share.percent,0):null
+ }));
+}
+
 function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  const panel=fold(parent,readers.length+'개 지표 · 사례별 대조 현황');
  panel.className='case-bars';
@@ -351,6 +370,10 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  };
  const context=el(panel,'p');
  context.hidden=true;
+ const names=new Map(readers.map(r=>[r.id,r.label]));
+ const coverage=el(panel,'div');
+ coverage.className='direction-coverage';
+ let selected='',visible,groups;
  const legend=el(panel,'div');
  legend.className='case-bar-key';
  const list=el(panel,'div');
@@ -364,14 +387,30 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
   if(!panel.open)return;
   data??=[...sessions.values()].map(session=>({...dateBreakdown(readers,session),session}));
   const group=mode.value,labels=barGroups[group];
+  groups??=directionCoverage(data);
+  coverage.hidden=group!=='direction';
+  if(coverage.hidden)selected='';
+  visible=groups.find(g=>g.key===selected)?.rows??data;
+  save.textContent=selected?'선택 사례 '+visible.length+'건 CSV':'날짜별 요약 CSV';
+  if(!coverage.hidden&&!coverage.childElementCount){
+   for(const g of groups){
+    const b=el(coverage,'button');
+    b.type='button';
+    b.dataset.group=g.key;
+    el(b,'span',g.label);
+    el(b,'strong',g.rows.length+'건'+(g.percent===null?'':' · '+g.percent.toFixed(2)+'%'));
+    b.onclick=()=>{selected=selected===g.key?'':g.key;draw();};
+   }
+  }
+  for(const b of coverage.children)b.setAttribute('aria-pressed',String(selected===b.dataset.group));
   const role={all:'전체',timing:'참고 대조',support:'참고 보류',direction:'v3 전체'}[group];
   context.hidden=group!=='direction';
   if(!context.hidden){
    const total=data.reduce((a,{direction:d})=>a+d.same+d.opposite+d.flat,0);
    const held=data.reduce((a,{direction:d})=>a+d.excluded,0);
    const shifted=data.filter(r=>r.offsets.length).length;
-   context.textContent='종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 관측일 차이 '+shifted+'개 사례'+
-    (data.every(r=>r.session.share)?' · 비중은 v3 사례 가중치이며 적중 확률이 아닙니다.':'')+' 막대를 누르면 해당 사례의 직접 입력을 확인할 수 있습니다.';
+   context.textContent='전체 사례 · 종가 방향 대조 '+total+' / '+(total+held)+'건 · 제외 '+held+'건은 중립 처리 · 관측일 차이 '+shifted+'개 사례'+
+    (data.every(r=>r.session.share)?' · 비중은 v3 사례 가중치이며 적중 확률이 아닙니다.':'')+' 묶음을 다시 누르면 전체로 돌아갑니다. 막대를 누르면 직접 입력을 확인할 수 있습니다.';
   }
   review.hidden=group!=='timing';
   if(!review.hidden&&!pending){
@@ -390,7 +429,7 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
   for(const [key,label] of Object.entries(labels))el(legend,'span',label).dataset.part=key;
   const count=row=>Object.values(row[group]).reduce((a,b)=>a+b,0);
   const max=Math.max(1,...data.map(count));
-  for(const row of data){
+  for(const row of visible){
    const end=row.session.end,totals=row[group];
    const button=el(list,'button');
    button.type='button';
@@ -411,6 +450,12 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
     const share=row.session.share;
     detail=[share&&'비중 '+share.percent.toFixed(2)+'%',row.offsets.length?'관측일 차이 '+row.offsets.length+'개':''].filter(Boolean).join(' · ');
     if(detail)el(button,'span',detail).className='case-share';
+    if(row.offsets.length){
+     const shifted=row.offsets.map(text=>text.replace(/^([^ ]+)/,id=>names.get(id)??id));
+     const dates='지수 '+row.session.prior+' → '+end+' / '+shifted.join(' / ');
+     el(button,'span',dates).className='case-share';
+     detail+=' · '+dates;
+    }
     button.title=[...row.offsets,...row.excluded].join(' / ');
    }
    button.disabled=!count(row);
@@ -425,11 +470,14 @@ function dateBars(parent,sessions,readers,picker,showAll,symbol,asOf,openCase){
  save.onclick=()=>{
   const columns=['all','timing','support'];
   const rows=[['지수','기준일','사례 시작일','사례 종료일',...columns.flatMap(k=>Object.values(barGroups[k])),'참고 대조 중 공개 시점 구분 다름',...Object.values(barGroups.direction),
-   'v3 사례 가중치','v3 사례 비중(%)','지수 직전 거래일','지수와 관측일이 다른 입력','중립 처리 사유']];
-  for(const row of data)rows.push([symbol,asOf,row.session.start,row.session.end,
+   'v3 사례 가중치','v3 사례 비중(%)','지수 직전 거래일','지수와 관측일이 다른 입력','중립 처리 사유','직접 입력 비교 구분','전체 대비 해당 묶음 비중(%)']];
+  for(const row of visible){
+   const bucket=groups.find(g=>g.rows.includes(row));
+   rows.push([symbol,asOf,row.session.start,row.session.end,
    ...columns.flatMap(group=>Object.keys(barGroups[group]).map(k=>row[group][k])),row.mixed,...Object.values(row.direction),
-   row.session.share?.weight,row.session.share?.percent,row.session.prior,row.offsets.join(' / '),row.excluded.join(' / ')]);
-  saveCsv(publicCsv(rows,true),'InvestLab-'+symbol+'-dates-'+asOf+'.csv');
+   row.session.share?.weight,row.session.share?.percent,row.session.prior,row.offsets.join(' / '),row.excluded.join(' / '),bucket.label,bucket.percent]);
+  }
+  saveCsv(publicCsv(rows,true),'InvestLab-'+symbol+'-dates-'+asOf+(selected?'-'+selected:'')+'.csv');
  };
  return highlight;
 }
