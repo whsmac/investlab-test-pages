@@ -2,7 +2,7 @@ import {caseGaps,gapRows} from './case-gaps.mjs';
 // Historical read-only view. Reuse the v3 observation dates and the reference
 // ledger. Never fill a missing observation from the current indicator card.
 import {indexObservations,observationRows,caseUseGrid,caseUseRows,usePeriods,pairLabels} from './case-observations.mjs';
-import {pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
+import {publicationFields,timingReason,pendingTiming,addTimingReview,timingReviewRows} from './timing-review.mjs';
 import {el,select,fold} from './ui.mjs';
 import {caseReports,caseTiming,mixedTiming,observationTiming,caseDifference,pairTiming,reviewColumns} from './case-reports.mjs';
 import {referenceCase} from './case-coverage.mjs';
@@ -390,11 +390,12 @@ export function publicationPairs(readers,sessions){
   if(!key)continue;
   const sides=['from','to'].map(side=>{
    const timing=observationTiming(id,r,session.end,side);
-   const day=r[side+'Vintage']||r[side+'Edition'];
+   const fields=publicationFields(r,side);
+   const reason=['unknown','same'].includes(timing.key)?timingReason(id,timing):undefined;
    const date=r[side],amount=r[side+'Value'];
    const text=[date,value(amount),r.unit].filter(Boolean).join(' ');
-   const caption=day&&!timing.label.includes(day)?day+' · '+timing.label:timing.label;
-   return {...timing,caption,date,amount,text,url:r[side+'Url'],edition:r[side+'Edition'],vintage:r[side+'Vintage']};
+   const caption=reason&&timing.key==='unknown'?reason:timing.label;
+   return {...timing,...fields,reason,caption,date,amount,text,url:r[side+'Url']};
   });
   pairs.push({id,label,session,r,key,sides});
  }
@@ -419,12 +420,25 @@ function publicationPanel(parent,readers,sessions,openCase,symbol,asOf){
   if(!groups.length){el(panel,'p','두 값 대조 사례 없음');return;}
   el(panel,'p','사례별 관측 쌍 기준 · 구분 간 중복 가능 · 당일 보도는 장 마감 전 공개 여부 미확인 · 모델 제외');
   const filter=select(panel,'공개 시점',Object.fromEntries(groups.map(([key,title,items])=>[key,title+' '+items.length+'건'])));
+  const series=select(panel,'지표',{all:'전체'});
   const save=el(panel,'button','선택한 관측 쌍 CSV');
   save.type='button';
   const list=el(panel,'div');
   list.className='pair-release-list';
-  const current=()=>groups.find(([key])=>key===filter.value)[2];
+  const matching=()=>groups.find(([key])=>key===filter.value)[2];
+  const current=()=>matching().filter(p=>series.value==='all'||p.id===series.value);
   filter.onchange=()=>{
+   const counts=new Map();
+   for(const {id} of matching())counts.set(id,(counts.get(id)??0)+1);
+   const previous=series.value;
+   series.replaceChildren();
+   el(series,'option','전체 '+matching().length+'건').value='all';
+   for(const {id,label} of readers)if(counts.has(id))el(series,'option',label+' '+counts.get(id)+'건').value=id;
+   series.value=counts.has(previous)?previous:'all';
+   series.onchange();
+  };
+  series.onchange=()=>{
+   save.textContent='선택한 관측 쌍 '+current().length+'건 CSV';
    list.replaceChildren();
    for(const {id,label,session,sides,r} of current()){
     const b=el(list,'button');
@@ -443,10 +457,12 @@ function publicationPanel(parent,readers,sessions,openCase,symbol,asOf){
   };
   save.onclick=()=>{
    const header=['지수','전망 기준일','사례 시작일','사례 종료일','지표 ID','지표','보고·추정','출처','두 값 기준',
-    ...['A','B'].flatMap(k=>['관측 기준','값','공개 시점','발표·보도일','인용판','원문'].map(s=>k+' '+s)),'상한 원문','단위'];
+    ...['A','B'].flatMap(k=>['관측 기준','값','공개 시점','발표·보도일','인용판','원문'].map(s=>k+' '+s)),'상한 원문','단위',
+    ...['A','B'].flatMap(k=>['판본 설명','확인된 최초 발표일','확인 필요 사유'].map(s=>k+' '+s))];
    const rows=current().map(({id,label,session,r,key,sides})=>[symbol,asOf,session.start,session.end,id,label,r.kind,r.source,barGroups.timing[key],
-    ...sides.flatMap(s=>[s.date,typeof s.amount==='number'?s.amount:value(s.amount),s.label,s.edition,s.vintage,s.url]),r.upperUrl,r.unit]);
-   saveCsv(publicCsv([header,...rows],true),'InvestLab-'+symbol+'-'+asOf+'-pairs-'+filter.value+'.csv');
+    ...sides.flatMap(s=>[s.date,typeof s.amount==='number'?s.amount:value(s.amount),s.label,s.published,s.vintage,s.url]),r.upperUrl,r.unit,
+    ...sides.flatMap(s=>[s.note,s.first,s.reason])]);
+   saveCsv(publicCsv([header,...rows],true),'InvestLab-'+symbol+'-'+asOf+'-pairs-'+filter.value+(series.value==='all'?'':'-'+series.value)+'.csv');
   };
   filter.onchange();
  };

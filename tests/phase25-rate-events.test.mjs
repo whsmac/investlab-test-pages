@@ -892,3 +892,10 @@ test('참고 관측 쌍의 당일·사후 보도를 각각 보존하고 단일�
  assert.equal(rows[0].sides[0].amount,0);
  assert.equal(rows[0].sides[0].caption.split('2026-11-12').length,2);
 });
+
+test('월별 판본 설명과 발표일을 분리하고 인용 월은 일자로 변환하지 않는다',async()=>{
+ const {publicationFields}=await import('../src/phase25/timing-review.mjs');
+ const r={fromEdition:'BLS 역사표',fromVintage:'2026-03',toEdition:'2026-05-13',toFirst:'2026-05-13'};
+ assert.deepEqual(publicationFields(r,'from'),{published:undefined,note:'BLS 역사표',vintage:'2026-03',first:undefined});
+ assert.deepEqual(publicationFields(r,'to'),{published:'2026-05-13',note:undefined,vintage:undefined,first:'2026-05-13'});
+});

@@ -29,19 +29,27 @@ const limits={
  us2y:'H.15 수익률 관측일 · 해당 일자 게시 시각 미확인'
 };
 
-function timingReason(id,timing){
+export function timingReason(id,timing){
  if(timing.invalid)return timing.label;
  if(timing.key==='same')return '종료일 당일 발표·보도 · 미국 장 마감 전 공개 여부 미확인';
  if(timing.label.includes('일자 미확인'))return '인용판의 월만 확인 · 정확한 공개일 미확인';
  return limits[id]??timing.label;
 }
 
+// Monthly editions can carry a descriptive label instead of a date.
+// Never export that label as a release, or infer a day from a month.
+export function publicationFields(r,side){
+ const raw=r[side+'Edition'],v=r[side+'Vintage'],f=r[side+'First'];
+ const published=validDay(raw)?raw:undefined;
+ const vintage=validDay(v)||validDay(v+'-01')?v:undefined;
+ const first=validDay(f)?f:undefined;
+ return {published,vintage,first,note:published?undefined:raw};
+}
+
 export function addTimingReview(index,symbol,asOf,end,{id,label},r){
  for(const {side,timing} of pendingTiming(id,r,end)){
-  const v=r[side+'Value'],edition=r[side+'Edition'];
-  const published=validDay(edition)?edition:undefined;
-  const note=published?undefined:edition;
-  const date=r[side],url=r[side+'Url'],vintage=r[side+'Vintage'],first=r[side+'First'];
+  const v=r[side+'Value'],date=r[side],url=r[side+'Url'];
+  const {published,vintage,first,note}=publicationFields(r,side);
   const fields=[asOf,id,label,date,typeof v==='number'?v:v.lower+'~'+v.upper,
    r.unit,r.kind,r.source,url,r.upperUrl,published,vintage,first,note];
   const key=JSON.stringify(fields);
