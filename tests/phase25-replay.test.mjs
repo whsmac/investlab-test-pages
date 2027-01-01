@@ -1087,3 +1087,29 @@ test('retained trend review deduplicates shared gaps without mixing editions or 
  observations[1].source_symbol='GC=F';
  assert.throws(check,/출처/);
 });
+
+test('Treasury alternative counts exact session pairs only, without disclosing rows or replacing TNX',async()=>{
+ const {savedYieldCoverage}=await import('../scripts/phase25-saved-yields.mjs');
+ const {ARCHIVE_KEYS}=await import('../src/market/phase15-private-archive-keys.mjs');
+ const key=ARCHIVE_KEYS.find(k=>k.id==='us2y'&&k.first==='2026-01-02');
+ const fields=['observationDate','1 Mo','1.5 Month','2 Mo','3 Mo','4 Mo','6 Mo','1 Yr','2 Yr','3 Yr','5 Yr','7 Yr','10 Yr','20 Yr','30 Yr'];
+ const rows=Array.from({length:key.count},(_,i)=>[new Date(Date.parse(key.last)-(key.count-1-i)*86400000).toISOString().slice(0,10),...fields.slice(1).map(()=>'3.12345')]);
+ rows[0][0]=key.first;
+ const payload={rows,rowFields:fields,seriesId:key.series,sourceSha256:key.sha,frequency:'daily',unit:'percent',
+  sourceProvider:'U.S. Department of the Treasury',format:'INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1',
+  sourceUrl:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve',
+  scope:'private-descriptive-only',modelEligible:false,historicalPointInTimeEligible:false};
+ const observations=rows.slice(-42).filter(([date])=>new Date(date).getUTCDay()%6).flatMap(([date])=>
+  ['NDX','SPX'].map(ticker=>({date,ticker,source_symbol:ticker==='NDX'?'^NDX':'^GSPC',close:123,price_basis:'index_close',currency:'USD',unit:'index_points'})));
+ const bench={observations,generated_on:key.last,source:'Yahoo Finance',mode:'BENCHMARK_REVIEW_ONLY',database_writes:0,writes_performed:0,row_count:observations.length};
+ const gap={id:'us10y',ticker:'^TNX',unit:'%',end:'2026-12-11',hold:'이력 부족',windows:['NDX','SPX'].map(symbol=>({symbol,asOf:key.last}))};
+ const check=()=>savedYieldCoverage({rows:[gap,gap,{id:'wti'}]},[{document_key:key.key,revision:key.revision,payload}],bench);
+ const result=check();
+ assert.equal(result.matched,1);
+ assert.equal(result.modelEligible,false);
+ assert.ok(!JSON.stringify(result).includes('3.12345'));
+ rows.find(([day])=>day==='2026-12-10')[fields.indexOf('10 Yr')]=null;
+ assert.equal(check().noStart,1);
+ payload.modelEligible=true;
+ assert.throws(check,/보관판/);
+});
