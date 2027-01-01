@@ -189,6 +189,24 @@ export function followUp(rows,published){
  return {first:first.date,close:first.close,sessionsAfterFirst:n,through:last.date,
   status:n===proposal.horizon?'10거래일 종가 확보':start+n+1<rows.length?'거래일 공백':'후속 거래일 부족'};
 }
+// Reconcile --roles with the exact snapshot used for the replay. File
+// creation is not evidence that a quote was public before a given close.
+export function currentBindings(rows,items,files){
+ const asOf=rows.at(-1).date;
+ const selected=forecast(rows,focusModel,items,true);
+ const inputs={};
+ for(const input of selected.coverage.used){
+  const {id,date,previousDate,source,unit,fields}=input;
+  const {file,ticker,previousValue}=verifyPublishedPair(input,files,asOf);
+  const data=files.get(file.slice(0,-5));
+  const generatedOn=data.generated_on??null;
+  if(Object.hasOwn(inputs,id)||generatedOn!==null&&(!validDay(generatedOn)||generatedOn<date))
+   throw Error(id+' 입력 파일 생성일·중복 확인 필요');
+  inputs[id]={file,ticker,generatedOn,date,previousDate,source,kind:'보고',
+   pair:{previous:previousValue,current:fields[0],unit}};
+ }
+ return {asOf,model:selected.model,inputs};
+}
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const files=new Map();
@@ -203,6 +221,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const output=periods?{periods}:{results};
  if(periods){
   const asOf=[...indices.values()].map(rows=>rows.at(-1).date).sort()[0];
+  output.currentBindings=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,currentBindings(rows,items,files)]));
   output.datedReports=datedReports(asOf);
   output.rateReceipts={asOf,records:savedRateReceipts(asOf)};
   const dates=new Set(Object.values(output.datedReports).flat().map(r=>r.published));

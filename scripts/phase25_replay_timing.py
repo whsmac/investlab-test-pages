@@ -126,7 +126,44 @@ def rate_history(receipts, snapshot):
     return records
 
 
-def review(periods, archive, roles, reports=None, receipts=None):
+def match_inputs(snapshot, current):
+    if current is None:
+        return {}  # Legacy saved replay, no independent current-pair proof.
+    inputs = current['inputs']
+    direct = {r['id']: r for r in snapshot['rows'] if r['role'] == '직접 입력'}
+    if (current['model'] != 'consensus' or snapshot['model'] != '트래커 방향 합의 v3'
+            or day(current['asOf']) != snapshot['asOf'] or inputs.keys() != direct.keys()
+            or any(bool(r['pair']) != (r['id'] in direct) for r in snapshot['rows'])):
+        raise ValueError('Current v3 snapshot mismatch')
+    for key, row in direct.items():
+        item = inputs[key]
+        if (not day(item['previousDate']) < day(item['date']) <= snapshot['asOf']
+                or item['previousDate'] != row['previous'] or item['kind'] != '보고'
+                or any(item[k] != row[k] for k in ('date', 'source', 'kind', 'pair'))
+                or row.get('binding') != {k: item[k] for k in ('file', 'ticker')}
+                or (item['generatedOn'] is not None and day(item['generatedOn']) < item['date'])):
+            raise ValueError('Current input evidence mismatch: ' + key)
+    return inputs
+
+
+def publication_gap(key, ref, binding, receipts):
+    if binding:
+        if binding['generatedOn']:
+            return '저장 파일 생성일만 확인 · 원시세 최초 공개일 미확인'
+        return '보고 관측일만 확인 · 저장 파일 생성일 및 원자료 발표일 미확인'
+    if receipts:
+        return '운용일과 수집 시각 확인 · 결과 최초 공개 시각 미확인'
+    if ref.get('comparisonHold'):
+        return ref['comparisonHold'] + ' · 별도 발표판 미연결'
+    return {
+        'us2y': '미 국채 수익률 관측일만 확인 · 해당 일자 게시 시각 미확인',
+        'hy_spread': 'FRED 관측일 확인 · 해당 스프레드 최초 게시일 미확인',
+        'vix': '종가 거래일과 최초 게시 시각 별도 · 게시 시각 미확인',
+        'fear_greed': 'Alternative.me 일별 대안 지수 · 최초 게시 시각 미확인',
+    }.get(key, '별도 발표판 미연결')
+
+
+def review(periods, archive, roles, reports=None, receipts=None, current=None):
     report = {}
     for symbol in ('NDX', 'SPX'):
         rows = roles['results'][symbol]['rows']
@@ -137,6 +174,7 @@ def review(periods, archive, roles, reports=None, receipts=None):
         seen = set()
         snapshot = day(roles['results'][symbol]['asOf'])
         rates = rate_history(receipts, snapshot)
+        inputs = match_inputs(roles['results'][symbol], current[symbol] if current is not None else None)
         bindings = {r['id']: r['source'] for r in rows if r['pair']}
         last_end = None
         ids = None
@@ -183,10 +221,18 @@ def review(periods, archive, roles, reports=None, receipts=None):
         for row in rows:
             key = row['id']
             ref = refs[key] or {}
+            earlier = ref.get('earlier')
+            if earlier and (not ref.get('afterCutoff') or day(earlier['date']) > snapshot
+                            or (earlier.get('disagreement') and earlier.get('display') is not None)):
+                raise ValueError('Invalid earlier reference: ' + key)
             indicators.append({'id': key, 'label': row['label'], 'inputOrArchive': counts[key],
                                'replayInputWindows': counts[key]['v3 직접 입력'],
                                'replayExclusions': exclusions[key],
                                'collectionReceipts': rates.get(key, []),
+                               'verifiedInput': inputs.get(key),
+                               'publicationGap': None if (reports or {}).get(key) else
+                                   publication_gap(key, ref, inputs.get(key), rates.get(key)),
+                               'earlierReference': earlier,
                                'snapshotInputDate': row['date'] if row['pair'] else None,
                                'referenceLimits': reference_limits(ref),
                                'snapshotInputSource': row['source'] if row['pair'] else None,
@@ -227,9 +273,11 @@ if __name__ == '__main__':
     with open(sys.argv[2], encoding='utf-8') as stream:
         roles = json.load(stream)
     replay = json.load(sys.stdin)
-    results = review(replay['periods'], archive, roles, replay.get('datedReports'), replay.get('rateReceipts'))
+    results = review(replay['periods'], archive, roles, replay.get('datedReports'), replay.get('rateReceipts'),
+                     replay.get('currentBindings'))
     print(json.dumps({'scope': '1.5 보관본 최신 관측의 판본일 대조 · 사전 가용성·모델 적격성 미확정',
                       'datedReportScope': '저장 보도별 최초 후속 평가 기준일 · 당일 제외 · null은 후속 평가 없음 · 실제 당시 이용 및 수치 일치 미확정 · 모델 입력 제외',
+                      'inputScope': '직접 입력의 두 관측값과 1.5 파일·종목 대조 · generatedOn은 파일 생성일 · 최초 공개일 미확정',
                       'receiptScope': '뉴욕 연준 1.5 단일 관측일 수집 기록 · 미국 종가 기준 · 최초 발표일 및 모델 입력 제외',
                       'marketScope': 'Yahoo Finance 보고 종가 · 1.5 market-index-benchmarks.json · 발표일 다음 첫 관측 종가 이후 최대 10거래일 · 평가 실적 제외',
                       'sharedEditions': shared_editions(results, replay.get('followUps')), 'results': results}, ensure_ascii=False, indent=2))

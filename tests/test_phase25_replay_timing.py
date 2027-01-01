@@ -1,5 +1,5 @@
 import unittest
-from scripts.phase25_replay_timing import first_windows, shared_editions
+from scripts.phase25_replay_timing import first_windows, shared_editions, match_inputs
 
 
 class ReportTiming(unittest.TestCase):
@@ -40,3 +40,18 @@ class ReportTiming(unittest.TestCase):
         record.pop('publicationKind')
         with self.assertRaises(ValueError):
             first_windows(*args, 'nasdaq100_growth_margin')
+
+    def test_snapshot_input_drift(self):
+        pair = dict(previous=1339.2, current=1333.06, unit='KRW/USD')
+        binding = dict(file='portfolio-public-history.json', ticker='USDKRW')
+        common = dict(date='2026-12-24', source='Federal Reserve H.10 DEXKOUS', kind='보고', pair=pair)
+        row = dict(id='usdkrw', role='직접 입력', binding=binding, previous='2026-12-23', **common)
+        snapshot = dict(asOf='2026-12-29', model='트래커 방향 합의 v3', rows=[row])
+        item = dict(previousDate=row['previous'], generatedOn=None, **binding, **common)
+        current = dict(asOf=snapshot['asOf'], model='consensus', inputs={'usdkrw': item})
+        self.assertEqual(match_inputs(snapshot, current)['usdkrw'], item)
+        for change in [dict(pair=dict(pair, current=1337.14)), dict(pair=dict(pair, unit='USD')),
+                       dict(file='recent-usdkrw-history.json'), dict(ticker='KRW=X'),
+                       dict(previousDate='2026-12-22'), dict(generatedOn='2026-12-23')]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                match_inputs(snapshot, dict(current, inputs={'usdkrw': dict(item, **change)}))

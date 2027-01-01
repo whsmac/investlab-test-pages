@@ -97,7 +97,8 @@ export function publicRoles(audit){
   results[symbol]={asOf,model,rows:definitions.map(d=>{
    const o=d.observation;
    const pair=o?.publishedPair&&d.role==='직접 입력'?{previous:o.publishedPair.previousValue,current:o.values[0],unit:o.unit}:null;
-   return {id:d.id,label:d.label,role:d.role,pair,reference:publicReference(d.id,d.reference,asOf),date:o?.date??d.window?.effective??null,
+   const binding=pair?{file:o.publishedPair.file,ticker:o.publishedPair.ticker}:null;
+   return {id:d.id,label:d.label,role:d.role,pair,binding,reference:publicReference(d.id,d.reference,asOf),date:o?.date??d.window?.effective??null,
     previous:o?.previousDate??null,source:o?.source??d.window?.source??d.intake?.source??null,
     kind:o?.classification??(d.role==='미사용'?null:'보고 일정'),
     events:d.sessions.map(s=>s.split(' · ')[0]),basis:o?.description??null};
