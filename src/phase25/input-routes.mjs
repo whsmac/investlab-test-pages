@@ -263,6 +263,21 @@ function indexButtons(parent,symbol,state,position){
  }
 }
 
+// The last stored observation can predate the forecast even when the
+// headline is newer. It is not proof of availability at the forecast close.
+export function observationContext({input,reference:ref,route},asOf,chart){
+ if(input||!ref||!validDay(asOf))return;
+ const point=ref.cutoff;
+ if(point&&validDay(point.date)&&point.date<=asOf&&ref.date>asOf){
+  const other=point.alternate;
+  const value=other?point.value+'점 / '+other.value+'점 · 출처 불일치':point.value+'점';
+  return point.date+' 관측 '+value+' · 보고 · 계산 제외';
+ }
+ if(!ref.conflict&&!ref.comparisonHold&&ref.changeLabel&&ref.date<=asOf&&!ref.lateRelease){
+  return ref.priorLabel??priorQuote(route.id,chart,ref.date,routeDisplay(null,ref));
+ }
+}
+
 function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  const direct=rows.filter(r=>r.role==='직접 입력').length;
  const overview=fold(box,rows.length+'개 지표 한눈에 보기 · 직접 입력 '+direct+'개');
@@ -281,8 +296,10 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
  grid.className='route-overview';
  const normalize=text=>text.toLowerCase().replace(/\s+/g,'');
  const keywords=rows.map(({route,input,reference})=>
-  normalize([route.id,route.label,route.source,input?.source,reference?.source].join(' ')));
- const trends=new Set();
+  normalize([route.id,route.label,route.source,input?.source,reference?.source,
+   input?.date??reference?.date,input?(input.estimated?'추정':'보고'):reference?.kind,
+   reference?.cutoff?.source,reference?.cutoff?.alternate?.source,reference?.cutoff?.date].join(' ')));
+ const trends=new Set(),contexts=new Set();
  let active=()=>true;
  function refresh(){
   const query=normalize(search.value);
@@ -323,16 +340,19 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   // CPI gaps prevent a monthly delta, but the published observations
   // remain valid on either side of a gap. Keep the hold visible.
   const cpiGap=['cpi_headline','cpi_core'].includes(route.id)&&hold==='전월 공표 공백 · 비교 제외';
+  let chart;
   if(((change&&!hold)||cpiGap)&&!summary&&date&&date.slice(0,10)<=asOf){
-   const chart=chartFor(row);
+   chart=chartFor(row);
    const policy=route.id==='fed_target_range';
    if(input||policy||!chartTiming(route.id,reference,asOf,chart)){
     if(addTrend(card,chart,date,display,route.id))trends.add(row);
-    else {
-     const prior=priorQuote(route.id,chart,date,display);
-     if(prior)el(card,'span',prior).className='route-prior';
-    }
    }
+  }
+  const context=observationContext(row,asOf,chart);
+  if(context){
+   contexts.add(row);
+   keywords[grid.children.length-1]+=' '+normalize(context);
+   el(card,'span',context).className='route-prior';
   }
   card.onclick=()=>{
    overview.open=false;
@@ -347,7 +367,8 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow){
   ['비교 보류',r=>routeComparison(r).hold],
   ['출처 충돌',r=>!!routeConflict(r.reference).summary],
   ['기준 종가 이후',r=>!r.input&&referenceAvailability(r.route.id,r.reference,asOf).later],
-  ['추이 그래프',r=>trends.has(r)]
+  ['추이 그래프',r=>trends.has(r)],
+  ['비교값 표시',r=>contexts.has(r)]
  ]){
   const count=rows.filter(match).length;
   if(!count||count===rows.length&&name!=='전체')continue;
@@ -528,6 +549,8 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state){
    const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
    el(head,'small',[date,kind,selected.role==='미사용'?'참고 · 계산 제외':selected.role].filter(Boolean).join(' · '));
    const chart=chartFor(selected);
+   const context=observationContext(selected,asOf,chart);
+   if(context)el(head,'span',context).className='route-prior';
    const hosted=!input&&hostedPlot(r.id,asOf);
    const timing=!input&&chartTiming(r.id,reference,asOf,chart,hosted);
    if(timing)el(section,'p',timing).className='route-timing';
@@ -780,6 +803,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   if(event)comparisons.push(event);
   const chart=v&&r.id!=='usdkrw'?null:chartFor?chartFor(row):
    v?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
+  const context=observationContext(row,asOf,chart);
   const evidence=v?undefined:comparisonEvidence(r.id,ref,asOf,chart);
   if(evidence){
    const {type,basis,change,timing,points}=evidence;
@@ -825,7 +849,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
    value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
-   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label].filter(Boolean).join(' · '),comparisons,urls)]);
+   referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context].filter(Boolean).join(' · '),comparisons,urls)]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

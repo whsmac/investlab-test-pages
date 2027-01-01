@@ -500,7 +500,7 @@ function closeComparison(id,r){
     ![previous.value,current.value].every(n=>Number.isFinite(n)&&n>0))return;
  const delta=(current.value/previous.value-1)*100;
  const label=r.changeBasis+' '+(delta>0?'+':'')+delta.toFixed(2)+'%';
- return {label,note:previous.date+' 보고 종가 '+previous.value.toFixed(2)+' pt · '+label+' · '+r.periodNote};
+ return {label,priorLabel:id==='sox'?previous.date+' 보고 종가 '+previous.value.toFixed(2)+' pt':undefined,note:previous.date+' 보고 종가 '+previous.value.toFixed(2)+' pt · '+label+' · '+r.periodNote};
 }
 
 // Only explain why this particular snapshot lacks a comparable pair.
@@ -645,7 +645,7 @@ function publicChange(id,r,asOf){
      !Number.isFinite(r.value))return;
   const bp=Math.round(r.value*100)-Math.round(hyPriorPct*100);
   const label=hyPrior.asOf+' 대비 '+(bp>0?'+':'')+bp+' bp';
-  return {label,note:'BAMLH0A0HYM2 보고 · '+hyPrior.asOf+' '+hyPriorPct+'% → '+r.asOf+' '+r.value+
+  return {label,priorLabel:hyPrior.asOf+' 보고 '+hyPriorPct+'%',note:'BAMLH0A0HYM2 보고 · '+hyPrior.asOf+' '+hyPriorPct+'% → '+r.asOf+' '+r.value+
    '% · '+label+' · 최신값 최초 발표 시각 미확인 · 모델 입력 제외'};
  }
  if(id==='sp500_forward_pe'){
@@ -666,7 +666,7 @@ function publicChange(id,r,asOf){
      !CTA_PUBLIC_REFERENCE.points.some(p=>p.url===prev.url&&p.date===prev.date))return;
   const delta=Number((last.weekly-prev.weekly).toFixed(2));
   const label='1주 전망 보도값 차이 '+(delta>0?'+':'')+delta+' '+r.unit;
-  return {label,note:'Goldman 미국 주식 횡보 가정 · '+prev.date+' 보도 '+prev.weekly+' → '+last.date+
+  return {label,priorLabel:prev.date+' 보도 추정 '+prev.weekly+' '+r.unit+' → '+last.date+' 보도',note:'Goldman 미국 주식 횡보 가정 · '+prev.date+' 보도 '+prev.weekly+' → '+last.date+
    ' 보도 '+last.weekly+' '+r.unit+' · '+label+' · 직전 원모델 기준일 미확인 · 실제 매매 증감 아님'};
  }
  if(id==='gpu_price'){
@@ -1016,6 +1016,7 @@ export function trackerReference(id,input,fx,asOf){
     (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
     (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
  }
- return {cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),
+ const priorLabel=closePair?.priorLabel??periodChange?.priorLabel;
+ return {...(priorLabel?{priorLabel}:{}),cutoff:!input?sentimentCutoff(id,r,asOf):undefined,...(validDay(published)?{published,publicationKind}:{}),
   ...(r.report?{report:r.report}:{}),comparisonHold,lateRelease:release.late,changeLabel:closePair?.label??periodChange?.label,closeChange:closePair?.label,comparisons,comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }
