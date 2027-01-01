@@ -343,7 +343,8 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
 .case-bars [data-part=excluded]{--part:#b1bed1}
 .case-bar-list .case-share{grid-column:1/-1;text-align:left;color:#c4d8f0;font-size:14px}
 .route-split .split-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-bottom:12px}
-.route-split .split-grid button{display:grid;align-content:start;gap:6px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:14px}
-.route-split .split-grid b{font-size:22px;font-variant-numeric:tabular-nums}
+.route-split .split-grid button{min-width:0;display:grid;align-content:start;gap:6px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:14px}
+.route-split .split-grid b{overflow-wrap:anywhere;font-size:22px;font-variant-numeric:tabular-nums}
 .route-split .split-grid span{font-size:14px;color:#c3d2e8}
-.route-split .split-grid span:last-child{border-top:1px solid #40516a;padding-top:8px;color:var(--gold)}
+.route-split .split-grid .split-later{border-top:1px solid #40516a;padding-top:8px;color:var(--gold)}
+.route-split select{max-width:100%;margin-bottom:12px}

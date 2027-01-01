@@ -222,3 +222,17 @@ test('전망 기준일과 사후값을 분리하고 서로 다른 보고값은 �
  assert.equal(observationSplit(row,'2026-12-28').value,undefined);
  assert.equal(observationSplit({...row,input:{private:true}},day).value,undefined);
 });
+
+test('SOFR 수집 시각과 재확인 보도일은 최초 발표 시각으로 간주하지 않는다',()=>{
+ const day='2026-12-29';
+ const rows=inputRoutes({used:[],excluded:[]},true,{},day,new Date('2027-01-02T00:00:00Z'));
+ const read=id=>observationSplit(rows.find(row=>row.route.id===id),day);
+ assert.equal(read('sofr').receipt.late,true);
+ assert.equal(read('sofr').event,null);
+ assert.match(read('sofr').note,/종가 후 수집/);
+ assert.match(read('nand_price').event.timing,/재확인/);
+ assert.equal(read('fed_assets').event.published,'2026-12-28');
+ const gpu=observationSplit(rows.find(r=>r.route.id==='gpu_price'),'2026-12-28');
+ assert.equal(gpu.event,undefined);
+ assert.equal(gpu.laterEvent.published,day);
+});
