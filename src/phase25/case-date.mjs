@@ -232,6 +232,7 @@ function evidenceBrowser(parent,openCase,review=false,exportPair){
     el(cell,'b',p.value==null?'문서 위치만 확인':(p.approximate?'약 ':'')+value(p.value)+' '+p.unit);
     el(cell,'span',p.date+' 기준 · '+p.kind);
     if(group&&p.published)el(cell,'span',(validDay(p.published)?'발표·보도일 ':'판본 ')+p.published);
+    if(group&&p.comparison)el(cell,'strong',p.comparison).className='case-numbers';
     if(review)for(const scope of scopes)el(cell,'span',scope).className='route-hold';
     if(!group&&[...uses.values()].some(use=>use.conflict)){
      cell.classList.add('case-unconfirmed');

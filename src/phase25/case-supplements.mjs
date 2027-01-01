@@ -5,7 +5,7 @@ import {dashboardEditions,dashboardNote} from './dashboard-valuation.mjs';
 import {reportSamples} from './report-samples.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {CDX_MATTERFACT_HISTORY as cdx,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,
- NDX_KRUNGSRI_EPS,NDX_QUARTER_REPORT,NDX_SIGNAL_FRESCO_PE,
+ NDX_NET_INCOME_Q_REPORT,NDX_Q2_OFFICIAL,NDX_KRUNGSRI_EPS,NDX_QUARTER_REPORT,NDX_SIGNAL_FRESCO_PE,
  CTA_EARLIER_REPORTS,HBM_GB_REPORTS,GPU_PUBLIC_MONTHS,HBM4_CUSTOMER_PRICE_REFERENCE,HBM_SPOT_REPORT,HBM4_INITIAL_LOT_REPORT,BOFA_CLIENT_FLOW,
  NDX_Q3_PRESEASON,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_OFFICIAL_REPORTS} from '../market/phase15-use-followup.mjs';
 import {FACTSET_GROWTH_PRIOR_COORDS} from '../market/phase15-factset-growth-prior-local-report.mjs';
@@ -19,7 +19,7 @@ export function evidenceText(points){
   .filter(x=>x!=null&&x!=='').join(' · ')).join(' | ');
 }
 
-function add(id,r,date,metric,value,unit,scope){
+function add(id,r,date,metric,value,unit,scope,comparison){
  const {source,url,kind,published=r.publishedOn}=r;
  const publicationMonth=r.publishedMonth;
  const monthOnly=published===undefined&&publicationMonth&&validDay(publicationMonth+'-01')&&date.slice(0,7)<=publicationMonth;
@@ -27,7 +27,7 @@ function add(id,r,date,metric,value,unit,scope){
  if(!validDay(date)||(!monthOnly&&!monthlyAsk&&(!validDay(published)||date>published))||!source||!url?.startsWith('https://')||
     !kind||value!==null&&!Number.isFinite(value)&&!isRange(value))throw Error(id+' 별도 보관 자료 확인 필요');
  if(!reports.has(id))reports.set(id,[]);
- reports.get(id).push({id,date,metric,value,unit,scope,source,url,kind,published:monthOnly?publicationMonth:published});
+ reports.get(id).push({id,date,metric,value,unit,scope,...(comparison?{comparison}:{}),source,url,kind,published:monthOnly?publicationMonth:published});
 }
 
 // Public summaries only. Month end labels the period, not a sale or release.
@@ -74,6 +74,22 @@ for(const r of [...Object.values(PENSION_PRIOR_REPORTS),PENSION_NOVEMBER_REPORT]
   '십억 USD',(r.memoDate?'메모일':'보도일 기준 · 원모델 기준일 미확인')+' · 음수는 매도 전망 · 실거래 아님');
 }
 const ndx='nasdaq100_growth_margin';
+// Quarterly net income is neither EPS nor margin. Date a forecast by
+// its snapshot, not by the end of the quarter it describes.
+const income=NDX_NET_INCOME_Q_REPORT;
+for(const p of income.points){
+ const basis=p.forecast?income.asOf:p.date;
+ const period=p.date.slice(0,4)+'-Q'+Number(p.date.slice(5,7))/3;
+ add(ndx,{...income,kind:p.forecast?'추정 · 당시 전망':'보고 · 분기 실적'},basis,
+  period+' 순이익 전년비',p.value,'%',
+  '2쪽 · '+income.asOf+' 기준 자료 · 발간 월만 확인 · EPS·순이익률과 구분');
+}
+const fundamentals=NDX_Q2_OFFICIAL;
+add(ndx,{...fundamentals,kind:'보고 · 근삿값'},fundamentals.priorQuarterEnd,
+ '직전 분기 순이익률(약)',fundamentals.priorMarginApprox,'%',
+ '후속 분기 자료에서 인용 · 연간 전망과 구분');
+add(ndx,{...fundamentals,kind:'보고'},fundamentals.asOf,'분기 말 순이익률',fundamentals.profitMargin,'%',
+ '발간 월만 확인 · 연간 전망과 구분');
 // Keep historical EPS forecasts and trailing growth distinct. The report
 // does not date its margin observation, so do not attach it to quarter end.
 for(const p of NDX_KRUNGSRI_EPS.points){
@@ -93,8 +109,16 @@ for(const r of NDX_Q2_EARNINGS_RELEASES){
  add(ndx,r,r.asOf??r.published,r.quarter+' 이익 성장률',r.growth,'%',r.basis);
 }
 for(const r of NDX_Q3_OFFICIAL_REPORTS){
- for(const [field,label] of [['epsGrowth','EPS'],['revenueGrowth','매출']])
-  add(ndx,r,r.asOf,r.quarter+' '+label+' 성장률',r[field],'%','발표 진행 중 · 연간 순이익률 아님');
+ for(const [field,label] of [['eps','EPS'],['revenue','매출']]){
+  const growth=r[field+'Growth'],consensus=r[field+'Consensus'];
+  if(!Number.isFinite(growth))continue;
+  const metric=r.quarter+' '+label+' 성장률';
+  const gap=Number.isFinite(consensus)?Math.round((growth-consensus)*100)/100:null;
+  const comparison=gap===null?'':'인용 예상치 '+consensus+'% 대비 '+(gap>0?'+':'')+gap+'%p (계산)';
+  add(ndx,r,r.asOf,metric,growth,'%',['발표 진행 중 · 연간 순이익률 아님',comparison].filter(Boolean).join(' · '),comparison);
+  if(Number.isFinite(consensus))add(ndx,{...r,kind:'추정 · 보고서 인용 예상치'},r.asOf,
+   metric+' 예상치',consensus,'%','실적 집계 기준일 · 예상치 산정일 미확인 · 당시 발표 수치와 구분');
+ }
 }
 // Only public page coordinates. No private FactSet values are read or inferred.
 for(const r of FACTSET_GROWTH_PRIOR_COORDS){

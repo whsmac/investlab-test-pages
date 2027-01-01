@@ -710,15 +710,16 @@ test('같은 자료의 공개 시점은 각 사례 종료일 기준이며 문서
  const unique=new Map(),asOf='2026-12-29';
  for(const [symbol,end,key] of [['NDX','2026-11-12','before'],['SPX','2026-11-05','same']]){
   const points=caseSupplements(d.id,{start:'2026-10-16',end},asOf).filter(p=>p.published==='2026-11-05');
-  assert.equal(points.length,2);
-  assert.equal(evidenceTiming(points,end)[key],2);
+  assert.deepEqual(points.map(p=>p.value),[44.5,43.2,21.1,19.4]);
+  assert.deepEqual(points.map(p=>p.kind.startsWith('추정')),[false,true,false,true]);
+  assert.equal(evidenceTiming(points,end)[key],4);
   for(const p of points){
    indexEvidence(unique,symbol,asOf,end,d,p);
    indexEvidence(unique,symbol,asOf,end,d,p);
    assert.throws(()=>indexEvidence(unique,symbol,asOf,end,d,{...p,value:0}),/불일치/);
   }
  }
- assert.equal(unique.size,2);
+ assert.equal(unique.size,4);
  for(const row of unique.values())assert.equal(row.uses.size,2);
  assert.deepEqual(evidenceTiming([{value:null},{value:0,published:'2026-11'},{value:{lower:1,upper:3},published:'2026-12'}],'2026-11-05'),
   {before:0,same:0,after:1,unknown:1});
@@ -817,4 +818,20 @@ test('동일 기준일의 복수 항목은 보도 충돌과 구분하고 문서�
  assert.equal(first.at(-1),2);
  assert.match(second.at(-2),/서로 다른 항목/);
  assert.equal(doc.at(-1),undefined);
+});
+
+test('분기 순이익은 발표 월 전에 공개 처리하지 않고 당시 추정은 전망 기준일에만 연결한다',async()=>{
+ const {caseSupplements}=await import('../src/phase25/case-supplements.mjs');
+ const read=(start,end,asOf='2026-12-29')=>caseSupplements('nasdaq100_growth_margin',{start,end},asOf);
+ const old=read('2024-12-15','2025-01-27').find(p=>p.metric.includes('순이익 전년비'));
+ assert.equal(old.value,24);
+ assert.equal(old.timing,'종료일 이후 공개');
+ assert.equal(read('2024-12-15','2025-01-27','2026-02-15').length,0);
+ const estimates=read('2026-01-30','2026-02-27').filter(p=>p.metric.includes('순이익 전년비'));
+ assert.deepEqual(estimates.map(p=>p.value),[16,20]);
+ assert.ok(estimates.every(p=>p.date==='2026-02-11'&&p.kind.startsWith('추정')&&p.unconfirmed));
+ const fall=read('2026-10-16','2026-11-12').filter(p=>p.date==='2026-10-23');
+ assert.match(fall[0].scope,/43.2% 대비 \+1.3%p/);
+ assert.match(fall[2].scope,/19.4% 대비 \+1.7%p/);
+ assert.ok(read('2026-11-25','2026-12-03').every(p=>p.value!==null));
 });
