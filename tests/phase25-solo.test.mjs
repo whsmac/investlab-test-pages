@@ -128,3 +128,25 @@ test('non-overlap results sort issues and allow a fresh base on maturity day',()
   {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),[record]);
  assert.equal(alert.issueDate,record.date);
 });
+
+import {indexPairs} from '../scripts/phase25-extended-consensus.mjs';
+import {targetWindow} from '../src/phase25/fixed-targets.mjs';
+import {approachingMaturity} from '../src/phase25/records.mjs';
+test('conflicting close invalidates both changes using that close',()=>{
+ const quotes=rows.slice(0,4).map(({date},i)=>({date,value:100+i}));
+ const read=indexPairs(quotes,'SOX',[{...quotes[1],value:102},quotes[3]]);
+ assert.equal(read(rows[1].date),undefined);
+ assert.equal(read(rows[2].date),undefined);
+ assert.deepEqual(read(rows[3].date).signs,[1]);
+});
+test('calendar check does not turn annual targets into dated estimates',()=>{
+ const t={index:'NDX',source:'A',level:105,date:rows[0].date,published:rows[0].date,target:rows.at(-1).date};
+ assert.equal(targetWindow(t).dates[0].day,t.target);
+ assert.match(targetWindow({...t,precision:'year-end'}).reason,/제외/);
+ assert.deepEqual(fixedTargets([t,{...t,source:' a ',level:110}],rows,'NDX',20),[]);
+});
+test('next maturity requires a complete path through the preceding session',()=>{
+ assert.ok(approachingMaturity(record,rows.slice(0,-1)));
+ assert.equal(approachingMaturity(record,rows),false);
+ assert.equal(approachingMaturity(record,rows.slice(0,-1).filter((_,i)=>i!==4)),false);
+});

@@ -7,6 +7,7 @@ import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {epsReferences} from './reference-evidence.mjs';
+import {targetWindow} from './fixed-targets.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
 import {briefingItems,publishedNews} from './news.mjs';
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
@@ -40,6 +41,12 @@ export function render(root,market){
     const row=el(body,'article');
     el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));
     el(row,'p','기준일 '+r.date+' · 목표일 '+r.target);
+    if(r===base){
+     const {base:start,dates,reason}=targetWindow(r);
+     const audit=fold(row,'고정 만기 대조 · '+reason);
+     if(start)el(audit,'p','공개일 다음 거래일 '+start+' 기준 · XNYS 예정일');
+     for(const {h,day} of dates)el(audit,'small',periodLabel(h)+' · '+day);
+    }
     if(!comparable(base,r))el(row,'p','비교 불가 · 목표일·시점 구분 또는 지수 다름');
     else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
     if(r.published&&r.kind!=='target'){

@@ -1,5 +1,6 @@
 // Private, retrospective only. No quote arrays or simulated issues in app storage.
 import {readFileSync} from 'node:fs';
+import {hostedIndexReference} from '../src/market/phase15-index-public-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
 import {forecast,agreement} from '../src/analysis/phase25-market-forecast.mjs';
@@ -26,6 +27,16 @@ export function pairReader(rows,source){
  return d=>pairs.get(d);
 }
 
+export function indexPairs(rows,source,reference){
+ const checks=new Map(reference.map(v=>[v.date,v.value]));
+ const checked=rows.map((r,i)=>{
+  if(r.value<=0||i&&r.date<=rows[i-1].date)throw Error(source+' 종가 순서 확인');
+  return {...r,conflict:checks.has(r.date)&&checks.get(r.date)!==r.value};
+ });
+ if(!checks.has(checked.at(-1)?.date)||checked.at(-1).conflict)throw Error(source+' 최근 종가 대조 필요');
+ return pairReader(checked.map((r,i)=>({...r,breakBefore:r.conflict||checked[i-1]?.conflict})),source);
+}
+
 export function historicalReaders(dir,items,earlier){
  function read(file){
   return readFileSync(dir+'/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>{
@@ -45,7 +56,16 @@ export function historicalReaders(dir,items,earlier){
   const past=[...earlier[symbol]].map(([date,value])=>({date,value}));
   readers.set(key,pairReader(prepend(past,items.get(key).rows,key),symbol));
  }
- readers.set('vix',pairReader(read('vix-daily-reported').filter(r=>earlier.NDX.has(r.date)||r.date>'2021-12-31'),'Cboe VIX'));
+ // VIX can be quoted on exchange holidays. Never bridge a missing equity session.
+ const sessions=[...new Set([...earlier.NDX.keys(),...items.get('nasdaq100').rows.map(r=>r.date)])].sort();
+ const previous=new Map(sessions.map((day,i)=>[day,sessions[i-1]]));
+ const vix=read('vix-daily-reported').filter(r=>previous.has(r.date));
+ readers.set('vix',pairReader(vix.map((r,i)=>({...r,breakBefore:previous.get(r.date)!==vix[i-1]?.date})),'Cboe VIX'));
+ for(const [id,name] of Object.entries({sox:'SOX',nasdaq:'IXIC',dow:'DJI'})){
+  const recent=read(id+'-daily-236');
+  const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
+  readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
+ }
  return readers;
 }
 

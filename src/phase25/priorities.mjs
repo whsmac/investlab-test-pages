@@ -2,7 +2,7 @@ import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
-import {fixedTargets} from './fixed-targets.mjs';
+import {fixedTargets,targetWindow} from './fixed-targets.mjs';
 import {modelRoles,inputEvidence} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -50,7 +50,7 @@ export function priorities(host,market,symbol){
  if(day>=extended.asOf&&extra?.consensus){
   const {current,validation:v,up,counts}=extra.consensus;
   const section=panel(box,'v3-extended','v3 포함 장기 대조 · '+periodLabel(extra.h)+' · 공통 '+v.n+'건');
-  el(section,'small',extended.from+' ~ '+extended.asOf+' · 2000년부터의 지수 종가와 1.5 저장본 · 기간별 비중복 사후 모의 · 실제 발행과 순위에서 제외');
+  el(section,'small',extra.consensus.from+' ~ '+extended.asOf+' · 공통 표본 제외 '+(extra.consensus.slots-v.n)+'건 · 1990년부터의 지수 종가와 1.5 저장본 · 기간별 비중복 사후 모의 · 실제 발행과 순위에서 제외');
   if(v.n){
    el(section,'p','항상 상승 '+up+'/'+v.n+' 적중 · 종가 유지 오차율 '+fmt(v.hold)+'%');
    for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
@@ -68,7 +68,7 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
    el(info,'p',label+' · '+r.previousDate+' → '+r.date+' · 비교 '+r.comparable+'/'+current.cases+'건');
   }
-  el(info,'small','보고값의 관측일 기준 추정 · 두 지수와 VIX, 미국 10년물, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. 원달러는 같은 날의 연준 H.10 관측이 없어 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
+  el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 10년물, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. 원달러는 같은 날의 연준 H.10 관측이 없어 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
  }
  const method=panel(box,'method','제안 배점과 사후 정보 차단 기준');
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');
@@ -112,6 +112,9 @@ export function priorities(host,market,symbol){
   if(id==='institution'){
    const targets=[...publishedOutlooks,...library().filter(r=>r.kind==='target')];
    el(detail,'small','개인 보관본 사후 대조 · 공개일 다음 거래일 종가 기준 · 연말 목표와 공개일 미상 제외 · 개인 자료는 공통 순위에 미반영');
+   for(const t of targets.filter(t=>t.index===symbol)){
+    el(detail,'p',t.source+' · '+(t.published||'공개일 미상')+' · '+t.target+' · '+targetWindow(t).reason);
+   }
    for(const {h} of stats[symbol]){
     const checks=fixedTargets(targets,rows,symbol,h);
     const mean=key=>fmt(checks.reduce((n,r)=>n+r[key],0)/checks.length);
@@ -148,10 +151,13 @@ export function priorities(host,market,symbol){
      const save=el(line,'button','이 기기에 검증용 전망 저장');
      save.onclick=()=>{
       try{
-       record(symbol,rows,new Date(),f,market.inputIssues);
+       const status=record(symbol,rows,new Date(),f,market.inputIssues);
        records=readIssues(localStorage.getItem(archiveKey)).records;
        const ok=records.some(r=>r.symbol===symbol&&r.date===day&&r.model===models[id]&&r.horizon===h);
-       save.textContent=ok?'최초 저장분 유지':'저장 보류';save.disabled=ok;scoreIssued();
+       save.textContent=status==='expired'?'발행 기한 경과 · 저장 제외':
+        status==='recalculated'?'재계산값 제외 · 최초 전망 보존':ok?'최초 저장분 유지':'저장 보류';
+       save.disabled=ok||status==='expired';
+       scoreIssued();
       }catch{save.textContent='저장 공간 확인 필요';}
      };
     };

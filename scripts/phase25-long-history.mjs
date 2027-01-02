@@ -31,7 +31,9 @@ const extended={};
 for(const symbol of ['NDX','SPX']){
  const before=read(symbol.toLowerCase()+'-early');
  if(before.size!==2516||before.get('2010-01-04')!==earlier[symbol].get('2010-01-04'))throw Error('장기 시계열 연결 확인');
- extended[symbol]=new Map([...before,...earlier[symbol]]);
+ const initial=read(symbol.toLowerCase()+'-1990');
+ if(initial.size!==2529||initial.get('2000-01-03')!==before.get('2000-01-03'))throw Error('1990년대 연결 확인');
+ extended[symbol]=new Map([...initial,...before,...earlier[symbol]]);
 }
 if([...extended.NDX].some(([day])=>!extended.SPX.has(day)))throw Error('과거 지수 거래일 확인');
 const readers=historicalReaders(process.argv[3],items,extended);
@@ -44,22 +46,25 @@ for(const [symbol,recent] of indices){
  const prefix=[...extended[symbol]].filter(([date])=>date<rows[0].date).map(([date,close])=>({date,close}));
  const start=rows.length-1-2880;
  study[symbol]={from:rows[start].date,asOf:rows.at(-1).date,periods:{}};
- for(const h of [120,240]){
+ for(const h of [20,60,120,240]){
   const participation=new Map();
   const v3={id:'consensus',horizon:h,samples:[]};
   const comparison=candidates.map(id=>({id,horizon:h,samples:[]}));
   const series=candidates.map(id=>({id,horizon:h,samples:[]}));
-  for(let i=start;i+h<rows.length;i+=h){
-   const history=rows.slice(0,i+1);
-   const longRows=prefix.concat(history);
+  const full=prefix.concat(rows);
+  const first=full.length-1-5280;
+  for(let i=first;i+h<full.length;i+=h){
+   const longRows=full.slice(0,i+1);
+   const history=longRows.slice(prefix.length);
    const {predicted,inputs}=replayConsensus(longRows,h,readers);
-   if(predicted!==null)participation.set(rows[i].date,new Set(inputs.map(r=>r.id)));
-   if(predicted!==null)v3.samples.push({asOf:rows[i].date,date:rows[i+h].date,base:rows[i].close,actual:rows[i+h].close,predicted});
+   if(predicted!==null)participation.set(full[i].date,new Set(inputs.map(r=>r.id)));
+   if(predicted!==null)v3.samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted});
    for(const [set,dates] of [[series,history],[comparison,longRows]])for(const {id,samples} of set){
+    if(set===series&&i<prefix.length+start)continue;
     const f=forecast(dates,id,new Map(),true,h);
     if(f.estimates.length!==h)continue;
     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date))throw Error('비교기간 중복');
-    samples.push({asOf:rows[i].date,date:rows[i+h].date,base:rows[i].close,actual:rows[i+h].close,predicted:f.estimates.at(-1).close});
+    samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted:f.estimates.at(-1).close});
    }
   }
   const common=commonSample(series,candidates,h);
@@ -69,7 +74,7 @@ for(const [symbol,recent] of indices){
   const matched=v3.samples.filter(s=>comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
   if(matched.length!==validation.n)throw Error('장기 공통 표본 불일치');
   const counts=Object.fromEntries([...readers.keys()].map(id=>[id,matched.filter(s=>participation.get(s.asOf).has(id)).length]));
-  const consensus={counts,current:{...current,ready:predicted!==null},validation,
+  const consensus={from:full[first].date,slots:(full.length-1-first)/h,counts,current:{...current,ready:predicted!==null},validation,
    up:matched.filter(s=>s.actual>s.base).length};
   study[symbol].periods[h]={...common,up,slots:2880/h,consensus};
  }

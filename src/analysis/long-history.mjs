@@ -4,6 +4,266 @@ export const longHistory={
   "from": "2015-07-16",
   "asOf": "2026-12-29",
   "periods": {
+   "20": {
+    "h": 20,
+    "n": 142,
+    "hold": 4.0995,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 92,
+      "error": 4.1754
+     },
+     {
+      "id": "path",
+      "hits": 87,
+      "error": 4.0866
+     },
+     {
+      "id": "trend",
+      "hits": 91,
+      "error": 4.283
+     }
+    ],
+    "up": 92,
+    "slots": 144,
+    "consensus": {
+     "from": "2005-12-30",
+     "slots": 264,
+     "counts": {
+      "us10y": 198,
+      "wti": 78,
+      "usdkrw": 78,
+      "hy_spread": 78,
+      "nasdaq100": 262,
+      "sp500": 262,
+      "vix": 262,
+      "sox": 262,
+      "nasdaq": 113,
+      "dow": 113
+     },
+     "current": {
+      "cases": 30,
+      "minimum": 15,
+      "groups": 3,
+      "inputs": [
+       {
+        "id": "us10y",
+        "comparable": 22,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sp500",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "dow",
+        "comparable": 19,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 19,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq100",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sox",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "hy_spread",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "vix",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       }
+      ],
+      "ready": true
+     },
+     "validation": {
+      "h": 20,
+      "n": 262,
+      "hold": 4.009,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 155,
+        "error": 3.9822
+       },
+       {
+        "id": "path",
+        "hits": 155,
+        "error": 4.054
+       },
+       {
+        "id": "trend",
+        "hits": 163,
+        "error": 4.0045
+       },
+       {
+        "id": "consensus",
+        "hits": 157,
+        "error": 3.9816
+       }
+      ]
+     },
+     "up": 172
+    }
+   },
+   "60": {
+    "h": 60,
+    "n": 48,
+    "hold": 6.9437,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 35,
+      "error": 6.5405
+     },
+     {
+      "id": "path",
+      "hits": 36,
+      "error": 6.3729
+     },
+     {
+      "id": "trend",
+      "hits": 36,
+      "error": 6.8094
+     }
+    ],
+    "up": 36,
+    "slots": 48,
+    "consensus": {
+     "from": "2005-12-30",
+     "slots": 88,
+     "counts": {
+      "us10y": 66,
+      "wti": 17,
+      "usdkrw": 17,
+      "hy_spread": 17,
+      "nasdaq100": 88,
+      "sp500": 88,
+      "vix": 88,
+      "sox": 88,
+      "nasdaq": 33,
+      "dow": 33
+     },
+     "current": {
+      "cases": 30,
+      "minimum": 15,
+      "groups": 3,
+      "inputs": [
+       {
+        "id": "us10y",
+        "comparable": 21,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sp500",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "dow",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq100",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sox",
+        "comparable": 25,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "hy_spread",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "vix",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       }
+      ],
+      "ready": true
+     },
+     "validation": {
+      "h": 60,
+      "n": 88,
+      "hold": 7.2687,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 65,
+        "error": 6.5322
+       },
+       {
+        "id": "path",
+        "hits": 63,
+        "error": 6.6045
+       },
+       {
+        "id": "trend",
+        "hits": 66,
+        "error": 6.5939
+       },
+       {
+        "id": "consensus",
+        "hits": 62,
+        "error": 6.5385
+       }
+      ]
+     },
+     "up": 66
+    }
+   },
    "120": {
     "h": 120,
     "n": 24,
@@ -28,14 +288,19 @@ export const longHistory={
     "up": 17,
     "slots": 24,
     "consensus": {
+     "from": "2005-12-30",
+     "slots": 44,
      "counts": {
-      "us10y": 24,
-      "wti": 13,
-      "usdkrw": 12,
-      "hy_spread": 13,
-      "nasdaq100": 24,
-      "sp500": 24,
-      "vix": 24
+      "us10y": 33,
+      "wti": 4,
+      "usdkrw": 4,
+      "hy_spread": 4,
+      "nasdaq100": 44,
+      "sp500": 44,
+      "vix": 44,
+      "sox": 44,
+      "nasdaq": 13,
+      "dow": 13
      },
      "current": {
       "cases": 30,
@@ -44,13 +309,13 @@ export const longHistory={
       "inputs": [
        {
         "id": "us10y",
-        "comparable": 30,
+        "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
         "id": "wti",
-        "comparable": 19,
+        "comparable": 15,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -61,14 +326,32 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "dow",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "nasdaq100",
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
+        "id": "sox",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "hy_spread",
-        "comparable": 19,
+        "comparable": 15,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -83,32 +366,32 @@ export const longHistory={
      },
      "validation": {
       "h": 120,
-      "n": 24,
-      "hold": 10.1396,
+      "n": 44,
+      "hold": 10.6509,
       "scores": [
        {
         "id": "risk",
-        "hits": 17,
-        "error": 8.6476
+        "hits": 31,
+        "error": 9.6954
        },
        {
         "id": "path",
-        "hits": 17,
-        "error": 9.4085
+        "hits": 30,
+        "error": 9.5161
        },
        {
         "id": "trend",
-        "hits": 17,
-        "error": 9.096
+        "hits": 31,
+        "error": 9.5217
        },
        {
         "id": "consensus",
-        "hits": 17,
-        "error": 9.8131
+        "hits": 30,
+        "error": 9.5191
        }
       ]
      },
-     "up": 17
+     "up": 31
     }
    },
    "240": {
@@ -135,18 +418,23 @@ export const longHistory={
     "up": 10,
     "slots": 12,
     "consensus": {
+     "from": "2005-12-30",
+     "slots": 22,
      "counts": {
-      "us10y": 12,
-      "wti": 2,
-      "usdkrw": 2,
-      "hy_spread": 2,
-      "nasdaq100": 12,
-      "sp500": 12,
-      "vix": 12
+      "us10y": 14,
+      "wti": 0,
+      "usdkrw": 0,
+      "hy_spread": 0,
+      "nasdaq100": 22,
+      "sp500": 22,
+      "vix": 22,
+      "sox": 19,
+      "nasdaq": 3,
+      "dow": 3
      },
      "current": {
-      "cases": 18,
-      "minimum": 10,
+      "cases": 26,
+      "minimum": 13,
       "groups": 3,
       "inputs": [
        {
@@ -156,32 +444,38 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
-        "id": "wti",
-        "comparable": 11,
+        "id": "sp500",
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
-        "id": "sp500",
-        "comparable": 18,
+        "id": "dow",
+        "comparable": 14,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 14,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
         "id": "nasdaq100",
-        "comparable": 18,
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
-        "id": "hy_spread",
-        "comparable": 11,
+        "id": "sox",
+        "comparable": 23,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
         "id": "vix",
-        "comparable": 18,
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        }
@@ -190,32 +484,32 @@ export const longHistory={
      },
      "validation": {
       "h": 240,
-      "n": 12,
-      "hold": 16.7683,
+      "n": 22,
+      "hold": 18.57,
       "scores": [
        {
         "id": "risk",
-        "hits": 10,
-        "error": 14.1503
+        "hits": 19,
+        "error": 14.8871
        },
        {
         "id": "path",
-        "hits": 10,
-        "error": 14.7289
+        "hits": 19,
+        "error": 15.6654
        },
        {
         "id": "trend",
-        "hits": 10,
-        "error": 13.6508
+        "hits": 19,
+        "error": 14.3552
        },
        {
         "id": "consensus",
-        "hits": 10,
-        "error": 16.0712
+        "hits": 19,
+        "error": 15.8188
        }
       ]
      },
-     "up": 10
+     "up": 19
     }
    }
   }
@@ -224,6 +518,242 @@ export const longHistory={
   "from": "2015-07-16",
   "asOf": "2026-12-29",
   "periods": {
+   "20": {
+    "h": 20,
+    "n": 143,
+    "hold": 3.0308,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 87,
+      "error": 3.0049
+     },
+     {
+      "id": "path",
+      "hits": 82,
+      "error": 3.0726
+     },
+     {
+      "id": "trend",
+      "hits": 92,
+      "error": 3.0954
+     }
+    ],
+    "up": 93,
+    "slots": 144,
+    "consensus": {
+     "from": "2005-12-30",
+     "slots": 264,
+     "counts": {
+      "us10y": 187,
+      "wti": 44,
+      "usdkrw": 44,
+      "hy_spread": 45,
+      "nasdaq100": 259,
+      "sp500": 259,
+      "vix": 259,
+      "sox": 259,
+      "nasdaq": 70,
+      "dow": 70
+     },
+     "current": {
+      "cases": 30,
+      "minimum": 15,
+      "groups": 3,
+      "inputs": [
+       {
+        "id": "us10y",
+        "comparable": 22,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sp500",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "dow",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq100",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sox",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "vix",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       }
+      ],
+      "ready": true
+     },
+     "validation": {
+      "h": 20,
+      "n": 259,
+      "hold": 3.1076,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 160,
+        "error": 3.0089
+       },
+       {
+        "id": "path",
+        "hits": 155,
+        "error": 3.0113
+       },
+       {
+        "id": "trend",
+        "hits": 160,
+        "error": 2.9856
+       },
+       {
+        "id": "consensus",
+        "hits": 160,
+        "error": 3.0501
+       }
+      ]
+     },
+     "up": 168
+    }
+   },
+   "60": {
+    "h": 60,
+    "n": 48,
+    "hold": 5.2444,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 34,
+      "error": 4.6112
+     },
+     {
+      "id": "path",
+      "hits": 35,
+      "error": 4.7791
+     },
+     {
+      "id": "trend",
+      "hits": 35,
+      "error": 4.6661
+     }
+    ],
+    "up": 35,
+    "slots": 48,
+    "consensus": {
+     "from": "2005-12-30",
+     "slots": 88,
+     "counts": {
+      "us10y": 66,
+      "wti": 9,
+      "usdkrw": 7,
+      "hy_spread": 9,
+      "nasdaq100": 87,
+      "sp500": 87,
+      "vix": 87,
+      "sox": 87,
+      "nasdaq": 21,
+      "dow": 21
+     },
+     "current": {
+      "cases": 30,
+      "minimum": 15,
+      "groups": 3,
+      "inputs": [
+       {
+        "id": "us10y",
+        "comparable": 22,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sp500",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "dow",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 16,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq100",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "sox",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "vix",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       }
+      ],
+      "ready": true
+     },
+     "validation": {
+      "h": 60,
+      "n": 87,
+      "hold": 5.4861,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 60,
+        "error": 5.0734
+       },
+       {
+        "id": "path",
+        "hits": 60,
+        "error": 4.9253
+       },
+       {
+        "id": "trend",
+        "hits": 61,
+        "error": 4.7916
+       },
+       {
+        "id": "consensus",
+        "hits": 60,
+        "error": 5.173
+       }
+      ]
+     },
+     "up": 62
+    }
+   },
    "120": {
     "h": 120,
     "n": 24,
@@ -248,14 +778,19 @@ export const longHistory={
     "up": 17,
     "slots": 24,
     "consensus": {
+     "from": "2005-12-30",
+     "slots": 44,
      "counts": {
-      "us10y": 24,
-      "wti": 14,
-      "usdkrw": 12,
-      "hy_spread": 14,
-      "nasdaq100": 24,
-      "sp500": 24,
-      "vix": 24
+      "us10y": 34,
+      "wti": 5,
+      "usdkrw": 4,
+      "hy_spread": 5,
+      "nasdaq100": 43,
+      "sp500": 43,
+      "vix": 43,
+      "sox": 43,
+      "nasdaq": 11,
+      "dow": 11
      },
      "current": {
       "cases": 30,
@@ -264,13 +799,7 @@ export const longHistory={
       "inputs": [
        {
         "id": "us10y",
-        "comparable": 30,
-        "date": "2026-12-29",
-        "previousDate": "2026-12-28"
-       },
-       {
-        "id": "wti",
-        "comparable": 19,
+        "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -281,14 +810,26 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "dow",
+        "comparable": 17,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 17,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "nasdaq100",
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
-        "id": "hy_spread",
-        "comparable": 19,
+        "id": "sox",
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -303,32 +844,32 @@ export const longHistory={
      },
      "validation": {
       "h": 120,
-      "n": 24,
-      "hold": 7.2245,
+      "n": 43,
+      "hold": 8.3419,
       "scores": [
        {
         "id": "risk",
-        "hits": 17,
-        "error": 6.279
+        "hits": 30,
+        "error": 7.5972
        },
        {
         "id": "path",
-        "hits": 17,
-        "error": 6.2717
+        "hits": 30,
+        "error": 7.7379
        },
        {
         "id": "trend",
-        "hits": 17,
-        "error": 6.4058
+        "hits": 29,
+        "error": 7.5764
        },
        {
         "id": "consensus",
-        "hits": 17,
-        "error": 6.7421
+        "hits": 30,
+        "error": 8.0689
        }
       ]
      },
-     "up": 17
+     "up": 30
     }
    },
    "240": {
@@ -355,18 +896,23 @@ export const longHistory={
     "up": 9,
     "slots": 12,
     "consensus": {
+     "from": "2005-12-30",
+     "slots": 22,
      "counts": {
-      "us10y": 12,
-      "wti": 3,
-      "usdkrw": 3,
-      "hy_spread": 3,
-      "nasdaq100": 12,
-      "sp500": 12,
-      "vix": 12
+      "us10y": 14,
+      "wti": 0,
+      "usdkrw": 0,
+      "hy_spread": 0,
+      "nasdaq100": 21,
+      "sp500": 21,
+      "vix": 21,
+      "sox": 18,
+      "nasdaq": 2,
+      "dow": 2
      },
      "current": {
-      "cases": 18,
-      "minimum": 10,
+      "cases": 26,
+      "minimum": 13,
       "groups": 3,
       "inputs": [
        {
@@ -376,32 +922,38 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
-        "id": "wti",
-        "comparable": 11,
+        "id": "sp500",
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
-        "id": "sp500",
-        "comparable": 18,
+        "id": "dow",
+        "comparable": 14,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "nasdaq",
+        "comparable": 14,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
         "id": "nasdaq100",
-        "comparable": 18,
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
-        "id": "hy_spread",
-        "comparable": 11,
+        "id": "sox",
+        "comparable": 23,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
        {
         "id": "vix",
-        "comparable": 18,
+        "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        }
@@ -410,32 +962,32 @@ export const longHistory={
      },
      "validation": {
       "h": 240,
-      "n": 12,
-      "hold": 12.1184,
+      "n": 21,
+      "hold": 13.5286,
       "scores": [
        {
         "id": "risk",
-        "hits": 9,
-        "error": 10.1682
+        "hits": 17,
+        "error": 11.621
        },
        {
         "id": "path",
-        "hits": 9,
-        "error": 10.809
+        "hits": 17,
+        "error": 10.7836
        },
        {
         "id": "trend",
-        "hits": 9,
-        "error": 11.7171
+        "hits": 17,
+        "error": 10.8894
        },
        {
         "id": "consensus",
-        "hits": 9,
-        "error": 12.0131
+        "hits": 17,
+        "error": 11.7695
        }
       ]
      },
-     "up": 9
+     "up": 17
     }
    }
   }

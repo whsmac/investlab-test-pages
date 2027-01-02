@@ -178,6 +178,12 @@ export function maturityDay(record){
  return day;
 }
 
+export function approachingMaturity(record,rows){
+ if(!rows?.length||!validIssue(record)||!horizons.includes(record.horizon))return false;
+ const next=nextIndexSession(rows.at(-1).date);
+ return !!next&&next===maturityDay(record)&&evaluate(record,rows).at(-1)?.i===record.horizon-1;
+}
+
 // Retain the first reported maturity even after price corrections.
 export function settleIssues(store,records,indices,now=new Date()){
  const key=archiveKey+'.maturity';

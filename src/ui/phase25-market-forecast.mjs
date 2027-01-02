@@ -7,7 +7,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {record,readIssues,archiveKey,settleIssues} from '../phase25/records.mjs';
+import {record,readIssues,archiveKey,settleIssues,approachingMaturity} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -378,8 +378,9 @@ async function refresh(){
     const settled=settleIssues(localStorage,issues,indices);
     const revised=settled.filter(v=>v.status==='게시값 변경').length;
     const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
-    if(due||revised){
-      notice.textContent=[due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+    const upcoming=issues.filter(r=>approachingMaturity(r,indices.get(r.symbol))).length;
+    if(due||revised||upcoming){
+      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건',due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.hidden=false;
     }
   }catch{
