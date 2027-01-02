@@ -45,5 +45,31 @@ export function extendIndices(dir,sessions,readers){
   readers.set(id,read);
   stats[id]={...summary,from:sessions[0],through:date};
  }
+ const oil=oilArchive(dir),last=oil.at(-1);
+ const [date,raw]=readFileSync(dir+'/wti-early.csv','utf8').split(/\r?\n/,1)[0].split(',');
+ if(date!==last.date||Math.round(+raw*100)!==Math.round(last.value*100))throw Error('WTI 연결일 확인');
+ const quotes=new Map(oil.map(r=>[r.date,r.value]));
+ // oilArchive already reconciled the editions. Use adjacent equity sessions only.
+ const previous=readers.get('wti'),pairs=new Map();
+ for(let i=1;i<sessions.length&&sessions[i]<=date;i++){
+  const a=sessions[i-1],b=sessions[i];
+  if(!quotes.has(a)||!quotes.has(b)||Date.parse(b)-Date.parse(a)>5*86400000)continue;
+  pairs.set(b,{previousDate:a,date:b,source:'CL=F',estimated:false,fields:[quotes.get(b)],signs:[Math.sign(quotes.get(b)-quotes.get(a))]});
+ }
+ readers.set('wti',day=>day>date?previous(day):pairs.get(day));
+ stats.wti={from:oil[0].date,through:date,used:oil.length,pairs:pairs.size};
  return stats;
+}
+
+// Require both unadjusted CL=F closes. Adjusted closes only corroborate them.
+export function oilArchive(dir){
+ const editions=['b','c','a'].map(k=>readFileSync(dir+'/wti289/'+k+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(',')));
+ if(!editions[0].length||editions.some(rows=>rows.length!==editions[0].length))throw Error('WTI 판본 길이 확인');
+ return editions[0].map(([date,raw],i)=>{
+  if(!validDay(date)||date<=editions[0][i-1]?.[0]||editions.some(rows=>{
+   const [day,value,...extra]=rows[i];
+   return day!==date||extra.length||!Number.isFinite(+value)||+value<=0||Math.round(value*100)!==Math.round(raw*100);
+  }))throw Error('WTI 거래일·종가 확인 '+date);
+  return {date,value:+raw};
+ });
 }

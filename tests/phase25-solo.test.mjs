@@ -1751,7 +1751,7 @@ test('earlier maturities end at the first base origin and exclude the shifted wi
    const history=separateHistory(w);
    assert.equal(history.n,c.n+w.n);
    assert.equal(history.hits,s.fallHits+w.history.recent.hits);
-   if(h===240)assert.deepEqual([history.n,history.hits],[22,0]);
+   if(h===240)assert.deepEqual([history.n,history.hits],[symbol==='NDX'?23:22,0]);
    assert.equal(fallRecord({...w,history:undefined}),'');
    assert.equal(separateHistory({...w,history:{...w.history,boundary:w.asOf}}),undefined);
    assert.equal(separateHistory({...w,history:{...w.history,past:{hits:1,falls:0}}}),undefined);
@@ -1854,4 +1854,33 @@ test('decline-only error uses decline counts and requires frozen hold and candid
  pooled.fallError=90;
  assert.equal(fallComparison(r.rankWindow),undefined);
  assert.equal(check(),false);
+});
+
+test('same-time restored input conflicts preserve prices but not a preferred attribution',()=>{
+ const roles=modelRoles('NDX','risk',{estimates:[1]});
+ const a={...record,directIds:['nasdaq100'],roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','보고']]))};
+ const b={...a,roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','추정']]))};
+ for(const pair of [[a,b],[b,a]]){
+  const [r]=restoredIssues(JSON.stringify(pair)).records;
+  assert.deepEqual(r.values,a.values);
+  assert.equal(r.inputConflict,true);
+  assert.equal(issuedRoles(r),null);
+ }
+ const evidence=inputEvidence('NDX',{actual:rows,estimates:[1],model:'consensus',
+  coverage:{used:[{id:'nasdaq100',source:'지수',previousDate:rows[0].date,date:rows[1].date}]}},new Map());
+ assert.match(evidence.get('nasdaq100'),/Yahoo Finance NDX.*방향 가중.*지수/);
+});
+
+test('disjoint historical ranks are taken from the issue and settled once',()=>{
+ const history={from:'2004-02-05',boundary:'2015-07-16',n:110,rank:5,past:{hits:1,falls:20},recent:{hits:0,falls:10},pooled:{rank:5,error:3,hold:3.2,hits:127}};
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ r.rankWindow={symbol:r.symbol,h:20,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:6,b:1,n:100,m:101,history};
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([s.bothOutside,s.bothOutsideLoss],[1,1]);
+ const check=()=>decide({symbol:'NDX',kind:'outsidePool',horizon:20},{indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[r]);
+ assert.match(check().reason,/이전 5위 → 기준 6위/);
+ delete r.rankWindow.history;
+ assert.equal(check().hit,false);
+ assert.equal(firstRankSummary([receipt])[0].bothOutside,undefined);
 });

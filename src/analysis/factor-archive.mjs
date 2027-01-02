@@ -16,13 +16,13 @@ export const factorArchive={
           {
             "id": "indicator",
             "hits": 87,
-            "error": 4.0056,
+            "error": 3.9709,
             "fallHits": 2
           },
           {
             "id": "macro",
             "hits": 83,
-            "error": 4.0758,
+            "error": 4.0505,
             "fallHits": 3
           },
           {
@@ -33,8 +33,8 @@ export const factorArchive={
           },
           {
             "id": "brother",
-            "hits": 87,
-            "error": 4.1453,
+            "hits": 84,
+            "error": 4.157,
             "fallHits": 3
           }
         ],
@@ -43,6 +43,23 @@ export const factorArchive={
           "n": 138,
           "hold": 4.0063,
           "scores": [
+            {
+              "id": "indicator",
+              "hits": 87,
+              "error": 3.9709,
+              "fallHits": 2,
+              "fallError": 5.8508,
+              "audit": {
+                "calls": 6,
+                "flat": 0,
+                "up": 89,
+                "upHits": 85,
+                "none": 0,
+                "minority": 42,
+                "peak": 0.6
+              },
+              "better": 75
+            },
             {
               "id": "consensus",
               "hits": 84,
@@ -78,18 +95,18 @@ export const factorArchive={
               "better": 74
             },
             {
-              "id": "indicator",
-              "hits": 87,
-              "error": 4.0056,
-              "fallHits": 2,
-              "fallError": 6.0067,
+              "id": "macro",
+              "hits": 83,
+              "error": 4.0505,
+              "fallHits": 3,
+              "fallError": 5.9589,
               "audit": {
-                "calls": 6,
+                "calls": 12,
                 "flat": 0,
                 "up": 89,
-                "upHits": 85,
+                "upHits": 80,
                 "none": 0,
-                "minority": 43,
+                "minority": 46,
                 "peak": 0.5666666666666667
               },
               "better": 74
@@ -146,23 +163,6 @@ export const factorArchive={
               "better": 73
             },
             {
-              "id": "macro",
-              "hits": 83,
-              "error": 4.0758,
-              "fallHits": 3,
-              "fallError": 6.0355,
-              "audit": {
-                "calls": 12,
-                "flat": 0,
-                "up": 89,
-                "upHits": 80,
-                "none": 0,
-                "minority": 46,
-                "peak": 0.5666666666666667
-              },
-              "better": 74
-            },
-            {
               "id": "combined",
               "hits": 87,
               "error": 4.1196,
@@ -181,20 +181,20 @@ export const factorArchive={
             },
             {
               "id": "brother",
-              "hits": 87,
-              "error": 4.1453,
+              "hits": 84,
+              "error": 4.157,
               "fallHits": 3,
-              "fallError": 6.2323,
+              "fallError": 6.1915,
               "audit": {
-                "calls": 8,
+                "calls": 11,
                 "flat": 0,
                 "up": 89,
-                "upHits": 84,
+                "upHits": 81,
                 "none": 0,
                 "minority": 44,
                 "peak": 0.5666666666666667
               },
-              "better": 73
+              "better": 70
             }
           ],
           "falls": 49,
@@ -313,15 +313,15 @@ export const factorArchive={
         "hold": 6.6956,
         "scores": [
           {
-            "id": "macro",
-            "hits": 35,
-            "error": 5.9786,
+            "id": "indicator",
+            "hits": 33,
+            "error": 6.0314,
             "fallHits": 0
           },
           {
-            "id": "indicator",
-            "hits": 33,
-            "error": 6.1266,
+            "id": "macro",
+            "hits": 34,
+            "error": 6.0576,
             "fallHits": 0
           },
           {
@@ -333,7 +333,7 @@ export const factorArchive={
           {
             "id": "brother",
             "hits": 35,
-            "error": 6.3856,
+            "error": 6.4091,
             "fallHits": 0
           }
         ],
@@ -360,28 +360,11 @@ export const factorArchive={
               "better": 28
             },
             {
-              "id": "macro",
-              "hits": 35,
-              "error": 5.9786,
-              "fallHits": 0,
-              "fallError": 11.4536,
-              "audit": {
-                "calls": 0,
-                "flat": 0,
-                "up": 35,
-                "upHits": 35,
-                "none": 0,
-                "minority": 11,
-                "peak": 0.5
-              },
-              "better": 32
-            },
-            {
               "id": "indicator",
               "hits": 33,
-              "error": 6.1266,
+              "error": 6.0314,
               "fallHits": 0,
-              "fallError": 11.6519,
+              "fallError": 11.1117,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -389,14 +372,31 @@ export const factorArchive={
                 "upHits": 33,
                 "none": 0,
                 "minority": 12,
-                "peak": 0.43333333333333335
+                "peak": 0.4666666666666667
+              },
+              "better": 32
+            },
+            {
+              "id": "macro",
+              "hits": 34,
+              "error": 6.0576,
+              "fallHits": 0,
+              "fallError": 11.2776,
+              "audit": {
+                "calls": 1,
+                "flat": 0,
+                "up": 35,
+                "upHits": 34,
+                "none": 0,
+                "minority": 11,
+                "peak": 0.5
               },
               "better": 31
             },
             {
               "id": "consensus",
               "hits": 33,
-              "error": 6.1538,
+              "error": 6.1535,
               "fallHits": 0,
               "fallError": 9.1783,
               "audit": {
@@ -481,9 +481,9 @@ export const factorArchive={
             {
               "id": "brother",
               "hits": 35,
-              "error": 6.3856,
+              "error": 6.4091,
               "fallHits": 0,
-              "fallError": 12.6963,
+              "fallError": 12.6384,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -491,7 +491,7 @@ export const factorArchive={
                 "upHits": 35,
                 "none": 0,
                 "minority": 12,
-                "peak": 0.4482758620689655
+                "peak": 0.4666666666666667
               },
               "better": 31
             }
@@ -609,13 +609,13 @@ export const factorArchive={
           {
             "id": "indicator",
             "hits": 16,
-            "error": 7.7416,
+            "error": 7.5332,
             "fallHits": 0
           },
           {
             "id": "brother",
             "hits": 16,
-            "error": 7.7639,
+            "error": 7.7612,
             "fallHits": 0
           },
           {
@@ -627,7 +627,7 @@ export const factorArchive={
           {
             "id": "macro",
             "hits": 16,
-            "error": 8.0165,
+            "error": 7.9618,
             "fallHits": 0
           }
         ],
@@ -639,9 +639,9 @@ export const factorArchive={
             {
               "id": "indicator",
               "hits": 16,
-              "error": 7.7416,
+              "error": 7.5332,
               "fallHits": 0,
-              "fallError": 12.0767,
+              "fallError": 11.5017,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -656,9 +656,9 @@ export const factorArchive={
             {
               "id": "brother",
               "hits": 16,
-              "error": 7.7639,
+              "error": 7.7612,
               "fallHits": 0,
-              "fallError": 13.4797,
+              "fallError": 13.258,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -690,9 +690,9 @@ export const factorArchive={
             {
               "id": "macro",
               "hits": 16,
-              "error": 8.0165,
+              "error": 7.9618,
               "fallHits": 0,
-              "fallError": 13.1184,
+              "fallError": 12.5296,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -700,7 +700,7 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.36666666666666664
+                "peak": 0.4
               },
               "better": 15
             },
@@ -775,7 +775,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 8.7544,
+              "error": 8.754,
               "fallHits": 0,
               "fallError": 11.4218,
               "audit": {
@@ -915,13 +915,13 @@ export const factorArchive={
           {
             "id": "macro",
             "hits": 9,
-            "error": 11.7248,
+            "error": 11.8614,
             "fallHits": 0
           },
           {
             "id": "indicator",
             "hits": 9,
-            "error": 12.1926,
+            "error": 12.067,
             "fallHits": 0
           }
         ],
@@ -982,23 +982,6 @@ export const factorArchive={
               "better": 9
             },
             {
-              "id": "macro",
-              "hits": 9,
-              "error": 11.7248,
-              "fallHits": 0,
-              "fallError": 27.3595,
-              "audit": {
-                "calls": 0,
-                "flat": 0,
-                "up": 9,
-                "upHits": 9,
-                "none": 0,
-                "minority": 2,
-                "peak": 0.2222222222222222
-              },
-              "better": 9
-            },
-            {
               "id": "trend",
               "hits": 9,
               "error": 11.7314,
@@ -1016,11 +999,11 @@ export const factorArchive={
               "better": 8
             },
             {
-              "id": "indicator",
+              "id": "macro",
               "hits": 9,
-              "error": 12.1926,
+              "error": 11.8614,
               "fallHits": 0,
-              "fallError": 23.6971,
+              "fallError": 25.5551,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1028,16 +1011,33 @@ export const factorArchive={
                 "upHits": 9,
                 "none": 0,
                 "minority": 2,
-                "peak": 0.25
+                "peak": 0.3
+              },
+              "better": 9
+            },
+            {
+              "id": "indicator",
+              "hits": 9,
+              "error": 12.067,
+              "fallHits": 0,
+              "fallError": 23.6262,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.3
               },
               "better": 7
             },
             {
               "id": "consensus",
               "hits": 9,
-              "error": 12.6732,
+              "error": 12.6759,
               "fallHits": 0,
-              "fallError": 29.1691,
+              "fallError": 29.2037,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1045,7 +1045,7 @@ export const factorArchive={
                 "upHits": 9,
                 "none": 0,
                 "minority": 2,
-                "peak": 0.29219242902208203
+                "peak": 0.29163378058405687
               },
               "better": 9
             },
@@ -1201,13 +1201,13 @@ export const factorArchive={
           {
             "id": "indicator",
             "hits": 88,
-            "error": 2.896,
+            "error": 2.9232,
             "fallHits": 5
           },
           {
             "id": "macro",
-            "hits": 79,
-            "error": 2.9843,
+            "hits": 78,
+            "error": 2.9794,
             "fallHits": 2
           },
           {
@@ -1218,8 +1218,8 @@ export const factorArchive={
           },
           {
             "id": "brother",
-            "hits": 83,
-            "error": 3.0166,
+            "hits": 82,
+            "error": 3.0385,
             "fallHits": 0
           }
         ],
@@ -1246,23 +1246,6 @@ export const factorArchive={
               "better": 82
             },
             {
-              "id": "indicator",
-              "hits": 88,
-              "error": 2.896,
-              "fallHits": 5,
-              "fallError": 4.4245,
-              "audit": {
-                "calls": 12,
-                "flat": 0,
-                "up": 90,
-                "upHits": 83,
-                "none": 0,
-                "minority": 44,
-                "peak": 0.5333333333333333
-              },
-              "better": 77
-            },
-            {
               "id": "risk",
               "hits": 85,
               "error": 2.9053,
@@ -1278,6 +1261,23 @@ export const factorArchive={
                 "peak": 0.5333333333333333
               },
               "better": 80
+            },
+            {
+              "id": "indicator",
+              "hits": 88,
+              "error": 2.9232,
+              "fallHits": 5,
+              "fallError": 4.374,
+              "audit": {
+                "calls": 12,
+                "flat": 0,
+                "up": 90,
+                "upHits": 83,
+                "none": 0,
+                "minority": 44,
+                "peak": 0.5333333333333333
+              },
+              "better": 78
             },
             {
               "id": "path",
@@ -1299,7 +1299,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 86,
-              "error": 2.9712,
+              "error": 2.9724,
               "fallHits": 1,
               "fallError": 3.7717,
               "audit": {
@@ -1315,15 +1315,15 @@ export const factorArchive={
             },
             {
               "id": "macro",
-              "hits": 79,
-              "error": 2.9843,
+              "hits": 78,
+              "error": 2.9794,
               "fallHits": 2,
-              "fallError": 4.4639,
+              "fallError": 4.4207,
               "audit": {
-                "calls": 15,
+                "calls": 16,
                 "flat": 0,
                 "up": 90,
-                "upHits": 77,
+                "upHits": 76,
                 "none": 0,
                 "minority": 45,
                 "peak": 0.5333333333333333
@@ -1349,20 +1349,20 @@ export const factorArchive={
             },
             {
               "id": "brother",
-              "hits": 83,
-              "error": 3.0166,
+              "hits": 82,
+              "error": 3.0385,
               "fallHits": 0,
-              "fallError": 4.7034,
+              "fallError": 4.6912,
               "audit": {
-                "calls": 7,
+                "calls": 8,
                 "flat": 0,
                 "up": 90,
-                "upHits": 83,
+                "upHits": 82,
                 "none": 0,
                 "minority": 49,
                 "peak": 0.4666666666666667
               },
-              "better": 77
+              "better": 76
             },
             {
               "id": "wave",
@@ -1501,9 +1501,9 @@ export const factorArchive={
         "scores": [
           {
             "id": "macro",
-            "hits": 33,
-            "error": 4.559,
-            "fallHits": 0
+            "hits": 31,
+            "error": 4.6107,
+            "fallHits": 1
           },
           {
             "id": "combined",
@@ -1513,14 +1513,14 @@ export const factorArchive={
           },
           {
             "id": "indicator",
-            "hits": 31,
-            "error": 4.7584,
+            "hits": 29,
+            "error": 4.7566,
             "fallHits": 0
           },
           {
             "id": "brother",
             "hits": 30,
-            "error": 4.7939,
+            "error": 4.819,
             "fallHits": 0
           }
         ],
@@ -1599,20 +1599,20 @@ export const factorArchive={
             },
             {
               "id": "macro",
-              "hits": 33,
-              "error": 4.559,
-              "fallHits": 0,
-              "fallError": 7.8651,
+              "hits": 31,
+              "error": 4.6107,
+              "fallHits": 1,
+              "fallError": 7.7145,
               "audit": {
-                "calls": 1,
+                "calls": 5,
                 "flat": 0,
                 "up": 34,
-                "upHits": 33,
+                "upHits": 30,
                 "none": 0,
-                "minority": 12,
+                "minority": 11,
                 "peak": 0.5
               },
-              "better": 31
+              "better": 29
             },
             {
               "id": "combined",
@@ -1634,7 +1634,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 34,
-              "error": 4.7022,
+              "error": 4.7019,
               "fallHits": 0,
               "fallError": 6.2568,
               "audit": {
@@ -1644,33 +1644,33 @@ export const factorArchive={
                 "upHits": 34,
                 "none": 0,
                 "minority": 13,
-                "peak": 0.4623529411764706
+                "peak": 0.46212283329766735
               },
               "better": 33
             },
             {
               "id": "indicator",
-              "hits": 31,
-              "error": 4.7584,
+              "hits": 29,
+              "error": 4.7566,
               "fallHits": 0,
-              "fallError": 8.4818,
+              "fallError": 8.2058,
               "audit": {
-                "calls": 3,
+                "calls": 5,
                 "flat": 0,
                 "up": 34,
-                "upHits": 31,
+                "upHits": 29,
                 "none": 0,
                 "minority": 13,
-                "peak": 0.4
+                "peak": 0.43333333333333335
               },
-              "better": 31
+              "better": 29
             },
             {
               "id": "brother",
               "hits": 30,
-              "error": 4.7939,
+              "error": 4.819,
               "fallHits": 0,
-              "fallError": 8.4156,
+              "fallError": 8.3833,
               "audit": {
                 "calls": 4,
                 "flat": 0,
@@ -1678,7 +1678,7 @@ export const factorArchive={
                 "upHits": 30,
                 "none": 0,
                 "minority": 13,
-                "peak": 0.4482758620689655
+                "peak": 0.4666666666666667
               },
               "better": 25
             }
@@ -1691,6 +1691,7 @@ export const factorArchive={
             "us2y": 46,
             "us10y": 47,
             "usdkrw": 46,
+            "wti": 47,
             "nasdaq100_futures": 46,
             "dow": 47,
             "nasdaq": 47,
@@ -1701,7 +1702,6 @@ export const factorArchive={
             "margin_debt": 47,
             "pce_headline": 42,
             "pce_core": 42,
-            "wti": 45,
             "cpi_headline": 19,
             "cpi_core": 19,
             "nasdaq100_forward_pe": 31,
@@ -1713,7 +1713,6 @@ export const factorArchive={
             "sp500_forward_pe": 7
           },
           "short": {
-            "wti": 2,
             "btc": 40,
             "fed_assets": 33,
             "bank_reserves": 31,
@@ -1797,7 +1796,7 @@ export const factorArchive={
           {
             "id": "macro",
             "hits": 16,
-            "error": 5.3597,
+            "error": 5.3938,
             "fallHits": 0
           },
           {
@@ -1809,13 +1808,13 @@ export const factorArchive={
           {
             "id": "brother",
             "hits": 16,
-            "error": 5.5268,
+            "error": 5.5109,
             "fallHits": 0
           },
           {
             "id": "indicator",
             "hits": 16,
-            "error": 5.809,
+            "error": 5.7436,
             "fallHits": 0
           }
         ],
@@ -1827,9 +1826,9 @@ export const factorArchive={
             {
               "id": "macro",
               "hits": 16,
-              "error": 5.3597,
+              "error": 5.3938,
               "fallHits": 0,
-              "fallError": 8.2405,
+              "fallError": 8.0764,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1861,9 +1860,9 @@ export const factorArchive={
             {
               "id": "brother",
               "hits": 16,
-              "error": 5.5268,
+              "error": 5.5109,
               "fallHits": 0,
-              "fallError": 8.5132,
+              "fallError": 8.3818,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1871,7 +1870,7 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.37037037037037035
+                "peak": 0.39285714285714285
               },
               "better": 15
             },
@@ -1912,9 +1911,9 @@ export const factorArchive={
             {
               "id": "indicator",
               "hits": 16,
-              "error": 5.809,
+              "error": 5.7436,
               "fallHits": 0,
-              "fallError": 7.9415,
+              "fallError": 7.7462,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1963,9 +1962,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 6.2607,
+              "error": 6.252,
               "fallHits": 0,
-              "fallError": 7.0298,
+              "fallError": 7.0017,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1973,7 +1972,7 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.31608081926376974
+                "peak": 0.3157020216006647
               },
               "better": 16
             }
@@ -2097,13 +2096,13 @@ export const factorArchive={
           {
             "id": "macro",
             "hits": 8,
-            "error": 7.9835,
+            "error": 8.1513,
             "fallHits": 0
           },
           {
             "id": "indicator",
             "hits": 8,
-            "error": 9.0204,
+            "error": 8.8259,
             "fallHits": 0
           },
           {
@@ -2132,23 +2131,6 @@ export const factorArchive={
                 "none": 0,
                 "minority": 3,
                 "peak": 0.21428571428571427
-              },
-              "better": 8
-            },
-            {
-              "id": "macro",
-              "hits": 8,
-              "error": 7.9835,
-              "fallHits": 0,
-              "fallError": 15.0535,
-              "audit": {
-                "calls": 0,
-                "flat": 0,
-                "up": 8,
-                "upHits": 8,
-                "none": 0,
-                "minority": 3,
-                "peak": 0.2
               },
               "better": 8
             },
@@ -2187,6 +2169,23 @@ export const factorArchive={
               "better": 8
             },
             {
+              "id": "macro",
+              "hits": 8,
+              "error": 8.1513,
+              "fallHits": 0,
+              "fallError": 14.5933,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.2727272727272727
+              },
+              "better": 8
+            },
+            {
               "id": "trend",
               "hits": 8,
               "error": 8.6973,
@@ -2206,9 +2205,9 @@ export const factorArchive={
             {
               "id": "indicator",
               "hits": 8,
-              "error": 9.0204,
+              "error": 8.8259,
               "fallHits": 0,
-              "fallError": 13.6094,
+              "fallError": 13.3425,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2218,7 +2217,7 @@ export const factorArchive={
                 "minority": 3,
                 "peak": 0.375
               },
-              "better": 7
+              "better": 8
             },
             {
               "id": "risk",
@@ -2257,9 +2256,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 8,
-              "error": 9.2391,
+              "error": 9.2327,
               "fallHits": 0,
-              "fallError": 12.9966,
+              "fallError": 12.9847,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2267,7 +2266,7 @@ export const factorArchive={
                 "upHits": 8,
                 "none": 0,
                 "minority": 3,
-                "peak": 0.17990386816205084
+                "peak": 0.18140174072377457
               },
               "better": 8
             }
@@ -2280,6 +2279,7 @@ export const factorArchive={
             "us2y": 11,
             "us10y": 11,
             "usdkrw": 11,
+            "wti": 11,
             "nasdaq100_futures": 10,
             "dow": 11,
             "nasdaq": 11,
@@ -2290,7 +2290,6 @@ export const factorArchive={
             "margin_debt": 11,
             "pce_headline": 9,
             "pce_core": 9,
-            "wti": 9,
             "cpi_headline": 6,
             "cpi_core": 6,
             "nasdaq100_forward_pe": 7,
@@ -2300,7 +2299,6 @@ export const factorArchive={
             "tga": 2
           },
           "short": {
-            "wti": 2,
             "btc": 11,
             "fed_assets": 9,
             "bank_reserves": 9,
@@ -2397,6 +2395,12 @@ export const factorArchive={
       "pairs": 2478,
       "from": "1990-01-02",
       "through": "2000-01-03"
+    },
+    "wti": {
+      "from": "2000-08-23",
+      "through": "2001-02-15",
+      "used": 121,
+      "pairs": 119
     }
   }
 };

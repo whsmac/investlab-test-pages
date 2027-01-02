@@ -72,6 +72,10 @@ export function firstRankSummary(list){
    const pool=frozenPool(window);
    if(pool){
     g.rankedLong=(g.rankedLong??0)+1;
+    if(window.history.rank>3&&window.a>3){
+     g.bothOutside=(g.bothOutside??0)+1;
+     g.bothOutsideLoss=(g.bothOutsideLoss??0)+Number(result.lost);
+    }
     if(pool.rank>3){
      g.outside=(g.outside??0)+1;
      g.outsideLoss=(g.outsideLoss??0)+Number(result.lost);

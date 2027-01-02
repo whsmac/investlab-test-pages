@@ -1,4 +1,4 @@
-import {fallComparison,frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {disjointText,fallComparison,frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
@@ -115,10 +115,10 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     kind==='missedAll'?r.values.at(-1)>=end.close&&missedAll(savedWindow(r)):
     r.values.at(-1)>end.close&&caseLabel(r)&&r.caseBalance.down===0));
   if(kind==='fallReversal')return issue?
-   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
+   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+disjointText(savedWindow(issue))+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
    {hit:false,reason:'최신 발행 1위의 전체·하락 모의 오차 역전 대기 · 근거 미저장 및 하락 표본 부재 제외'};
   if(kind==='outsidePool')return issue?
-   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
+   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+disjointText(savedWindow(issue))+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
    {hit:false,reason:'최신 발행 1위가 장기 비중복 모의 오차 4위 이하인 경우 대기 · 미기록 제외'};
   if(kind==='missedAll')return issue?
    {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · 기준 '+end.close.toFixed(2)+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+fallRecord(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:

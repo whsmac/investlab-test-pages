@@ -60,6 +60,8 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
      el(history,'p','이전 구간 종가 유지 오차 '+past.hold+'% · 하락 '+past.falls+'건 · 기준 구간 하락 '+c.falls+'건');
      const combined=pooledStudy(symbol,v.h);
      el(history,'small','비중복 만기 수로 가중한 평균 절대 오차율 추정 순 · 종가 유지 '+combined.hold+'% · 동률은 방향 적중 순');
+     const previous=past.scores.filter(r=>windowRank(past,r.id)<=3).sort((a,b)=>windowRank(past,a.id)-windowRank(past,b.id));
+     el(history,'p','이전 구간 오차 상위 3위 이내 후보의 기준 구간 순위 · '+previous.map(r=>models[r.id]+' '+windowRank(c,r.id)+'위').join(' · '));
      const weaker=combined.scores.filter(r=>Number.isFinite(combined.fallHold)&&r.error<combined.hold&&r.fallError>combined.fallHold);
      if(weaker.length)el(history,'p','종가 유지보다 전체 오차는 작지만 하락 시 오차가 큰 후보 '+weaker.length+'개 · '+weaker.map(r=>models[r.id]).join(' · '));
      for(const score of combined.scores){
@@ -75,6 +77,8 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
       const a=priorArchive.early[id];
       el(audit,'small',name+' · '+a.from+' ~ '+a.through+' 공개 재게시 보고 종가 · 판본 대조 일치 '+a.used+'일 · 연속 '+a.pairs+'쌍 · 소수 둘째 자리 불일치 제외');
      }
+     const oil=priorArchive.early.wti;
+     if(oil)el(audit,'small','WTI 선물 CL=F · '+oil.from+' ~ '+oil.through+' · Yahoo Finance 재게시 보고 종가 '+oil.used+'일 · 연속 '+oil.pairs+'쌍 · 두 종가 판본과 수정종가 대조 · 방향은 사후 추정');
      const yieldHistory=priorArchive.early.us10y;
      if(yieldHistory)el(audit,'small','미국 10년물 TNX · '+yieldHistory.from+' ~ '+yieldHistory.through+' · 공개 재게시 보고 금리 · 세 판본 대조 '+yieldHistory.used+'일 · 연속 '+yieldHistory.pairs+'쌍 · 소수 셋째 자리 기준 · 방향은 사후 추정');
      el(audit,'small','참고는 비교 이력 부족 · 보류는 관측 쌍 또는 보관 자료 부족');

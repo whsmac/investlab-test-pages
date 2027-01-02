@@ -1,3 +1,4 @@
+import {oilArchive} from './phase25-early-index.mjs';
 // Historical diagnostics only. Keep private data out of the live forecast.
 import {readFileSync} from 'node:fs';
 import {loadArchive} from './phase25-archive.mjs';
@@ -26,7 +27,8 @@ for(const key of ['us10y','wti','usdkrw']){
  const item=items.get(key),source='Federal Reserve H.10 DEXKOUS';
  const recent=item.rows.filter(v=>key!=='usdkrw'||v.source===source);
  const earlier=prepend(read(key+'-early'),read(key+'-before'),key);
- const past=key==='usdkrw'?earlier.map(r=>({...r,source})):earlier;
+ const past=key==='usdkrw'?earlier.map(r=>({...r,source})):
+  key==='wti'&&replays?prepend(oilArchive(dir),earlier,key):earlier;
  data.set(key,{...item,rows:prepend(past,recent,key)});
 }
 for(const [symbol,key] of [['NDX','nasdaq100'],['SPX','sp500']]){

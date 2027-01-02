@@ -67,6 +67,10 @@ export function separateHistory(w){
  if(!valid(x.past,x.n)||!valid(x.recent,w.n))return;
  return {hits:x.past.hits+x.recent.hits,falls:x.past.falls+x.recent.falls,n:x.n+w.n};
 }
+export function disjointText(w){
+ if(!separateHistory(w))return '';
+ return '비중복 모의 오차 순위 · 이전 '+w.history.rank+'위 → 기준 '+w.a+'위';
+}
 export function frozenPool(w){
  const summary=separateHistory(w),p=w?.history?.pooled;
  if(!summary||!p||!Number.isInteger(p.rank)||p.rank<1||p.rank>9||

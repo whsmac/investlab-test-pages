@@ -57,6 +57,12 @@ export function readIssues(raw){
   if(!entry||r.created<entry.record.created)first.set(key,{record:r,conflict:false});
   else if(r.created===entry.record.created&&
    (r.values.length!==entry.record.values.length||r.values.some((v,i)=>v!==entry.record.values[i])))entry.conflict=true;
+  // An identical forecast can have conflicting inputs in restored copies.
+  // Keep prices for settlement, but never select one copy's rationale by order.
+  if(entry&&horizons.includes(r.horizon)&&r.created===entry.record.created&&['directIds','roleSnapshot','inputs','evidence'].some(
+   key=>JSON.stringify(r[key])!==JSON.stringify(entry.record[key]))){
+   entry.record={...entry.record,directIds:undefined,roleSnapshot:undefined,inputs:undefined,evidence:undefined,inputConflict:true};
+  }
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.rankWindow)!==JSON.stringify(entry.record.rankWindow))
    entry.record={...entry.record,rankWindow:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.caseBalance)!==JSON.stringify(entry.record.caseBalance))

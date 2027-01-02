@@ -192,6 +192,7 @@ export function render(root,market){
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
     if(g.compared)el(panel,'small','발행 당시 두 모의 구간 모두 종가 유지보다 오차가 작았던 '+(g.bothBetter??0)+'/'+g.compared+'건 · 그중 실제 만기 오차가 더 컸던 경우 '+(g.bothReversed??0)+'건');
     if(g.weakFalls)el(panel,'small','발행 당시 종가 유지보다 전체 모의 오차는 작고 하락 시 오차는 컸던 전망 · 실제 하락 '+g.weakFalls+'건 중 종가 유지보다 오차가 큰 경우 '+g.weakLoss+'건');
+    if(g.bothOutside)el(panel,'small','이전·기준 구간 각각 모의 오차 4위 이하 '+g.bothOutside+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+g.bothOutsideLoss+'건');
     if(g.rankedLong)el(panel,'small','발행 당시 장기 비중복 모의 오차 4위 이하 '+(g.outside??0)+'/'+g.rankedLong+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+(g.outsideLoss??0)+'건');
     if(g.unprovenFalls)el(panel,'small','발행 당시 비중복 모의에서 하락을 한 번도 맞히지 못한 경우 · 실제 하락 '+g.unprovenFalls+'건 중 '+g.repeatMiss+'건 미포착');
     if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
@@ -476,6 +477,7 @@ export function render(root,market){
      ' ('+fmt(100*(latest.close/r.values[0]-1))+'%) · 기준 대비 최대 하락폭 '+low.loss.toFixed(2)+'%'+
      (low.loss?' ('+low.date+')':'')+' · 만기 성과 제외');
    }
+   if(r.inputConflict)el(box,'small','같은 시각의 복원본 간 지표 근거가 달라 입력 비교에서 제외했습니다. 전망값은 일치합니다.');
    if(Array.isArray(r.directIds)){
     const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
