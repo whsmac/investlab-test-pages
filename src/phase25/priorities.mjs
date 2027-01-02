@@ -1,3 +1,4 @@
+import {recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {cnnReposts,esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
 import {reboundText} from './issue-trend.mjs';
@@ -98,11 +99,14 @@ export function priorities(host,market,symbol){
    link.href='https://api.github.com/repos/Haruki-Shibuya/LETF_simulation/git/blobs/93d50f788f9506e3ec8e03283b92a50235c3c8dc';
    link.target='_blank';link.rel='noopener noreferrer';
   }
-  if(periods.some(p=>p.frequency.sp500_forward_pe)){
-   const note=el(section,'small','S&P 500 선행 P/E · FactSet Earnings Insight 재게시 추정치 · 직전 거래일 종가를 대조한 연속 금요일 판본의 방향만 다음 거래일부터 사용했습니다. 원문과 최초 게시 시각 미확인 · 실제 발행 제외. ');
-   const link=el(note,'a','InversionRacional 재게시 자료 ↗');
-   link.href='https://api.github.com/repos/maurosimeonoff/InversionRacional/git/blobs/f8b2d904c016d5f7a9f6f78d0e5df9503e77e8d8';
-   link.target='_blank';link.rel='noopener noreferrer';
+  if(pooledStats.evidence.spxMonthly||periods.some(p=>p.frequency.sp500_forward_pe)){
+   const note=el(section,'small','S&P 500 선행 P/E 추정 · 기준일에 직전 종가를 대조한 연속 금요일 FactSet 판본이 없을 때만 Trendonify 월별 자료(2009년 5월~2026년 4월)를 사용했습니다. 관측월 다음 한 달 제외 · 같은 출처끼리만 비교 · 최초 발표일 미확인 · 실제 발행 제외. ');
+   for(const [name,path] of [
+    ['InversionRacional · FactSet 주간 재게시','maurosimeonoff/InversionRacional/git/blobs/f8b2d904c016d5f7a9f6f78d0e5df9503e77e8d8'],
+    ['Trendonify 월별 재게시','Haruki-Shibuya/LETF_simulation/git/blobs/d0230f5158c109eac8520b5bdd32d9ffc10d6115']]){
+    const link=el(note,'a',name+' ↗ ');
+    link.href='https://api.github.com/repos/'+path;link.target='_blank';link.rel='noopener noreferrer';
+   }
   }
   if(periods.some(p=>p.frequency.cnn_fear_greed)){
    const note=el(section,'small','CNN 주식 공포·탐욕 · 2021-02-01~2026-06-02 재게시 보고값 3종이 일치하는 연속 거래일만 다음 거래일에 방향 추정으로 반영했습니다. 최초 게시 시각 미확인 · 실제 발행 제외. ');
@@ -140,7 +144,9 @@ export function priorities(host,market,symbol){
    el(span,'p','평균 절대 오차율 '+fmt(scores[0].error)+'% · 종가 유지 '+fmt(hold)+'%');
    el(span,'p',declines.n?'하락 적중 '+declines.scores[0].hits+'/'+declines.n+'건 · 하락 시 오차 '+fmt(declines.scores[0].error)+'% · 종가 유지 '+fmt(declines.hold)+'%':'하락 표본 없음');
    el(span,'p','하락 예상 '+pooledStats.risk.predictedDown+'/'+n+'건 · '+missedText(pooledStats.risk));
-   const {ndxPE,none,minority,max}=pooledStats.evidence;
+   const {ndxPE,none,minority,max,spxMonthly,spxWeekly,recovered}=pooledStats.evidence;
+   el(span,'p',recoveredText(recovered));
+   el(span,'small','S&P 500 선행 P/E 방향 사용 · 주간 '+spxWeekly+'건 · 월별 '+spxMonthly+'건');
    el(span,'small','나스닥100 선행 P/E 방향을 사용한 모의 전망 '+ndxPE+'/'+n+'건');
    if(declines.n)el(span,'small','실제 하락 '+declines.n+'건 중 과거 하락 사례가 없었던 전망 '+none+'건 · 하락 사례 가중치가 0% 초과 50% 미만인 전망 '+minority+'건 · 최대 비중 '+(100*max).toFixed(1)+'% · 가중 중앙값 산출 기준');
    if(declines.n<5)el(span,'small','하락 표본 5건 미만 · 하락 예측력 판단 보류');

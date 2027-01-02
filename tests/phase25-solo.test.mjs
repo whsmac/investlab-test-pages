@@ -1068,3 +1068,39 @@ test('three bullish issues need matching first maturities and an actual decline'
  receipts[1].status='게시값 변경';
  assert.equal(check(receipts).hit,false);
 });
+
+import {monthlySpx} from '../scripts/phase25-forward-pe.mjs';
+test('monthly estimates keep ticker boundaries and expire after the delayed month',()=>{
+ const csv='date,sp500_forward_pe,source\n2025-11-01,22,trendonify_sp500_forward_pe_monthly\n2025-12-01,21,trendonify_sp500_forward_pe_monthly';
+ const read=monthlySpx(csv);
+ assert.throws(()=>monthlyNdx(csv));
+ assert.equal(read('2026-01-31'),undefined);
+ assert.deepEqual(read('2026-02-03').signs,[-1]);
+ assert.equal(read('2026-03-01'),undefined);
+ for(const s of ['NDX','SPX'])for(const {pooledStats:g} of Object.values(archiveWindow[s])){
+  const {recovered:v,spxWeekly,spxMonthly}=g.evidence;
+  assert.ok(spxWeekly+spxMonthly<=g.n);
+  assert.ok(v.dipped<=v.hits&&v.hits<=g.up);
+  assert.ok(v.worst.asOf<v.worst.day&&v.worst.day<v.worst.date);
+ }
+});
+test('interim loss is frozen at first maturity, not inferred for older receipts',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const now=new Date('2026-06-01');
+ const check=(low,end)=>{
+  const indices=new Map([['NDX',rows.map((v,i)=>({...v,close:i===4?low:i===21?end:v.close}))]]);
+  const list=settleIssues(store,[record],indices,now);
+  const alert=decide({kind:'recovered',symbol:'NDX',model:record.model,horizon:20,threshold:10},{indices},[],now,[record],list);
+  return {alert,list,summary:maturitySummary(list)[0].recovered};
+ };
+ const first=check(90,108);
+ assert.equal(first.alert.hit,true);
+ assert.equal(first.summary.worst.day,rows[4].date);
+ assert.equal(check(91,108).summary.worst.loss,10);
+ assert.equal(check(90,109).alert.hit,false);
+ const [k]=data.keys(),legacy=JSON.parse(data.get(k));
+ delete Object.values(legacy)[0].low;
+ data.set(k,JSON.stringify(legacy));
+ assert.equal(check(70,108).alert.hit,false);
+ assert.equal(check(70,108).summary.hits,0);
+});

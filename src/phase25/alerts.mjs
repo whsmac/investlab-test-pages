@@ -139,6 +139,19 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
  }
+ if(kind==='recovered'){
+  const latest=rows?.at(-1);
+  const receipt=latest&&latest.date<=now.toISOString().slice(0,10)&&settlements.find(v=>
+   v.record.symbol===symbol&&v.record.model===condition.model&&v.record.horizon===condition.horizon&&
+   v.record.created<=now.toISOString()&&v.checked<=now.toISOString()&&v.status==='일치'&&
+   v.date===latest.date&&v.close===latest.close&&maturityDay(v.record)===v.date&&!lateIssue(v.record));
+  if(!receipt?.low)return {hit:false,reason:'최근 만기의 최초 중간 종가 기록과 현재 만기 종가 일치 확인 대기'};
+  const {record:r,low,close,date}=receipt,base=r.values[0];
+  if(r.values.at(-1)<=base||close<=base)return {hit:false,reason:date+' 만기 상승 전망·실제 상승 동시 충족 안 됨'};
+  return {hit:Number.isFinite(threshold)&&threshold>0&&low.loss+4*Number.EPSILON*Math.max(100,threshold)>=threshold,
+   issueDate:r.date,reason:'최초 만기 확인 기준 · '+r.date+' 발행 기준 종가 '+base.toFixed(2)+' · '+low.date+
+    ' 중간 최저 종가 '+low.close.toFixed(2)+' · 하락폭 '+low.loss.toFixed(3)+'% · '+date+' 만기 +'+(100*(close-base)/base).toFixed(2)+'%'};
+ }
  if(kind==='worstDrop'){
   const list=settlements.filter(({record:r,checked})=>r.symbol===symbol&&r.model===condition.model&&
    r.horizon===condition.horizon&&checked<=now.toISOString()&&r.created<=now.toISOString());

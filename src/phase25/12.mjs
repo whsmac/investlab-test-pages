@@ -1,3 +1,4 @@
+import {recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
@@ -190,6 +191,7 @@ export function render(root,market){
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
+    if(subset?.recovered.hits)el(line,'small','최초 만기 확인 때 중간 종가를 저장한 비중복 발행분 · '+recoveredText(subset.recovered));
     if(subset?.risk.worst)el(line,'small','비중복 '+missedText(subset.risk));
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
     if(subset)el(line,'small','비중복 '+holdComparison(subset));
@@ -201,6 +203,11 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
+   if(focus==='recovered'&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
+    receipts.open=detail.open=true;
+    requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
+   }
    if(r.revisions.length){
     const log=fold(detail,'만기 보고 종가 변경 이력 '+r.revisions.length+'건');
     el(log,'small','기기에서 확인한 시각 기준 · 최초 종가 성과 유지 · 재확인 전 중간 변경은 알 수 없음');

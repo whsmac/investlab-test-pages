@@ -1,3 +1,4 @@
+import {interimLow,recoveredSummary} from './interim-loss.mjs';
 import {downside} from './downside.mjs';
 import {trendAnchor} from './issue-trend.mjs';
 import {worstMiss} from './direction-balance.mjs';
@@ -303,9 +304,10 @@ export function settleIssues(store,records,indices,now=new Date()){
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
   const id=JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
-  const last=evaluate(r,indices.get(r.symbol)??[]).at(-1);
+  const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   if(!results[id]&&last?.i===r.horizon&&last.date<=now.toISOString().slice(0,10)){
-   results[id]={date:last.date,close:last.close,checked:now.toISOString()};
+   const low=interimLow(r.values[0],points.slice(0,-1));
+   results[id]={date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
@@ -327,7 +329,10 @@ export function settleIssues(store,records,indices,now=new Date()){
    frozen.revisions=revisions;
    changed=true;
   }
-  list.push({record:r,revisions,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  const saved=frozen.low;
+  const low=saved&&validDay(saved.date)&&saved.date>r.date&&saved.date<frozen.date&&price(saved.close)
+   ?interimLow(r.values[0],[saved]):null;
+  list.push({record:r,revisions,low,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed)store.setItem(key,JSON.stringify(results));
@@ -344,7 +349,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
  const groups=new Map(),seen=new Set();
  const through=new Map(),samples=new Map();
  const ordered=list.slice().sort((a,b)=>a.record.created.localeCompare(b.record.created));
- for(const {record:r,date,close,status,checked} of ordered){
+ for(const {record:r,date,close,status,checked,low} of ordered){
   if(!validReceipt({record:r,date,close,checked}))continue;
   const key=JSON.stringify([r.symbol,r.model,r.horizon]);
   const issue=key+r.date;
@@ -352,7 +357,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   through.set(key,date);
   seen.add(issue);
   if(!samples.has(key))samples.set(key,[]);
-  samples.get(key).push({asOf:r.date,date,base:r.values[0],predicted:r.values.at(-1),actual:close});
+  samples.get(key).push({asOf:r.date,date,base:r.values[0],predicted:r.values.at(-1),actual:close,low});
   const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,better:0,tied:0,up:0,upHits:0,predictedDown:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
@@ -375,7 +380,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.changes+=Number(status!=='일치');
   groups.set(key,g);
  }
- return [...groups].map(([key,g])=>({...g,risk:downside(samples.get(key)),error:g.error/g.n,hold:g.hold/g.n,
+ return [...groups].map(([key,g])=>({...g,risk:downside(samples.get(key)),recovered:recoveredSummary(samples.get(key)),error:g.error/g.n,hold:g.hold/g.n,
   downError:g.down?g.downError/g.down:null,downHold:g.down?g.downHold/g.down:null}));
 }
 

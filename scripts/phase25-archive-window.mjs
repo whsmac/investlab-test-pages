@@ -1,6 +1,7 @@
+import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
 import {chipPairs} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
-import {forwardPairs,monthlyNdx} from './phase25-forward-pe.mjs';
+import {forwardPairs,monthlyNdx,monthlySpx} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
@@ -19,7 +20,13 @@ const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[
 const readers=historicalReaders(process.argv[3],items,extended);
 const pe=forwardPairs(readFileSync(process.argv[3]+'/pe264/sp500_forward_eps_full.csv','utf8'),histories.get('SPX').rows);
 if(!pe.pairs.size)throw Error('선행 배수 연결 확인');
-readers.set('sp500_forward_pe',day=>pe.pairs.get(day));
+const monthly=monthlySpx(readFileSync(process.argv[3]+'/pe264/valuation_sp500_forward_pe_trendonify_monthly.csv','utf8'));
+// Choose once at the forecast origin. Every comparison uses the same edition.
+function atOrigin(readers,date){
+ const chosen=new Map(readers);
+ chosen.set('sp500_forward_pe',pe.pairs.has(date)?day=>pe.pairs.get(day):monthly);
+ return chosen;
+}
 readers.set('nasdaq100_forward_pe',monthlyNdx(readFileSync(process.argv[3]+'/pe266/trend.csv','utf8')));
 const cnn=archivedCnn(process.argv[3]);
 readers.set('cnn_fear_greed',day=>cnn.pairs.get(day));
@@ -56,7 +63,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const data=new Map([...items].map(([key,v])=>[key,{...v,rows:(v.rows??[]).filter(r=>r.date<=base.date)}]));
    for(const id of Object.keys(coverage))if(scoped.get(id)(base.date))coverage[id]++;
    const f=forecast(short,'consensus',data,true,h);
-   const same=replayConsensus(short,h,scoped),long=replayConsensus(full.slice(0,-offset),h,scoped);
+   const chosen=atOrigin(scoped,base.date);
+   const same=replayConsensus(short,h,chosen),long=replayConsensus(full.slice(0,-offset),h,chosen);
    if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
    function add(group,predicted,ids,downWeight){
     if(predicted==null)return;
@@ -92,7 +100,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const earlier={id:'extended',horizon:h,samples:[]};
    for(let offset=start;offset>stop;offset-=h){
     const history=full.slice(0,-offset),base=history.at(-1),end=full.at(h-offset-1);
-    const r=replayConsensus(history,h,readers);
+    const r=replayConsensus(history,h,atOrigin(readers,base.date));
     if(r.predicted===null)continue;
     if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>full.at(-stop-1).date)throw Error('과거 평가 시점 확인');
     earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,downWeight:r.downWeight,ids:r.inputs.map(v=>v.id)});
@@ -117,7 +125,14 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   if(pooled.samples.some((v,i)=>i&&v.asOf<pooled.samples[i-1].date))throw Error('만기 구간 중복');
   const falls=pooled.samples.filter(s=>s.actual<s.base);
   if(pooled.samples.some(s=>!Number.isFinite(s.downWeight)||s.downWeight<0||s.downWeight>1))throw Error('하락 가중치 확인');
-  const evidence={ndxPE:pooled.samples.filter(s=>s.ids.includes('nasdaq100_forward_pe')).length,
+  const byDate=new Map(full.map((r,i)=>[r.date,i]));
+  const recovered=recoveredSummary(pooled.samples.map(v=>{
+   const i=byDate.get(v.asOf);
+   if(full[i+h]?.date!==v.date)throw Error('만기 불일치');
+   return {...v,low:interimLow(v.base,full.slice(i+1,i+h))};
+  }));
+  const evidence={recovered,spxMonthly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&!pe.pairs.has(s.asOf)).length,
+   spxWeekly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&pe.pairs.has(s.asOf)).length,ndxPE:pooled.samples.filter(s=>s.ids.includes('nasdaq100_forward_pe')).length,
    none:falls.filter(s=>s.downWeight===0).length,minority:falls.filter(s=>s.downWeight>0&&s.downWeight<.5).length,
    max:falls.length?Math.max(...falls.map(s=>s.downWeight)):null};
   const pooledStats={evidence,risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,

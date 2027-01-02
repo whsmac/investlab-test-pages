@@ -23,6 +23,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 192,
+      "dipped": 139,
+      "worst": {
+       "asOf": "2001-03-22",
+       "date": "2001-04-20",
+       "day": "2001-04-04",
+       "loss": 19.457666098487582,
+       "gain": 13.61242838786164
+      }
+     },
+     "spxMonthly": 50,
+     "spxWeekly": 0,
      "ndxPE": 140,
      "none": 0,
      "minority": 120,
@@ -47,7 +60,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 207,
-      "error": 5.0575
+      "error": 5.0581
      }
     ],
     "slots": 360,
@@ -60,7 +73,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 15,
-       "error": 6.5718
+       "error": 6.5723
       }
      ]
     }
@@ -203,7 +216,7 @@ export const archiveWindow={
       "n": 39,
       "hits": 20,
       "better": 20,
-      "error": 5.459411109784643,
+      "error": 5.459438598378051,
       "hold": 5.42713473508746
      },
      "down": 19,
@@ -213,8 +226,8 @@ export const archiveWindow={
      "n": 108,
      "inputs": [
       8,
-      21,
-      24
+      21.5,
+      25
      ],
      "groups": [
       4,
@@ -232,7 +245,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 66,
-      "error": 4.2535
+      "error": 4.2547
      }
     ],
     "declines": {
@@ -243,7 +256,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 4,
-       "error": 4.9064
+       "error": 4.9075
       }
      ]
     }
@@ -299,6 +312,7 @@ export const archiveWindow={
       "cnn_fear_greed": 19,
       "fear_greed": 30,
       "margin_debt": 30,
+      "sp500_forward_pe": 17,
       "nasdaq100_forward_pe": 24,
       "ppi_headline": 27,
       "ppi_core": 27,
@@ -308,15 +322,14 @@ export const archiveWindow={
       "cpi_core": 12,
       "institutional_buying": 12,
       "fed_target_range": 1,
-      "btc_etf": 9,
-      "sp500_forward_pe": 1
+      "btc_etf": 9
      },
      "breadth": {
       "n": 30,
       "inputs": [
-       23,
-       27,
-       31
+       24,
+       28,
+       32
       ],
       "groups": [
        6,
@@ -348,6 +361,7 @@ export const archiveWindow={
       "hy_spread": 36,
       "vix": 36,
       "margin_debt": 36,
+      "sp500_forward_pe": 18,
       "nasdaq100_forward_pe": 29,
       "cpi_headline": 13,
       "cpi_core": 13,
@@ -359,7 +373,7 @@ export const archiveWindow={
       "inputs": [
        13,
        22,
-       24
+       25
       ],
       "groups": [
        6,
@@ -382,7 +396,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3714
+      "error": 3.3624
      }
     ],
     "up": 21,
@@ -399,7 +413,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.443
+       "error": 4.4456
       }
      ]
     }
@@ -412,12 +426,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3714
+      "error": 3.3624
      },
      {
       "id": "extended",
       "hits": 19,
-      "error": 3.3802
+      "error": 3.3791
      }
     ],
     "up": 21,
@@ -429,12 +443,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.443
+       "error": 4.4456
       },
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.2179
+       "error": 4.2185
       }
      ]
     }
@@ -447,7 +461,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 3.6322
+      "error": 3.6347
      }
     ],
     "up": 25,
@@ -459,7 +473,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.9292
+       "error": 4.9307
       }
      ]
     },
@@ -471,14 +485,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 8,
-       "error": 3.4115
+       "error": 3.4124
       }
      ],
      "rebound": {
       "n": 11,
       "hits": 8,
       "better": 6,
-      "error": 3.411455455398581,
+      "error": 3.412372470130146,
       "hold": 3.3342116848640178
      },
      "down": 3,
@@ -493,6 +507,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 82,
+      "dipped": 66,
+      "worst": {
+       "asOf": "2009-02-06",
+       "date": "2009-05-05",
+       "day": "2009-03-09",
+       "loss": 18.287422745285074,
+       "gain": 11.453715500346103
+      }
+     },
+     "spxMonthly": 10,
+     "spxWeekly": 0,
      "ndxPE": 42,
      "none": 0,
      "minority": 34,
@@ -517,7 +544,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 82,
-      "error": 8.928
+      "error": 8.9286
      }
     ],
     "slots": 120,
@@ -530,7 +557,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 16.1997
+       "error": 16.1978
       }
      ]
     }
@@ -684,7 +711,7 @@ export const archiveWindow={
      "inputs": [
       14,
       19.5,
-      24
+      25
      ],
      "groups": [
       6,
@@ -702,7 +729,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 26,
-      "error": 6.2474
+      "error": 6.2512
      }
     ],
     "declines": {
@@ -765,6 +792,7 @@ export const archiveWindow={
       "vix": 3,
       "fear_greed": 3,
       "margin_debt": 3,
+      "sp500_forward_pe": 2,
       "nasdaq100_forward_pe": 2,
       "nasdaq100_futures": 2,
       "ppi_headline": 1,
@@ -775,8 +803,8 @@ export const archiveWindow={
      "breadth": {
       "n": 3,
       "inputs": [
-       21,
        22,
+       23,
        24
       ],
       "groups": [
@@ -809,6 +837,7 @@ export const archiveWindow={
       "hy_spread": 12,
       "vix": 12,
       "margin_debt": 12,
+      "sp500_forward_pe": 4,
       "nasdaq100_forward_pe": 9,
       "cpi_headline": 6,
       "cpi_core": 6,
@@ -819,8 +848,8 @@ export const archiveWindow={
       "n": 12,
       "inputs": [
        14,
-       22,
-       24
+       22.5,
+       25
       ],
       "groups": [
        6,
@@ -843,7 +872,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 1,
-      "error": 8.7274
+      "error": 8.8175
      }
     ],
     "up": 1,
@@ -860,7 +889,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 0,
-       "error": 5.8928
+       "error": 6.0635
       }
      ]
     }
@@ -873,12 +902,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 1,
-      "error": 8.7274
+      "error": 8.8175
      },
      {
       "id": "extended",
       "hits": 1,
-      "error": 9.963
+      "error": 9.9512
      }
     ],
     "up": 1,
@@ -890,12 +919,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 0,
-       "error": 5.8928
+       "error": 6.0635
       },
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.7404
+       "error": 7.7179
       }
      ]
     }
@@ -908,7 +937,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 6.7546
+      "error": 6.749
      }
     ],
     "up": 8,
@@ -920,7 +949,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.5647
+       "error": 7.5484
       }
      ]
     },
@@ -954,6 +983,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 41,
+      "dipped": 35,
+      "worst": {
+       "asOf": "2025-01-30",
+       "date": "2025-07-24",
+       "day": "2025-04-08",
+       "loss": 20.53977254410739,
+       "gain": 7.958622456980953
+      }
+     },
+     "spxMonthly": 2,
+     "spxWeekly": 0,
      "ndxPE": 16,
      "none": 0,
      "minority": 18,
@@ -978,7 +1020,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 41,
-      "error": 14.6091
+      "error": 14.6096
      }
     ],
     "slots": 60,
@@ -1215,6 +1257,7 @@ export const archiveWindow={
       "hy_spread": 6,
       "vix": 6,
       "margin_debt": 6,
+      "sp500_forward_pe": 2,
       "nasdaq100_forward_pe": 4,
       "cpi_headline": 4,
       "cpi_core": 4,
@@ -1225,7 +1268,7 @@ export const archiveWindow={
       "n": 6,
       "inputs": [
        14,
-       22,
+       23,
        24
       ],
       "groups": [
@@ -1262,7 +1305,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 7.6925
+      "error": 7.697
      }
     ],
     "up": 5,
@@ -1308,6 +1351,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 22,
+      "dipped": 20,
+      "worst": {
+       "asOf": "2025-01-30",
+       "date": "2026-01-14",
+       "day": "2025-04-08",
+       "loss": 20.53977254410739,
+       "gain": 18.401517522861326
+      }
+     },
+     "spxMonthly": 0,
+     "spxWeekly": 0,
      "ndxPE": 4,
      "none": 0,
      "minority": 3,
@@ -1635,6 +1691,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 195,
+      "dipped": 147,
+      "worst": {
+       "asOf": "2020-10-12",
+       "date": "2020-11-09",
+       "day": "2020-10-30",
+       "loss": 7.4771805930645305,
+       "gain": 0.4606399554025531
+      }
+     },
+     "spxMonthly": 25,
+     "spxWeekly": 0,
      "ndxPE": 89,
      "none": 0,
      "minority": 120,
@@ -1659,7 +1728,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 212,
-      "error": 3.3309
+      "error": 3.3306
      }
     ],
     "slots": 360,
@@ -1672,7 +1741,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 17,
-       "error": 4.2932
+       "error": 4.2928
       }
      ]
     }
@@ -1826,7 +1895,7 @@ export const archiveWindow={
      "inputs": [
       6,
       16,
-      24
+      25
      ],
      "groups": [
       3,
@@ -1844,7 +1913,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 67,
-      "error": 3.0813
+      "error": 3.0822
      }
     ],
     "declines": {
@@ -1855,7 +1924,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.0843
+       "error": 4.0865
       }
      ]
     }
@@ -1911,6 +1980,7 @@ export const archiveWindow={
       "cnn_fear_greed": 16,
       "fear_greed": 30,
       "margin_debt": 30,
+      "sp500_forward_pe": 16,
       "nasdaq100_forward_pe": 24,
       "ppi_headline": 27,
       "ppi_core": 27,
@@ -1925,9 +1995,9 @@ export const archiveWindow={
      "breadth": {
       "n": 30,
       "inputs": [
-       23,
+       24,
        27,
-       31
+       32
       ],
       "groups": [
        6,
@@ -1959,6 +2029,7 @@ export const archiveWindow={
       "hy_spread": 36,
       "vix": 36,
       "margin_debt": 36,
+      "sp500_forward_pe": 12,
       "nasdaq100_forward_pe": 24,
       "cpi_headline": 14,
       "cpi_core": 14,
@@ -1970,7 +2041,7 @@ export const archiveWindow={
       "inputs": [
        13,
        21,
-       24
+       25
       ],
       "groups": [
        5,
@@ -1993,7 +2064,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6629
+      "error": 2.6536
      }
     ],
     "up": 18,
@@ -2010,7 +2081,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.046
+       "error": 3.0456
       }
      ]
     }
@@ -2023,12 +2094,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6629
+      "error": 2.6536
      },
      {
       "id": "extended",
       "hits": 18,
-      "error": 2.689
+      "error": 2.6814
      }
     ],
     "up": 18,
@@ -2040,12 +2111,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.046
+       "error": 3.0456
       },
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.9278
+       "error": 2.9158
       }
      ]
     }
@@ -2058,7 +2129,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 2.7188
+      "error": 2.7131
      }
     ],
     "up": 23,
@@ -2070,7 +2141,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.7776
+       "error": 2.7672
       }
      ]
     },
@@ -2082,14 +2153,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 8,
-       "error": 2.9699
+       "error": 2.9712
       }
      ],
      "rebound": {
       "n": 13,
       "hits": 8,
       "better": 8,
-      "error": 2.969933087536929,
+      "error": 2.9711937293295234,
       "hold": 3.075281157324448
      },
      "down": 5,
@@ -2104,6 +2175,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 77,
+      "dipped": 62,
+      "worst": {
+       "asOf": "2009-02-06",
+       "date": "2009-05-05",
+       "day": "2009-03-09",
+       "loss": 22.1125894183334,
+       "gain": 4.052499792356791
+      }
+     },
+     "spxMonthly": 7,
+     "spxWeekly": 0,
      "ndxPE": 31,
      "none": 0,
      "minority": 39,
@@ -2128,7 +2212,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 78,
-      "error": 5.6994
+      "error": 5.699
      }
     ],
     "slots": 120,
@@ -2141,7 +2225,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 8.1028
+       "error": 8.1014
       }
      ]
     }
@@ -2295,7 +2379,7 @@ export const archiveWindow={
      "inputs": [
       11,
       16,
-      24
+      25
      ],
      "groups": [
       6,
@@ -2313,7 +2397,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 27,
-      "error": 4.7412
+      "error": 4.7427
      }
     ],
     "declines": {
@@ -2377,6 +2461,7 @@ export const archiveWindow={
       "vix": 4,
       "fear_greed": 4,
       "margin_debt": 4,
+      "sp500_forward_pe": 2,
       "nasdaq100_forward_pe": 2,
       "ppi_headline": 1,
       "ppi_core": 1,
@@ -2387,7 +2472,7 @@ export const archiveWindow={
       "n": 4,
       "inputs": [
        20,
-       22,
+       23,
        24
       ],
       "groups": [
@@ -2420,6 +2505,7 @@ export const archiveWindow={
       "hy_spread": 12,
       "vix": 12,
       "margin_debt": 12,
+      "sp500_forward_pe": 4,
       "nasdaq100_forward_pe": 9,
       "cpi_headline": 5,
       "cpi_core": 5,
@@ -2430,7 +2516,7 @@ export const archiveWindow={
       "n": 12,
       "inputs": [
        13,
-       21,
+       21.5,
        24
       ],
       "groups": [
@@ -2454,7 +2540,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 2,
-      "error": 5.1236
+      "error": 5.033
      }
     ],
     "up": 3,
@@ -2484,12 +2570,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 2,
-      "error": 5.1236
+      "error": 5.033
      },
      {
       "id": "extended",
       "hits": 3,
-      "error": 4.2059
+      "error": 4.1934
      }
     ],
     "up": 3,
@@ -2519,7 +2605,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 5.273
+      "error": 5.2646
      }
     ],
     "up": 8,
@@ -2531,7 +2617,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 5.3346
+       "error": 5.3209
       }
      ]
     },
@@ -2565,6 +2651,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 36,
+      "dipped": 30,
+      "worst": {
+       "asOf": "2025-01-30",
+       "date": "2025-07-24",
+       "day": "2025-04-08",
+       "loss": 17.92735035173603,
+       "gain": 4.812584387211716
+      }
+     },
+     "spxMonthly": 3,
+     "spxWeekly": 0,
      "ndxPE": 14,
      "none": 1,
      "minority": 21,
@@ -2589,7 +2688,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 36,
-      "error": 9.2962
+      "error": 9.2979
      }
     ],
     "slots": 60,
@@ -2774,7 +2873,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 12,
-      "error": 7.1733
+      "error": 7.1753
      }
     ],
     "declines": {
@@ -2825,6 +2924,7 @@ export const archiveWindow={
       "hy_spread": 6,
       "vix": 6,
       "margin_debt": 6,
+      "sp500_forward_pe": 2,
       "nasdaq100_forward_pe": 5,
       "cpi_headline": 4,
       "cpi_core": 4,
@@ -2836,7 +2936,7 @@ export const archiveWindow={
       "n": 6,
       "inputs": [
        21,
-       21,
+       22,
        24
       ],
       "groups": [
@@ -2873,7 +2973,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 5.7714
+      "error": 5.7817
      }
     ],
     "up": 5,
@@ -2919,6 +3019,19 @@ export const archiveWindow={
    },
    "pooledStats": {
     "evidence": {
+     "recovered": {
+      "hits": 20,
+      "dipped": 19,
+      "worst": {
+       "asOf": "2008-11-10",
+       "date": "2009-10-23",
+       "day": "2009-03-09",
+       "loss": 26.40092980655081,
+       "gain": 17.448673293300143
+      }
+     },
+     "spxMonthly": 0,
+     "spxWeekly": 0,
      "ndxPE": 7,
      "none": 0,
      "minority": 4,
