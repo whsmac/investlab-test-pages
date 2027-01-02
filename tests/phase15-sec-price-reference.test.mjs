@@ -438,3 +438,20 @@ test('third long-period gap pass retains existing close and exact corporate-acti
   const t=v.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null);assert.match(t.priceUnavailableReason,reason);
  }
 });
+
+test('additional SPY exact close references preserve listing boundaries and corporate-action evidence',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const view=(period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView('SPY',{now}),null,period,{now,storedComparison:{date:'2026-12-31',baseline}}));
+ for(const [period,baseline,expected] of [
+  ['6m','2026-06-30',[['NTRS',173.84],['FLEX',162.07]]],
+  ['1y','2025-12-31',[['NTRS',136.59],['SW',38.67],['RDDT',229.87]]],
+  ['3y','2023-12-29',[['NTRS',84.38],['FLEX',30.46],['FERG',193.07],['CPAY',282.61],['EXE',76.94],['FISV',132.84],['SMCI',28.426],['WSM',100.89]]]
+ ]){
+  const v=view(period,baseline);
+  for(const [ticker,start] of expected){const t=v.tiles.find(t=>t.ticker===ticker);assert.equal(t.baselineClose,start,ticker);assert.equal(t.change,(t.priceClose/start-1)*100);assert.ok(t.baselinePriceSourceUrl.startsWith('https://'));}
+ }
+ const three=view('3y','2023-12-29');
+ for(const ticker of ['SW','RDDT','Q']){const t=three.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null,ticker);assert.match(t.priceUnavailableReason,/첫 거래/);}
+ for(const [ticker,note] of [['FLEX',/권리락/],['FERG',/1:1/],['CPAY',/FLT/],['EXE',/CHK/],['FISV',/FI →/],['SMCI',/10:1/],['WSM',/2:1/]])assert.match(three.tiles.find(t=>t.ticker===ticker).priceCrossCheck.note,note);
+});
