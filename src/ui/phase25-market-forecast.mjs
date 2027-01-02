@@ -270,6 +270,7 @@ function show(rows,items,inputIssues,expired=false) {
   try {
     const now=new Date();
     const saves=expired?[]:recordBatch(ticker.value,rows,now,projections,inputIssues,items);
+    if(saves.includes('beforeClose'))$('#method').textContent+=' 미국 장 마감 전 · 종가 확인까지 신규 발행 보류';
     if(saves.includes('expired'))$('#method').textContent+=' 다음 거래일 사전 발행 기한 경과 또는 달력 미확인 · 신규 발행 제외';
     if(saves.includes('recalculated')){
       $('#method').textContent+=' 같은 기준일의 최초 저장 전망과 재계산값이 다릅니다. 12 성과 검증에는 최초 저장 전망을 사용합니다.';

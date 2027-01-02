@@ -95,3 +95,17 @@ test('market features exclude same-day and later releases',()=>{
  sample[1].publishedAt='2026-01-07T12:00:00Z';
  assert.ok(Number.isNaN(read()));
 });
+test('new forecasts cannot freeze an intraday quote as the base close',t=>{
+ const store=new Map();
+ t.after(()=>{delete globalThis.localStorage;});
+ globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ for(const [date,time] of [['2026-07-06','20'],['2026-11-27','18'],['2026-11-30','21']]){
+  const base={date,close:100},close=Date.parse(date+'T'+time+':00:00Z');
+  const data={actual:[base],model:'trend',estimates:Array(20).fill({close:105})};
+  const before=store.get(archiveKey);
+  assert.equal(record('NDX',[base],new Date(close-1),data),'beforeClose');
+  assert.equal(store.get(archiveKey),before);
+  record('NDX',[base],new Date(close),data);
+  assert.equal(readIssues(store.get(archiveKey)).records.at(-1).date,date);
+ }
+});

@@ -125,12 +125,17 @@ export function priorities(host,market,symbol){
   el(repo,'p',ops.from+' ~ '+ops.through+' · '+ops.accepted+'일 · 연속 '+ops.pairs+'쌍');
   el(repo,'small','평가 기준일 '+720/h+'건 중 방향 추정 가능 '+coverage.srf+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency.srf??0)+'건');
   if(srfNearest)el(repo,'small','보류 중 최소 기준에 가장 가까운 날 '+srfNearest.asOf+' · 비교 '+srfNearest.comparable+'건 / 필요 '+srfNearest.minimum+'건');
-  el(repo,'small','1.5 익일물 낙찰 보고 합계와 거래 기록 대조로 '+ops.reused+'일 보강 · 단일 회차 '+ops.single+'일 · 시험 공지일과 회차 전환 경계 제외 · 정규 사용액 방향 추정');
+  el(repo,'small','1.5 익일물 낙찰 보고 합계와 거래 기록 대조로 '+ops.reused+'일 보강 · 단일 회차 '+ops.single+'일 · 시험 미분리일과 회차 전환 경계 제외 · 정규 사용액 방향 추정');
   el(repo,'small','뉴욕 연준 익일물 보고액 재게시 · 타 자료 합계 및 횟수 일치 '+ops.verified+'일, 불일치 '+ops.conflict+'일 제외 · 추가 보류 '+ops.incomplete+'일');
-  el(repo,'small','2026-08-28 보관판으로 누락 회차 복원 '+ops.restored+'일 · 2026-02-18과 10-20은 시험 거래 구분 보류');
+  el(repo,'small','2026-08-28 보관판으로 누락 회차 복원 '+ops.restored+'일 · 2026-02-18은 시험 거래 구분 보류');
+  if(ops.separateTerm)el(repo,'small','2025-08-21 · 5일물 시험 거래 별도 기록 · 익일물 두 회차 합계 100만 달러가 1.5 보고액과 일치');
+  if(ops.zeroBound)el(repo,'small','2026-10-20 · 전체 익일물 보고액과 두 회차 담보별 합계 모두 0달러 · 정규 사용액 0으로 추정');
   el(repo,'small','2025-10-08 · 11-05 · 2026-05-27 시험 거래 제외 · 다음 거래일에만 방향 적용 · 최초 공개판과 정규 거래 분류의 완전성 미확인으로 실제 발행 제외');
   for(const [name,url] of [
    ['1.5 낙찰 합계 원출처','https://www.newyorkfed.org/markets/desk-operations/repo'],
+   ['2025년 8월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_250814'],
+   ['2026년 2월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_260211'],
+   ['2026년 10월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_261013'],
    ['2025년 10월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251002'],
    ['2025년 11월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251031'],
    ['2026년 5월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_260506'],

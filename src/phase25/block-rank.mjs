@@ -44,8 +44,8 @@ export function blockText(r){
 // Select each slot from the preceding block only. Use the same subsequent
 // maturities across all three slots and never count the slots as extra dates.
 export function nextBlockTopThree(blocks){
- const slots=[1,2,3].map(rank=>({rank,hits:0,retained:0,fallHits:0,error:0}));
- let n=0,up=0,hold=0,falls=0;
+ const slots=[1,2,3].map(rank=>({rank,hits:0,retained:0,fallHits:0,error:0,fallError:0}));
+ let n=0,up=0,hold=0,falls=0,fallHold=0;
  const windows=[];
  for(let i=1;i<blocks.length;i++){
   const prev=blocks[i-1],next=blocks[i];
@@ -56,7 +56,9 @@ export function nextBlockTopThree(blocks){
   if(new Set(ids).size!==3)continue;
   const results=ids.map(id=>next.scores.find(s=>s.id===id));
   if(results.some(s=>!s||!Number.isFinite(s.error)))continue;
-  windows.push({from:next.from,through:next.through,results,n:next.n});
+  if(next.falls&&(!Number.isFinite(next.fallHold)||results.some(s=>!Number.isFinite(s.fallError))))continue;
+  windows.push({from:next.from,through:next.through,results,n:next.n,falls:next.falls,fallHold:next.fallHold});
+  if(next.falls)fallHold+=next.fallHold*next.falls;
   n+=next.n;
   up+=next.up;
   falls+=next.falls;
@@ -65,10 +67,12 @@ export function nextBlockTopThree(blocks){
    const s=results[j];
    slot.hits+=s.hits;
    slot.fallHits+=s.fallHits;
+   if(next.falls)slot.fallError+=s.fallError*next.falls;
    slot.retained+=Number(s.rank<=3);
    slot.error+=s.error*next.n;
   });
  }
  if(!n)return null;
- return {windows,n,up,falls,hold:hold/n,slots:slots.map(s=>({...s,error:s.error/n}))};
+ return {windows,n,up,falls,hold:hold/n,fallHold:falls?fallHold/falls:null,
+  slots:slots.map(s=>({...s,error:s.error/n,fallError:falls?s.fallError/falls:null}))};
 }

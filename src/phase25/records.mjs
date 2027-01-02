@@ -54,11 +54,34 @@ export function readIssues(raw){
 function receiptId(r){
  return JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
 }
-function receiptConflict(r,receipt){
+// A restored timestamp must not open a second settlement for one forecast.
+const issueGroup=r=>JSON.stringify([r.symbol,r.model,r.date,r.horizon]);
+function receiptTimes(saved){
+ const times=new Map();
+ for(const key of Object.keys(saved)){
+  let fields;
+  try{fields=JSON.parse(key);}catch{continue;}
+  if(!Array.isArray(fields)||fields.length!==5||!timestampDay(fields[4]))continue;
+  const group=JSON.stringify(fields.slice(0,4));
+  if(!times.has(group))times.set(group,new Set());
+  times.get(group).add(fields[4]);
+ }
+ return times;
+}
+function receiptDifferences(r,receipt,times){
+ const differences=[];
+ for(const time of times.get(issueGroup(r))??[]){
+  if(time!==r.created)differences.push({label:'발행 시각',saved:time,current:r.created});
+ }
  // Older receipts have no independent copy. Never reconstruct it on restore.
  const pair=receipt?.issuePrices;
- return pair!==undefined&&(!Array.isArray(pair)||pair.length!==2||
-  pair[0]!==r.values[0]||pair[1]!==r.values.at(-1));
+ if(pair!==undefined){
+  if(!Array.isArray(pair)||pair.length!==2||!pair.every(price))differences.push({label:'발행값 형식 확인 필요'});
+  else for(const [i,label,current] of [[0,'기준 종가',r.values[0]],[1,'만기 전망값',r.values.at(-1)]]){
+   if(pair[i]!==current)differences.push({label,saved:pair[i],current});
+  }
+ }
+ return differences;
 }
 export function readStoredIssues(store){
  const parsed=readIssues(store.getItem(archiveKey));
@@ -66,12 +89,17 @@ export function readStoredIssues(store){
  try{saved=JSON.parse(store.getItem(archiveKey+'.maturity')??'{}');}catch{saved=null;}
  if(!saved||typeof saved!=='object'||Array.isArray(saved))
   return {...parsed,records:[],conflicts:[],receiptError:true};
- const conflicts=[],records=[];
+ const conflicts=[],records=[],times=receiptTimes(saved);
+ let legacyReceipts=0;
  for(const r of parsed.records){
-  if(receiptConflict(r,saved[receiptId(r)]))conflicts.push(r);
-  else records.push(r);
+  const receipt=saved[receiptId(r)],differences=receiptDifferences(r,receipt,times);
+  if(differences.length)conflicts.push({...r,differences});
+  else{
+   if(receipt&&receipt.issuePrices===undefined)legacyReceipts++;
+   records.push(r);
+  }
  }
- return {...parsed,records,conflicts};
+ return {...parsed,records,conflicts,legacyReceipts};
 }
 
 function resolveIssues(data){
@@ -128,15 +156,31 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
  return recordBatch(symbol,rows,now,[result],inputIssues,items)[0];
 }
 
+function eligibleEdition(result,now){
+ const {estimates}=result;
+ if(!estimates.length)return false;
+ const start=reviewStart(models[result.model]);
+ if(start&&(!valuationWindow(now)||+now<Date.parse(start)||result.coverage?.adjustment?.availableAt!==start||
+    !result.coverage.used.some(r=>r.valuationProxy)))return false;
+ const edition=result.coverage?.adjustment;
+ if(result.coverage?.publicationDay&&result.coverage.publicationDay!==now.toISOString().slice(0,10))return false;
+ if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return false;
+ if(['memoryConfirmation','jointDecline'].includes(result.model)&&!result.coverage.used.some(r=>r.id==='dram_price'&&r.confirmation?.pairs?.length===2))return false;
+ return true;
+}
+
 // Save one index refresh atomically. A storage failure must not leave a
 // partial set of candidates when their common performance is compared.
 export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pairedSeconds=false){
+ const eligible=projections.map(result=>eligibleEdition(result,now));
+ if(!eligible.some(Boolean))return projections.map(()=>undefined);
  const raw=localStorage.getItem(archiveKey)??'[]';
  const records=JSON.parse(raw);
  if(!Array.isArray(records))throw Error('발행 기록 형식 확인 필요');
  const previous=records.length;
  const originals=resolveIssues(records).records;
- const statuses=projections.map(result=>{
+ const statuses=projections.map((result,i)=>{
+  if(!eligible[i])return;
   // In comparison mode the winners arrive first. If the winner was already
   // issued or failed validation, do not create an orphan runner-up.
   if(pairedSeconds){
@@ -180,14 +224,7 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pai
 
 function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const {actual,estimates}=result;
- if(!estimates.length)return;
- const start=reviewStart(models[result.model]);
- if(start&&(!valuationWindow(now)||+now<Date.parse(start)||result.coverage?.adjustment?.availableAt!==start||
-    !result.coverage.used.some(r=>r.valuationProxy)))return;
  const edition=result.coverage?.adjustment;
- if(result.coverage?.publicationDay&&result.coverage.publicationDay!==now.toISOString().slice(0,10))return;
- if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return;
- if(['memoryConfirmation','jointDecline'].includes(result.model)&&!result.coverage.used.some(r=>r.id==='dram_price'&&r.confirmation?.pairs?.length===2))return;
  const base=actual.at(-1);
  if(!base||base.date!==rows.at(-1)?.date||base.close!==rows.at(-1)?.close||
     !price(base.close)||!estimates.every(v=>price(v.close))||now.toISOString().slice(0,10)<base.date)return;
@@ -201,6 +238,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
   return;
  }
  if(horizons.includes(horizon)){
+  if(!closedBy(base.date,now.toISOString()))return 'beforeClose';
   const next=nextIndexSession(base.date);
   if(!next||now.toISOString()>=next+'T17:00:00.000Z')return 'expired';
  }
@@ -398,14 +436,14 @@ export function settleIssues(store,records,indices,now=new Date()){
  const key=archiveKey+'.maturity';
  const results=JSON.parse(store.getItem(key)??'{}');
  if(!results||Array.isArray(results)||typeof results!=='object')throw Error('만기 기록 형식 확인 필요');
- const list=[];
+ const list=[],times=receiptTimes(results);
  let changed=false;
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
   const id=receiptId(r);
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   const old=results[id];
-  if(receiptConflict(r,old))continue;
+  if(receiptDifferences(r,old,times).length)continue;
   // Legacy saves could capture an intraday quote. Preserve that record
   // intact and prefer its first genuine post-close correction if present.
   if(old&&old.date===maturityDay(r)&&price(old.close)&&timestampDay(old.checked)===old.date&&
@@ -421,10 +459,12 @@ export function settleIssues(store,records,indices,now=new Date()){
    }else if(last?.i===r.horizon&&last.date===old.date){
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
+   if(old.issuePrices)results[id].issuePrices=old.issuePrices;
    changed=true;
   }
   if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
    const low=interimLow(r.values[0],points.slice(0,-1));
+   times.set(issueGroup(r),new Set([r.created]));
    results[id]={issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }

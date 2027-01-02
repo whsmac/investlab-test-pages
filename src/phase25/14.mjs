@@ -178,6 +178,8 @@ export function render(root,market){
   const {records:issues,conflicts,receiptError}=readStoredIssues(localStorage);
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){
+   const labels=new Set(conflicts.flatMap(r=>r.differences.map(d=>d.label)));
+   el(list,'small','성과·발행 알람 제외 · '+[...labels].join(' / '));
    const link=el(list,'a','최초 만기 대조 때와 발행값이 다른 '+conflicts.length+'건 · 화면 12에서 확인 →');
    link.href='#12';
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','gap');

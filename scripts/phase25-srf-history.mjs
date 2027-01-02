@@ -9,9 +9,26 @@ const special=new Set(EXERCISE_NOTICES.filter(v=>v.operationType==='Repo').map(v
 export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored=null){
  if(feed.metric_id!=='srf_accepted'||feed.unit!=='USD bn'||feed.source?.source_id!=='nyfed_markets'||!validDay(asOf))
   throw Error('SRF 출처·단위 확인');
- const totals=new Map(),values=new Map(),pairs=new Map();
+ const totals=new Map(),values=new Map(),pairs=new Map(),termDates=new Map();
+ const published=new Map();
+ if(stored){
+  if(stored.unit!=='USD 백만'||stored.url!=='https://www.newyorkfed.org/markets/desk-operations/repo'||
+     stored.basis!=='모든 담보 overnight repo 낙찰 합계 · 시험 포함')throw Error('1.5 익일물 정의 확인');
+  let last='';
+  for(const row of stored.rows){
+   if(!validDay(row.date)||row.date<=last)throw Error('1.5 익일물 날짜 확인');
+   last=row.date;
+   if(row.date<=asOf&&row.estimated===false&&row.sourceUrl===stored.url&&Number.isSafeInteger(row.value)&&row.value>=0)
+    published.set(row.date,row.value*1e6);
+  }
+ }
  for(const op of checks){
-  if(op.operationType==='Repo'&&op.term==='Term')continue;
+  if(op.operationType==='Repo'&&op.term==='Term'){
+   if(!validDay(op.operationDate)||!Number.isSafeInteger(op.totalAmtAccepted)||op.totalAmtAccepted<0)
+    throw Error('기간물 대조 자료 확인');
+   termDates.set(op.operationDate,(termDates.get(op.operationDate)??0)+1);
+   continue;
+  }
   if(op.operationType!=='Repo'||op.term!=='Overnight'||!validDay(op.operationDate)||
      !Number.isSafeInteger(op.totalAmtAccepted)||op.totalAmtAccepted<0)throw Error('익일물 대조 자료 확인');
   const group=totals.get(op.operationDate)??{n:0,sum:0,amounts:[]};
@@ -28,7 +45,7 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored
    backup.set(row.date,row);
   }
  }
- const stats={restored:0,accepted:0,incomplete:0,conflict:0,verified:0,exercise:0};
+ const stats={separateTerm:0,zeroBound:0,restored:0,accepted:0,incomplete:0,conflict:0,verified:0,exercise:0};
  let previous='';
  for(const latest of feed.observations){
   const d=latest.date;
@@ -45,8 +62,12 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored
   const parts=['treasury','agency_debt','agency_mbs'].map(k=>v.breakdown?.[k]);
   const sum=field=>parts.reduce((s,p)=>s+usd(p?.[field]),0);
   const test=d==='2026-05-27';
+  // The Oct 20 exercise settles on Oct 21 and matures on Oct 23.
+  // A zero total across all overnight collateral bounds regular awards
+  // at zero too. Require the complete two-round publication independently.
+  const zeroBound=d==='2026-10-20'&&published.get(d)===0&&total===0&&net===0;
   if(v.classification_complete!==true||v.technical_exercise!==false||
-     (special.has(d)&&!test)||v.has_technical_exercise!==test||v.exercise_operation_count!==Number(test)||
+     (special.has(d)&&!test&&!zeroBound)||v.has_technical_exercise!==test||v.exercise_operation_count!==Number(test)||
      v.operation_count!==2+Number(test)||exercise!==(test?100000000:0)||
      total!==net+exercise||total!==sum('accepted_amount_usd_bn')||net!==sum('alert_eligible_accepted_amount_usd_bn')||
      parts.some(p=>usd(p?.alert_eligible_accepted_amount_usd_bn)>usd(p?.accepted_amount_usd_bn))||
@@ -54,7 +75,8 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored
    stats.incomplete++;continue;
   }
   if(repair)stats.restored++;
-  if(check)stats.verified++;
+  if(zeroBound)stats.zeroBound++;
+  if(check||zeroBound)stats.verified++;
   if(test)stats.exercise++;
   stats.accepted++;
   stats.from??=d;stats.through=d;
@@ -83,23 +105,21 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored
   if(notice)stats.exercise++;
  }
  // The 1.5 total includes exercises. Only estimate earlier days
- // when overnight records agree with the total and no notice applies.
+ // when overnight records agree and any term exercise is separate.
  if(stored){
-  if(stored.unit!=='USD 백만'||stored.url!=='https://www.newyorkfed.org/markets/desk-operations/repo'||
-     stored.basis!=='모든 담보 overnight repo 낙찰 합계 · 시험 포함')throw Error('1.5 익일물 정의 확인');
   stats.reused=0;stats.single=0;
-  let last='';
-  for(const row of stored.rows){
-   const d=row.date;
-   if(!validDay(d)||d<=last)throw Error('1.5 익일물 날짜 확인');
-   last=d;
-   if(d<'2025-03-06'||d>=stats.from||d>asOf||seen.has(d)||special.has(d)||row.estimated!==false||
-      row.sourceUrl!==stored.url||!Number.isFinite(row.value)||row.value<0)continue;
+  for(const [d,amount] of published){
+   if(d<'2025-03-06'||d>=stats.from||seen.has(d))continue;
+   // Aug 21 has a separate five-day term repo and two overnight
+   // operations. Do not subtract the term amount from an overnight total.
+   const separate=d==='2025-08-21'&&termDates.get(d)===1;
+   if(special.has(d)&&!separate)continue;
    const check=totals.get(d);
    // Skip the temporary extra operations in March/April and any
    // unexpected count. Do not join the one- and two-round regimes.
    const single=d<'2025-06-26';
-   if(check?.n!==(single?1:2)||check.sum!==row.value*1e6)continue;
+   if(check?.n!==(single?1:2)||check.sum!==amount)continue;
+   if(separate)stats.separateTerm++;
    if(single)stats.single++;
    values.set(d,check.sum);
    stats.reused++;stats.verified++;stats.accepted++;

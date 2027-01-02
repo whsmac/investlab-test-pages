@@ -14,7 +14,7 @@ export const dailyInputs={
     },
     "srf": {
      "n": 0,
-     "short": 232,
+     "short": 234,
      "nearest": {
       "date": "2026-12-24",
       "comparable": 8,
@@ -331,7 +331,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-11-10",
        "comparable": 3,
@@ -808,7 +808,7 @@ export const dailyInputs={
     },
     "srf": {
      "n": 0,
-     "short": 188,
+     "short": 190,
      "nearest": {
       "date": "2026-12-02",
       "comparable": 5,
@@ -1157,7 +1157,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-12-29",
        "comparable": 3,
@@ -1905,7 +1905,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-12-22",
        "comparable": 2,
@@ -2602,7 +2602,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-12-21",
        "comparable": 1,
@@ -3071,7 +3071,7 @@ export const dailyInputs={
     },
     "srf": {
      "n": 0,
-     "short": 232,
+     "short": 234,
      "nearest": {
       "date": "2026-12-29",
       "comparable": 9,
@@ -3383,7 +3383,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-12-24",
        "comparable": 3,
@@ -3868,7 +3868,7 @@ export const dailyInputs={
     },
     "srf": {
      "n": 0,
-     "short": 203,
+     "short": 205,
      "nearest": {
       "date": "2026-12-09",
       "comparable": 5,
@@ -4212,7 +4212,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-12-24",
        "comparable": 3,
@@ -4950,7 +4950,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-11-25",
        "comparable": 2,
@@ -5645,7 +5645,7 @@ export const dailyInputs={
      },
      "srf": {
       "n": 0,
-      "short": 232,
+      "short": 234,
       "nearest": {
        "date": "2026-04-08",
        "comparable": 1,

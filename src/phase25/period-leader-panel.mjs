@@ -425,13 +425,23 @@ function showBlocks(host,symbol,h){
  if(top){
   const comparison=fold(panel,'직전 1·2·3위의 다음 구간 비교 · 순위별 '+top.n+'건');
   el(comparison,'small','각 구간 시작 전에 순위를 고정한 모의 추정 · 동순위로 셋을 정할 수 없는 구간 제외 · 항상 상승 적중 '+top.up+'건 · 종가 유지 오차 '+top.hold.toFixed(3)+'%');
+  const compareFall=(error,base)=>{
+   const diff=+(error-base).toFixed(3);
+   return '하락 시 오차 '+error.toFixed(3)+'% · 종가 유지 '+base.toFixed(3)+'% 대비 '+(diff===0?'동일':Math.abs(diff).toFixed(3)+'%p '+(diff>0?'큼':'작음'));
+  };
+  el(comparison,'small',top.falls?'만기 하락 '+top.falls+'건에 한해 구간별 평균 오차를 하락 건수로 가중한 추정치':'만기 하락 표본 없음');
   for(const s of top.slots){
+   if(top.falls)el(comparison,'small','직전 '+s.rank+'위 · '+compareFall(s.fallError,top.fallHold));
    el(comparison,'strong','직전 '+s.rank+'위 · 방향 적중 '+s.hits+'/'+top.n+'건 · 평균 절대 오차율 '+s.error.toFixed(3)+'%');
    el(comparison,'small','다음 구간 3위 이내 '+s.retained+'/'+top.windows.length+'회'+(top.falls?' · 하락 적중 '+s.fallHits+'/'+top.falls+'건':''));
   }
   for(const w of [...top.windows].reverse()){
    const detail=fold(comparison,w.from+' ~ '+w.through+' · 공통 만기 '+w.n+'건');
-   w.results.forEach((r,i)=>el(detail,'p','직전 '+(i+1)+'위 '+models[r.id]+' → '+r.rank+'위 · 적중 '+r.hits+'건 · 오차 '+r.error+'%'));
+   el(detail,'small','만기 하락 '+w.falls+'건');
+   w.results.forEach((r,i)=>{
+    el(detail,'p','직전 '+(i+1)+'위 '+models[r.id]+' → '+r.rank+'위 · 적중 '+r.hits+'건 · 오차 '+r.error+'%');
+    if(w.falls)el(detail,'small',compareFall(r.fallError,w.fallHold));
+   });
   }
  }
  for(const b of blocks.slice().reverse()){

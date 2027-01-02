@@ -48,18 +48,20 @@ export const archiveWindow={
   }
  },
  "srfStats": {
+  "separateTerm": 1,
+  "zeroBound": 1,
   "restored": 25,
-  "accepted": 445,
-  "incomplete": 1,
+  "accepted": 447,
+  "incomplete": 0,
   "conflict": 1,
-  "verified": 278,
+  "verified": 280,
   "exercise": 3,
   "from": "2025-03-06",
   "through": "2026-12-29",
   "earlier": 44,
-  "reused": 142,
+  "reused": 143,
   "single": 72,
-  "pairs": 434
+  "pairs": 438
  },
  "NDX": {
   "20": {

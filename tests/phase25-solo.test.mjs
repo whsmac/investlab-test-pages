@@ -2310,14 +2310,21 @@ test('restored values cannot reuse the first receipt of a different forecast',()
   save(other);
   assert.equal(run(other).length,0);
   assert.equal(readStoredIssues(store).conflicts.length,1);
+  assert.deepEqual(readStoredIssues(store).conflicts[0].differences,[{label:i?'만기 전망값':'기준 종가',saved:record.values[i],current:other.values[i]}]);
   assert.equal(readStoredIssues(store).records.length,0);
   assert.equal(m.get(key),original);
  }
+ const changed={...record,created:new Date(Date.parse(record.created)+1000).toISOString()};
+ save(changed);
+ assert.equal(run(changed).length,0);
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'발행 시각');
+ assert.equal(m.get(key),original);
  save(record);
  assert.equal(readStoredIssues(store).records.length,1);
  const old=JSON.parse(original);
  delete Object.values(old)[0].issuePrices;
  m.set(key,JSON.stringify(old));
+ assert.equal(readStoredIssues(store).legacyReceipts,1);
  assert.equal(run(record).length,1);
  assert.equal(m.get(key),JSON.stringify(old));
  m.set(key,'!');
@@ -2348,9 +2355,40 @@ test('rank slots are frozen before the next block and share the same maturities'
    assert.ok(s.fallHits<=t.falls&&s.hits<=t.n);
    const sum=t.windows.reduce((n,w)=>n+w.n*w.results[s.rank-1].error,0);
    assert.equal(s.error,sum/t.n);
+   const loss=t.windows.reduce((n,w)=>n+(w.falls?w.falls*w.results[s.rank-1].fallError:0),0);
+   assert.equal(s.fallError,t.falls?loss/t.falls:null);
+   assert.equal(t.fallHold,t.falls?t.windows.reduce((n,w)=>n+(w.falls?w.falls*w.fallHold:0),0)/t.falls:null);
   }
   const [a,b]=structuredClone(blocks.slice(-2));
   a.scores.find(v=>v.rank===4).rank=3;
   assert.equal(nextBlockTopThree([a,b]),null);
  }
+});
+
+test('SRF exercise dates require independent overnight evidence, with no term subtraction',()=>{
+ const days=['2025-08-20','2025-08-21','2025-08-22','2026-10-20'];
+ const url='https://www.newyorkfed.org/markets/desk-operations/repo';
+ const stored={url,unit:'USD 백만',basis:'모든 담보 overnight repo 낙찰 합계 · 시험 포함',
+  rows:days.map((date,i)=>({date,value:i===1?1:0,sourceUrl:url,estimated:false}))};
+ const ops=days.slice(0,2).flatMap((operationDate,i)=>[0,i*1e6].map(totalAmtAccepted=>({
+  operationDate,term:'Overnight',operationType:'Repo',totalAmtAccepted})));
+ const zero={accepted_amount_usd_bn:0,alert_eligible_accepted_amount_usd_bn:0};
+ const v={date:days[3],classification_complete:true,technical_exercise:false,has_technical_exercise:false,
+  operation_count:2,exercise_operation_count:0,exercise_accepted_amount_usd_bn:0,
+  released_at:days[3]+'T17:46:00Z',...zero,breakdown:{treasury:zero,agency_debt:zero,agency_mbs:zero}};
+ const run=()=>srfHistory({metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'},observations:[v]},
+  ops,days,days.at(-1),[],null,stored);
+ assert.equal(run().stats.separateTerm,0);
+ ops.push({...ops[3],term:'Term',totalAmtAccepted:61e6});
+ assert.equal(run().stats.separateTerm,1);
+ assert.equal(run().read(days[1]),undefined);
+ assert.deepEqual(run().read(days[2]).signs,[1]);
+ assert.equal(run().stats.zeroBound,1);
+ stored.rows[1].value=62;
+ stored.rows[3].estimated=true;
+ assert.equal(run().stats.separateTerm,0);
+ assert.equal(run().stats.zeroBound,0);
+ stored.rows[3].estimated=false;
+ v.classification_complete=false;
+ assert.equal(run().stats.zeroBound,0);
 });
