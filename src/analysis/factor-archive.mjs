@@ -48,6 +48,15 @@ export const factorArchive={
               "hits": 84,
               "error": 3.9811,
               "fallHits": 5,
+              "audit": {
+                "calls": 15,
+                "flat": 0,
+                "up": 89,
+                "upHits": 79,
+                "none": 0,
+                "minority": 44,
+                "peak": 0.6681614349775786
+              },
               "better": 78
             },
             {
@@ -55,6 +64,15 @@ export const factorArchive={
               "hits": 89,
               "error": 3.9931,
               "fallHits": 5,
+              "audit": {
+                "calls": 10,
+                "flat": 0,
+                "up": 89,
+                "upHits": 84,
+                "none": 0,
+                "minority": 41,
+                "peak": 0.6333333333333333
+              },
               "better": 74
             },
             {
@@ -62,6 +80,15 @@ export const factorArchive={
               "hits": 87,
               "error": 4.0056,
               "fallHits": 2,
+              "audit": {
+                "calls": 6,
+                "flat": 0,
+                "up": 89,
+                "upHits": 85,
+                "none": 0,
+                "minority": 43,
+                "peak": 0.5666666666666667
+              },
               "better": 74
             },
             {
@@ -69,6 +96,15 @@ export const factorArchive={
               "hits": 79,
               "error": 4.0566,
               "fallHits": 5,
+              "audit": {
+                "calls": 20,
+                "flat": 0,
+                "up": 89,
+                "upHits": 74,
+                "none": 0,
+                "minority": 40,
+                "peak": 0.6666666666666666
+              },
               "better": 68
             },
             {
@@ -76,6 +112,15 @@ export const factorArchive={
               "hits": 82,
               "error": 4.0663,
               "fallHits": 4,
+              "audit": {
+                "calls": 15,
+                "flat": 0,
+                "up": 89,
+                "upHits": 78,
+                "none": 0,
+                "minority": 43,
+                "peak": 0.6666666666666666
+              },
               "better": 71
             },
             {
@@ -83,6 +128,15 @@ export const factorArchive={
               "hits": 87,
               "error": 4.0664,
               "fallHits": 4,
+              "audit": {
+                "calls": 10,
+                "flat": 0,
+                "up": 89,
+                "upHits": 83,
+                "none": 0,
+                "minority": 44,
+                "peak": 0.5666666666666667
+              },
               "better": 73
             },
             {
@@ -90,6 +144,15 @@ export const factorArchive={
               "hits": 83,
               "error": 4.0758,
               "fallHits": 3,
+              "audit": {
+                "calls": 12,
+                "flat": 0,
+                "up": 89,
+                "upHits": 80,
+                "none": 0,
+                "minority": 46,
+                "peak": 0.5666666666666667
+              },
               "better": 74
             },
             {
@@ -97,6 +160,15 @@ export const factorArchive={
               "hits": 87,
               "error": 4.1196,
               "fallHits": 6,
+              "audit": {
+                "calls": 14,
+                "flat": 0,
+                "up": 89,
+                "upHits": 81,
+                "none": 0,
+                "minority": 43,
+                "peak": 0.6
+              },
               "better": 76
             },
             {
@@ -104,6 +176,15 @@ export const factorArchive={
               "hits": 87,
               "error": 4.1453,
               "fallHits": 3,
+              "audit": {
+                "calls": 8,
+                "flat": 0,
+                "up": 89,
+                "upHits": 84,
+                "none": 0,
+                "minority": 44,
+                "peak": 0.5666666666666667
+              },
               "better": 73
             }
           ],
@@ -134,6 +215,38 @@ export const factorArchive={
             "cpi_headline": 55,
             "cpi_core": 55,
             "btc": 72
+          },
+          "short": {
+            "nasdaq": 36,
+            "dow": 36,
+            "btc": 66,
+            "fed_assets": 43,
+            "bank_reserves": 41,
+            "tga": 41,
+            "fed_treasuries": 41,
+            "cdx_ig": 10,
+            "sp500_forward_pe": 84,
+            "nasdaq100_forward_pe": 20,
+            "cpi_headline": 26,
+            "cpi_core": 26,
+            "fed_target_range": 50,
+            "ppi_headline": 99,
+            "ppi_core": 99,
+            "fear_greed": 105,
+            "nasdaq100_futures": 3,
+            "pce_headline": 2,
+            "pce_core": 2,
+            "sofr": 102,
+            "cdx_hy": 20,
+            "nand_price": 49,
+            "cnn_fear_greed": 53,
+            "us10y": 1,
+            "wti": 1,
+            "m2": 1,
+            "institutional_buying": 37,
+            "btc_etf": 36,
+            "dram_price": 31,
+            "srf": 20
           }
         },
         "falls": 49,
@@ -227,6 +340,15 @@ export const factorArchive={
               "hits": 34,
               "error": 5.9404,
               "fallHits": 0,
+              "audit": {
+                "calls": 1,
+                "flat": 0,
+                "up": 35,
+                "upHits": 34,
+                "none": 0,
+                "minority": 11,
+                "peak": 0.5
+              },
               "better": 28
             },
             {
@@ -234,6 +356,15 @@ export const factorArchive={
               "hits": 35,
               "error": 5.9786,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 35,
+                "upHits": 35,
+                "none": 0,
+                "minority": 11,
+                "peak": 0.5
+              },
               "better": 32
             },
             {
@@ -241,6 +372,15 @@ export const factorArchive={
               "hits": 33,
               "error": 6.1266,
               "fallHits": 0,
+              "audit": {
+                "calls": 2,
+                "flat": 0,
+                "up": 35,
+                "upHits": 33,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.43333333333333335
+              },
               "better": 31
             },
             {
@@ -248,6 +388,15 @@ export const factorArchive={
               "hits": 33,
               "error": 6.1537,
               "fallHits": 0,
+              "audit": {
+                "calls": 2,
+                "flat": 0,
+                "up": 35,
+                "upHits": 33,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.4144843568945538
+              },
               "better": 33
             },
             {
@@ -255,6 +404,15 @@ export const factorArchive={
               "hits": 35,
               "error": 6.2103,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 35,
+                "upHits": 35,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.4
+              },
               "better": 28
             },
             {
@@ -262,6 +420,15 @@ export const factorArchive={
               "hits": 33,
               "error": 6.2509,
               "fallHits": 0,
+              "audit": {
+                "calls": 2,
+                "flat": 0,
+                "up": 35,
+                "upHits": 33,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.4
+              },
               "better": 28
             },
             {
@@ -269,6 +436,15 @@ export const factorArchive={
               "hits": 34,
               "error": 6.253,
               "fallHits": 0,
+              "audit": {
+                "calls": 1,
+                "flat": 0,
+                "up": 35,
+                "upHits": 34,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.4
+              },
               "better": 30
             },
             {
@@ -276,6 +452,15 @@ export const factorArchive={
               "hits": 35,
               "error": 6.3363,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 35,
+                "upHits": 35,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.43333333333333335
+              },
               "better": 29
             },
             {
@@ -283,6 +468,15 @@ export const factorArchive={
               "hits": 35,
               "error": 6.3856,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 35,
+                "upHits": 35,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.4482758620689655
+              },
               "better": 31
             }
           ],
@@ -313,6 +507,32 @@ export const factorArchive={
             "fed_assets": 27,
             "sp500_forward_pe": 10,
             "btc": 16
+          },
+          "short": {
+            "nasdaq": 14,
+            "dow": 14,
+            "btc": 31,
+            "fed_assets": 20,
+            "bank_reserves": 16,
+            "tga": 16,
+            "fed_treasuries": 16,
+            "nasdaq100_forward_pe": 5,
+            "cdx_ig": 4,
+            "sp500_forward_pe": 35,
+            "cpi_headline": 9,
+            "cpi_core": 9,
+            "fed_target_range": 15,
+            "ppi_headline": 34,
+            "ppi_core": 34,
+            "fear_greed": 36,
+            "sofr": 34,
+            "cdx_hy": 7,
+            "nand_price": 17,
+            "cnn_fear_greed": 18,
+            "institutional_buying": 13,
+            "btc_etf": 12,
+            "dram_price": 10,
+            "srf": 7
           }
         },
         "falls": 12,
@@ -406,6 +626,15 @@ export const factorArchive={
               "hits": 16,
               "error": 7.7416,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.47368421052631576
+              },
               "better": 15
             },
             {
@@ -413,6 +642,15 @@ export const factorArchive={
               "hits": 16,
               "error": 7.7639,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.36666666666666664
+              },
               "better": 15
             },
             {
@@ -420,6 +658,15 @@ export const factorArchive={
               "hits": 16,
               "error": 7.8008,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.38095238095238093
+              },
               "better": 15
             },
             {
@@ -427,6 +674,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.0165,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.36666666666666664
+              },
               "better": 15
             },
             {
@@ -434,6 +690,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.1885,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.3
+              },
               "better": 15
             },
             {
@@ -441,6 +706,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.2405,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.3
+              },
               "better": 15
             },
             {
@@ -448,6 +722,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.3922,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.26666666666666666
+              },
               "better": 15
             },
             {
@@ -455,6 +738,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.4276,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.3
+              },
               "better": 15
             },
             {
@@ -462,6 +754,15 @@ export const factorArchive={
               "hits": 16,
               "error": 8.7553,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.32572349995756605
+              },
               "better": 15
             }
           ],
@@ -492,6 +793,32 @@ export const factorArchive={
             "tga": 11,
             "btc": 4,
             "sp500_forward_pe": 2
+          },
+          "short": {
+            "nasdaq": 10,
+            "dow": 10,
+            "btc": 19,
+            "fed_assets": 13,
+            "bank_reserves": 12,
+            "tga": 12,
+            "fed_treasuries": 12,
+            "nasdaq100_forward_pe": 6,
+            "cdx_ig": 2,
+            "sp500_forward_pe": 20,
+            "cpi_headline": 5,
+            "cpi_core": 5,
+            "fed_target_range": 8,
+            "sofr": 16,
+            "ppi_headline": 15,
+            "ppi_core": 15,
+            "fear_greed": 17,
+            "cdx_hy": 3,
+            "nand_price": 8,
+            "cnn_fear_greed": 10,
+            "institutional_buying": 7,
+            "btc_etf": 6,
+            "dram_price": 5,
+            "srf": 3
           }
         },
         "falls": 7,
@@ -585,6 +912,15 @@ export const factorArchive={
               "hits": 9,
               "error": 9.296,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.4
+              },
               "better": 9
             },
             {
@@ -592,6 +928,15 @@ export const factorArchive={
               "hits": 9,
               "error": 10.5665,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.16666666666666666
+              },
               "better": 8
             },
             {
@@ -599,6 +944,15 @@ export const factorArchive={
               "hits": 9,
               "error": 11.4293,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.4
+              },
               "better": 9
             },
             {
@@ -606,6 +960,15 @@ export const factorArchive={
               "hits": 9,
               "error": 11.7248,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.2222222222222222
+              },
               "better": 9
             },
             {
@@ -613,6 +976,15 @@ export const factorArchive={
               "hits": 9,
               "error": 11.7314,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.23529411764705882
+              },
               "better": 8
             },
             {
@@ -620,6 +992,15 @@ export const factorArchive={
               "hits": 9,
               "error": 12.1926,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.25
+              },
               "better": 7
             },
             {
@@ -627,6 +1008,15 @@ export const factorArchive={
               "hits": 9,
               "error": 12.6797,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.2950626959247649
+              },
               "better": 9
             },
             {
@@ -634,6 +1024,15 @@ export const factorArchive={
               "hits": 9,
               "error": 12.7912,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.3
+              },
               "better": 9
             },
             {
@@ -641,6 +1040,15 @@ export const factorArchive={
               "hits": 9,
               "error": 13.5611,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 9,
+                "upHits": 9,
+                "none": 0,
+                "minority": 2,
+                "peak": 0.21052631578947367
+              },
               "better": 8
             }
           ],
@@ -669,6 +1077,32 @@ export const factorArchive={
             "dow": 2,
             "nasdaq": 2,
             "fed_assets": 1
+          },
+          "short": {
+            "nasdaq": 9,
+            "dow": 9,
+            "btc": 11,
+            "fed_assets": 10,
+            "bank_reserves": 9,
+            "tga": 9,
+            "fed_treasuries": 9,
+            "nasdaq100_forward_pe": 8,
+            "cdx_ig": 1,
+            "sp500_forward_pe": 11,
+            "fed_target_range": 5,
+            "sofr": 8,
+            "ppi_headline": 6,
+            "ppi_core": 6,
+            "cpi_headline": 1,
+            "cpi_core": 1,
+            "fear_greed": 8,
+            "cdx_hy": 1,
+            "cnn_fear_greed": 6,
+            "nand_price": 4,
+            "btc_etf": 3,
+            "institutional_buying": 3,
+            "dram_price": 2,
+            "srf": 1
           }
         },
         "falls": 2,
@@ -768,6 +1202,15 @@ export const factorArchive={
               "hits": 89,
               "error": 2.8903,
               "fallHits": 8,
+              "audit": {
+                "calls": 17,
+                "flat": 0,
+                "up": 90,
+                "upHits": 81,
+                "none": 0,
+                "minority": 39,
+                "peak": 0.6666666666666666
+              },
               "better": 82
             },
             {
@@ -775,6 +1218,15 @@ export const factorArchive={
               "hits": 88,
               "error": 2.896,
               "fallHits": 5,
+              "audit": {
+                "calls": 12,
+                "flat": 0,
+                "up": 90,
+                "upHits": 83,
+                "none": 0,
+                "minority": 44,
+                "peak": 0.5333333333333333
+              },
               "better": 77
             },
             {
@@ -782,6 +1234,15 @@ export const factorArchive={
               "hits": 85,
               "error": 2.9053,
               "fallHits": 3,
+              "audit": {
+                "calls": 11,
+                "flat": 0,
+                "up": 90,
+                "upHits": 82,
+                "none": 0,
+                "minority": 45,
+                "peak": 0.5333333333333333
+              },
               "better": 80
             },
             {
@@ -789,6 +1250,15 @@ export const factorArchive={
               "hits": 87,
               "error": 2.9394,
               "fallHits": 1,
+              "audit": {
+                "calls": 5,
+                "flat": 0,
+                "up": 90,
+                "upHits": 86,
+                "none": 0,
+                "minority": 48,
+                "peak": 0.5333333333333333
+              },
               "better": 80
             },
             {
@@ -796,6 +1266,15 @@ export const factorArchive={
               "hits": 87,
               "error": 2.9719,
               "fallHits": 1,
+              "audit": {
+                "calls": 5,
+                "flat": 0,
+                "up": 90,
+                "upHits": 86,
+                "none": 0,
+                "minority": 48,
+                "peak": 0.5377276010187404
+              },
               "better": 84
             },
             {
@@ -803,6 +1282,15 @@ export const factorArchive={
               "hits": 79,
               "error": 2.9843,
               "fallHits": 2,
+              "audit": {
+                "calls": 15,
+                "flat": 0,
+                "up": 90,
+                "upHits": 77,
+                "none": 0,
+                "minority": 45,
+                "peak": 0.5333333333333333
+              },
               "better": 74
             },
             {
@@ -810,6 +1298,15 @@ export const factorArchive={
               "hits": 82,
               "error": 2.9984,
               "fallHits": 3,
+              "audit": {
+                "calls": 14,
+                "flat": 0,
+                "up": 90,
+                "upHits": 79,
+                "none": 0,
+                "minority": 43,
+                "peak": 0.6
+              },
               "better": 73
             },
             {
@@ -817,6 +1314,15 @@ export const factorArchive={
               "hits": 83,
               "error": 3.0166,
               "fallHits": 0,
+              "audit": {
+                "calls": 7,
+                "flat": 0,
+                "up": 90,
+                "upHits": 83,
+                "none": 0,
+                "minority": 49,
+                "peak": 0.4666666666666667
+              },
               "better": 77
             },
             {
@@ -824,6 +1330,15 @@ export const factorArchive={
               "hits": 81,
               "error": 3.0811,
               "fallHits": 3,
+              "audit": {
+                "calls": 15,
+                "flat": 0,
+                "up": 90,
+                "upHits": 78,
+                "none": 0,
+                "minority": 45,
+                "peak": 0.5
+              },
               "better": 74
             }
           ],
@@ -854,6 +1369,40 @@ export const factorArchive={
             "nasdaq": 70,
             "btc": 37,
             "sp500_forward_pe": 25
+          },
+          "short": {
+            "nasdaq": 69,
+            "dow": 69,
+            "pce_headline": 6,
+            "pce_core": 6,
+            "btc": 102,
+            "fed_assets": 90,
+            "bank_reserves": 80,
+            "tga": 80,
+            "fed_treasuries": 80,
+            "nasdaq100_forward_pe": 46,
+            "cdx_ig": 10,
+            "sp500_forward_pe": 108,
+            "us10y": 4,
+            "wti": 4,
+            "nasdaq100_futures": 4,
+            "m2": 4,
+            "margin_debt": 2,
+            "hy_spread": 2,
+            "cpi_headline": 25,
+            "cpi_core": 25,
+            "fed_target_range": 50,
+            "ppi_headline": 100,
+            "ppi_core": 100,
+            "fear_greed": 106,
+            "sofr": 103,
+            "cdx_hy": 20,
+            "nand_price": 50,
+            "cnn_fear_greed": 54,
+            "institutional_buying": 37,
+            "btc_etf": 36,
+            "dram_price": 31,
+            "srf": 20
           }
         },
         "falls": 49,
@@ -947,6 +1496,15 @@ export const factorArchive={
               "hits": 34,
               "error": 4.1487,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 34,
+                "upHits": 34,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.43333333333333335
+              },
               "better": 30
             },
             {
@@ -954,6 +1512,15 @@ export const factorArchive={
               "hits": 34,
               "error": 4.3034,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 34,
+                "upHits": 34,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.4666666666666667
+              },
               "better": 32
             },
             {
@@ -961,6 +1528,15 @@ export const factorArchive={
               "hits": 34,
               "error": 4.3938,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 34,
+                "upHits": 34,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.5
+              },
               "better": 31
             },
             {
@@ -968,6 +1544,15 @@ export const factorArchive={
               "hits": 33,
               "error": 4.5493,
               "fallHits": 0,
+              "audit": {
+                "calls": 1,
+                "flat": 0,
+                "up": 34,
+                "upHits": 33,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.43333333333333335
+              },
               "better": 30
             },
             {
@@ -975,6 +1560,15 @@ export const factorArchive={
               "hits": 33,
               "error": 4.559,
               "fallHits": 0,
+              "audit": {
+                "calls": 1,
+                "flat": 0,
+                "up": 34,
+                "upHits": 33,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.5
+              },
               "better": 31
             },
             {
@@ -982,6 +1576,15 @@ export const factorArchive={
               "hits": 32,
               "error": 4.619,
               "fallHits": 0,
+              "audit": {
+                "calls": 2,
+                "flat": 0,
+                "up": 34,
+                "upHits": 32,
+                "none": 0,
+                "minority": 12,
+                "peak": 0.5
+              },
               "better": 29
             },
             {
@@ -989,6 +1592,15 @@ export const factorArchive={
               "hits": 34,
               "error": 4.6985,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 34,
+                "upHits": 34,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.4621586755536443
+              },
               "better": 33
             },
             {
@@ -996,6 +1608,15 @@ export const factorArchive={
               "hits": 31,
               "error": 4.7584,
               "fallHits": 0,
+              "audit": {
+                "calls": 3,
+                "flat": 0,
+                "up": 34,
+                "upHits": 31,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.4
+              },
               "better": 31
             },
             {
@@ -1003,6 +1624,15 @@ export const factorArchive={
               "hits": 30,
               "error": 4.7939,
               "fallHits": 0,
+              "audit": {
+                "calls": 4,
+                "flat": 0,
+                "up": 34,
+                "upHits": 30,
+                "none": 0,
+                "minority": 13,
+                "peak": 0.4482758620689655
+              },
               "better": 25
             }
           ],
@@ -1033,6 +1663,33 @@ export const factorArchive={
             "tga": 16,
             "btc": 7,
             "sp500_forward_pe": 7
+          },
+          "short": {
+            "wti": 2,
+            "nasdaq": 26,
+            "dow": 26,
+            "btc": 40,
+            "fed_assets": 33,
+            "bank_reserves": 31,
+            "tga": 31,
+            "fed_treasuries": 31,
+            "nasdaq100_forward_pe": 14,
+            "cdx_ig": 4,
+            "sp500_forward_pe": 38,
+            "cpi_headline": 10,
+            "cpi_core": 10,
+            "fed_target_range": 15,
+            "ppi_headline": 34,
+            "ppi_core": 34,
+            "fear_greed": 36,
+            "sofr": 34,
+            "cdx_hy": 7,
+            "nand_price": 17,
+            "cnn_fear_greed": 18,
+            "institutional_buying": 13,
+            "btc_etf": 12,
+            "dram_price": 10,
+            "srf": 7
           }
         },
         "falls": 13,
@@ -1126,6 +1783,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.3597,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.391304347826087
+              },
               "better": 16
             },
             {
@@ -1133,6 +1799,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.4266,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.44
+              },
               "better": 16
             },
             {
@@ -1140,6 +1815,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.5268,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.37037037037037035
+              },
               "better": 15
             },
             {
@@ -1147,6 +1831,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.6403,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.26666666666666666
+              },
               "better": 15
             },
             {
@@ -1154,6 +1847,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.7391,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.36666666666666664
+              },
               "better": 15
             },
             {
@@ -1161,6 +1863,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.809,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.47368421052631576
+              },
               "better": 16
             },
             {
@@ -1168,6 +1879,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.8241,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.36666666666666664
+              },
               "better": 15
             },
             {
@@ -1175,6 +1895,15 @@ export const factorArchive={
               "hits": 16,
               "error": 5.898,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.3
+              },
               "better": 16
             },
             {
@@ -1182,6 +1911,15 @@ export const factorArchive={
               "hits": 16,
               "error": 6.2594,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 16,
+                "upHits": 16,
+                "none": 0,
+                "minority": 7,
+                "peak": 0.3165294607344371
+              },
               "better": 16
             }
           ],
@@ -1212,6 +1950,32 @@ export const factorArchive={
             "tga": 8,
             "sp500_forward_pe": 3,
             "btc": 3
+          },
+          "short": {
+            "nasdaq": 13,
+            "dow": 13,
+            "btc": 20,
+            "fed_assets": 15,
+            "bank_reserves": 15,
+            "tga": 15,
+            "fed_treasuries": 15,
+            "nasdaq100_forward_pe": 9,
+            "cdx_ig": 2,
+            "sp500_forward_pe": 19,
+            "cpi_headline": 2,
+            "cpi_core": 2,
+            "fed_target_range": 8,
+            "sofr": 16,
+            "ppi_headline": 15,
+            "ppi_core": 15,
+            "fear_greed": 17,
+            "cdx_hy": 3,
+            "nand_price": 8,
+            "cnn_fear_greed": 10,
+            "institutional_buying": 7,
+            "btc_etf": 6,
+            "dram_price": 5,
+            "srf": 3
           }
         },
         "falls": 7,
@@ -1305,6 +2069,15 @@ export const factorArchive={
               "hits": 8,
               "error": 7.7245,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.21428571428571427
+              },
               "better": 8
             },
             {
@@ -1312,6 +2085,15 @@ export const factorArchive={
               "hits": 8,
               "error": 7.9835,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.2
+              },
               "better": 8
             },
             {
@@ -1319,6 +2101,15 @@ export const factorArchive={
               "hits": 8,
               "error": 8.0866,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.19047619047619047
+              },
               "better": 8
             },
             {
@@ -1326,6 +2117,15 @@ export const factorArchive={
               "hits": 8,
               "error": 8.103,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.16666666666666666
+              },
               "better": 8
             },
             {
@@ -1333,6 +2133,15 @@ export const factorArchive={
               "hits": 8,
               "error": 8.6973,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.21052631578947367
+              },
               "better": 7
             },
             {
@@ -1340,6 +2149,15 @@ export const factorArchive={
               "hits": 8,
               "error": 9.0204,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.375
+              },
               "better": 7
             },
             {
@@ -1347,6 +2165,15 @@ export const factorArchive={
               "hits": 8,
               "error": 9.0703,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.17391304347826086
+              },
               "better": 8
             },
             {
@@ -1354,6 +2181,15 @@ export const factorArchive={
               "hits": 8,
               "error": 9.1515,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.2857142857142857
+              },
               "better": 8
             },
             {
@@ -1361,6 +2197,15 @@ export const factorArchive={
               "hits": 8,
               "error": 9.2552,
               "fallHits": 0,
+              "audit": {
+                "calls": 0,
+                "flat": 0,
+                "up": 8,
+                "upHits": 8,
+                "none": 0,
+                "minority": 3,
+                "peak": 0.1774924471299094
+              },
               "better": 8
             }
           ],
@@ -1389,6 +2234,34 @@ export const factorArchive={
             "tga": 2,
             "dow": 2,
             "nasdaq": 2
+          },
+          "short": {
+            "wti": 2,
+            "nasdaq": 9,
+            "dow": 9,
+            "btc": 11,
+            "fed_assets": 9,
+            "bank_reserves": 9,
+            "tga": 9,
+            "fed_treasuries": 9,
+            "nasdaq100_forward_pe": 4,
+            "cdx_ig": 1,
+            "sp500_forward_pe": 11,
+            "nasdaq100_futures": 1,
+            "fed_target_range": 5,
+            "sofr": 8,
+            "ppi_headline": 6,
+            "ppi_core": 6,
+            "cpi_headline": 1,
+            "cpi_core": 1,
+            "fear_greed": 8,
+            "cdx_hy": 1,
+            "cnn_fear_greed": 6,
+            "nand_price": 4,
+            "btc_etf": 3,
+            "institutional_buying": 3,
+            "dram_price": 2,
+            "srf": 1
           }
         },
         "falls": 3,

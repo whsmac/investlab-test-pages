@@ -1,3 +1,4 @@
+import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
 import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
 import {dipLabel} from './leader-dip.mjs';
@@ -65,6 +66,15 @@ export function render(root,market){
     el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
     el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
     el(item,'p',[...g.models].join(' · '));
+    const evidence=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&caseLabel(r));
+    if(evidence.length){
+     const detail=fold(item,'발행 당시 유사사례의 만기 방향');
+     for(const r of evidence)el(detail,'small',r.model+' · '+caseLabel(r));
+     if(focus==='noFallCase'&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
+      schedule.open=detail.open=true;
+      requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+     }
+    }
     const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
     if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
    }
@@ -280,6 +290,7 @@ export function render(root,market){
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
+    if(subset?.documented)el(line,'small','비중복 발행 당시 사례 기록 '+subset.documented+'/'+subset.n+'건 · 하락 사례 없이 상승 예상 '+(subset.noFallRise??0)+'건 · 그중 실제 하락 '+(subset.noFallMiss??0)+'건');
     if(subset?.loss){
      el(line,'small','비중복 방향 적중 '+subset.hits+'건 중 변동폭 과대 예측으로 종가 유지보다 오차가 큰 경우 '+subset.overshoots+'건');
      el(line,'small','비중복 최초 만기 · '+lossText(subset.loss));
@@ -302,6 +313,7 @@ export function render(root,market){
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));
+   if(caseLabel(issue))el(detail,'small',caseLabel(issue));
    const contrast=rankContrast(firstRankOutcome(r));
    if(contrast)el(detail,'small',contrast);
    if(frozen?.rank===1&&issue.values.at(-1)>=issue.values[0]&&r.close<issue.values[0])

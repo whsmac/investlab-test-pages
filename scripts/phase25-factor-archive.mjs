@@ -9,7 +9,7 @@ import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
 import {pathToFileURL} from 'node:url';
-import {compareNine} from './phase25-nine.mjs';
+import {compareNine,fallShare} from './phase25-nine.mjs';
 
 export function factorStudy({items,histories,extended},dir,replays){
 const data=new Map(items);
@@ -67,7 +67,7 @@ for(const [symbol,{prefix,rows,recent}] of histories){
     });
     if(keys.length!==factors[id].length)throw Error('입력 누락');
     row.inputs=modelRoles(symbol,id,f).filter(v=>v.role==='직접 입력').map(v=>v.id);
-    row.samples.push({asOf,base,date:full[i+h].date,actual:full[i+h].close,predicted:f.estimates.at(-1).close});
+    row.samples.push({asOf,base,date:full[i+h].date,actual:full[i+h].close,downShare:fallShare(f.cases),predicted:f.estimates.at(-1).close});
    }
   }
   const comparison=replays&&compareNine(full,symbol,h,series,replays.get(symbol));

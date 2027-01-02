@@ -1632,3 +1632,33 @@ test('nine model comparison is a subset of four factor origins with shared index
   assert.ok(c.scores.every((s,i)=>s.better<=c.n&&s.hits<=c.n&&s.fallHits<=c.falls&&(!i||s.error>=c.scores[i-1].error)));
  }
 });
+
+import {caseBalance,caseLabel} from '../src/phase25/case-balance.mjs';
+test('saved case outcomes retain flat observations and exclude disputed counts',()=>{
+ const cases=[0,5,2].map(v=>({futurePathPct:Array(20).fill(v)}));
+ const r={...record,model:models.consensus,caseBalance:caseBalance(cases,20),
+  periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ assert.match(caseLabel(r),/상승 2 .*하락 0 .*보합 1/);
+ const alert=(issue,now=r.created)=>decide({symbol:'NDX',horizon:20,kind:'noFallCase'},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(now),[issue]).hit;
+ assert.equal(alert(r),true);
+ assert.equal(alert(r,rows[2].date+'T17:00:00Z'),false);
+ assert.equal(alert({...r,caseBalance:{n:3,up:2,down:1}}),false);
+ assert.equal(alert({...r,caseBalance:{n:3,up:4,down:0}}),false);
+ const copy=restoredIssues(JSON.stringify([r,{...r,caseBalance:undefined}])).records[0];
+ assert.equal(alert(copy),false);
+ const summary=issue=>maturitySummary([{record:issue,close:90,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}],{nonOverlapping:true})[0];
+ assert.equal(summary(r).noFallMiss,1);
+ assert.equal(summary(copy).documented,undefined);
+});
+test('shared model outcomes distinguish minority cases and false alarms',()=>{
+ for(const symbol of ['NDX','SPX'])for(const {comparison:c} of factorArchive[symbol].periods){
+  for(const s of c.scores){
+   const a=s.audit;
+   assert.ok(a.calls>=s.fallHits&&a.calls+a.flat<=c.n);
+   assert.ok(a.none+a.minority<=c.falls&&a.peak>=0&&a.peak<=1);
+   assert.ok(a.upHits<=a.up&&a.up+c.falls<=c.n);
+  }
+  for(const [id,n] of Object.entries(c.short))assert.ok(n+(c.usage[id]??0)<=c.n);
+ }
+});

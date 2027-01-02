@@ -1,3 +1,4 @@
+import {balanceLabel} from './direction-balance.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
 import {directionText} from './pair-direction.mjs';
 import {dailyInputs} from '../analysis/daily-inputs.mjs';
@@ -31,15 +32,28 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     el(nine,'small','평균 절대 오차율 순 · 종가 유지 '+c.hold+'% · 동률은 방향 적중 순 · 기관 목표는 고정 만기 별도 검증');
     if(c.falls&&c.scores.every(r=>r.fallHits===0))
      el(nine,'strong','주의 · 하락 '+c.falls+'건을 아홉 후보 모두 놓쳤습니다.');
+    if(c.scores.every(r=>!r.audit.calls&&!r.audit.flat))
+     el(nine,'small','아홉 후보 모두 전 구간에서 상승을 예상했습니다. 방향 적중 건수는 항상 상승으로 예상했을 때와 같습니다.');
     for(const [i,r] of c.scores.entries()){
      const card=el(nine,'article');
      el(card,'strong',(i+1)+'위 '+models[r.id]+' · 오차 '+r.error+'%');
      el(card,'p','방향 적중 '+r.hits+'/'+c.n+'건 · 하락 적중 '+r.fallHits+'/'+c.falls+'건');
+     const a=r.audit;
+     const diagnostic=fold(card,'하락 예상 '+a.calls+'건 · 빗나간 하락 예상 '+(a.calls-r.fallHits)+'건');
+     el(diagnostic,'small',balanceLabel({...a,down:c.falls,downHits:r.fallHits}));
+     if(c.falls){
+      el(diagnostic,'p','실제로 하락한 '+c.falls+'구간 중 과거 하락 사례 없음 '+a.none+'건 · 0% 초과 절반 미만 '+a.minority+'건 · 절반 이상 '+(c.falls-a.none-a.minority)+'건');
+      el(diagnostic,'small','하락 구간에서 과거 하락 사례의 최대 비중 '+(100*a.peak).toFixed(1)+'% · '+(r.id==='consensus'?'v3 지표 가중 적용':'사례 수 기준'));
+     }
      el(card,'small','종가 유지보다 오차가 작은 경우 '+r.better+'/'+c.n+'건');
     }
     const direct=fold(nine,'공통 표본의 v3 직접 입력 '+Object.keys(c.usage).length+'/47개');
     el(direct,'small','기준 지수 포함 · 각 전망 기준일에 직접 사용된 횟수 · 전체 기간 누적');
-    for(const {id,label} of trackerDefinitions)if(c.usage[id])el(direct,'p',label+' · '+c.usage[id]+'/'+c.n+'건');
+    for(const {id,label} of trackerDefinitions){
+     const used=c.usage[id]??0,reference=c.short[id]??0;
+     el(direct,'p',label+' · 직접 '+used+' / 참고 '+reference+' / 보류 '+(c.n-used-reference));
+    }
+    el(direct,'small','참고는 관측 쌍이 있으나 비교 이력 부족 · 보류는 해당 시점에 쓸 수 있는 관측 쌍이나 보관 자료 없음');
    }
    const coverage=fold(detail,'최근 720거래일 · 1.5 단독과 보관 이력 추가 비교');
    for(const row of v.usage){

@@ -1,3 +1,4 @@
+import {validBalance} from './case-balance.mjs';
 import {freezeRank} from './period-rank.mjs';
 import {holdLoss,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredSummary} from './interim-loss.mjs';
@@ -55,7 +56,9 @@ export function readIssues(raw){
   if(!entry||r.created<entry.record.created)first.set(key,{record:r,conflict:false});
   else if(r.created===entry.record.created&&
    (r.values.length!==entry.record.values.length||r.values.some((v,i)=>v!==entry.record.values[i])))entry.conflict=true;
-  else if(r.created===entry.record.created&&JSON.stringify(r.periodRank)!==JSON.stringify(entry.record.periodRank)){
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.caseBalance)!==JSON.stringify(entry.record.caseBalance))
+   entry.record={...entry.record,caseBalance:undefined};
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.periodRank)!==JSON.stringify(entry.record.periodRank)){
    // Keep an unambiguous forecast even if restored copies disagree on its rank.
    entry.record={...entry.record,periodRank:undefined};
   }
@@ -154,7 +157,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
- records.push({symbol,model,periodRank,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,periodRank,caseBalance:result.caseBalance,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;
@@ -389,6 +392,13 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.tied+=Number(difference===0);
   g.upHits+=Number(close>base&&predicted>base);
   g.predictedDown+=Number(predicted<base);
+  if(validBalance(r)){
+   g.documented=(g.documented??0)+1;
+   if(!r.caseBalance.down&&predicted>base){
+    g.noFallRise=(g.noFallRise??0)+1;
+    g.noFallMiss=(g.noFallMiss??0)+Number(close<base);
+   }
+  }
   if(close<base){
    g.down++;
    g.downHits+=Number(predicted<base);

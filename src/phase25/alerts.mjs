@@ -1,3 +1,4 @@
+import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
 import {dipLimit} from './leader-dip.mjs';
@@ -101,6 +102,16 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:true,dipObservation,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 당시 1위 '+r.model+' · 기준 '+r.values[0].toFixed(2)+
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
+ }
+ if(kind==='noFallCase'){
+  const end=rows?.at(-1),stamp=now.toISOString(),next=end&&nextIndexSession(end.date);
+  const active=next&&stamp>=end.date+'T17:00:00.000Z'&&stamp<next+'T17:00:00.000Z';
+  const issue=active&&issues.find(r=>r.symbol===symbol&&r.date===end.date&&r.created<=stamp&&
+   horizons.includes(condition.horizon)&&r.horizon===condition.horizon&&issuedRank(r)?.rank===1&&
+   !lateIssue(r)&&r.values[0]===end.close&&r.values.at(-1)>end.close&&caseLabel(r)&&r.caseBalance.down===0);
+  if(!issue)return {hit:false,reason:'하락 사례가 없는 최신 기간별 1위 상승 전망 대기 · 미기록 제외'};
+  return {hit:true,reason:issue.date+' 기준 '+issue.model+' · '+caseLabel(issue)+' · 하락 위험이 없다는 뜻은 아닙니다.',
+   focusModel:issue.model,issueDate:issue.date};
  }
  if(kind==='rankSplit'){
   const end=rows?.at(-1),stamp=now.toISOString();
