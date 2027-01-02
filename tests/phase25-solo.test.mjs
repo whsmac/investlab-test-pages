@@ -2757,3 +2757,47 @@ test('observed close check excludes maturity and does not fabricate legacy diffe
  m.set(key,JSON.stringify(old));
  assert.equal(run(95,110).changedInterim,null);
 });
+
+import {priorErrorReview} from '../scripts/phase25-common-calendar.mjs';
+import {ppiEditions} from '../src/analysis/ppi-editions.mjs';
+test('published PPI references retain edition differences and never fill missing months from revisions',()=>{
+ assert.equal(ppiEditions.length,36);
+ const pairs=ppiEditions.filter(v=>v.direction);
+ assert.equal(pairs.length,29);
+ assert.deepEqual(pairs.filter(v=>v.direction.reported!==v.direction.saved).map(v=>v.period),['2023-09','2024-05','2024-09']);
+ assert.deepEqual(ppiEditions.filter(v=>v.saved===null).map(v=>v.period),['2022-01','2023-01','2024-01']);
+ assert.equal(ppiEditions.filter(v=>v.saved!==null&&v.saved!==v.reported).length,26);
+});
+test('a late reversal cannot choose its own winner and a joint lead is skipped',()=>{
+ const ids=['a','b'];
+ function run(tie=false){
+  const series=ids.map(id=>({id,samples:Array.from({length:6},(_,i)=>({
+   asOf:rows[i].date,date:rows[i+1].date,actual:i===5?80:110,base:100,predicted:id==='a'||tie?110:80
+  }))}));
+  return priorErrorReview(series,ids,20);
+ }
+ assert.equal(run().hits,0);
+ assert.equal(run().selected[0].n,1);
+ assert.equal(run(true).tied,1);
+ for(const periods of Object.values(consecutiveStudy))for(const p of periods){
+  const c=p.comparison,a=c.prior;
+  assert.equal(a.n+a.tied+5,c.n);
+  assert.equal(a.n,a.selected.reduce((n,v)=>n+v.n,0));
+  assert.ok(c.scores.every(v=>v.fallHits<=c.falls&&v.fallHits<=v.hits));
+  for(const {id} of trackerDefinitions){
+   assert.ok((c.direct[id]??0)<=(p.direct[id]??0));
+   assert.ok((c.reference[id]??0)<=(p.reference[id]??0));
+  }
+ }
+});
+test('missing intermediate data holds recheck without overwriting the original receipt',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=data=>settleIssues(store,[record],new Map([['NDX',data]]),new Date('2026-06-01'))[0];
+ const receipt=run(rows),snapshot=[...m.values()][0];
+ const gap=run(rows.filter((_,i)=>i!==4));
+ assert.ok(gap.interimPending);
+ assert.deepEqual(gap.interim,receipt.interim);
+ assert.equal(gap.changedInterim,null);
+ assert.equal([...m.values()][0],snapshot);
+ assert.equal(run(rows).interimPending,false);
+});

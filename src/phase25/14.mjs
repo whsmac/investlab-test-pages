@@ -215,6 +215,12 @@ export function render(root,market){
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','calendar');
    el(list,'small',[...new Set(blocked.map(g=>g.held))].join(' / '));
   }
+  const pendingPaths=settlements.filter(r=>r.interimPending);
+  if(pendingPaths.length){
+   const link=el(list,'a','중간 경로 재대조 보류 '+pendingPaths.length+'건 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','pathPending');
+  }
   const changedPaths=settlements.filter(r=>r.changedInterim);
   if(changedPaths.length){
    const changedCloses=changedPaths.filter(v=>v.observedChanged);

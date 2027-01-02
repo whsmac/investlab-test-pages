@@ -1,3 +1,4 @@
+import {ppiEditions} from '../analysis/ppi-editions.mjs';
 import {shiftedStudy} from '../analysis/shifted-calendar.mjs';
 import {archiveRequirement} from './model-roles.mjs';
 import {consecutiveStudy} from '../analysis/consecutive-calendar.mjs';
@@ -119,11 +120,35 @@ function showShifted(panel,study){
  }
 }
 
+function showPpi(panel){
+ const comparable=ppiEditions.filter(x=>x.saved!==null);
+ const diff=comparable.filter(x=>x.saved!==x.reported);
+ const box=fold(panel,'미국 생산자물가 · 발표판 대조 '+comparable.length+'개월 중 '+diff.length+'개월 차이');
+ el(box,'small','BLS 최종수요 전체 전년 대비 · 2022~2024년 발표 · correlation-forecast 재게시 보고값과 기존 저장 계열 비교. macro-dashboard의 발표 날짜와 전월 대비 수치도 대조했습니다. 전년 대비 최초 공표값은 독립 검증 전으로 참고만 합니다.');
+ el(box,'small','기존 저장 계열은 수정치가 포함될 수 있어 발표 당시 값으로 간주하지 않습니다. 근원 지표는 제외합니다.');
+ const pairs=ppiEditions.filter(v=>v.direction);
+ const disputed=pairs.filter(v=>v.direction.reported!==v.direction.saved);
+ el(box,'small','연속 두 달의 전년 대비 상승률 변화 방향 · '+pairs.length+'쌍 중 '+disputed.length+'쌍 불일치 · '+disputed.map(v=>v.period).join(' / '));
+ box.ontoggle=()=>{
+  if(!box.open||box.querySelector('a'))return;
+  for(const v of ppiEditions){
+   const row=el(box,'p',v.period+' · 발표판 '+v.reported+'% · '+(v.saved===null?'기존 비교 보류':('저장 '+v.saved+'%'+(v.saved===v.reported?' · 일치':' · 차이')))+' · ');
+   if(v.direction){
+    const label=x=>['하락','보합','상승'][x+1];
+    el(row,'small','전월 대비 상승률 변화 · 발표판 '+label(v.direction.reported)+' / 저장 '+label(v.direction.saved));
+   }
+   const link=el(row,'a','BLS '+v.day+' '+v.report);
+   link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
+  }
+ };
+}
+
 function showConsecutive(panel,symbol,asOf){
  const series=consecutiveStudy[symbol];
  if(!series?.every(p=>p.asOf===asOf))return;
  const detail=fold(panel,'기간별 연속 만기 · 겹치지 않는 구간 모의평가');
  el(detail,'small',asOf+'부터 각 기간만큼 거슬러 평가 · 연 1회 표본 포함 · 기간 간 합산 및 실제 성과 반영 제외');
+ showPpi(detail);
  for(const p of series){
   const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
   el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
@@ -132,9 +157,17 @@ function showConsecutive(panel,symbol,asOf){
   if(c?.n){
    const rank=fold(term,'5개 후보 공통 만기 '+c.n+'건 · 오차 순위');
    el(rank,'small','평균 절대 오차율이 낮은 순 · 동률은 방향 적중 수 우선 · 공통 만기 종가 유지 '+c.hold+'% · 기본 모델 자동 변경 없음');
+   el(rank,'small','같은 만기에서 항상 상승 적중 '+c.up+'건 · 하락 '+c.falls+'건');
    for(const v of c.scores){
     const place=c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits)+1;
-    el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건');
+    el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건 · 하락 적중 '+v.fallHits+'/'+c.falls+'건');
+   }
+   const a=c.prior;
+   if(a?.n){
+    const review=fold(rank,'당시 오차 1위의 다음 전망 · '+a.hits+'/'+a.n+'건 적중');
+    el(review,'small',a.first+' ~ '+a.last+' · 앞선 공통 만기 5건부터 누적 오차율 평균으로 선정 · 동률은 적중 수 우선 · 공동 1위 '+a.tied+'건 제외');
+    el(review,'p','오차 '+a.error+'% / 종가 유지 '+a.hold+'% · 항상 상승 적중 '+a.up+'건 · 하락 적중 '+a.fallHits+'/'+a.falls+'건');
+    el(review,'small',a.selected.map(v=>models[v.id]+' '+v.n+'회').join(' · '));
    }
   }
   const roles=fold(term,'지표별 사용 횟수 · 누적 직접 '+Object.keys(p.direct).length+'종');
@@ -143,6 +176,10 @@ function showConsecutive(panel,symbol,asOf){
    for(const {id,label} of trackerDefinitions){
     const d=p.direct[id]??0,r=p.reference[id]??0;
     el(roles,'p',label+' · 직접 '+d+' · 참고 '+r+' · 보류 '+(p.n-d-r));
+    if(c?.n){
+     const used=c.direct[id]??0,ref=c.reference[id]??0;
+     el(roles,'small','5개 후보 공통 만기 중 v3 · 직접 '+used+' · 참고 '+ref+' · 보류 '+(c.n-used-ref));
+    }
     const x=p.latest[id],y=p.nearest[id];
     const describe=v=>v.asOf+' 기준 · '+v.source+' · '+v.date+' 관측'+(v.published?' · '+v.published+' 사용 기준':'')+' · '+(v.estimated?'추정':'보고');
     if(x)el(roles,'small','최근 직접 · '+describe(x));
@@ -531,6 +568,9 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   }
  }
  const box=fold(host,'기간별 모의 1위 · 네 기간 전망과 47개 지표');
+ const pairs=ppiEditions.filter(v=>v.direction);
+ const disputed=pairs.filter(v=>v.direction.reported!==v.direction.saved);
+ el(box,'small','연속 두 달의 전년 대비 상승률 변화 방향 · '+pairs.length+'쌍 중 '+disputed.length+'쌍 불일치 · '+disputed.map(v=>v.period).join(' / '));
  box.ontoggle=()=>{
   if(!box.open||box.querySelector('article'))return;
   const preview=leaderPreview(symbol,rows,market.items);

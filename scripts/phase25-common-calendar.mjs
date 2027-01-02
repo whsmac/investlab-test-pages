@@ -94,6 +94,16 @@ export function commonCalendar(rows,symbol,replay,span=5760,interval=null){
    }
   }
   const comparison=commonSample(series,ids,stride);
+  comparison.prior=priorErrorReview(series,ids,stride);
+  const origins=series.map(row=>new Set(row.samples.map(v=>v.asOf)));
+  const matched=available.filter(({points:[p]})=>p&&origins.every(set=>set.has(p.date)));
+  if(matched.length!==comparison.n)throw Error('공통 입력 일정 확인');
+  const {direct,reference,up,falls}=summarize(stride,0,matched);
+  Object.assign(comparison,{direct,reference,up,falls});
+  for(const score of comparison.scores??[]){
+   const rows=series.find(row=>row.id===score.id).samples.filter(v=>origins.every(set=>set.has(v.asOf)));
+   score.fallHits=rows.filter(v=>v.actual<v.base&&v.predicted<v.base).length;
+  }
   comparison.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits);
   return {...result,comparison,scheduled:span/stride,from:tail[0].date,asOf:tail.at(-1).date,
    first:cases[0]?.from,last:cases.at(-1)?.date};
@@ -145,4 +155,37 @@ export function shiftedCalendars(rows,symbol,replay){
   }
   return {h,usage,runs:samples.map(({offset,asOf,n,hits,up,error,hold})=>({offset,asOf,n,hits,up,error,hold}))};
  });
+}
+
+// Use only completed, shared maturities to select a leader. A tie stays
+// unranked. Never choose a replacement after seeing the next outcome.
+export function priorErrorReview(series,ids,h){
+ const pools=ids.map(id=>series.find(s=>s.id===id).samples);
+ const lookups=pools.map(rows=>new Map(rows.map(r=>[r.asOf,r])));
+ const totals=ids.map(id=>({id,sum:0,hits:0,selected:0}));
+ let previous='',prior=0,tied=0,n=0,hits=0,up=0,falls=0,fallHits=0,error=0,hold=0,first,last;
+ for(const v of pools[0]){
+  const points=lookups.map(m=>m.get(v.asOf));
+  if(points.some(p=>!p))continue;
+  if(previous>v.asOf||v.date<=v.asOf||points.some(p=>p.date!==v.date||p.actual!==v.actual||p.base!==v.base||!price(p.predicted)))throw Error('선행 만기 확인');
+  previous=v.date;
+  const eligible=prior>=5;
+  const sorted=eligible?[...totals].sort((a,b)=>a.sum-b.sum||b.hits-a.hits):[];
+  const leader=eligible&&(sorted[0].sum!==sorted[1].sum||sorted[0].hits!==sorted[1].hits)?sorted[0]:null;
+  if(eligible&&!leader)tied++;
+  for(const [i,p] of points.entries()){
+   const delta=100*Math.abs(p.predicted/v.actual-1);
+   const hit=Number(Math.sign(p.predicted-v.base)===Math.sign(v.actual-v.base));
+   if(leader===totals[i]){
+    first??=v.asOf;last=v.date;
+    n++;leader.selected++;hits+=hit;up+=Number(v.actual>v.base);
+    error+=delta;hold+=100*Math.abs(v.base/v.actual-1);
+    if(v.actual<v.base){falls++;fallHits+=hit;}
+   }
+   totals[i].sum+=delta;totals[i].hits+=hit;
+  }
+  prior++;
+ }
+ return {h,first,last,n,tied,hits,up,falls,fallHits,error:n?+(error/n).toFixed(4):null,hold:n?+(hold/n).toFixed(4):null,
+  selected:totals.map(({id,selected})=>({id,n:selected}))};
 }
