@@ -138,8 +138,8 @@ export function render(root,market){
  el(root,'h2','알림 조건·판정 근거');
  el(root,'small','제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 게시 종가를 확인합니다. 외부 발송 없음');
  const list=el(root,'div'),form=el(root,'form');
- const usesModel=k=>['forecast','maturity','excessError','missedDrop','missedRise'].includes(k);
- const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',excessError:'최근 만기 · 종가 유지 대비 초과 오차 이상',maturity:'최근 만기 · 절대 오차율 이상',missedRise:'최근 만기 · 하락·보합 예상 후 실제 상승률 이상',missedDrop:'최근 만기 · 상승·보합 예상 후 실제 하락률 이상',balanceRelease:'연준 H.4.1 · 발표 후 첫 거래일',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
+ const usesModel=k=>['forecast','dueNext','maturity','excessError','missedDrop','missedRise'].includes(k);
+ const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',dueNext:'다음 거래일 만기 예정',excessError:'최근 만기 · 종가 유지 대비 초과 오차 이상',maturity:'최근 만기 · 절대 오차율 이상',missedRise:'최근 만기 · 하락·보합 예상 후 실제 상승률 이상',missedDrop:'최근 만기 · 상승·보합 예상 후 실제 하락률 이상',balanceRelease:'연준 H.4.1 · 발표 후 첫 거래일',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
  const candidate=select(form,'사전 전망 모델',Object.fromEntries(candidates.map(id=>[models[id],models[id]])));
  const term=select(form,'전망 기간',Object.fromEntries(horizons.map(h=>[h,periodLabel(h)])));
@@ -149,7 +149,7 @@ export function render(root,market){
   const credit=Object.hasOwn(creditKinds,kind.value);
   for(const field of [candidate,term])field.parentElement.hidden=field.disabled=!usesModel(kind.value);
   symbol.disabled=credit||kind.value==='event';
-  threshold.disabled=['event','release','balanceRelease'].includes(kind.value);word.disabled=kind.value!=='event';
+  threshold.disabled=['dueNext','event','release','balanceRelease'].includes(kind.value);word.disabled=kind.value!=='event';
   unitLabel.textContent=kind.value==='excessError'?'초과 오차(%p) ':kind.value==='missedRise'?'기준 종가 대비 상승률(%) ':kind.value==='missedDrop'?'기준 종가 대비 하락률(%) ':kind.value==='maturity'?'절대 오차율(%) ':credit?'스프레드 기준(bp 이상) ':kind.value==='regime'?'돌파·이탈 당일 평균선 이격률(%) ':kind.value==='forecast'?'예상 등락률 절댓값(%) ':'변동폭(%) ';
   threshold.value='';
  };
@@ -173,7 +173,8 @@ export function render(root,market){
   }
   conditions.forEach((condition,i)=>{
    const row=el(list,'article'),{hit,reason,issueDate,sourceUrl}=decide(condition,market,items,new Date(),issues,settlements);
-   const name=condition.kind==='balanceRelease'?'연준 H.4.1':condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='missedRise'?' 하락·보합 예상 후 상승 ':condition.kind==='missedDrop'?' 상승·보합 예상 후 하락 ':condition.kind==='excessError'?' 종가 유지 대비 초과 오차 ':condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+(condition.kind==='excessError'?'%p':'%');
+   const name=condition.kind==='dueNext'?condition.model+' '+periodLabel(condition.horizon)+' 다음 거래일 만기 예정':
+    condition.kind==='balanceRelease'?'연준 H.4.1':condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='missedRise'?' 하락·보합 예상 후 상승 ':condition.kind==='missedDrop'?' 상승·보합 예상 후 하락 ':condition.kind==='excessError'?' 종가 유지 대비 초과 오차 ':condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+(condition.kind==='excessError'?'%p':'%');
    const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
    el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));

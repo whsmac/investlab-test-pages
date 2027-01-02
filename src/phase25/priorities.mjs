@@ -1,4 +1,4 @@
-import {balanceLabel} from './direction-balance.mjs';
+import {balanceLabel,holdComparison} from './direction-balance.mjs';
 import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
@@ -72,7 +72,10 @@ export function priorities(host,market,symbol){
   el(section,'small','PPI·PCE·M2는 수정판 포함 가능 · 최초 발표 수치 기준 성과 미확인');
   if(v.n){
    el(section,'p','항상 상승 '+up+'/'+v.n+' 적중 · 종가 유지 오차율 '+fmt(v.hold)+'%');
-   for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+   for(const r of v.scores){
+    el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+    el(section,'small',holdComparison({...r,n:v.n}));
+   }
    if(v.scores.every(r=>r.hits===up))el(section,'small','항상 상승 예상과 적중 건수가 같아 방향 우위는 확인되지 않았습니다.');
   }
   const declines=extra.consensus.declines;
@@ -105,10 +108,11 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, 나머지는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, FINRA는 별도 시차를 적용하고 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
+  el(info,'small','FINRA 월말 고객 차변잔고 · 1.5 B235와 ndxbots·stock-index-engine 재게시 보고값 · 최초 게시일 미확인으로 다음 달 말 이후 사용 가정 · 2026년 11월은 BitsDay 12월 14일 보도 다음 날부터 · Z.1 제외');
   el(info,'small','PPI 최종수요 및 식품·에너지 제외 대안(잠정·수정값 포함) · BLS WPUFD4·WPUFD49104 보고 지수로 전년동월비 산출 · 1.5 및 ProfitsInflation 재게시 · econvitals 및 BLS 일정 재게시 기준 추정 · 발표일 충돌 3개월 및 별도 발표 취소 1개월 제외');
   el(info,'small','PCE 전체·근원과 M2 · BEA·연준 보고값 및 FRED 재게시 · 월말 기준, 발표 다음 날부터 적용 · 사후 수정 포함 가능 · PCE 발표일 추정 충돌 5개월, M2 값 불일치 34개월 제외');
   el(info,'small','전체·근원 CPI · BLS 비계절조정 보고 지수와 FRED 재게시 · 전년동월비를 계산해 직전 달 상승률과 비교 · 최초 발표판과 다를 수 있음');

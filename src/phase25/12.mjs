@@ -1,4 +1,4 @@
-import {balanceLabel} from './direction-balance.mjs';
+import {balanceLabel,holdComparison} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {priorities} from './priorities.mjs';
@@ -83,7 +83,10 @@ export function render(root,market){
      }
      if(first.down<5)el(drops,'small','하락 표본 5건 미만 · 우열 판단 보류');
     }
-    for(const g of peers)el(block,'p',g.model+' · 방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'%');
+    for(const g of peers){
+     el(block,'p',g.model+' · 방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'%');
+     el(block,'small',holdComparison(g));
+    }
    }
    const independent=maturitySummary(list,{nonOverlapping:true});
    el(summary,'small','비중복 평가는 모델·지수·기간별로 첫 발행부터 직전 만기일 이후(당일 포함)에 발행한 전망만 사용합니다.');
@@ -95,6 +98,7 @@ export function render(root,market){
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
+    if(subset)el(line,'small','비중복 '+holdComparison(subset));
     if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건 · 평균 절대 오차율 '+fmt(subset.downError)+'% / 종가 유지 '+fmt(subset.downHold)+'%');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }

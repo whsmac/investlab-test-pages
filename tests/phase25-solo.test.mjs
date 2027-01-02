@@ -384,3 +384,31 @@ test('maturity alert compares absolute errors on the same reported close in poin
  assert.ok(!check(120,1).hit);
  assert.match(check(80,12.5).reason,/12.500%p/);
 });
+
+test('next-session reminder requires the selected continuous pre-issued path',()=>{
+ const check=(series,model='A')=>decide({kind:'dueNext',symbol:'NDX',model,horizon:20},
+  {indices:new Map([['NDX',series]])},[],new Date('2026-06-01'),[record]);
+ const prior=rows.slice(0,-1);
+ assert.equal(check(prior).issueDate,record.date);
+ assert.ok(check(prior).hit);
+ for(const data of [rows,rows.slice(0,-2),prior.filter((_,i)=>i!==5)])assert.ok(!check(data).hit);
+ assert.ok(!check(prior,'B').hit);
+});
+test('first maturity compares hold against exactly the same reported price',()=>{
+ const summary=close=>maturitySummary([{record,close,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}])[0];
+ assert.equal(summary(105).tied,1);
+ assert.equal(summary(106).better,1);
+ assert.equal(summary(104).better,0);
+});
+
+import {joinedFinra} from '../scripts/phase25-finra-history.mjs';
+test('FINRA only joins corroborated months, no bridge across conflicting values',()=>{
+ const first='month,margin_debt\n2025-08,1\n2025-09,2\n2025-10,3\n2025-11,1214321';
+ const second='month,end,debt\n2025-08-01,,1\n2025-09-01,,9\n2025-10-01,,3\n2025-11-01,,1214321';
+ const read=monthlyPairs(joinedFinra(first,second),'FINRA');
+ assert.equal(read('2025-12-01'),undefined);
+ assert.equal(read('2026-12-14').date,'2026-10-31');
+ assert.equal(read('2026-12-15').date,'2026-11-30');
+ assert.deepEqual(read('2026-12-29').signs,[-1]);
+ assert.throws(()=>joinedFinra(first,second.replace('1214321','11')));
+});

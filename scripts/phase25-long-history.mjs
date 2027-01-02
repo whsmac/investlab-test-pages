@@ -100,6 +100,8 @@ for(const [symbol,recent] of indices){
   const sharedDates=new Set(matched.map(s=>s.asOf));
   for(const score of validation.scores){
    const issued=allModels.find(r=>r.id===score.id).samples.filter(s=>sharedDates.has(s.asOf));
+   score.better=issued.filter(s=>Math.abs(s.predicted-s.actual)<Math.abs(s.base-s.actual)).length;
+   score.tied=issued.filter(s=>Math.abs(s.predicted-s.actual)===Math.abs(s.base-s.actual)).length;
    score.upHits=issued.filter(s=>s.actual>s.base&&s.predicted>s.base).length;
    score.predictedDown=issued.filter(s=>s.predicted<s.base).length;
   }

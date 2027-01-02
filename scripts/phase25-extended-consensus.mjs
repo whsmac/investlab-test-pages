@@ -1,3 +1,4 @@
+import {finraRows} from './phase25-finra-history.mjs';
 // Private, retrospective only. No quote arrays or simulated issues in app storage.
 import {readFileSync} from 'node:fs';
 import {hostedIndexReference,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from '../src/market/phase15-index-public-history.mjs';
@@ -57,6 +58,11 @@ export function historicalReaders(dir,items,earlier){
   });
  }
  const readers=new Map();
+ const debt=monthlyPairs(finraRows(dir),'FINRA Margin Statistics');
+ readers.set('margin_debt',day=>{
+  const pair=debt(day);
+  if(pair)return {...pair,published:undefined}; // lag assumption, not a FINRA release date
+ });
  readers.set('us2y',pairReader(read('us2y-joined-237'),'FRED DGS2'));
  readers.set('sofr',laggedRatePairs(read('sofr-joined-237'),'NY Fed SOFR via FRED'));
  for(const [key,source] of Object.entries({us10y:'TNX',wti:'CL=F',usdkrw:'Federal Reserve H.10 DEXKOUS',hy_spread:'ICE BofA OAS via FRED'})){

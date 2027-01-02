@@ -146,6 +146,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "margin_debt",
+       "comparable": 30,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "pce_headline",
        "comparable": 28,
        "date": "2026-11-30",
@@ -223,11 +229,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 87,
-        "error": 4.1161
+        "error": 4.1144
        }
       ]
      },
      "counts": {
+      "margin_debt": 142,
       "us2y": 141,
       "sofr": 6,
       "us10y": 142,
@@ -261,6 +268,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 264,
      "counts": {
+      "margin_debt": 220,
       "us2y": 261,
       "sofr": 0,
       "us10y": 198,
@@ -345,7 +353,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_assets",
@@ -449,6 +457,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 22,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 20,
         "date": "2026-11-30",
@@ -474,6 +488,8 @@ export const longHistory={
         "id": "risk",
         "hits": 155,
         "error": 3.9822,
+        "better": 135,
+        "tied": 0,
         "upHits": 140,
         "predictedDown": 47
        },
@@ -481,6 +497,8 @@ export const longHistory={
         "id": "path",
         "hits": 155,
         "error": 4.054,
+        "better": 135,
+        "tied": 0,
         "upHits": 147,
         "predictedDown": 33
        },
@@ -488,15 +506,19 @@ export const longHistory={
         "id": "trend",
         "hits": 163,
         "error": 4.0045,
+        "better": 143,
+        "tied": 0,
         "upHits": 151,
         "predictedDown": 33
        },
        {
         "id": "consensus",
-        "hits": 156,
-        "error": 3.9843,
+        "hits": 155,
+        "error": 3.9819,
+        "better": 146,
+        "tied": 0,
         "upHits": 147,
-        "predictedDown": 34
+        "predictedDown": 33
        }
       ]
      },
@@ -523,8 +545,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 9,
-        "error": 5.0166
+        "hits": 8,
+        "error": 5.0071
        }
       ]
      }
@@ -672,6 +694,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "margin_debt",
+       "comparable": 30,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 15,
        "date": "2026-11-30",
@@ -747,11 +775,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 36,
-        "error": 6.4993
+        "error": 6.5064
        }
       ]
      },
      "counts": {
+      "margin_debt": 48,
       "us2y": 47,
       "sofr": 1,
       "us10y": 48,
@@ -785,6 +814,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 88,
      "counts": {
+      "margin_debt": 79,
       "us2y": 87,
       "sofr": 0,
       "us10y": 66,
@@ -869,7 +899,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_assets",
@@ -973,6 +1003,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 21,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 19,
         "date": "2026-11-30",
@@ -998,6 +1034,8 @@ export const longHistory={
         "id": "risk",
         "hits": 65,
         "error": 6.5322,
+        "better": 55,
+        "tied": 0,
         "upHits": 65,
         "predictedDown": 1
        },
@@ -1005,6 +1043,8 @@ export const longHistory={
         "id": "path",
         "hits": 63,
         "error": 6.6045,
+        "better": 53,
+        "tied": 0,
         "upHits": 63,
         "predictedDown": 3
        },
@@ -1012,13 +1052,17 @@ export const longHistory={
         "id": "trend",
         "hits": 66,
         "error": 6.5939,
+        "better": 57,
+        "tied": 0,
         "upHits": 65,
         "predictedDown": 2
        },
        {
         "id": "consensus",
         "hits": 63,
-        "error": 6.5575,
+        "error": 6.5574,
+        "better": 62,
+        "tied": 0,
         "upHits": 63,
         "predictedDown": 3
        }
@@ -1048,7 +1092,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.7876
+        "error": 10.799
        }
       ]
      }
@@ -1184,6 +1228,12 @@ export const longHistory={
        "previousDate": "2026-12-28"
       },
       {
+       "id": "margin_debt",
+       "comparable": 23,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "pce_headline",
        "comparable": 21,
        "date": "2026-11-30",
@@ -1275,11 +1325,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 14,
-        "error": 9.8817
+        "error": 9.8635
        }
       ]
      },
      "counts": {
+      "margin_debt": 19,
       "us2y": 18,
       "sofr": 2,
       "us10y": 19,
@@ -1313,6 +1364,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 44,
      "counts": {
+      "margin_debt": 44,
       "us2y": 43,
       "sofr": 0,
       "us10y": 33,
@@ -1397,7 +1449,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_assets",
@@ -1501,6 +1553,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 22,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 19,
         "date": "2026-11-30",
@@ -1526,6 +1584,8 @@ export const longHistory={
         "id": "risk",
         "hits": 31,
         "error": 9.6954,
+        "better": 29,
+        "tied": 0,
         "upHits": 31,
         "predictedDown": 0
        },
@@ -1533,6 +1593,8 @@ export const longHistory={
         "id": "path",
         "hits": 30,
         "error": 9.5161,
+        "better": 29,
+        "tied": 0,
         "upHits": 30,
         "predictedDown": 1
        },
@@ -1540,13 +1602,17 @@ export const longHistory={
         "id": "trend",
         "hits": 31,
         "error": 9.5217,
+        "better": 30,
+        "tied": 0,
         "upHits": 31,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.853,
+        "error": 9.8176,
+        "better": 29,
+        "tied": 0,
         "upHits": 30,
         "predictedDown": 1
        }
@@ -1576,7 +1642,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 13.9183
+        "error": 13.9356
        }
       ]
      }
@@ -1712,6 +1778,12 @@ export const longHistory={
        "previousDate": "2026-12-28"
       },
       {
+       "id": "margin_debt",
+       "comparable": 12,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "pce_headline",
        "comparable": 10,
        "date": "2026-11-30",
@@ -1803,11 +1875,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 2,
-        "error": 4.6733
+        "error": 4.653
        }
       ]
      },
      "counts": {
+      "margin_debt": 2,
       "us2y": 2,
       "sofr": 0,
       "us10y": 2,
@@ -1841,6 +1914,7 @@ export const longHistory={
      "from": "2001-03-22",
      "slots": 27,
      "counts": {
+      "margin_debt": 16,
       "us2y": 25,
       "sofr": 0,
       "us10y": 14,
@@ -1932,7 +2006,7 @@ export const longHistory={
       ],
       "cases": 26,
       "minimum": 13,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_assets",
@@ -2030,6 +2104,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 20,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 16,
         "date": "2026-11-30",
@@ -2055,6 +2135,8 @@ export const longHistory={
         "id": "risk",
         "hits": 22,
         "error": 14.324,
+        "better": 20,
+        "tied": 0,
         "upHits": 22,
         "predictedDown": 0
        },
@@ -2062,6 +2144,8 @@ export const longHistory={
         "id": "path",
         "hits": 22,
         "error": 16.1369,
+        "better": 19,
+        "tied": 0,
         "upHits": 22,
         "predictedDown": 0
        },
@@ -2069,13 +2153,17 @@ export const longHistory={
         "id": "trend",
         "hits": 22,
         "error": 15.6548,
+        "better": 18,
+        "tied": 0,
         "upHits": 22,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 22,
-        "error": 15.396,
+        "error": 15.5637,
+        "better": 21,
+        "tied": 0,
         "upHits": 22,
         "predictedDown": 0
        }
@@ -2105,7 +2193,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 48.2052
+        "error": 49.2346
        }
       ]
      },
@@ -2141,7 +2229,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 14.5114
+       "error": 14.7087
       },
       {
        "from": "2001-09-18",
@@ -2151,7 +2239,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.3507
+       "error": 13.3238
       },
       {
        "from": "2001-12-12",
@@ -2161,7 +2249,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.8907
+       "error": 13.7818
       }
      ]
     }
@@ -2308,6 +2396,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "margin_debt",
+       "comparable": 30,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 15,
        "date": "2026-11-30",
@@ -2389,12 +2483,13 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 82,
-        "error": 3.0396
+        "hits": 81,
+        "error": 3.0374
        }
       ]
      },
      "counts": {
+      "margin_debt": 143,
       "us2y": 142,
       "sofr": 4,
       "us10y": 143,
@@ -2428,6 +2523,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 264,
      "counts": {
+      "margin_debt": 210,
       "us2y": 258,
       "sofr": 0,
       "us10y": 187,
@@ -2527,7 +2623,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -2618,6 +2714,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 24,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 19,
         "date": "2026-11-30",
@@ -2643,6 +2745,8 @@ export const longHistory={
         "id": "risk",
         "hits": 160,
         "error": 3.0089,
+        "better": 150,
+        "tied": 0,
         "upHits": 153,
         "predictedDown": 22
        },
@@ -2650,6 +2754,8 @@ export const longHistory={
         "id": "path",
         "hits": 155,
         "error": 3.0113,
+        "better": 146,
+        "tied": 0,
         "upHits": 151,
         "predictedDown": 21
        },
@@ -2657,13 +2763,17 @@ export const longHistory={
         "id": "trend",
         "hits": 160,
         "error": 2.9856,
+        "better": 149,
+        "tied": 0,
         "upHits": 145,
         "predictedDown": 38
        },
        {
         "id": "consensus",
         "hits": 156,
-        "error": 3.0465,
+        "error": 3.0451,
+        "better": 153,
+        "tied": 0,
         "upHits": 151,
         "predictedDown": 22
        }
@@ -2693,7 +2803,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 5,
-        "error": 4.0458
+        "error": 4.0498
        }
       ]
      }
@@ -2841,6 +2951,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "margin_debt",
+       "comparable": 30,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "pce_headline",
        "comparable": 28,
        "date": "2026-11-30",
@@ -2917,12 +3033,13 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 33,
-        "error": 4.8633
+        "hits": 34,
+        "error": 4.8658
        }
       ]
      },
      "counts": {
+      "margin_debt": 48,
       "us2y": 47,
       "sofr": 2,
       "us10y": 48,
@@ -2956,6 +3073,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 88,
      "counts": {
+      "margin_debt": 83,
       "us2y": 86,
       "sofr": 0,
       "us10y": 66,
@@ -3055,7 +3173,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -3146,6 +3264,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 24,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 19,
         "date": "2026-11-30",
@@ -3171,6 +3295,8 @@ export const longHistory={
         "id": "risk",
         "hits": 60,
         "error": 5.0734,
+        "better": 54,
+        "tied": 0,
         "upHits": 60,
         "predictedDown": 2
        },
@@ -3178,6 +3304,8 @@ export const longHistory={
         "id": "path",
         "hits": 60,
         "error": 4.9253,
+        "better": 55,
+        "tied": 0,
         "upHits": 59,
         "predictedDown": 4
        },
@@ -3185,15 +3313,19 @@ export const longHistory={
         "id": "trend",
         "hits": 61,
         "error": 4.7916,
+        "better": 53,
+        "tied": 0,
         "upHits": 61,
         "predictedDown": 1
        },
        {
         "id": "consensus",
-        "hits": 60,
-        "error": 5.1589,
-        "upHits": 60,
-        "predictedDown": 2
+        "hits": 59,
+        "error": 5.1677,
+        "better": 58,
+        "tied": 0,
+        "upHits": 59,
+        "predictedDown": 3
        }
       ]
      },
@@ -3221,7 +3353,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 7.2471
+        "error": 7.2308
        }
       ]
      }
@@ -3369,6 +3501,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "margin_debt",
+       "comparable": 22,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 11,
        "date": "2026-11-30",
@@ -3444,11 +3582,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 13,
-        "error": 6.7392
+        "error": 6.7782
        }
       ]
      },
      "counts": {
+      "margin_debt": 19,
       "us2y": 18,
       "sofr": 0,
       "us10y": 19,
@@ -3482,6 +3621,7 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 44,
      "counts": {
+      "margin_debt": 43,
       "us2y": 42,
       "sofr": 0,
       "us10y": 34,
@@ -3581,7 +3721,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -3672,6 +3812,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 23,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 19,
         "date": "2026-11-30",
@@ -3697,6 +3843,8 @@ export const longHistory={
         "id": "risk",
         "hits": 30,
         "error": 7.5972,
+        "better": 28,
+        "tied": 0,
         "upHits": 30,
         "predictedDown": 0
        },
@@ -3704,6 +3852,8 @@ export const longHistory={
         "id": "path",
         "hits": 30,
         "error": 7.7379,
+        "better": 30,
+        "tied": 0,
         "upHits": 30,
         "predictedDown": 0
        },
@@ -3711,15 +3861,19 @@ export const longHistory={
         "id": "trend",
         "hits": 29,
         "error": 7.5764,
+        "better": 27,
+        "tied": 0,
         "upHits": 29,
         "predictedDown": 1
        },
        {
         "id": "consensus",
-        "hits": 30,
-        "error": 8.0883,
-        "upHits": 30,
-        "predictedDown": 0
+        "hits": 29,
+        "error": 8.0873,
+        "better": 29,
+        "tied": 0,
+        "upHits": 29,
+        "predictedDown": 1
        }
       ]
      },
@@ -3747,7 +3901,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.8867
+        "error": 10.8539
        }
       ]
      }
@@ -3883,6 +4037,12 @@ export const longHistory={
        "previousDate": "2026-12-28"
       },
       {
+       "id": "margin_debt",
+       "comparable": 12,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31"
+      },
+      {
        "id": "pce_headline",
        "comparable": 11,
        "date": "2026-11-30",
@@ -3974,11 +4134,12 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 3,
-        "error": 5.9309
+        "error": 5.9885
        }
       ]
      },
      "counts": {
+      "margin_debt": 3,
       "us2y": 3,
       "sofr": 0,
       "us10y": 3,
@@ -4012,6 +4173,7 @@ export const longHistory={
      "from": "2001-03-22",
      "slots": 27,
      "counts": {
+      "margin_debt": 17,
       "us2y": 23,
       "sofr": 0,
       "us10y": 14,
@@ -4111,7 +4273,7 @@ export const longHistory={
       ],
       "cases": 26,
       "minimum": 13,
-      "groups": 5,
+      "groups": 6,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -4202,6 +4364,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "margin_debt",
+        "comparable": 20,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31"
+       },
+       {
         "id": "pce_headline",
         "comparable": 17,
         "date": "2026-11-30",
@@ -4227,6 +4395,8 @@ export const longHistory={
         "id": "risk",
         "hits": 19,
         "error": 10.7668,
+        "better": 18,
+        "tied": 0,
         "upHits": 19,
         "predictedDown": 0
        },
@@ -4234,6 +4404,8 @@ export const longHistory={
         "id": "path",
         "hits": 19,
         "error": 10.3186,
+        "better": 17,
+        "tied": 0,
         "upHits": 19,
         "predictedDown": 0
        },
@@ -4241,13 +4413,17 @@ export const longHistory={
         "id": "trend",
         "hits": 19,
         "error": 10.3344,
+        "better": 17,
+        "tied": 0,
         "upHits": 19,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 19,
-        "error": 10.9486,
+        "error": 10.7555,
+        "better": 19,
+        "tied": 0,
         "upHits": 19,
         "predictedDown": 0
        }
@@ -4277,7 +4453,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 27.4879
+        "error": 27.1296
        }
       ]
      },
@@ -4313,7 +4489,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.399
+       "error": 11.407
       },
       {
        "from": "2001-09-18",
@@ -4323,7 +4499,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 11.4684
+       "error": 11.4823
       },
       {
        "from": "2001-12-12",
@@ -4333,7 +4509,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.0664
+       "error": 11.023
       }
      ]
     }

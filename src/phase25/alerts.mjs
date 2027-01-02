@@ -1,4 +1,4 @@
-import {evaluate,maturityDay,maturityGap} from './records.mjs';
+import {approachingMaturity,evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -26,6 +26,14 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='dueNext'){
+  const latest=rows?.at(-1)?.date;
+  if(!latest||latest>now.toISOString().slice(0,10))return {hit:false,reason:'게시 종가 확인 대기'};
+  const due=issues.find(r=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon&&
+   r.created<=now.toISOString()&&approachingMaturity(r,rows));
+  return due?{hit:true,issueDate:due.date,reason:latest+' 게시 종가 기준 · '+due.date+' 전망 기준일 · 다음 거래일 '+maturityDay(due)+' 만기 예정 · 종가 확인 전'}:
+   {hit:false,reason:latest+' 게시 종가 기준 · 다음 거래일 만기인 연속 관측 전망 없음'};
+ }
  if(['maturity','excessError','missedDrop','missedRise'].includes(kind)){
   const {model,horizon}=condition;
   const end=rows?.at(-1);
