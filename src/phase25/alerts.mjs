@@ -1,4 +1,4 @@
-import {missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
@@ -104,14 +104,18 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
  }
- if(kind==='noFallCase'||kind==='windowSplit'||kind==='missedAll'){
+ if(kind==='outsidePool'||kind==='noFallCase'||kind==='windowSplit'||kind==='missedAll'){
   const end=rows?.at(-1),stamp=now.toISOString(),next=end&&nextIndexSession(end.date);
   const active=next&&stamp>=end.date+'T17:00:00.000Z'&&stamp<next+'T17:00:00.000Z';
   const issue=active&&issues.find(r=>r.symbol===symbol&&r.date===end.date&&r.created<=stamp&&
    horizons.includes(condition.horizon)&&r.horizon===condition.horizon&&issuedRank(r)?.rank===1&&
    !lateIssue(r)&&r.values[0]===end.close&&(kind==='windowSplit'?splitTop(savedWindow(r)):
+    kind==='outsidePool'?frozenPool(savedWindow(r))?.rank>3:
     kind==='missedAll'?r.values.at(-1)>=end.close&&missedAll(savedWindow(r)):
     r.values.at(-1)>end.close&&caseLabel(r)&&r.caseBalance.down===0));
+  if(kind==='outsidePool')return issue?
+   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
+   {hit:false,reason:'최신 발행 1위가 장기 비중복 모의 오차 4위 이하인 경우 대기 · 미기록 제외'};
   if(kind==='missedAll')return issue?
    {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · 기준 '+end.close.toFixed(2)+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+fallRecord(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
    {hit:false,reason:'최신 1위 상승·보합 전망 중 모의 하락 적중 0건 대기 · 하락 표본 없는 경우 제외'};

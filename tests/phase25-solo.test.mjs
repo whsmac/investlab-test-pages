@@ -1776,3 +1776,46 @@ test('new issue warning requires observed declines, no hits and a nonnegative ou
  r.values=[100,...Array(20).fill(95)];
  assert.equal(check(),false);
 });
+
+import {earlyIndex} from '../scripts/phase25-early-index.mjs';
+import {pooledStudy,frozenPool} from '../src/phase25/rank-window.mjs';
+
+test('early closes require concordance at both ends and stop at the original series',()=>{
+ const days=['2006-06-28','2006-06-29','2006-06-30','2006-07-03'];
+ const data=new Map(days.map((date,i)=>[date,100+i]));
+ const edge={date:days[3],value:103};
+ const r=earlyIndex(days,[data,data,new Map([[days[1],101.01]])],edge,'DJI',()=>42);
+ assert.equal(r.used,3);
+ assert.equal(r.pairs,1);
+ assert.equal(r.read(days[2]),undefined);
+ assert.deepEqual(r.read(days[3]).signs,[1]);
+ assert.equal(r.read('2006-07-05'),42);
+ assert.throws(()=>earlyIndex(days,[data,data],{...edge,value:102},'DJI',()=>42));
+});
+
+test('pooled ranks weight the two disjoint samples and are frozen for alerts and receipts',()=>{
+ for(const symbol of ['NDX','SPX'])for(const {h,comparison:c} of priorArchive[symbol].periods){
+  const pool=pooledStudy(symbol,h);
+  assert.ok(c.usage.dow>0&&c.usage.nasdaq>0);
+  for(const score of pool.scores){
+   const w=rankWindow(symbol,h,score.id,'2026-12-29');
+   assert.equal(frozenPool(w).error,score.error);
+   assert.equal(pool.n,c.n+w.n);
+  }
+ }
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const history={from:'2004-02-05',boundary:'2015-07-16',n:110,rank:5,past:{hits:0,falls:2},recent:{hits:0,falls:0}};
+ r.rankWindow={symbol:r.symbol,h:20,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:3,b:4,n:100,m:101,history};
+ const check=()=>decide({symbol:'NDX',kind:'outsidePool',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[r]).hit;
+ assert.equal(check(),false);
+ history.pooled={rank:3,error:3.1,hold:3,hits:130};
+ assert.equal(check(),false);
+ history.pooled.rank=4;
+ assert.equal(check(),true);
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([s.rankedLong,s.outside,s.outsideLoss],[1,1,1]);
+ history.pooled.hits=210;
+ assert.equal(check(),false);
+});

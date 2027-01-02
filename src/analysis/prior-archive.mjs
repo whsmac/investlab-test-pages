@@ -66,16 +66,16 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 76,
-              "error": 3.5886,
-              "fallHits": 4,
+              "error": 3.5848,
+              "fallHits": 5,
               "audit": {
-                "calls": 18,
+                "calls": 20,
                 "flat": 0,
                 "up": 86,
-                "upHits": 72,
+                "upHits": 71,
                 "none": 0,
-                "minority": 40,
-                "peak": 0.5910714285714287
+                "minority": 39,
+                "peak": 0.5919913419913422
               },
               "better": 73
             },
@@ -166,10 +166,12 @@ export const priorArchive={
             "us2y": 130,
             "usdkrw": 130,
             "sp500": 130,
+            "dow": 130,
             "sox": 130,
             "vix": 130,
             "cpi_headline": 45,
             "cpi_core": 45,
+            "nasdaq": 124,
             "hy_spread": 72,
             "margin_debt": 70,
             "m2": 53,
@@ -179,8 +181,6 @@ export const priorArchive={
             "pce_headline": 52,
             "pce_core": 52,
             "nasdaq100_forward_pe": 25,
-            "dow": 9,
-            "nasdaq": 9,
             "fed_treasuries": 2,
             "bank_reserves": 2,
             "tga": 2,
@@ -199,8 +199,6 @@ export const priorArchive={
             "cpi_headline": 23,
             "cpi_core": 23,
             "nasdaq100_forward_pe": 95,
-            "nasdaq": 95,
-            "dow": 95,
             "fed_assets": 94,
             "bank_reserves": 96,
             "tga": 96,
@@ -255,7 +253,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 33,
-              "error": 6.8063,
+              "error": 6.8123,
               "fallHits": 0,
               "audit": {
                 "calls": 1,
@@ -264,7 +262,7 @@ export const priorArchive={
                 "upHits": 33,
                 "none": 0,
                 "minority": 12,
-                "peak": 0.4476358444612412
+                "peak": 0.44707065627357306
               },
               "better": 32
             },
@@ -371,11 +369,13 @@ export const priorArchive={
             "us2y": 46,
             "usdkrw": 46,
             "sp500": 46,
+            "dow": 46,
             "sox": 46,
             "vix": 46,
             "hy_spread": 35,
             "cpi_headline": 21,
             "cpi_core": 21,
+            "nasdaq": 43,
             "margin_debt": 30,
             "m2": 18,
             "us10y": 18,
@@ -395,8 +395,6 @@ export const priorArchive={
             "pce_core": 31,
             "m2": 28,
             "nasdaq100_forward_pe": 40,
-            "nasdaq": 36,
-            "dow": 36,
             "fed_assets": 32,
             "bank_reserves": 34,
             "tga": 34,
@@ -453,7 +451,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 15,
-              "error": 9.6811,
+              "error": 9.7369,
               "fallHits": 0,
               "audit": {
                 "calls": 1,
@@ -462,7 +460,7 @@ export const priorArchive={
                 "upHits": 15,
                 "none": 0,
                 "minority": 6,
-                "peak": 0.3476340694006309
+                "peak": 0.3491033956505151
               },
               "better": 14
             },
@@ -569,11 +567,13 @@ export const priorArchive={
             "us2y": 22,
             "usdkrw": 22,
             "sp500": 22,
+            "dow": 22,
             "sox": 22,
             "hy_spread": 22,
             "vix": 22,
             "cpi_headline": 8,
             "cpi_core": 8,
+            "nasdaq": 21,
             "margin_debt": 21,
             "m2": 9,
             "us10y": 9,
@@ -593,8 +593,6 @@ export const priorArchive={
             "nasdaq100_forward_pe": 20,
             "cpi_headline": 6,
             "cpi_core": 6,
-            "nasdaq": 17,
-            "dow": 17,
             "fed_assets": 16,
             "bank_reserves": 16,
             "tga": 16,
@@ -681,7 +679,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 10,
-              "error": 15.5277,
+              "error": 15.5354,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -690,7 +688,7 @@ export const priorArchive={
                 "upHits": 10,
                 "none": 0,
                 "minority": 1,
-                "peak": 0.2186046511627907
+                "peak": 0.22018348623853212
               },
               "better": 9
             },
@@ -766,6 +764,8 @@ export const priorArchive={
             "usdkrw": 11,
             "sp500": 11,
             "vix": 11,
+            "nasdaq": 8,
+            "dow": 7,
             "cpi_headline": 4,
             "cpi_core": 4,
             "sox": 6,
@@ -785,14 +785,14 @@ export const priorArchive={
             "hy_spread": 7,
             "nasdaq100_futures": 9,
             "sox": 5,
+            "dow": 4,
             "pce_headline": 9,
             "pce_core": 9,
             "m2": 9,
+            "nasdaq": 2,
             "cpi_headline": 3,
             "cpi_core": 3,
             "nasdaq100_forward_pe": 9,
-            "nasdaq": 8,
-            "dow": 8,
             "fed_assets": 7,
             "bank_reserves": 7,
             "tga": 7,
@@ -850,19 +850,19 @@ export const priorArchive={
             },
             {
               "id": "consensus",
-              "hits": 79,
-              "error": 2.8563,
+              "hits": 80,
+              "error": 2.856,
               "fallHits": 6,
               "audit": {
-                "calls": 19,
+                "calls": 18,
                 "flat": 0,
                 "up": 86,
-                "upHits": 73,
+                "upHits": 74,
                 "none": 0,
                 "minority": 38,
-                "peak": 0.5612244897959183
+                "peak": 0.562171628721541
               },
-              "better": 79
+              "better": 80
             },
             {
               "id": "risk",
@@ -966,11 +966,13 @@ export const priorArchive={
             "sp500": 130,
             "us2y": 130,
             "usdkrw": 130,
+            "dow": 130,
             "nasdaq100": 130,
             "sox": 130,
             "vix": 130,
             "cpi_headline": 41,
             "cpi_core": 41,
+            "nasdaq": 124,
             "hy_spread": 72,
             "margin_debt": 66,
             "m2": 44,
@@ -993,8 +995,6 @@ export const priorArchive={
             "cpi_headline": 27,
             "cpi_core": 27,
             "nasdaq100_forward_pe": 119,
-            "nasdaq": 104,
-            "dow": 104,
             "fed_assets": 95,
             "bank_reserves": 98,
             "tga": 98,
@@ -1065,7 +1065,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 27,
-              "error": 5.356,
+              "error": 5.3535,
               "fallHits": 0,
               "audit": {
                 "calls": 3,
@@ -1074,7 +1074,7 @@ export const priorArchive={
                 "upHits": 27,
                 "none": 0,
                 "minority": 16,
-                "peak": 0.4843838727995457
+                "peak": 0.4869535750593018
               },
               "better": 27
             },
@@ -1164,12 +1164,14 @@ export const priorArchive={
             "sp500": 46,
             "us2y": 46,
             "usdkrw": 46,
+            "dow": 46,
             "nasdaq100": 46,
             "sox": 46,
             "vix": 46,
             "hy_spread": 39,
             "cpi_headline": 17,
             "cpi_core": 17,
+            "nasdaq": 43,
             "margin_debt": 35,
             "us10y": 18,
             "m2": 15,
@@ -1188,8 +1190,6 @@ export const priorArchive={
             "pce_core": 38,
             "m2": 31,
             "nasdaq100_forward_pe": 42,
-            "nasdaq": 36,
-            "dow": 36,
             "fed_assets": 32,
             "bank_reserves": 34,
             "tga": 34,
@@ -1278,7 +1278,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 15,
-              "error": 8.7201,
+              "error": 8.7322,
               "fallHits": 0,
               "audit": {
                 "calls": 1,
@@ -1287,7 +1287,7 @@ export const priorArchive={
                 "upHits": 15,
                 "none": 0,
                 "minority": 6,
-                "peak": 0.3229411764705882
+                "peak": 0.32213578500707213
               },
               "better": 15
             },
@@ -1361,12 +1361,14 @@ export const priorArchive={
             "sp500": 22,
             "us2y": 22,
             "usdkrw": 22,
+            "dow": 22,
             "nasdaq100": 22,
             "sox": 22,
             "hy_spread": 22,
             "vix": 22,
             "cpi_headline": 9,
             "cpi_core": 9,
+            "nasdaq": 21,
             "margin_debt": 20,
             "m2": 11,
             "us10y": 10,
@@ -1386,8 +1388,6 @@ export const priorArchive={
             "nasdaq100_forward_pe": 20,
             "cpi_headline": 5,
             "cpi_core": 5,
-            "nasdaq": 17,
-            "dow": 17,
             "fed_assets": 16,
             "bank_reserves": 16,
             "tga": 16,
@@ -1442,7 +1442,7 @@ export const priorArchive={
             {
               "id": "consensus",
               "hits": 10,
-              "error": 10.941,
+              "error": 10.9598,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -1451,7 +1451,7 @@ export const priorArchive={
                 "upHits": 10,
                 "none": 0,
                 "minority": 1,
-                "peak": 0.19642857142857142
+                "peak": 0.191044776119403
               },
               "better": 10
             },
@@ -1559,6 +1559,8 @@ export const priorArchive={
             "usdkrw": 11,
             "nasdaq100": 11,
             "vix": 11,
+            "nasdaq": 9,
+            "dow": 7,
             "sox": 6,
             "hy_spread": 5,
             "margin_debt": 5,
@@ -1578,14 +1580,14 @@ export const priorArchive={
             "hy_spread": 6,
             "nasdaq100_futures": 9,
             "sox": 5,
+            "dow": 4,
             "pce_headline": 10,
             "pce_core": 10,
             "m2": 9,
+            "nasdaq": 1,
             "cpi_headline": 5,
             "cpi_core": 5,
             "nasdaq100_forward_pe": 9,
-            "nasdaq": 8,
-            "dow": 8,
             "fed_assets": 7,
             "bank_reserves": 7,
             "tga": 7,
@@ -1597,5 +1599,19 @@ export const priorArchive={
         }
       }
     ]
+  },
+  "early": {
+    "nasdaq": {
+      "used": 3803,
+      "pairs": 3746,
+      "from": "1990-01-02",
+      "through": "2006-07-03"
+    },
+    "dow": {
+      "used": 3492,
+      "pairs": 3134,
+      "from": "1990-01-02",
+      "through": "2006-07-03"
+    }
   }
 };

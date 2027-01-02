@@ -46,7 +46,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 84,
-              "error": 3.9811,
+              "error": 3.981,
               "fallHits": 5,
               "audit": {
                 "calls": 15,
@@ -55,7 +55,7 @@ export const factorArchive={
                 "upHits": 79,
                 "none": 0,
                 "minority": 44,
-                "peak": 0.6681614349775786
+                "peak": 0.6668329177057357
               },
               "better": 78
             },
@@ -198,6 +198,8 @@ export const factorArchive={
             "wti": 137,
             "nasdaq100_futures": 134,
             "sp500": 138,
+            "dow": 138,
+            "nasdaq": 138,
             "sox": 138,
             "hy_spread": 138,
             "vix": 138,
@@ -205,8 +207,6 @@ export const factorArchive={
             "nasdaq100_forward_pe": 112,
             "pce_headline": 120,
             "pce_core": 120,
-            "dow": 102,
-            "nasdaq": 102,
             "fed_assets": 94,
             "fed_treasuries": 96,
             "bank_reserves": 96,
@@ -217,8 +217,6 @@ export const factorArchive={
             "btc": 72
           },
           "short": {
-            "nasdaq": 36,
-            "dow": 36,
             "btc": 66,
             "fed_assets": 43,
             "bank_reserves": 41,
@@ -386,7 +384,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 33,
-              "error": 6.1537,
+              "error": 6.1533,
               "fallHits": 0,
               "audit": {
                 "calls": 2,
@@ -395,7 +393,7 @@ export const factorArchive={
                 "upHits": 33,
                 "none": 0,
                 "minority": 12,
-                "peak": 0.4144843568945538
+                "peak": 0.4134279730044217
               },
               "better": 33
             },
@@ -490,6 +488,8 @@ export const factorArchive={
             "wti": 47,
             "nasdaq100_futures": 46,
             "sp500": 47,
+            "dow": 47,
+            "nasdaq": 47,
             "sox": 47,
             "hy_spread": 47,
             "vix": 47,
@@ -500,8 +500,6 @@ export const factorArchive={
             "fed_treasuries": 31,
             "bank_reserves": 31,
             "tga": 31,
-            "dow": 33,
-            "nasdaq": 33,
             "cpi_headline": 20,
             "cpi_core": 20,
             "fed_assets": 27,
@@ -509,8 +507,6 @@ export const factorArchive={
             "btc": 16
           },
           "short": {
-            "nasdaq": 14,
-            "dow": 14,
             "btc": 31,
             "fed_assets": 20,
             "bank_reserves": 16,
@@ -752,7 +748,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 8.7553,
+              "error": 8.7565,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -761,7 +757,7 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.32572349995756605
+                "peak": 0.326986544808327
               },
               "better": 15
             }
@@ -776,6 +772,8 @@ export const factorArchive={
             "wti": 23,
             "nasdaq100_futures": 23,
             "sp500": 23,
+            "dow": 23,
+            "nasdaq": 23,
             "sox": 23,
             "hy_spread": 23,
             "vix": 23,
@@ -785,8 +783,6 @@ export const factorArchive={
             "nasdaq100_forward_pe": 16,
             "cpi_headline": 8,
             "cpi_core": 8,
-            "dow": 13,
-            "nasdaq": 13,
             "fed_assets": 10,
             "fed_treasuries": 11,
             "bank_reserves": 11,
@@ -795,8 +791,6 @@ export const factorArchive={
             "sp500_forward_pe": 2
           },
           "short": {
-            "nasdaq": 10,
-            "dow": 10,
             "btc": 19,
             "fed_assets": 13,
             "bank_reserves": 12,
@@ -1006,7 +1000,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 9,
-              "error": 12.6797,
+              "error": 12.7568,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -1015,7 +1009,7 @@ export const factorArchive={
                 "upHits": 9,
                 "none": 0,
                 "minority": 2,
-                "peak": 0.2950626959247649
+                "peak": 0.2912735849056604
               },
               "better": 9
             },
@@ -1062,6 +1056,8 @@ export const factorArchive={
             "wti": 11,
             "nasdaq100_futures": 11,
             "sp500": 11,
+            "dow": 11,
+            "nasdaq": 11,
             "sox": 11,
             "hy_spread": 11,
             "vix": 11,
@@ -1074,13 +1070,9 @@ export const factorArchive={
             "fed_treasuries": 2,
             "bank_reserves": 2,
             "tga": 2,
-            "dow": 2,
-            "nasdaq": 2,
             "fed_assets": 1
           },
           "short": {
-            "nasdaq": 9,
-            "dow": 9,
             "btc": 11,
             "fed_assets": 10,
             "bank_reserves": 9,
@@ -1264,7 +1256,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 87,
-              "error": 2.9719,
+              "error": 2.9702,
               "fallHits": 1,
               "audit": {
                 "calls": 5,
@@ -1273,7 +1265,7 @@ export const factorArchive={
                 "upHits": 86,
                 "none": 0,
                 "minority": 48,
-                "peak": 0.5377276010187404
+                "peak": 0.5388502602682472
               },
               "better": 84
             },
@@ -1351,6 +1343,8 @@ export const factorArchive={
             "usdkrw": 137,
             "wti": 135,
             "nasdaq100_futures": 134,
+            "dow": 139,
+            "nasdaq": 139,
             "nasdaq100": 139,
             "sox": 139,
             "hy_spread": 137,
@@ -1365,14 +1359,10 @@ export const factorArchive={
             "fed_treasuries": 58,
             "bank_reserves": 58,
             "tga": 58,
-            "dow": 70,
-            "nasdaq": 70,
             "btc": 37,
             "sp500_forward_pe": 25
           },
           "short": {
-            "nasdaq": 69,
-            "dow": 69,
             "pce_headline": 6,
             "pce_core": 6,
             "btc": 102,
@@ -1590,7 +1580,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 34,
-              "error": 4.6985,
+              "error": 4.6981,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -1599,7 +1589,7 @@ export const factorArchive={
                 "upHits": 34,
                 "none": 0,
                 "minority": 13,
-                "peak": 0.4621586755536443
+                "peak": 0.4625828522557194
               },
               "better": 33
             },
@@ -1644,6 +1634,8 @@ export const factorArchive={
             "us10y": 47,
             "usdkrw": 46,
             "nasdaq100_futures": 46,
+            "dow": 47,
+            "nasdaq": 47,
             "nasdaq100": 47,
             "sox": 47,
             "hy_spread": 47,
@@ -1655,8 +1647,6 @@ export const factorArchive={
             "cpi_headline": 19,
             "cpi_core": 19,
             "nasdaq100_forward_pe": 31,
-            "dow": 21,
-            "nasdaq": 21,
             "fed_assets": 14,
             "fed_treasuries": 16,
             "bank_reserves": 16,
@@ -1666,8 +1656,6 @@ export const factorArchive={
           },
           "short": {
             "wti": 2,
-            "nasdaq": 26,
-            "dow": 26,
             "btc": 40,
             "fed_assets": 33,
             "bank_reserves": 31,
@@ -1909,7 +1897,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 6.2594,
+              "error": 6.2719,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -1918,7 +1906,7 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.3165294607344371
+                "peak": 0.31645919778699866
               },
               "better": 16
             }
@@ -1932,6 +1920,8 @@ export const factorArchive={
             "usdkrw": 22,
             "wti": 23,
             "nasdaq100_futures": 23,
+            "dow": 23,
+            "nasdaq": 23,
             "nasdaq100": 23,
             "sox": 23,
             "hy_spread": 23,
@@ -1942,8 +1932,6 @@ export const factorArchive={
             "cpi_headline": 11,
             "cpi_core": 11,
             "nasdaq100_forward_pe": 13,
-            "dow": 10,
-            "nasdaq": 10,
             "fed_assets": 8,
             "fed_treasuries": 8,
             "bank_reserves": 8,
@@ -1952,8 +1940,6 @@ export const factorArchive={
             "btc": 3
           },
           "short": {
-            "nasdaq": 13,
-            "dow": 13,
             "btc": 20,
             "fed_assets": 15,
             "bank_reserves": 15,
@@ -2195,7 +2181,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 8,
-              "error": 9.2552,
+              "error": 9.2437,
               "fallHits": 0,
               "audit": {
                 "calls": 0,
@@ -2204,7 +2190,7 @@ export const factorArchive={
                 "upHits": 8,
                 "none": 0,
                 "minority": 3,
-                "peak": 0.1774924471299094
+                "peak": 0.17928832116788326
               },
               "better": 8
             }
@@ -2217,6 +2203,8 @@ export const factorArchive={
             "us10y": 11,
             "usdkrw": 11,
             "nasdaq100_futures": 10,
+            "dow": 11,
+            "nasdaq": 11,
             "nasdaq100": 11,
             "sox": 11,
             "hy_spread": 11,
@@ -2231,14 +2219,10 @@ export const factorArchive={
             "fed_assets": 2,
             "fed_treasuries": 2,
             "bank_reserves": 2,
-            "tga": 2,
-            "dow": 2,
-            "nasdaq": 2
+            "tga": 2
           },
           "short": {
             "wti": 2,
-            "nasdaq": 9,
-            "dow": 9,
             "btc": 11,
             "fed_assets": 9,
             "bank_reserves": 9,
@@ -2316,5 +2300,19 @@ export const factorArchive={
         ]
       }
     ]
+  },
+  "early": {
+    "nasdaq": {
+      "used": 3803,
+      "pairs": 3746,
+      "from": "1990-01-02",
+      "through": "2006-07-03"
+    },
+    "dow": {
+      "used": 3492,
+      "pairs": 3134,
+      "from": "1990-01-02",
+      "through": "2006-07-03"
+    }
   }
 };

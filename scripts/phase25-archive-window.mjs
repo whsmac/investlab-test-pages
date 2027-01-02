@@ -1,3 +1,4 @@
+import {extendIndices} from './phase25-early-index.mjs';
 import {factorStudy} from './phase25-factor-archive.mjs';
 import {dailyInputs} from './phase25-daily-inputs.mjs';
 import {archiveLeaders} from './phase25-archive-leaders.mjs';
@@ -86,6 +87,9 @@ readers.set('srf',srf.read);
 const shifted=process.argv[4]==='--shifted';
 const prior=process.argv[4]==='--prior-nine';
 const replays=prior||shifted||process.argv[4]==='--nine'?new Map():null;
+// Keep the earlier diagnostic editions reproducible. Only the common nine
+// comparison uses the independently reconciled index extension.
+const early=replays?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -220,6 +224,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
 }
 if(replays){
  const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior);
+ data.early=early;
  console.log((prior?'export const priorArchive=':shifted?'export const shiftedArchive=':'export const factorArchive=')+JSON.stringify(data,null,2)+';');
 }
 else console.log((dailyOnly?'export const dailyInputs=':leaders?'export const archiveLeaders=':'export const archiveWindow=')+JSON.stringify(report,null,1)+';');

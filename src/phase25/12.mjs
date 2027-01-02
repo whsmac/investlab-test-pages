@@ -1,4 +1,4 @@
-import {missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {frozenPool,missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
 import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
@@ -74,7 +74,7 @@ export function render(root,market){
      if(!w)continue;
      el(item,'small',r.model+' · '+windowText(w));
      if(marginText(w))el(item,'small',marginText(w));
-     const focused=focus==='windowSplit'&&splitTop(w)||focus==='missedAll'&&missedAll(w)&&r.values.at(-1)>=r.values[0];
+     const focused=focus==='outsidePool'&&frozenPool(w)?.rank>3||focus==='windowSplit'&&splitTop(w)||focus==='missedAll'&&missedAll(w)&&r.values.at(-1)>=r.values[0];
      if(focused&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
       schedule.open=true;
       requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
@@ -191,6 +191,7 @@ export function render(root,market){
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
     if(g.compared)el(panel,'small','발행 당시 두 모의 구간 모두 종가 유지보다 오차가 작았던 '+(g.bothBetter??0)+'/'+g.compared+'건 · 그중 실제 만기 오차가 더 컸던 경우 '+(g.bothReversed??0)+'건');
+    if(g.rankedLong)el(panel,'small','발행 당시 장기 비중복 모의 오차 4위 이하 '+(g.outside??0)+'/'+g.rankedLong+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+(g.outsideLoss??0)+'건');
     if(g.unprovenFalls)el(panel,'small','발행 당시 비중복 모의에서 하락을 한 번도 맞히지 못한 경우 · 실제 하락 '+g.unprovenFalls+'건 중 '+g.repeatMiss+'건 미포착');
     if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
     if(g.priorBetter)el(panel,'small','발행 당시 모의 평균 오차가 종가 유지보다 작았던 '+g.priorBetter+'건 중 실제 오차가 더 컸던 경우 '+g.reversed+'건 · 당시 오차 미기록분 제외');

@@ -1,7 +1,7 @@
 import {collateral} from '../analysis/srf-collateral.mjs';
 import {priorArchive} from '../analysis/prior-archive.mjs';
 import {rrpReview} from '../analysis/rrp-review.mjs';
-import {holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
+import {pooledStudy,holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
 import {shiftedArchive} from '../analysis/shifted-archive.mjs';
 import {balanceLabel} from './direction-balance.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
@@ -58,13 +58,20 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
      const history=fold(nine,'이전 구간 추가 · 비중복 공통 만기 '+(c.n+past.n)+'건');
      el(history,'small',prior.from+' → '+prior.asOf+' · 이전 '+past.n+'건 + 기준 '+c.n+'건 · 앞당긴 구간은 중복으로 제외');
      el(history,'p','이전 구간 종가 유지 오차 '+past.hold+'% · 하락 '+past.falls+'건 · 기준 구간 하락 '+c.falls+'건');
-     for(const r of past.scores){
+     const combined=pooledStudy(symbol,v.h);
+     el(history,'small','비중복 만기 수로 가중한 평균 절대 오차율 추정 순 · 종가 유지 '+combined.hold+'% · 동률은 방향 적중 순');
+     for(const score of combined.scores){
+      const r=past.scores.find(s=>s.id===score.id);
       const now=c.scores.find(s=>s.id===r.id);
-      el(history,'strong',models[r.id]+' · 이전 '+windowRank(past,r.id)+'위 → 기준 '+windowRank(c,r.id)+'위');
+      el(history,'strong',windowRank(combined,r.id)+'위 '+models[r.id]+' · 합산 오차 '+score.error+'% · 이전 '+windowRank(past,r.id)+'위 → 기준 '+windowRank(c,r.id)+'위');
       el(history,'small','이전 오차 '+r.error+'% · 방향 적중 '+r.hits+'/'+past.n+'건 · 하락 적중 '+r.fallHits+'/'+past.falls+'건');
       el(history,'p','두 구간 합계 · 방향 적중 '+(r.hits+now.hits)+'/'+(past.n+c.n)+'건 · 하락 적중 '+(r.fallHits+now.fallHits)+'/'+(past.falls+c.falls)+'건');
      }
      const audit=fold(history,'이전 구간 v3 지표별 사용 횟수');
+     for(const [id,name] of [['dow','다우'],['nasdaq','나스닥 종합']]){
+      const a=priorArchive.early[id];
+      el(audit,'small',name+' · '+a.from+' ~ '+a.through+' 공개 재게시 보고 종가 · 판본 대조 일치 '+a.used+'일 · 연속 '+a.pairs+'쌍 · 소수 둘째 자리 불일치 제외');
+     }
      el(audit,'small','참고는 비교 이력 부족 · 보류는 관측 쌍 또는 보관 자료 부족');
      for(const {id,label} of trackerDefinitions){
       const used=past.usage[id]??0,ref=past.short[id]??0;

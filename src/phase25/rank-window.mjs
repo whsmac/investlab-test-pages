@@ -11,6 +11,21 @@ export function windowRank(group,id){
  return 1+group.scores.filter(r=>r.error<row.error||r.error===row.error&&r.hits>row.hits).length;
 }
 
+// Pool disjoint maturities only. The source means were rounded to four
+// decimals, so this is an estimated rank, not a live selection score.
+export function pooledStudy(symbol,h){
+ const base=factorArchive[symbol],prior=priorArchive[symbol]?.periods.find(p=>p.h===h);
+ const a=prior?.comparison,b=base?.periods.find(p=>p.h===h)?.comparison;
+ if(!a?.n||!b?.n||prior.asOf!==base.from||a.scores.length!==9||b.scores.length!==9)return;
+ const n=a.n+b.n;
+ const mean=(x,y)=>Number(((x*a.n+y*b.n)/n).toFixed(4));
+ const scores=a.scores.map(r=>{
+  const t=b.scores.find(v=>v.id===r.id);
+  return {id:r.id,error:mean(r.error,t.error),hits:r.hits+t.hits,fallHits:r.fallHits+t.fallHits};
+ }).sort((x,y)=>x.error-y.error||y.hits-x.hits);
+ return {n,hold:mean(a.hold,b.hold),scores};
+}
+
 export function rankWindow(symbol,h,id,date){
  const original=factorArchive[symbol],other=shiftedArchive[symbol]?.periods.find(p=>p.h===h);
  if(!original||!other||date<original.asOf||other.asOf>=original.asOf)return;
@@ -19,7 +34,10 @@ export function rankWindow(symbol,h,id,date){
  const prior=priorArchive[symbol]?.periods.find(p=>p.h===h);
  const stats=prior?.comparison,rank=windowRank(stats,id);
  const record=(sample)=>({falls:sample.falls,hits:sample.scores.find(r=>r.id===id).fallHits});
- const history=rank&&prior.asOf===original.from?{from:prior.from,boundary:prior.asOf,rank,n:stats.n,
+ const combined=pooledStudy(symbol,h);
+ const score=combined?.scores.find(r=>r.id===id);
+ const pooled=score?{rank:windowRank(combined,id),error:score.error,hits:score.hits,hold:combined.hold}:undefined;
+ const history=rank&&prior.asOf===original.from?{pooled,from:prior.from,boundary:prior.asOf,rank,n:stats.n,
   past:record(stats),recent:record(base)}:undefined;
  if(a&&b)return {history,symbol,h,model:models[id],date,asOf:original.asOf,earlier:other.asOf,a,b,n:base.n,m:shift.n,margins:holdMargins(base,shift,id)};
 }
@@ -43,6 +61,17 @@ export function separateHistory(w){
  if(!valid(x.past,x.n)||!valid(x.recent,w.n))return;
  return {hits:x.past.hits+x.recent.hits,falls:x.past.falls+x.recent.falls,n:x.n+w.n};
 }
+export function frozenPool(w){
+ const summary=separateHistory(w),p=w?.history?.pooled;
+ if(!summary||!p||!Number.isInteger(p.rank)||p.rank<1||p.rank>9||
+    !Number.isInteger(p.hits)||p.hits<summary.hits||p.hits>summary.n-summary.falls+summary.hits||
+    ![p.error,p.hold].every(v=>Number.isFinite(v)&&v>=0))return;
+ return p;
+}
+export function pooledText(w){
+ const p=frozenPool(w);
+ return p?'비중복 모의 오차 '+p.rank+'위 · 추정 평균 '+p.error+'% / 종가 유지 '+p.hold+'% · 방향 적중 '+p.hits+'/'+(w.n+w.history.n)+'건':'';
+}
 export function missedAll(w){
  const r=separateHistory(w);
  return !!r&&r.falls>0&&r.hits===0;
@@ -53,7 +82,7 @@ export function fallRecord(w){
  return '비중복 모의 '+r.n+'건 · '+(r.falls?'하락 적중 '+r.hits+'/'+r.falls+'건':'하락 표본 없음');
 }
 export function windowText(w){
- return '아홉 후보 모의 오차 순위 · '+w.asOf+' 종료 '+w.a+'위 ('+w.n+'건) / '+w.h/2+'거래일 앞당긴 '+w.earlier+' 종료 '+w.b+'위 ('+w.m+'건)'+(separateHistory(w)?' · '+w.history.boundary+' 종료 이전 구간 '+w.history.rank+'위 · '+fallRecord(w):'');
+ return '아홉 후보 모의 오차 순위 · '+w.asOf+' 종료 '+w.a+'위 ('+w.n+'건) / '+w.h/2+'거래일 앞당긴 '+w.earlier+' 종료 '+w.b+'위 ('+w.m+'건)'+(separateHistory(w)?' · '+w.history.boundary+' 종료 이전 구간 '+w.history.rank+'위 · '+fallRecord(w)+(pooledText(w)?' · '+pooledText(w):''):'');
 }
 
 // Both historical comparisons have overlapping dates. Never pool their samples.
