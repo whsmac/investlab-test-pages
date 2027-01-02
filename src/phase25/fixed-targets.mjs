@@ -26,12 +26,18 @@ export function targetWindow(t){
 
 // Date-only publications become eligible at the next observed session.
 export function fixedTargets(targets,history,symbol,h){
+ if(!horizons.includes(h))return [];
  const origins=new Map();
  for(const t of targets){
   if(t.index!==symbol||t.precision==='year-end'||!validDay(t.target)||!validDay(t.published)||
      !validDay(t.date)||t.date>t.published||typeof t.source!=='string'||!t.source.trim()||!Number.isFinite(t.level)||t.level<=0)continue;
-  const i=history.findIndex(r=>r.date>t.published);
-  if(i<=0||history[i+h]?.date!==t.target||!history.slice(i,i+h+1).every((r,j)=>consecutiveIndexCloses(history[i+j-1],r,7)))continue;
+  const {base,dates}=targetWindow(t);
+  if(!base||dates.find(d=>d.h===h)?.day!==t.target)continue;
+  const i=history.findIndex(r=>r.date===base);
+  // The calendar identifies the base even when it is the first stored close.
+  if(i<0||history[i+h]?.date!==t.target)continue;
+  if(!history.slice(i+1,i+h+1).every((r,j)=>consecutiveIndexCloses(history[i+j],r,7)&&
+   nextIndexSession(history[i+j].date)===r.date))continue;
   if(!origins.has(i))origins.set(i,new Map());
   const quotes=origins.get(i),key=t.source.trim().toLowerCase();
   if(!quotes.has(key))quotes.set(key,t.level);
@@ -43,8 +49,18 @@ export function fixedTargets(targets,history,symbol,h){
   if(!levels.length)continue;
   const n=levels.length,estimate=(levels[Math.floor(n/2)]+levels[Math.floor((n-1)/2)])/2;
   const base=history[i].close,end=history[i+h].close;
-  samples.push({date:history[i].date,target:history[i+h].date,estimate,end,
+  samples.push({base,sources:n,date:history[i].date,target:history[i+h].date,estimate,end,
    correct:Math.sign(estimate-base)===Math.sign(end-base),error:100*Math.abs(estimate/end-1),hold:100*Math.abs(base/end-1)});
  }
- return samples;
+ return samples.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+
+// Earliest eligible origin wins. The prior target close may be the next base.
+export function distinctTargets(samples){
+ const selected=[];
+ for(const row of [...samples].sort((a,b)=>a.date.localeCompare(b.date))){
+  if(!selected.length||row.date>=selected.at(-1).target)selected.push(row);
+ }
+ return selected;
 }

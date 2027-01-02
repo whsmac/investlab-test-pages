@@ -1,4 +1,4 @@
-import {esUpdatesUrl} from './archived-reports.mjs';
+import {esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
 import {reboundText} from './issue-trend.mjs';
 import {breadthText} from './input-breadth.mjs';
 import {archiveWindow} from '../analysis/archive-window.mjs';
@@ -11,7 +11,7 @@ import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
-import {fixedTargets,targetWindow} from './fixed-targets.mjs';
+import {fixedTargets,targetWindow,distinctTargets} from './fixed-targets.mjs';
 import {modelRoles,inputEvidence} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -70,6 +70,13 @@ export function priorities(host,market,symbol){
    const link=el(note,'a','갱신 시각 출처 ↗');
    link.href=esUpdatesUrl;link.target='_blank';link.rel='noopener noreferrer';
   }
+  if(symbol==='NDX'){
+   const note=el(section,'small','기관 수급은 CFTC NQ 209742 자산운용사 순계약의 주간 증감 방향입니다. 2023-07-11~2026-11-24 보고값에 ES와 나스닥 통합 계약의 공통 갱신 다음 날을 적용한 사후 추정입니다. 통합 계약 수치는 제외했고 NQ 최초 공표 시각 미확인으로 실제 발행에는 쓰지 않습니다. ');
+   for(const [label,url] of [['ES 갱신 기록',esUpdatesUrl],['통합 계약 갱신 기록',nqTimingUrl]]){
+    const link=el(note,'a',label+' ↗ ');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
   for(const {id,n,frequency,breadth} of periods){
    const count=Object.keys(frequency).length;
    const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
@@ -77,7 +84,7 @@ export function priorities(host,market,symbol){
    const inputs=panel(section,'archive-'+id,title+' · 누적 지표 '+count+'/47개');
    el(inputs,'p',breadthText(breadth));
    el(inputs,'small','각 지표가 직접 쓰인 모의 표본 수 · 같은 날 모두 쓰인 수와 다를 수 있습니다.');
-   for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',(def.id==='institutional_buying'?'기관 수급 · ES 순계약 방향 추정':def.label)+' · '+frequency[def.id]+'/'+n+'건');
+   for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',(def.id==='institutional_buying'?'기관 수급 · '+(symbol==='NDX'?'NQ':'ES')+' 순계약 방향 추정':def.label)+' · '+frequency[def.id]+'/'+n+'건');
   }
   for(const [title,v] of [['같은 지수 구간',same],['지수 이력 확대 전후',depth],['장기 이력 전체 표본',long]]){
    if(!v.n)continue;
@@ -358,7 +365,12 @@ export function priorities(host,market,symbol){
     const mean=key=>fmt(checks.reduce((n,r)=>n+r[key],0)/checks.length);
     const box=fold(detail,periodLabel(h)+' · '+(checks.length?'방향 '+checks.filter(r=>r.correct).length+'/'+checks.length+' · 오차 '+mean('error')+'% / 종가 유지 '+mean('hold')+'%':'평가 보류'));
     if(!checks.length)el(box,'p','공개일과 정확한 목표일 및 만기 종가가 일치하는 자료 없음');
-    for(const r of checks)el(box,'p',r.date+' → '+r.target+' · 기관 중앙값 추정 '+fmt(r.estimate)+' · Yahoo Finance 보고 종가 '+fmt(r.end));
+    if(checks.length){
+     const separate=distinctTargets(checks);
+     const avg=key=>fmt(separate.reduce((n,r)=>n+r[key],0)/separate.length);
+     el(box,'small','비중복 방향 적중 '+separate.filter(r=>r.correct).length+'/'+separate.length+' · 오차 '+avg('error')+'% / 종가 유지 '+avg('hold')+'% · 중복 제외 '+(checks.length-separate.length)+'건');
+    }
+    for(const r of checks)el(box,'p',r.date+' → '+r.target+' · 기준 종가 '+fmt(r.base)+' · 기관 '+r.sources+'곳 중앙값 추정 '+fmt(r.estimate)+' · Yahoo Finance 보고 종가 '+fmt(r.end));
    }
    continue;
   }

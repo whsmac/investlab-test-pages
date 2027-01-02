@@ -887,7 +887,7 @@ test('SPX simulation uses adjacent ES net reports only after both PRE updates',(
  assert.equal(read('2026-12-07').estimated,true);
  assert.equal(read('2026-12-12'),undefined);
  assert.equal(esPairs([{...first,updated:null},next])('2026-12-07'),undefined);
- assert.equal(archiveWindow.NDX[20].periods[1].frequency.institutional_buying,undefined);
+ assert.equal(archiveWindow.NDX[20].periods[1].frequency.institutional_buying,12);
  assert.equal(archiveWindow.SPX[20].periods[1].frequency.institutional_buying,10);
 });
 test('only observed rebound alerts at frozen thresholds survive into the maturity review',()=>{
@@ -910,4 +910,44 @@ test('only observed rebound alerts at frozen thresholds survive into the maturit
  assert.match(status(),/변경/);
  assert.deepEqual(observedSummary(outcomes()),[]);
  assert.equal(observeRebound(store,check(3),new Date(rows.at(-1).date+'T17:00:00Z')),undefined);
+});
+
+import {nqPairs} from '../scripts/phase25-tff-pairs.mjs';
+import {distinctTargets} from '../src/phase25/fixed-targets.mjs';
+import {changedVerdicts} from '../src/phase25/maturity-revisions.mjs';
+test('NQ mock estimates require the mini contract and common update timestamps',()=>{
+ const data={contract:'209742',firstPublished:null,rows:[
+  {date:'2026-11-17',updated:'2026-11-20T20:30:08Z',net:82900},
+  {date:'2026-11-24',updated:'2026-11-30T20:30:29Z',net:86470}]};
+ assert.throws(()=>nqPairs({...data,contract:'20974+'}));
+ assert.equal(nqPairs(data)('2026-11-30'),undefined);
+ assert.deepEqual(nqPairs(data)('2026-12-01').signs,[1]);
+ data.rows[0].updated=null;
+ assert.equal(nqPairs(data)('2026-12-01'),undefined);
+});
+test('fixed institutional targets reject weekend substitutions and distinguish shared boundaries',()=>{
+ const series=rows.map(r=>({...r}));
+ while(series.length<42)series.push({date:nextIndexSession(series.at(-1).date),close:100});
+ const targets=[20,1,0].map(i=>({index:'NDX',source:'A',level:105,date:series[i].date,published:series[i].date,target:series[i+21].date}));
+ const scored=fixedTargets(targets,series,'NDX',20);
+ assert.equal(scored.length,3);
+ assert.deepEqual(fixedTargets(targets,series.slice(1),'NDX',20),scored);
+ assert.deepEqual(distinctTargets(scored).map(v=>v.date),[series[1].date,series[21].date]);
+ const weekend=[...series.slice(0,5),{date:'2026-03-07',close:100},...series.slice(5)];
+ assert.deepEqual(fixedTargets([{...targets[2],target:weekend[21].date}],weekend,'NDX',20),[]);
+});
+test('revision alert compares with original maturity and clears on reversion',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const now=new Date('2026-06-01'),condition={kind:'revisionImpact',model:record.model,symbol:'NDX',horizon:20};
+ function check(close){
+  const indices=new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]]);
+  const list=settleIssues(store,[record],indices,now);
+  assert.equal(changedVerdicts(list,new Date('2026-05-31')).length,0);
+  return decide(condition,{indices},[],now,[record],list);
+ }
+ assert.equal(check(104).hit,false);
+ assert.equal(check(103).hit,false);
+ assert.equal(check(106).hit,true);
+ assert.match(check(95).reason,/방향 적중 → 불일치/);
+ assert.equal(check(104).hit,false);
 });

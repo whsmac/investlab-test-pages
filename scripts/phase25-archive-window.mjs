@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
 import {historicalReaders,replayConsensus,releaseMoney,agreedAssets} from './phase25-extended-consensus.mjs';
-import {esPairs} from './phase25-tff-pairs.mjs';
+import {esPairs,nqPairs} from './phase25-tff-pairs.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
@@ -24,6 +24,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  if(symbol==='SPX'){
   const data=JSON.parse(readFileSync(process.argv[3]+'/tff252/updates261.json','utf8'));
   scoped.set('institutional_buying',esPairs(data.rows));
+ }else if(symbol==='NDX'){
+  scoped.set('institutional_buying',nqPairs(JSON.parse(readFileSync(process.argv[3]+'/tff252/nq262.json','utf8'))));
  }
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');

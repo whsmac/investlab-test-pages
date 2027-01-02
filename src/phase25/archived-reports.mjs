@@ -51,3 +51,4 @@ export function priorReview(id,asOf){
 
 export const esUpdatesUrl='https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/a78b7dc56ce1027629892a6e6852f479ce2571c0';
 export const tffSampleUrl='https://api.github.com/repos/y0ngha/siglens/git/blobs/fe7713faeee5512bd23a9b00fc6f01d4e2d2f1a8';
+export const nqTimingUrl='https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/c9a0782c11cade5a0e229b0c35e28c2e46084b35';

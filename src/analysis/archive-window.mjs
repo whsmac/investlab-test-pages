@@ -181,6 +181,7 @@ export const archiveWindow={
       "pce_core": 23,
       "cpi_headline": 12,
       "cpi_core": 12,
+      "institutional_buying": 12,
       "fed_target_range": 1,
       "btc_etf": 9
      },
@@ -188,8 +189,8 @@ export const archiveWindow={
       "n": 30,
       "inputs": [
        21,
-       25.5,
-       28
+       26,
+       29
       ],
       "groups": [
        5,
@@ -254,7 +255,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3436
+      "error": 3.3464
      }
     ],
     "up": 21,
@@ -271,7 +272,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4437
+       "error": 4.4498
       }
      ]
     }
@@ -284,7 +285,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3436
+      "error": 3.3464
      },
      {
       "id": "extended",
@@ -301,7 +302,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4437
+       "error": 4.4498
       },
       {
        "id": "extended",

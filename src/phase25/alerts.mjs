@@ -1,3 +1,4 @@
+import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
@@ -131,6 +132,15 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
      (worst.trace.first?' · 현재 조건 재현 첫 도달 '+worst.trace.first+' · 총 '+worst.trace.count+'거래일':'')+' · 만기 성과 제외':
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
+ }
+ if(kind==='revisionImpact'){
+  const scoped=settlements.filter(({record:r})=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon);
+  if(!scoped.length)return {hit:false,reason:'해당 모델과 기간의 최초 만기 종가 확인 대기'};
+  const changes=changedVerdicts(scoped,now);
+  if(!changes.length&&scoped.some(v=>v.status==='재대조 보류'))return {hit:false,reason:'재대조 보류 중인 만기 기록이 있습니다. 화면 12에서 연속 종가를 확인하세요.'};
+  if(!changes.length)return {hit:false,reason:'최초 만기 종가 대비 현재 방향 적중 또는 종가 유지 대비 오차 판정 변경 없음 · 만기 일치 여부는 12에서 확인'};
+  const {receipt,revision,impact}=changes[0];
+  return {hit:true,issueDate:receipt.record.date,reason:'판정 변경 '+changes.length+'건 · 최근 확인 '+receipt.date+' 만기 Yahoo Finance 보고 종가 '+receipt.close.toFixed(2)+' → '+revision.close.toFixed(2)+' · '+impact.text+' · 최초 기록 유지'};
  }
  if(kind==='dueNext'){
   const latest=rows?.at(-1)?.date;

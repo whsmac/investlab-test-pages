@@ -4,7 +4,7 @@ import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scala
 import {reviewReceipts} from './review-receipts.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
-import {esUpdatesUrl,tffSampleUrl,cftcWeeklyUrl,cftcArchive,cftcCurrentUrl} from './archived-reports.mjs';
+import {nqTimingUrl,esUpdatesUrl,tffSampleUrl,cftcWeeklyUrl,cftcArchive,cftcCurrentUrl} from './archived-reports.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {indexCalendar} from './index-sessions.mjs';
 import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
@@ -82,7 +82,7 @@ const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_L
  CDX_TERMINALFIN.methodUrl,...[CDX_MATTERFACT_HISTORY,CDX_LCH_REFERENCE,CDX_LCH_IG_FOLLOWUP,CDX_LCH_HY_FOLLOWUP,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
 const clientReferences=referenceSet([BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.direction,BOFA_CLIENT_FLOW.weekly,BOFA_CLIENT_FLOW.ytd].flatMap(r=>[r.source,r.url]));
-const fundReferences=referenceSet([esUpdatesUrl,tffSampleUrl,riskContext.NDX.annual.archive,riskContext.NDX.annual.extra,cftcWeeklyUrl,ICI_DOMESTIC.source,ICI_DOMESTIC.url,ICI_COMBINED_DOMESTIC.source,ICI_COMBINED_DOMESTIC.url,...fundReports.map(r=>r.url)]);
+const fundReferences=referenceSet([nqTimingUrl,esUpdatesUrl,tffSampleUrl,riskContext.NDX.annual.archive,riskContext.NDX.annual.extra,cftcWeeklyUrl,ICI_DOMESTIC.source,ICI_DOMESTIC.url,ICI_COMBINED_DOMESTIC.source,ICI_COMBINED_DOMESTIC.url,...fundReports.map(r=>r.url)]);
 export const valuationLinks=Object.freeze({
  nasdaq100_forward_pe:'https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe',
  sox_forward_pe:'https://dollarliquidity.com/en/valuation/semiconductor-forward-pe',

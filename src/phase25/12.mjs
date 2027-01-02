@@ -1,3 +1,4 @@
+import {changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
 import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
@@ -74,6 +75,15 @@ export function render(root,market){
   }
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
+  const changed=changedVerdicts(list,new Date());
+  if(changed.length){
+   const panel=fold(receipts,'만기 종가 정정으로 판정이 달라진 전망 '+changed.length+'건');
+   el(panel,'small','최초 확인과 현재 게시값 비교 · 원래 종가와 성과는 그대로 보관합니다.');
+   for(const {receipt:v,revision,impact} of changed){
+    el(panel,'p',v.record.symbol+' · '+v.record.model+' · '+periodLabel(v.record.horizon)+' · '+v.date+' 만기 '+fmt(v.close)+' → '+fmt(revision.close));
+    el(panel,'small',impact.text);
+   }
+  }
   const ranges=settledRanges(list);
   if(ranges.length){
    const panel=fold(receipts,'세 모델 동시 발행 · 만기 종가와 전망 범위 비교');
@@ -166,7 +176,7 @@ export function render(root,market){
     const log=fold(detail,'만기 보고 종가 변경 이력 '+r.revisions.length+'건');
     el(log,'small','기기에서 확인한 시각 기준 · 최초 종가 성과 유지 · 재확인 전 중간 변경은 알 수 없음');
     for(const v of r.revisions){
-     el(log,'p',v.checked+' · 보고 '+fmt(v.close)+' · 추정 대비 절대 오차 '+fmt(100*Math.abs(r.predicted/v.close-1))+'%');
+     el(log,'p',v.checked+' · 보고 '+fmt(v.close)+' · 최초 대비 '+revisionImpact(r,v).text);
     }
    }
    el(detail,'p','기준일 '+issue.date+' · 발행 '+issue.created+' · 최초 확인 '+r.checked);
