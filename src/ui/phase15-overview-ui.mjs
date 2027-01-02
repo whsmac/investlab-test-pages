@@ -166,6 +166,71 @@ export function renderSecCompositionComparison(root,data){
  root.append(details);
 }
 let selectedFund='SPY';
+
+// Keep sector area proportional to the original weight. Label size is independent
+// of weight: if a readable name cannot fit, give that sector a connected callout.
+const sectorShortNames={'커뮤니케이션':'통신','경기소비재':'경기소비','필수소비재':'필수소비','유틸리티':'유틸','헬스케어':'헬스케어','반도체 장비':'반도체 장비','기타·미분류':'미분류','현금·파생':'현금·파생'};
+const labelWidth=(s,font)=>[...s].reduce((w,c)=>w+(/[ -~]/.test(c)?.65:1)*font,0);
+export function sectorMapLayout(rows,{compact=false}={}){
+ const width=compact?340:1000,height=compact?300:435,font=compact?14:22,minFont=compact?13:18,padding=compact?5:7,gutter=compact?96:160;
+ function place(mapWidth){
+  return weightRectangles(rows,mapWidth,height).map(r=>{
+   const short=sectorShortNames[r.name]||r.name;
+   let label=null,size=font;
+   for(const f of [font,minFont]){
+    for(const name of new Set([r.name,short])){
+     if(!label&&r.w>=labelWidth(name,f)+2*padding&&r.h>=f+2*padding){label=name;size=f;}
+    }
+   }
+   return {...r,label,size,callout:!label,short};
+  });
+ }
+ let mapWidth=width,tiles=place(mapWidth);
+ if(tiles.some(r=>r.callout)){mapWidth=width-gutter;tiles=place(mapWidth);}
+ const calls=tiles.filter(r=>r.callout).sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2)||a.x-b.x);
+ const callSize=compact?13:18,gap=compact?23:30,margin=callSize;
+ for(const [i,r] of calls.entries()){
+  const center=r.y+r.h/2;
+  r.label=labelWidth(r.name,callSize)<=gutter-17?r.name:r.short;r.size=callSize;
+  r.labelY=Math.max(margin,center,i?calls[i-1].labelY+gap:margin);
+ }
+ // Fit the complete label stack without overlaps or changing the map geometry.
+ for(let i=calls.length-1;i>=0;i--)calls[i].labelY=Math.min(calls[i].labelY,i===calls.length-1?height-margin:calls[i+1].labelY-gap);
+ return {width,height,mapWidth,padding,tiles};
+}
+function renderSectorMap(id,sectorRows,changeText,basisText,select,compact){
+ const {width,height,mapWidth,padding,tiles}=sectorMapLayout(sectorRows,{compact});
+ const ns='http://www.w3.org/2000/svg',map=document.createElementNS(ns,'svg');
+ map.classList.add('tracker-sector-map',compact?'tracker-sector-map-compact':'tracker-sector-map-wide');
+ map.setAttribute('viewBox','0 0 '+width+' '+height);map.setAttribute('role','group');map.setAttribute('aria-label',id+' 섹터 비중');
+ const add=(tag,attrs,text,parent=map)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;parent.append(node);return node;};
+ const fill=r=>!Number.isFinite(r.displayChange)?'#354158':Math.abs(r.displayChange)<=.1?'#46536a':heatColor(r.displayChange);
+ for(const r of tiles){
+  const title=r.name+' '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)+' · 가격 '+r.known+'/'+r.comparable;
+  const g=add('g',{tabindex:0,role:'button','aria-label':title});
+  // The very small cash/derivative allocation must not disappear under padding.
+  const inset=Math.min(1,r.w/5,r.h/5);
+  add('rect',{x:r.x+inset,y:r.y+inset,width:r.w-2*inset,height:r.h-2*inset,rx:Math.min(5,r.w/4,r.h/4),fill:fill(r)},undefined,g);
+  add('title',{},title,g);
+  g.onclick=()=>select(r);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r);}};
+ }
+ // Draw all connector lines before labels, above the rectangles. Short names
+ // remain inside tiles where possible; callout text is never just a number.
+ for(const r of tiles.filter(r=>r.callout)){
+  const x=r.x+r.w/2,y=r.y+r.h/2;
+  add('path',{d:'M'+x+' '+y+'L'+(mapWidth+9)+' '+r.labelY,stroke:'#d0dcec','stroke-opacity':'.85','stroke-width':compact?1:1.5,fill:'none','pointer-events':'none','aria-hidden':true,class:'tracker-sector-leader'});
+  add('circle',{cx:x,cy:y,r:compact?1.6:2.5,fill:'#f2f6fd','pointer-events':'none','aria-hidden':true});
+ }
+ for(const r of tiles){
+  const call=r.callout,center=r.x+r.w/2,change=Number.isFinite(r.displayChange)?changeText(r)+(r.displayBasis==='proxy'?'†':'*'):'미확인',subSize=compact?12:16;
+  const showChange=!call&&r.w>=labelWidth(change,subSize)+2*padding&&r.h>=r.size+subSize+2*padding+8;
+  const text=add('text',{x:call?mapWidth+12:center,y:call?r.labelY:r.y+r.h/2-(showChange?subSize/2+2:0),'dominant-baseline':'central','text-anchor':call?'start':'middle',fill:'#f2f6fd','font-size':r.size,'font-weight':700,'aria-hidden':true,class:call?'tracker-sector-callout':'tracker-sector-name'},r.label);
+  if(call){text.style.cursor='pointer';text.onclick=()=>select(r);}else{text.setAttribute('pointer-events','none');}
+  if(showChange)add('text',{x:center,y:r.y+r.h/2+r.size/2+3,'dominant-baseline':'central','text-anchor':'middle',fill:'#e2e8f0','font-size':subSize,'pointer-events':'none','aria-hidden':true},change);
+ }
+ return map;
+}
+
 function compactHeatmap(root,data,id,trends,period){
  const actual=data.tiles.filter(t=>Number.isFinite(t.change)),n=actual.length,total=data.tiles.length;
  const values=[['상승',actual.filter(t=>t.change>.1).length,'#29b46b'],['보합',actual.filter(t=>Math.abs(t.change)<=.1).length,'#94a3b8'],['하락',actual.filter(t=>t.change<-.1).length,'#ef646d']];
@@ -186,7 +251,6 @@ function compactHeatmap(root,data,id,trends,period){
  const changeText=r=>Number.isFinite(r.displayChange)?(r.displayChange>0?'+':'')+num(r.displayChange)+'%':'등락 미확인';
  const basisText=r=>r.displayBasis==='proxy'?'대표 ETF 참고':r.displayBasis==='filing-estimate'?'공시 비중 가중 추정':'비교 불가';
  const head=el('p','tracker-map-note','섹터 비중 '+snapshot.date.slice(5)+' · 회색: 등락 미확인 · * 공시 추정 / † 대표 ETF');
- const map=document.createElementNS('http://www.w3.org/2000/svg','svg');map.classList.add('tracker-sector-map');map.setAttribute('viewBox','0 0 1000 435');map.setAttribute('role','group');map.setAttribute('aria-label',id+' 섹터 비중');
  const selection=el('div','tracker-sector-selection');const all=el('details','tracker-details');all.append(el('summary','','전체 섹터 비중 및 출처'),link(snapshot.source,snapshot.url));
  const select=r=>{
   selection.replaceChildren(el('strong','',r.name+' · '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)));
@@ -199,14 +263,9 @@ function compactHeatmap(root,data,id,trends,period){
   memberDetail.append(list,el('small','muted',data.date+' 공시 · '+(data.baseline||'—')+' → '+(data.priceDate||'—')));selection.append(memberDetail);
  };
  const keyLegend=el('div','tracker-map-key');
- for(const [index,r] of weightRectangles(sectorRows,1000,435).entries()){
-  const g=document.createElementNS(map.namespaceURI,'g'),rect=document.createElementNS(map.namespaceURI,'rect'),title=document.createElementNS(map.namespaceURI,'title');
-  for(const [k,v] of Object.entries({x:r.x+1,y:r.y+1,width:Math.max(0,r.w-2),height:Math.max(0,r.h-2),rx:5,fill:!Number.isFinite(r.displayChange)?'#354158':Math.abs(r.displayChange)<=.1?'#46536a':heatColor(r.displayChange)}))rect.setAttribute(k,String(v));
-  title.textContent=r.name+' '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)+' · 가격 '+r.known+'/'+r.comparable;g.append(rect,title);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',title.textContent);
-  const mark=String(index+1),large=r.w>=100&&r.h>=52;
-  if(r.w>=20&&r.h>=17){const t=document.createElementNS(map.namespaceURI,'text');t.setAttribute('x',r.x+r.w/2);t.setAttribute('y',r.y+r.h/2+(large?-2:4));t.setAttribute('text-anchor','middle');t.setAttribute('fill','#f2f6fd');t.setAttribute('font-size',large?(r.w<160?'18':'24'):'14');t.textContent=large?(r.w<125&&r.name.length>4?r.name.slice(0,3)+'…':r.name):mark;g.append(t);if(large&&r.h>=70){const sub=document.createElementNS(map.namespaceURI,'text');sub.setAttribute('x',r.x+r.w/2);sub.setAttribute('y',r.y+r.h/2+23);sub.setAttribute('text-anchor','middle');sub.setAttribute('fill','#e2e8f0');sub.setAttribute('font-size','16');sub.textContent=Number.isFinite(r.displayChange)?changeText(r)+(r.displayBasis==='proxy'?'†':'*'):'미확인';g.append(sub);}}
-  const key=el('button','tracker-map-key-item',mark+' '+r.name+' '+num(r.weight)+'% · '+changeText(r)+(r.displayBasis==='proxy'?'†':r.displayBasis==='filing-estimate'?'*':''));key.type='button';key.onclick=()=>select(r);keyLegend.append(key);
-  g.onclick=()=>select(r);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(r);}};map.append(g);
+ const wideMap=renderSectorMap(id,sectorRows,changeText,basisText,select,false),compactMap=renderSectorMap(id,sectorRows,changeText,basisText,select,true);
+ for(const r of sectorRows.slice().sort((a,b)=>b.weight-a.weight)){
+  const key=el('button','tracker-map-key-item',r.name+' '+num(r.weight)+'% · '+changeText(r)+(r.displayBasis==='proxy'?'†':r.displayBasis==='filing-estimate'?'*':''));key.type='button';key.onclick=()=>select(r);keyLegend.append(key);
   const row=el('p','muted',r.name+' · '+num(r.weight)+'% · '+changeText(r)+' · '+basisText(r)+' · 가격 '+r.known+'/'+r.comparable);all.append(row);
  }
  all.append(el('p','muted','* 추정: '+(data.date||'미확인')+' 공시 유효 비교 종목의 비중 가중 종가 등락. 최신 섹터 비중이나 실제 섹터 지수 수익률이 아니며, 거래 종료·다른 분류 및 가격 미확인 종목은 0으로 보지 않음.'));
@@ -215,7 +274,7 @@ function compactHeatmap(root,data,id,trends,period){
   for(const t of [...result.unassigned,...result.ambiguous]){const ref=SECTOR_CLASSIFICATION_REFERENCE[t.ticker];const row=el('p','muted',(t.ticker||t.name)+' · '+(t.priceUnavailableReason||'현재 표시 섹터와 별도 또는 분류 미확인'));if(ref)row.append(link('공개 회사 분류',ref.source));all.append(row);}
  }
  for(const [ticker,ref] of Object.entries(SECTOR_CLASSIFICATION_REFERENCE))if(data.tiles.some(t=>t.ticker===ticker))all.append(link(ticker+' 회사 분류 · '+ref.checkedOn,ref.source));
- root.prepend(note,head,map,keyLegend,selection);stockDetails.before(all);
+ root.prepend(note,head,wideMap,compactMap,keyLegend,selection);stockDetails.before(all);
  const ref=FUND_CURRENT_REFERENCE[id];
  if(ref&&(!data.date||data.date<ref.date)){
   const latest=el('p','muted',ref.date+' '+ref.scope+' '+ref.count+'개 · 아래 가격 확보율은 '+(data.date||'별도')+' 구성 기준 · ');latest.append(link(ref.source+' · 보고',ref.url));detail.append(latest);

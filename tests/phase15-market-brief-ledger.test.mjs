@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {marketBrief} from '../src/ui/phase15-mobile.mjs';
+import {sectorMapLayout} from '../src/ui/phase15-overview-ui.mjs';
+import {sectorSnapshot} from '../src/market/phase15-heatmap-followup.mjs';
 import {compareIndices} from '../src/market/phase15-mobile.mjs';
 import {CDX_LCH_DEC30,TF_SERVER_DEC31,HBM_PUBLIC_DEC26} from '../src/market/phase15-public-gap-followup.mjs';
 const model=(dates,values)=>{const points=dates.map((date,i)=>({date,value:values[i]}));return {points,view:{latest:points.at(-1),baseline:points[0].date,change:{value:100*(values.at(-1)/values[0]-1),unit:'%'}}}};
@@ -14,6 +16,10 @@ test('summary single graph and actual comparable endpoints across six selections
   assert.match(html,/110.00/);assert.match(html,/90.00/);assert.match(html,/2026-12-30/);
   assert.match(html,/정책 발표/);assert.doesNotMatch(html,/미래 발표/);
   assert.equal((html.match(/<svg /g)||[]).length,1);assert.doesNotMatch(html,/NaN|Infinity/);
+  assert.match(html,/<div class="summary-chart-legend"[^>]*>.*background:#58e4c0[^>]*><\/i>나스닥100.*background:#87aeff[^>]*><\/i>S&amp;P 500<\/span><\/div><svg /);
+  assert.match(html,/<path [^>]*stroke="#58e4c0"[^>]*>/);
+  assert.match(html,/<path [^>]*stroke="#87aeff"[^>]*>/);
+
   assert.match(html,/<details class="tracker-details summary-evidence">/);
  }
 });
@@ -63,4 +69,27 @@ test('single preparation ledger preserves every historical coordinate, all 26 fa
   if(c.historicalDecision==='fail'){assert.ok(c.originalCause&&c.latestReview&&c.evidence.length&&c.next);assert.equal(c.historicalNote,byKey.get(c.key).note)}
  }
  assert.equal(Object.values(ledger.failPreparationCounts).reduce((a,b)=>a+b,0),26);
+});
+
+test('all four sector maps use readable names or connected callouts at both layouts without changing weights',()=>{
+ for(const id of ['SPY','QQQ','DIA','SOXX'])for(const compact of [false,true]){
+  const rows=sectorSnapshot(id,null,'1m').rows;
+  const {width,height,mapWidth,tiles}=sectorMapLayout(rows,{compact});
+  assert.equal(tiles.length,rows.length);
+  assert.deepEqual(tiles.map(r=>r.name).sort(),rows.map(r=>r.name).sort());
+  const total=rows.reduce((n,r)=>n+r.weight,0);
+  for(const r of tiles){
+   assert.ok(r.label&&/[^0-9]/.test(r.label),id+' '+r.name);
+   assert.ok(r.size>=(compact?13:18));
+   assert.ok(Math.abs(r.w*r.h/(mapWidth*height)-r.weight/total)<1e-9);
+   assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=mapWidth+1e-8&&r.y+r.h<=height+1e-8);
+   if(r.callout){assert.ok(width>mapWidth);assert.ok(r.labelY>=r.size&&r.labelY<=height-r.size);}
+  }
+  const callouts=tiles.filter(r=>r.callout).sort((a,b)=>a.labelY-b.labelY);
+  assert.ok(callouts.every((r,i)=>!i||r.labelY-callouts[i-1].labelY>=r.size+5));
+  if(id==='SOXX')assert.ok(tiles.find(r=>r.name==='현금·파생').callout);
+ }
+ const css=readFileSync(new URL('../src/ui/phase15-mobile.css',import.meta.url),'utf8');
+ assert.match(css,/tracker-sector-map-compact\{display:none\}/);
+ assert.match(css,/tracker-sector-map-wide\{display:none\}/);
 });

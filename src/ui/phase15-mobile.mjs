@@ -22,6 +22,8 @@ const heading=(t,h='')=>'<div class="mb-line"><h2>'+t+'</h2><small>'+h+'</small>
 const link=(url,label)=>/^https:\/\//.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+safe(label)+' ↗</a>':'';
 const list=entries=>box(entries.map(([to,title,desc,stamp])=>btn(to,(stamp?'<b>'+stamp+'</b>':'')+'<span>'+title+(desc?'<small>'+desc+'</small>':'')+'</span>','mb-entry')).join(''));
 const names=['나스닥100','S&P 500'];
+const comparisonColors=['#58e4c0','#87aeff'];
+const comparisonLegend=()=>'<div class="summary-chart-legend" aria-label="비교 그래프 범례">'+names.map((name,i)=>'<span><i aria-hidden="true" style="background:'+comparisonColors[i]+'"></i>'+safe(name)+'</span>').join('')+'</div>';
 const long=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일';
 const change=(a,b)=>a>0&&b>0?'두 지수 동반 상승':a<0&&b<0?'두 지수 동반 하락':a===b?'두 지수 보합':'두 지수의 흐름이 엇갈렸습니다';
 const PERIOD_NAMES={'1d':'1일','1w':'1주','1m':'1개월','6m':'6개월','1y':'1년','3y':'3년'};
@@ -46,9 +48,9 @@ export function marketBrief(pair,rate,period,news=[],models=new Map()){
  if(pair){
   const [a,b]=pair.lines;
   const top='<div class="summary-topline"><h3>'+safe(marketMove(a.change,b.change))+'</h3><span>'+safe(label+' · '+pair.start+' ~ '+pair.end)+'</span></div>';
-  const cards='<div class="summary-metrics">'+pair.lines.map((r,i)=>metric(names[i],r.last,r.change,pair.end,i?'#87aeff':'#58e4c0')).join('')+'</div>';
+  const cards='<div class="summary-metrics">'+pair.lines.map((r,i)=>metric(names[i],r.last,r.change,pair.end,comparisonColors[i])).join('')+'</div>';
   const extrema='<div class="summary-extrema"><h3>기간 최고·최저 종가</h3>'+pair.lines.map((r,i)=>'<div class="summary-extreme"><strong>'+names[i]+'</strong><div><span>최고 <b>'+closeText(r.max)+'</b><small>'+safe(r.high)+'</small></span><span>최저 <b>'+closeText(r.min)+'</b><small>'+safe(r.low)+'</small></span></div></div>').join('')+'</div>';
-  ticks.push(top+'<div class="summary-primary"><div class="summary-chart-card">'+cards+'<div class="summary-graph-title">시작일 종가 대비 변화율 <span>%</span></div>'+trajectory(pair.lines,{tall:true})+'</div>'+extrema+'</div>');
+  ticks.push(top+'<div class="summary-primary"><div class="summary-chart-card">'+cards+'<div class="summary-graph-title">시작일 종가 대비 변화율 <span>%</span></div>'+comparisonLegend()+trajectory(pair.lines,{tall:true})+'</div>'+extrema+'</div>');
  }else{
   // Never invent a cross-index return when common dates fail. Each valid
   // existing series keeps its own endpoint and comparison basis.
@@ -56,8 +58,8 @@ export function marketBrief(pair,rate,period,news=[],models=new Map()){
    const m=models.get(id),v=m?.view,pts=m?.points||[],last=v?.latest;
    const delta=v?.change?.unit==='%'?v.change.value:null;
    const continuous=pts.length>=2&&pts.every((p,j)=>Number.isFinite(p.value)&&p.value>0&&(!j||!p.breakBefore&&p.date>pts[j-1].date))&&v.baseline===pts[0].date&&last?.date===pts.at(-1).date;
-   return '<div class="summary-chart-card">'+metric(names[i],last?.value,delta,last?.date,i?'#87aeff':'#58e4c0')+
-    (continuous?trajectory([{points:pts.map(p=>({date:p.date,value:100*(p.value/pts[0].value-1)}))}],{tall:true,label:names[i]+' 기간 변화율',color:i?'#87aeff':'#58e4c0'}):'<p>연속 비교 자료 미확인</p>')+'</div>';
+   return '<div class="summary-chart-card">'+metric(names[i],last?.value,delta,last?.date,comparisonColors[i])+
+    (continuous?trajectory([{points:pts.map(p=>({date:p.date,value:100*(p.value/pts[0].value-1)}))}],{tall:true,label:names[i]+' 기간 변화율',color:comparisonColors[i]}):'<p>연속 비교 자료 미확인</p>')+'</div>';
   });
   ticks.push('<div class="summary-topline"><h3>'+safe(label)+' 시장 흐름</h3><span>지수별 관측일 기준</span></div><div class="summary-primary summary-separate">'+entries.join('')+'</div>');
  }

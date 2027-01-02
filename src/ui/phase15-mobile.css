@@ -294,6 +294,13 @@
 #il-markets-b198 .tracker-flow-periods strong{display:block}
 
 #il-markets-b198 .tracker-sector-map{display:block;width:100%;height:auto;max-height:540px;margin:8px 0}
+#il-markets-b198 .tracker-sector-map-compact{display:none}
+#il-markets-b198 .tracker-sector-callout{fill:var(--il-ink,#f2f6fd);cursor:pointer}
+#il-markets-b198 .tracker-sector-leader{stroke:var(--il-mid,#d0dcec)}
+@media(max-width:760px){
+ #il-markets-b198 .tracker-sector-map-wide{display:none}
+ #il-markets-b198 .tracker-sector-map-compact{display:block}
+}
 #il-markets-b198 .tracker-sector-map g:focus-visible{outline:2px solid #f2f6fd}
 #il-markets-b198 .tracker-sector-selection{padding:8px 0}
 
