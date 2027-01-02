@@ -2,7 +2,7 @@ import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
 import {observationTiming,observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
-import {reviewCandidates,readStoredIssues,settleIssues} from './records.mjs';
+import {archiveKey,reviewCandidates,readStoredIssues,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
@@ -185,9 +185,16 @@ export function render(root,market){
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','gap');
   }
   let settlements=[];
-  if(market&&conditions.some(c=>(floorKind(c.kind)||['firstRankDrop','pairLoss','pairFall','rankUpset','windowLoss','firstRankLoss','leaderLoss','jointLoss','jointRise','rangeExit','revisionImpact','maturity','excessError','overshoot','holdLoss','recovered','worstDrop','missedDrop','missedRise'].includes(c.kind))&&!c.paused)){
-   try{settlements=settleIssues(localStorage,issues,market.indices);}
+  const needsSettlement=conditions.some(c=>(floorKind(c.kind)||['firstRankDrop','pairLoss','pairFall','rankUpset','windowLoss','firstRankLoss','leaderLoss','jointLoss','jointRise','rangeExit','revisionImpact','maturity','excessError','overshoot','holdLoss','recovered','worstDrop','missedDrop','missedRise'].includes(c.kind))&&!c.paused);
+  if(market&&issues.length&&(needsSettlement||localStorage.getItem(archiveKey+'.maturity'))){
+   try{settlements=settleIssues(localStorage,issues,market.indices,new Date(),{readOnly:!needsSettlement});}
    catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 세 모델 범위 이탈은 보류하고 나머지는 현재 게시 종가로 판정');}
+  }
+  const changedPaths=settlements.filter(r=>r.changedInterim);
+  if(changedPaths.length){
+   const link=el(list,'a','중간 경로 대조값 변경 '+changedPaths.length+'건 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','interim');
   }
   let results=[];
   if(market&&settlements.length&&conditions.some(c=>floorKind(c.kind)&&!c.paused)){

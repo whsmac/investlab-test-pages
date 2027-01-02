@@ -66,3 +66,31 @@ export function restoredMaturities(rows,h,forecasts){
  if(result.n)Object.assign(result,{error:+(error/result.n).toFixed(4),hold:+(hold/result.n).toFixed(4)});
  return result;
 }
+
+// Fix the maturity calendar before looking at returns. Historical forecasts
+// only receive the prefix ending h sessions before each reported close.
+export function matureInputs(full,symbol,h,replay){
+ if(full.length<240+h)throw Error('만기 구간 확인');
+ const forecasts=new Map(),sources=new Map();
+ const index=symbol==='NDX'?'nasdaq100':'sp500';
+ const origins=full.slice(0,-h);
+ const audit=dailyInputs(origins,symbol,h,replay,(date,r)=>{
+  if(r.predicted==null)return;
+  forecasts.set(date,r.predicted);
+  const inputs=[{id:index,date,source:'Yahoo Finance · 1.5 지수 종가',estimated:false},...r.inputs.filter(x=>x.id!==index)];
+  for(const v of inputs){
+   if(!v.source||typeof v.estimated!=='boolean'||!v.date||v.date>date||v.published>date)
+    throw Error('지표 근거 확인 '+v.id+' '+date);
+   const key=JSON.stringify([v.id,v.source,v.estimated]);
+   const entry=sources.get(key)??{id:v.id,source:v.source,estimated:v.estimated,n:0};
+   entry.n++;
+   entry.date=v.date;
+   entry.asOf=date;
+   sources.set(key,entry);
+  }
+ });
+ const settlement=restoredMaturities(full,h,forecasts);
+ if(settlement.pending||settlement.matured!==audit.ready)throw Error('만기 대조 누락');
+ return {from:audit.from,through:audit.through,firstMaturity:full.at(-240).date,lastMaturity:full.at(-1).date,
+  sources:[...sources.values()],reference:Object.fromEntries(Object.entries(audit.usage).filter(([,r])=>r.short).map(([k,r])=>[k,r.short])),settlement};
+}

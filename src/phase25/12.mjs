@@ -376,6 +376,11 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(focus==='interim'&&r.changedInterim){
+    detail.open=true;
+    if(!receipts.open)requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
+    receipts.open=true;
+   }
    if(blockText(issue))el(detail,'small','발행 당시 '+blockText(issue));
    if(startText(issue))el(detail,'small','발행 당시 '+startText(issue));
    if(r.beforeClose)el(detail,'small','장 마감 전 기록 '+r.beforeClose+' 제외 · 최초 마감 후 확인 '+r.checked);
@@ -393,6 +398,12 @@ export function render(root,market){
     el(detail,'small','기간별 1위 상승·보합 예상 후 하락 · 기준 '+fmt(issue.values[0])+' → 최초 만기 '+fmt(r.close)+' · −'+fmt(100*(1-r.close/issue.values[0]))+'%');
    const over=overshoot(issue.values[0],issue.values.at(-1),r.close);
    if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
+   if(r.interim){
+    const path=r.interim;
+    el(detail,'small','최초 만기 대조 · 만기 전 '+path.n+'거래일 평균 절대 오차율 '+path.error.toFixed(3)+'% / 종가 유지 '+path.hold.toFixed(3)+'%');
+    el(detail,'small','최대 오차일 '+path.date+' · 발행 전망 '+fmt(path.predicted)+' / Yahoo Finance 보고 종가 '+fmt(path.close)+' · '+Math.abs(100*(path.predicted/path.close-1)).toFixed(3)+'%');
+    if(r.changedInterim)el(detail,'small','중간 경로 대조값 변경 · 현재 평균 오차 '+r.changedInterim.error.toFixed(3)+'% · 최대 오차일 '+r.changedInterim.date+' · 최초 기록 유지');
+   }
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
    if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
     ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');

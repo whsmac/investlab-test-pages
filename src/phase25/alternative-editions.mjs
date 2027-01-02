@@ -1,3 +1,4 @@
+import {ntmUrls} from './ntm-reference.mjs';
 import {flowContextUrls} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
 import {extendedCalendar} from './release-calendar.mjs';
@@ -93,7 +94,7 @@ export const valuationLinks=Object.freeze({
 export const gpuRentalUrl='https://gpuledger.dev/gpus/h100-pcie/';
 const valuationEditions=[WTS_SOX_REPORT,...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,
  NDX_CY_ESTIMATE,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE];
-const valuationReports=referenceSet([NDX_XTB_REPORT.source,SOX_PE_REPORT_SOURCES.corgi.url,bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
+const valuationReports=referenceSet([...ntmUrls,NDX_XTB_REPORT.source,SOX_PE_REPORT_SOURCES.corgi.url,bnp.source,bnp.ntm.url,bnp.monthOnly.url,...bnp.tablePoints.map(r=>r.url),
  ...Object.values(valuationLinks),...valuationEditions.flatMap(r=>[r.url,r.source])]);
 // The Longbridge headline is EPS growth only, not a growth/margin pair.
 const earningsReports=referenceSet([NDX_Q3_REFERENCE.url,NDX_Q3_PRESEASON.url,NDX_KRUNGSRI_EPS.url,dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,

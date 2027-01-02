@@ -792,6 +792,328 @@ export const dailyInputs={
     ],
     "error": 4.9127,
     "hold": 5.0547
+   },
+   "mature": {
+    "from": "2025-12-16",
+    "through": "2026-11-30",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "nasdaq100",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 182,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 191,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 191,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 191,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 173,
+      "date": "2026-06-30",
+      "asOf": "2026-08-31"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 236,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 234,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 131,
+      "date": "2026-11-29",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 225,
+      "date": "2026-11-27",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "sp500",
+      "source": "SPX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 200,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 200,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-09-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 53,
+      "date": "2026-04-30",
+      "asOf": "2026-06-05"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 118,
+      "date": "2026-04-30",
+      "asOf": "2026-06-30"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 110,
+      "date": "2026-09-01",
+      "asOf": "2026-10-29"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 110,
+      "date": "2026-09-01",
+      "asOf": "2026-10-29"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 179,
+      "date": "2026-10-31",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 179,
+      "date": "2026-10-31",
+      "asOf": "2026-11-30"
+     }
+    ],
+    "reference": {
+     "srf": 234,
+     "sofr": 238,
+     "fed_assets": 58,
+     "fed_treasuries": 49,
+     "bank_reserves": 49,
+     "tga": 49,
+     "fed_target_range": 65,
+     "m2": 4,
+     "us10y": 4,
+     "wti": 6,
+     "btc": 109,
+     "nasdaq100_futures": 7,
+     "dow": 40,
+     "nasdaq": 40,
+     "cnn_fear_greed": 87,
+     "fear_greed": 240,
+     "institutional_buying": 219,
+     "btc_etf": 240,
+     "sp500_forward_pe": 127,
+     "nasdaq100_forward_pe": 16,
+     "cpi_headline": 29,
+     "cpi_core": 29,
+     "ppi_headline": 209,
+     "ppi_core": 209,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "dram_price": 240,
+     "nand_price": 146
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 12,
+     "hits": 4,
+     "up": 5,
+     "better": 4,
+     "windows": [
+      {
+       "date": "2025-12-16",
+       "through": "2026-01-15",
+       "error": 1.7085,
+       "hold": 1.6211
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-02-13",
+       "error": 4.3237,
+       "hold": 3.2926
+      },
+      {
+       "date": "2026-02-13",
+       "through": "2026-03-16",
+       "error": 1.8295,
+       "hold": 0.3139
+      },
+      {
+       "date": "2026-03-16",
+       "through": "2026-04-14",
+       "error": 4.0631,
+       "hold": 4.592
+      },
+      {
+       "date": "2026-04-14",
+       "through": "2026-05-12",
+       "error": 10.0295,
+       "hold": 11.0883
+      },
+      {
+       "date": "2026-05-12",
+       "through": "2026-06-10",
+       "error": 2.3067,
+       "hold": 1.953
+      },
+      {
+       "date": "2026-06-10",
+       "through": "2026-07-10",
+       "error": 4.0834,
+       "hold": 4.416
+      },
+      {
+       "date": "2026-07-10",
+       "through": "2026-08-07",
+       "error": 0.7104,
+       "hold": 0.3459
+      },
+      {
+       "date": "2026-08-07",
+       "through": "2026-09-04",
+       "error": 1.6303,
+       "hold": 0.603
+      },
+      {
+       "date": "2026-09-04",
+       "through": "2026-10-05",
+       "error": 3.4795,
+       "hold": 4.9307
+      },
+      {
+       "date": "2026-10-05",
+       "through": "2026-11-02",
+       "error": 11.2582,
+       "hold": 11.0276
+      },
+      {
+       "date": "2026-11-02",
+       "through": "2026-12-01",
+       "error": 3.5692,
+       "hold": 1.6933
+      }
+     ],
+     "error": 4.0827,
+     "hold": 3.8231
+    }
    }
   },
   {
@@ -1692,6 +2014,278 @@ export const dailyInputs={
     ],
     "error": 5.6817,
     "hold": 6.7577
+   },
+   "mature": {
+    "from": "2025-10-20",
+    "through": "2026-10-02",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "nasdaq100",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 209,
+      "date": "2026-09-30",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 216,
+      "date": "2026-09-30",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 216,
+      "date": "2026-09-30",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 216,
+      "date": "2026-09-30",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 217,
+      "date": "2026-06-30",
+      "asOf": "2026-08-31"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 239,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 239,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 239,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 151,
+      "date": "2026-10-01",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 229,
+      "date": "2026-10-01",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "sp500",
+      "source": "SPX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 223,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 223,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 78,
+      "date": "2026-04-30",
+      "asOf": "2026-06-05"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 166,
+      "date": "2026-04-30",
+      "asOf": "2026-06-30"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 158,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 158,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 105,
+      "date": "2026-08-01",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 105,
+      "date": "2026-08-01",
+      "asOf": "2026-10-02"
+     }
+    ],
+    "reference": {
+     "srf": 236,
+     "sofr": 239,
+     "fed_assets": 31,
+     "fed_treasuries": 24,
+     "bank_reserves": 24,
+     "tga": 24,
+     "fed_target_range": 96,
+     "wti": 1,
+     "btc": 89,
+     "nasdaq100_futures": 3,
+     "dow": 17,
+     "nasdaq": 17,
+     "cnn_fear_greed": 120,
+     "fear_greed": 240,
+     "institutional_buying": 181,
+     "btc_etf": 240,
+     "sp500_forward_pe": 119,
+     "nasdaq100_forward_pe": 8,
+     "cpi_headline": 26,
+     "cpi_core": 26,
+     "ppi_headline": 182,
+     "ppi_core": 182,
+     "pce_headline": 1,
+     "pce_core": 1,
+     "dram_price": 240,
+     "nand_price": 150
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 4,
+     "hits": 4,
+     "up": 4,
+     "better": 4,
+     "windows": [
+      {
+       "date": "2025-10-20",
+       "through": "2026-01-15",
+       "error": 0.4244,
+       "hold": 1.5894
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-04-14",
+       "error": 0.4736,
+       "hold": 1.1413
+      },
+      {
+       "date": "2026-04-14",
+       "through": "2026-07-10",
+       "error": 12.3817,
+       "hold": 13.3549
+      },
+      {
+       "date": "2026-07-10",
+       "through": "2026-10-05",
+       "error": 1.8465,
+       "hold": 4.0266
+      }
+     ],
+     "error": 3.7816,
+     "hold": 5.0281
+    }
    }
   },
   {
@@ -2389,6 +2983,261 @@ export const dailyInputs={
     ],
     "error": 7.697,
     "hold": 9.1484
+   },
+   "mature": {
+    "from": "2025-07-25",
+    "through": "2026-07-09",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "nasdaq100",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 232,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 236,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 236,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 236,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 147,
+      "date": "2026-07-07",
+      "asOf": "2026-07-08"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 232,
+      "date": "2026-07-08",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "sp500",
+      "source": "SPX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 108,
+      "date": "2026-04-30",
+      "asOf": "2026-06-25"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 234,
+      "date": "2026-04-30",
+      "asOf": "2026-06-30"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 98,
+      "date": "2026-05-01",
+      "asOf": "2026-07-02"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 98,
+      "date": "2026-05-01",
+      "asOf": "2026-07-02"
+     }
+    ],
+    "reference": {
+     "srf": 234,
+     "sofr": 238,
+     "fed_assets": 8,
+     "fed_treasuries": 4,
+     "bank_reserves": 4,
+     "tga": 4,
+     "fed_target_range": 96,
+     "btc": 91,
+     "dow": 2,
+     "nasdaq": 2,
+     "cnn_fear_greed": 164,
+     "fear_greed": 240,
+     "institutional_buying": 171,
+     "btc_etf": 240,
+     "sp500_forward_pe": 126,
+     "cpi_headline": 25,
+     "cpi_core": 25,
+     "ppi_headline": 182,
+     "ppi_core": 182,
+     "dram_price": 240,
+     "nand_price": 121
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 2,
+     "hits": 2,
+     "up": 2,
+     "better": 2,
+     "windows": [
+      {
+       "date": "2025-07-25",
+       "through": "2026-01-15",
+       "error": 6.5456,
+       "hold": 8.9044
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-07-10",
+       "error": 8.843,
+       "hold": 14.3437
+      }
+     ],
+     "error": 7.6943,
+     "hold": 11.6241
+    }
    }
   },
   {
@@ -3053,6 +3902,247 @@ export const dailyInputs={
     ],
     "error": 7.0681,
     "hold": 13.6655
+   },
+   "mature": {
+    "from": "2025-01-31",
+    "through": "2026-01-14",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "nasdaq100",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 137,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 161,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 161,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 161,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 232,
+      "date": "2026-01-13",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "sp500",
+      "source": "SPX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 218,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 218,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 190,
+      "date": "2025-08-31",
+      "asOf": "2025-10-31"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 190,
+      "date": "2025-08-31",
+      "asOf": "2025-10-31"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 75,
+      "date": "2025-12-01",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 75,
+      "date": "2025-12-01",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 1,
+      "date": "2025-01-31",
+      "asOf": "2025-03-05"
+     }
+    ],
+    "reference": {
+     "srf": 204,
+     "sofr": 238,
+     "fed_assets": 103,
+     "fed_treasuries": 79,
+     "bank_reserves": 79,
+     "tga": 79,
+     "fed_target_range": 91,
+     "btc": 238,
+     "dow": 22,
+     "nasdaq": 22,
+     "cnn_fear_greed": 184,
+     "fear_greed": 240,
+     "institutional_buying": 171,
+     "btc_etf": 240,
+     "sp500_forward_pe": 239,
+     "cpi_headline": 45,
+     "cpi_core": 45,
+     "ppi_headline": 193,
+     "ppi_core": 193,
+     "dram_price": 240,
+     "nand_price": 98
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 1,
+     "hits": 1,
+     "up": 1,
+     "better": 1,
+     "windows": [
+      {
+       "date": "2025-01-31",
+       "through": "2026-01-15",
+       "error": 10.9778,
+       "hold": 15.9275
+      }
+     ],
+     "error": 10.9778,
+     "hold": 15.9275
+    }
    }
   }
  ],
@@ -3852,6 +4942,328 @@ export const dailyInputs={
     ],
     "error": 2.8718,
     "hold": 3.0475
+   },
+   "mature": {
+    "from": "2025-12-16",
+    "through": "2026-11-30",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "sp500",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 114,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 120,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 120,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 120,
+      "date": "2026-11-25",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 174,
+      "date": "2026-06-30",
+      "asOf": "2026-08-31"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 235,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 234,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 95,
+      "date": "2026-11-29",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 226,
+      "date": "2026-11-27",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 135,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 135,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "nasdaq100",
+      "source": "NDX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-11-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-09-30",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 35,
+      "date": "2026-04-30",
+      "asOf": "2026-06-05"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 100,
+      "date": "2026-04-30",
+      "asOf": "2026-06-24"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 113,
+      "date": "2026-09-01",
+      "asOf": "2026-11-02"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 113,
+      "date": "2026-09-01",
+      "asOf": "2026-11-02"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 180,
+      "date": "2026-10-31",
+      "asOf": "2026-11-30"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 180,
+      "date": "2026-10-31",
+      "asOf": "2026-11-30"
+     }
+    ],
+    "reference": {
+     "srf": 234,
+     "sofr": 238,
+     "fed_assets": 126,
+     "fed_treasuries": 120,
+     "bank_reserves": 120,
+     "tga": 120,
+     "fed_target_range": 65,
+     "m2": 3,
+     "us10y": 5,
+     "wti": 6,
+     "btc": 145,
+     "nasdaq100_futures": 6,
+     "dow": 105,
+     "nasdaq": 105,
+     "cnn_fear_greed": 87,
+     "fear_greed": 240,
+     "institutional_buying": 219,
+     "btc_etf": 240,
+     "sp500_forward_pe": 145,
+     "nasdaq100_forward_pe": 34,
+     "cpi_headline": 26,
+     "cpi_core": 26,
+     "ppi_headline": 209,
+     "ppi_core": 209,
+     "pce_headline": 9,
+     "pce_core": 9,
+     "dram_price": 240,
+     "nand_price": 146
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 12,
+     "hits": 6,
+     "up": 6,
+     "better": 6,
+     "windows": [
+      {
+       "date": "2025-12-16",
+       "through": "2026-01-15",
+       "error": 2.0765,
+       "hold": 2.0766
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-02-13",
+       "error": 1.6685,
+       "hold": 1.5842
+      },
+      {
+       "date": "2026-02-13",
+       "through": "2026-03-16",
+       "error": 3.0782,
+       "hold": 2.0418
+      },
+      {
+       "date": "2026-03-16",
+       "through": "2026-04-14",
+       "error": 2.323,
+       "hold": 3.8465
+      },
+      {
+       "date": "2026-04-14",
+       "through": "2026-05-12",
+       "error": 5.2828,
+       "hold": 5.8584
+      },
+      {
+       "date": "2026-05-12",
+       "through": "2026-06-10",
+       "error": 2.0573,
+       "hold": 1.8435
+      },
+      {
+       "date": "2026-06-10",
+       "through": "2026-07-10",
+       "error": 3.8287,
+       "hold": 4.0711
+      },
+      {
+       "date": "2026-07-10",
+       "through": "2026-08-07",
+       "error": 1.9273,
+       "hold": 2.3493
+      },
+      {
+       "date": "2026-08-07",
+       "through": "2026-09-04",
+       "error": 0.6305,
+       "hold": 0.5058
+      },
+      {
+       "date": "2026-09-04",
+       "through": "2026-10-05",
+       "error": 0.5255,
+       "hold": 0.712
+      },
+      {
+       "date": "2026-10-05",
+       "through": "2026-11-02",
+       "error": 3.4537,
+       "hold": 3.0836
+      },
+      {
+       "date": "2026-11-02",
+       "through": "2026-12-01",
+       "error": 2.8325,
+       "hold": 1.853
+      }
+     ],
+     "error": 2.4737,
+     "hold": 2.4855
+    }
    }
   },
   {
@@ -4737,6 +6149,276 @@ export const dailyInputs={
     ],
     "error": 5.8001,
     "hold": 5.9517
+   },
+   "mature": {
+    "from": "2025-10-20",
+    "through": "2026-10-02",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "sp500",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 217,
+      "date": "2026-06-30",
+      "asOf": "2026-08-31"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 239,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 239,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 232,
+      "date": "2026-10-01",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "nasdaq100",
+      "source": "NDX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-10-02",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 158,
+      "date": "2026-04-30",
+      "asOf": "2026-06-29"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 158,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 158,
+      "date": "2026-08-31",
+      "asOf": "2026-10-02"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 151,
+      "date": "2026-09-23",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-09-23",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-09-23",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-09-23",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 112,
+      "date": "2026-08-27",
+      "asOf": "2026-08-28"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 170,
+      "date": "2026-09-30",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 170,
+      "date": "2026-09-30",
+      "asOf": "2026-09-30"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 52,
+      "date": "2026-04-30",
+      "asOf": "2026-06-05"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 105,
+      "date": "2026-08-01",
+      "asOf": "2026-10-01"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 105,
+      "date": "2026-08-01",
+      "asOf": "2026-10-01"
+     }
+    ],
+    "reference": {
+     "srf": 236,
+     "sofr": 239,
+     "fed_assets": 89,
+     "fed_treasuries": 81,
+     "bank_reserves": 81,
+     "tga": 81,
+     "fed_target_range": 96,
+     "btc": 128,
+     "dow": 70,
+     "nasdaq": 70,
+     "cnn_fear_greed": 120,
+     "fear_greed": 240,
+     "institutional_buying": 181,
+     "btc_etf": 240,
+     "sp500_forward_pe": 145,
+     "nasdaq100_forward_pe": 16,
+     "cpi_headline": 26,
+     "cpi_core": 26,
+     "ppi_headline": 182,
+     "ppi_core": 182,
+     "pce_headline": 1,
+     "pce_core": 1,
+     "dram_price": 240,
+     "nand_price": 150
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 4,
+     "hits": 4,
+     "up": 4,
+     "better": 3,
+     "windows": [
+      {
+       "date": "2025-10-20",
+       "through": "2026-01-15",
+       "error": 2.5537,
+       "hold": 3.0145
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-04-14",
+       "error": 0.5652,
+       "hold": 0.3288
+      },
+      {
+       "date": "2026-04-14",
+       "through": "2026-07-10",
+       "error": 6.6193,
+       "hold": 8.0261
+      },
+      {
+       "date": "2026-07-10",
+       "through": "2026-10-05",
+       "error": 0.9597,
+       "hold": 2.5542
+      }
+     ],
+     "error": 2.6745,
+     "hold": 3.4809
+    }
    }
   },
   {
@@ -5432,6 +7114,262 @@ export const dailyInputs={
     ],
     "error": 5.7817,
     "hold": 6.8529
+   },
+   "mature": {
+    "from": "2025-07-25",
+    "through": "2026-07-09",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "sp500",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 190,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 190,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 190,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 232,
+      "date": "2026-07-08",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 204,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 204,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "nasdaq100",
+      "source": "NDX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-07-09",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 78,
+      "date": "2026-04-30",
+      "asOf": "2026-06-17"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 226,
+      "date": "2026-04-30",
+      "asOf": "2026-06-30"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 159,
+      "date": "2026-05-31",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 179,
+      "date": "2026-07-01",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "btc",
+      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+      "estimated": false,
+      "n": 102,
+      "date": "2026-07-08",
+      "asOf": "2026-07-09"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 101,
+      "date": "2026-05-01",
+      "asOf": "2026-07-01"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 101,
+      "date": "2026-05-01",
+      "asOf": "2026-07-01"
+     }
+    ],
+    "reference": {
+     "srf": 234,
+     "sofr": 238,
+     "fed_assets": 61,
+     "fed_treasuries": 50,
+     "bank_reserves": 50,
+     "tga": 50,
+     "fed_target_range": 96,
+     "btc": 136,
+     "dow": 36,
+     "nasdaq": 36,
+     "cnn_fear_greed": 164,
+     "fear_greed": 240,
+     "institutional_buying": 171,
+     "btc_etf": 240,
+     "sp500_forward_pe": 156,
+     "nasdaq100_forward_pe": 8,
+     "cpi_headline": 22,
+     "cpi_core": 22,
+     "ppi_headline": 182,
+     "ppi_core": 182,
+     "dram_price": 240,
+     "nand_price": 121
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 2,
+     "hits": 2,
+     "up": 2,
+     "better": 2,
+     "windows": [
+      {
+       "date": "2025-07-25",
+       "through": "2026-01-15",
+       "error": 6.6325,
+       "hold": 8.0039
+      },
+      {
+       "date": "2026-01-15",
+       "through": "2026-07-10",
+       "error": 5.492,
+       "hold": 8.3285
+      }
+     ],
+     "error": 6.0623,
+     "hold": 8.1662
+    }
    }
   },
   {
@@ -6096,6 +8034,247 @@ export const dailyInputs={
     ],
     "error": 8.7617,
     "hold": 12.099
+   },
+   "mature": {
+    "from": "2025-01-31",
+    "through": "2026-01-14",
+    "firstMaturity": "2026-01-15",
+    "lastMaturity": "2026-12-29",
+    "sources": [
+     {
+      "id": "sp500",
+      "source": "Yahoo Finance · 1.5 지수 종가",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "fed_assets",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 122,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "fed_treasuries",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 156,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "bank_reserves",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 156,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "tga",
+      "source": "Federal Reserve Board H.4.1",
+      "estimated": false,
+      "n": 156,
+      "date": "2026-01-07",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "m2",
+      "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+      "estimated": false,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "us2y",
+      "source": "FRED DGS2",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "us10y",
+      "source": "TNX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "usdkrw",
+      "source": "Federal Reserve H.10 DEXKOUS",
+      "estimated": false,
+      "n": 238,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "wti",
+      "source": "CL=F",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq100_futures",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "n": 232,
+      "date": "2026-01-13",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "dow",
+      "source": "DJI",
+      "estimated": false,
+      "n": 207,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq",
+      "source": "IXIC",
+      "estimated": false,
+      "n": 207,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "nasdaq100",
+      "source": "NDX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "sox",
+      "source": "SOX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "hy_spread",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "vix",
+      "source": "Cboe VIX",
+      "estimated": false,
+      "n": 240,
+      "date": "2026-01-14",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "margin_debt",
+      "source": "FINRA Margin Statistics",
+      "estimated": false,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "sp500_forward_pe",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 2,
+      "date": "2025-05-31",
+      "asOf": "2025-07-09"
+     },
+     {
+      "id": "nasdaq100_forward_pe",
+      "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "n": 240,
+      "date": "2025-11-30",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "pce_headline",
+      "source": "BEA PCEPI",
+      "estimated": false,
+      "n": 190,
+      "date": "2025-08-31",
+      "asOf": "2025-10-31"
+     },
+     {
+      "id": "pce_core",
+      "source": "BEA PCEPILFE",
+      "estimated": false,
+      "n": 190,
+      "date": "2025-08-31",
+      "asOf": "2025-10-31"
+     },
+     {
+      "id": "cpi_headline",
+      "source": "BLS / FRED CPIAUCNS",
+      "estimated": false,
+      "n": 88,
+      "date": "2025-12-01",
+      "asOf": "2026-01-14"
+     },
+     {
+      "id": "cpi_core",
+      "source": "BLS / FRED CPILFENS",
+      "estimated": false,
+      "n": 88,
+      "date": "2025-12-01",
+      "asOf": "2026-01-14"
+     }
+    ],
+    "reference": {
+     "srf": 204,
+     "sofr": 238,
+     "fed_assets": 118,
+     "fed_treasuries": 84,
+     "bank_reserves": 84,
+     "tga": 84,
+     "fed_target_range": 91,
+     "btc": 238,
+     "dow": 33,
+     "nasdaq": 33,
+     "cnn_fear_greed": 184,
+     "fear_greed": 240,
+     "institutional_buying": 171,
+     "btc_etf": 240,
+     "sp500_forward_pe": 238,
+     "cpi_headline": 32,
+     "cpi_core": 32,
+     "ppi_headline": 193,
+     "ppi_core": 193,
+     "dram_price": 240,
+     "nand_price": 98
+    },
+    "settlement": {
+     "matured": 240,
+     "pending": 0,
+     "n": 1,
+     "hits": 1,
+     "up": 1,
+     "better": 1,
+     "windows": [
+      {
+       "date": "2025-01-31",
+       "through": "2026-01-15",
+       "error": 10.0055,
+       "hold": 13.0167
+      }
+     ],
+     "error": 10.0055,
+     "hold": 13.0167
+    }
    }
   }
  ]

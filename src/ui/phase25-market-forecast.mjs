@@ -404,10 +404,11 @@ async function refresh(){
     const schedule=[...new Set(next.map(g=>g.symbol+' '+g.due))].join(' / ');
     const gaps=issues.filter(r=>!recorded.has(r)&&issueBlock(r,indices.get(r.symbol))).length;
     const held=settled.filter(v=>v.status==='재대조 보류').length;
-    if(conflicts.length||due||revised||upcoming||gaps||held||duplicates||rejected){
-      notice.textContent=[conflicts.length&&'발행값 불일치 보류 '+conflicts.length+'건',duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+    const changedPaths=settled.filter(v=>v.changedInterim).length;
+    if(changedPaths||conflicts.length||due||revised||upcoming||gaps||held||duplicates||rejected){
+      notice.textContent=[changedPaths&&'중간 경로 대조값 변경 '+changedPaths+'건',conflicts.length&&'발행값 불일치 보류 '+conflicts.length+'건',duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.onclick=()=>{
-        try{sessionStorage.setItem('phase25.maturityFocus',conflicts.length?'gap':duplicates||rejected?'issues':revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
+        try{sessionStorage.setItem('phase25.maturityFocus',conflicts.length?'gap':changedPaths?'interim':duplicates||rejected?'issues':revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
       };
       notice.hidden=false;
     }

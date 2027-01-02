@@ -34,6 +34,27 @@ function showRestored(panel,s){
  for(const v of s.windows)el(panel,'small',v.date+' → '+v.through+' · 오차 '+v.error+'% / 종가 유지 '+v.hold+'%');
 }
 
+function showMatureInputs(host,m,h){
+ const {settlement:s,sources,reference}=m;
+ const used=new Set(sources.map(v=>v.id));
+ const panel=fold(host,'최근 240거래일 만기 기준 · 직접 입력 '+used.size+'/47개 · 비중복 '+s.n+'건');
+ el(panel,'small','기준일 '+m.from+' ~ '+m.through+' · 만기 '+m.firstMaturity+' ~ '+m.lastMaturity);
+ el(panel,'small','1.5 보고 종가와 장기 보관 이력으로 '+h+'거래일 전 시점까지 재현한 v3 모의 추정 · 실제 발행과 순위에서 제외');
+ el(panel,'small','만기일 240일 중 산출 보류 '+(240-s.matured)+'일 · 가장 이른 산출일부터 겹치지 않는 구간만 평가');
+ showRestored(panel,s);
+ const roles=fold(panel,'47개 입력 근거 · 만기 도래 '+s.matured+'건 전체');
+ roles.ontoggle=()=>{
+  if(!roles.open||roles.querySelector('p'))return;
+  el(roles,'small','기간 중복 포함 · 기준 지수 포함 · 참고는 비교 이력 부족, 보류는 관측 쌍 부재');
+  for(const d of trackerDefinitions){
+   const evidence=sources.filter(v=>v.id===d.id);
+   const n=evidence.reduce((sum,v)=>sum+v.n,0),ref=reference[d.id]??0;
+   el(roles,'p',d.label+' · 직접 입력 '+n+'건 · 참고 '+ref+'건 · 보류 '+(s.matured-n-ref)+'건');
+   for(const v of evidence)el(roles,'small',v.source+' · '+(v.estimated?'추정':'보고')+' '+v.n+'건 · 마지막 관측 '+v.date+' · 사용 기준일 '+v.asOf);
+  }
+ };
+}
+
 export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
  showOutlook(host,symbol,rows.at(-1).date,archiveGaps);
  const archive=factorArchive[symbol];
@@ -180,6 +201,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   showHistoryDepth(host,symbol,primary.h,rows.length);
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
+  if(primary.mature?.lastMaturity===primary.through)showMatureInputs(inputs,primary.mature,primary.h);
   const extra=primary.extended;
   if(extra&&extra.from===primary.from&&extra.through===primary.through){
    const runs=startStudy[symbol]?.[primary.h];

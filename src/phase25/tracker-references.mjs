@@ -1,3 +1,4 @@
+import {ntmReference} from './ntm-reference.mjs';
 import {flowContext} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
@@ -1111,7 +1112,7 @@ export function trackerReference(id,input,fx,asOf){
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
- comparisons.push(...flowContext(id,asOf));
+ comparisons.push(...flowContext(id,asOf),...ntmReference(id,asOf));
  if(!conflict&&['sofr','us2y','fed_target_range'].includes(id)){
   const snapshot=key=>key===id?r:publicSnapshot(key,asOf);
   const context=rateContext(asOf,snapshot('sofr'),snapshot('us2y'),snapshot('fed_target_range'));

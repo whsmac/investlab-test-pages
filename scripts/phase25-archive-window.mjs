@@ -4,7 +4,7 @@ import {weightAudit} from './phase25-weight-audit.mjs';
 import {startMonths} from './phase25-start-months.mjs';
 import {extendIndices} from './phase25-early-index.mjs';
 import {factorStudy} from './phase25-factor-archive.mjs';
-import {dailyInputs,restoredMaturities} from './phase25-daily-inputs.mjs';
+import {dailyInputs,restoredMaturities,matureInputs} from './phase25-daily-inputs.mjs';
 import {archiveLeaders} from './phase25-archive-leaders.mjs';
 import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
 import {srfHistory} from './phase25-srf-history.mjs';
@@ -178,6 +178,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     for(const v of r.held)if(v.date&&!direct.has(v.id))reference[v.id]=(reference[v.id]??0)+1;
    }
    primary.heldStudy={held,usage,reference,...restoredMaturities(recent,h,matched)};
+   primary.mature=matureInputs(full,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)));
    return primary;
   });
   continue;

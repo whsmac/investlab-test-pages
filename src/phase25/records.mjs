@@ -431,8 +431,27 @@ export function closedBy(date,stamp){
  return closeBoundaryDay(new Date(Date.parse(stamp)+1).toISOString())>date;
 }
 
+// Only completed intermediate sessions, excluding both base and maturity.
+function interimErrors(r,points){
+ if(points.length!==r.horizon||points.at(-1).date!==maturityDay(r))return null;
+ const path=points.slice(0,-1);
+ let total=0,hold=0,worst=path[0];
+ for(const v of path){
+  total+=Math.abs(v.error);
+  hold+=100*Math.abs(r.values[0]/v.close-1);
+  if(Math.abs(v.error)>Math.abs(worst.error))worst=v;
+ }
+ return {n:path.length,error:total/path.length,hold:hold/path.length,
+  date:worst.date,close:worst.close,predicted:worst.predicted};
+}
+function validInterim(r,v){
+ return v&&v.n===r.horizon-1&&price(v.close)&&price(v.predicted)&&
+  validDay(v.date)&&v.date>r.date&&v.date<maturityDay(r)&&
+  [v.error,v.hold].every(x=>Number.isFinite(x)&&x>=0);
+}
+
 // Retain the first reported maturity even after price corrections.
-export function settleIssues(store,records,indices,now=new Date()){
+export function settleIssues(store,records,indices,now=new Date(),{readOnly=false}={}){
  const key=archiveKey+'.maturity';
  const results=JSON.parse(store.getItem(key)??'{}');
  if(!results||Array.isArray(results)||typeof results!=='object')throw Error('만기 기록 형식 확인 필요');
@@ -441,6 +460,7 @@ export function settleIssues(store,records,indices,now=new Date()){
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
   const id=receiptId(r);
+  if(readOnly&&!results[id])continue;
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   const old=results[id];
   if(receiptDifferences(r,old,times).length)continue;
@@ -465,7 +485,7 @@ export function settleIssues(store,records,indices,now=new Date()){
   if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
-   results[id]={issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
@@ -495,10 +515,13 @@ export function settleIssues(store,records,indices,now=new Date()){
   const currentLow=low&&last?.i===r.horizon&&last.date===frozen.date
    ?interimLow(r.values[0],points.slice(0,-1)):null;
   const changedLow=currentLow&&(low.date!==currentLow.date||low.close!==currentLow.close)?currentLow:null;
-  list.push({record:r,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  const interim=validInterim(r,frozen.interim)?frozen.interim:null;
+  const current=interim&&interimErrors(r,points);
+  const changedInterim=current&&Object.keys(current).some(k=>current[k]!==interim[k])?current:null;
+  list.push({record:r,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
- if(changed)store.setItem(key,JSON.stringify(results));
+ if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));
  return list;
 }
 

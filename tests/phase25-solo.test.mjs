@@ -2392,3 +2392,42 @@ test('SRF exercise dates require independent overnight evidence, with no term su
  v.classification_complete=false;
  assert.equal(run().stats.zeroBound,0);
 });
+
+import {ntmReference} from '../src/phase25/ntm-reference.mjs';
+import {matureInputs} from '../scripts/phase25-daily-inputs.mjs';
+test('NTM citations cannot be used before the dated edition',()=>{
+ assert.deepEqual(ntmReference('sox_forward_pe','2026-11-05'),[]);
+ assert.match(ntmReference('sox_forward_pe','2026-12-29')[0].detail,/SOX 21.89배.*원본 미대조/);
+ assert.match(ntmReference('nasdaq100_forward_pe','2026-12-29')[0].detail,/NDX 21.36배/);
+ assert.deepEqual(ntmReference('sp500_forward_pe','2026-12-29'),[]);
+});
+test('common maturity calendar truncates each replay before the outcome',()=>{
+ const history=Array.from({length:480},(_,i)=>({date:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10),close:i+100}));
+ for(const h of [20,60,120,240]){
+  let n=0;
+  const m=matureInputs(history,'NDX',h,prefix=>{
+   assert.equal(prefix.at(-1).date,history[240-h+n++].date);
+   return {predicted:prefix.at(-1).close+1,inputs:[],held:[]};
+  });
+  assert.equal(m.settlement.n,240/h);
+  assert.equal(m.firstMaturity,history[240].date);
+  assert.equal(m.lastMaturity,history.at(-1).date);
+  assert.equal(m.settlement.pending,0);
+  assert.equal(m.sources[0].n,240);
+ }
+});
+test('a changed intermediate close can alter path errors without changing the low or maturity',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=close=>settleIssues(store,[record],new Map([['NDX',rows.map((v,i)=>({...v,close:i===4?80:i===6?close:100}))]]),new Date('2026-06-01'))[0];
+ const first=run(100),snapshot=[...m.values()][0];
+ assert.equal(first.interim.n,19);
+ assert.equal(first.interim.date,rows[4].date);
+ assert.equal(first.changedInterim,null);
+ const changed=run(105);
+ assert.equal(changed.changedLow,null);
+ assert.equal(changed.status,'일치');
+ assert.deepEqual(changed.interim,first.interim);
+ assert.ok(changed.changedInterim.error<first.interim.error);
+ assert.equal([...m.values()][0],snapshot);
+ assert.equal(run(100).changedInterim,null);
+});
