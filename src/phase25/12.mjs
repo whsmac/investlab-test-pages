@@ -139,7 +139,7 @@ export function render(root,market){
   let missing;
   if(conflicts.length){
    missing=fold(calendar,'만기 평가 보류 · 발행 기록 불일치 '+conflicts.length+'건');
-   el(missing,'small','발행 시점 또는 최초 만기 대조 때와 시각·전망 경로·가격·지표 역할 중 일부가 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
+   el(missing,'small','발행 시점 또는 최초 만기 대조 때와 시각·전망 경로·가격·지표 역할·출처 중 일부가 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
    for(const r of conflicts){
     el(missing,'p',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준 · '+r.created+' 발행');
     for(const d of r.differences)el(missing,'small',d.label+(d.saved===undefined?'':' · 만기 기록 '+d.saved+' → 복원본 '+d.current));
@@ -609,6 +609,7 @@ export function render(root,market){
    const roles=issuedRoles(r);
    if(roles){
     const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');
+    if(typeof r.roleSnapshot.sources?.gold==='string')el(audit,'small','보조 입력 · 금 선물(47종 외) · '+r.roleSnapshot.sources.gold);
     const changes=inputChanges(records,r);
     if(changes){
      el(audit,'strong','직전 발행 대비 · '+changeLabel(changes));

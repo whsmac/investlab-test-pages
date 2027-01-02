@@ -2836,3 +2836,63 @@ test('nine candidates compare only intersecting maturities with verified factor 
   }
  }
 });
+
+import {matchedLeaders} from '../src/phase25/matched-leaders.mjs';
+import {cpiEditions} from '../src/analysis/cpi-editions.mjs';
+test('reported CPI confirms stored precision without joining across the annual gap',()=>{
+ for(const i of [0,1]){
+  const checks=cpiEditions.map(v=>v.checks[i]).filter(Boolean);
+  assert.equal(checks.length,58);
+  assert.ok(checks.every(v=>+v.saved.toFixed(1)===v.reported));
+  assert.equal(checks.filter(v=>v.savedDirection!==v.publishedDirection).length,[5,12][i]);
+  assert.equal(checks.filter(v=>v.savedDirection!=null).length,55);
+  assert.equal(checks.at(-1).savedDirection,undefined);
+ }
+});
+test('same-maturity leaders compare the subset on the nine-way sample',()=>{
+ for(const series of Object.values(consecutiveStudy))for(const p of series){
+  assert.equal(matchedLeaders(p.comparison),undefined);
+  const v=matchedLeaders(p.nine);
+  assert.ok(v.errorGain>=0);
+  assert.ok(v.prior.every(r=>p.nine.scores.includes(r)));
+  assert.equal(v.superior.length,0);
+ }
+ const annual=matchedLeaders(consecutiveStudy.NDX[3].nine);
+ assert.equal(annual.errorGain,0.4785);
+ assert.equal(annual.hitChange,-2);
+});
+test('annual preview stays out of roles before its publication day has ended',()=>{
+ const role=date=>modelRoles('NDX','trend',{estimates:[1],actual:[{date}]}).find(v=>v.id==='sp500_growth_margin');
+ assert.equal(role('2026-12-18').role,'보류');
+ assert.ok(!role('2026-12-17').reason.includes('16.4'));
+ assert.equal(role('2026-12-21').role,'참고');
+});
+test('first receipt protects the evidence, including auxiliary inputs, independent of key order',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const roles=modelRoles('NDX','risk',{estimates:[1]});
+ const r={...record,directIds:['nasdaq100'],roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','보고'],['gold','금 보고']]))};
+ const run=()=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,1);
+ r.roleSnapshot.sources={gold:'금 보고',nasdaq100:'보고'};
+ assert.equal(run().length,1);
+ const prior=m.get(receiptArchive+'.maturity');
+ r.roleSnapshot.sources.gold='금 추정';
+ assert.equal(run().length,0);
+ m.set(receiptArchive,JSON.stringify([r]));
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'발행 당시 지표 출처·근거 불일치');
+ assert.equal(m.get(receiptArchive+'.maturity'),prior);
+});
+test('the same role label cannot hide a restored change to a reported input value',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const roles=modelRoles('NDX','risk',{estimates:[1]});
+ const r={...record,directIds:['nasdaq100'],roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','보고']])),
+  evidence:[{id:'nasdaq100',display:'100',estimated:false}]};
+ const run=()=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,1);
+ r.evidence[0].display='101';
+ assert.equal(run().length,0);
+ r.evidence[0].display='100';
+ assert.equal(run().length,1);
+ r.evidence[0].estimated=true;
+ assert.equal(run().length,0);
+});

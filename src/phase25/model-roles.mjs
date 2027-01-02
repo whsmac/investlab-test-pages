@@ -1,3 +1,4 @@
+import {annual} from './earnings.mjs';
 import {riskCases} from './risk-cases.mjs';
 import {factors,factorVector} from '../analysis/forecast-periods.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -56,7 +57,13 @@ export function modelRoles(symbol,id,result){
    if(sample&&sample.cases===result.matches)return {id:key,label,role:'참고',
     reason:replay.asOf+' · '+(key==='btc_etf'?'미국 현물 ETF 일별 순유입 보고값(Farside·Bitbo 재게시)':key==='vix'?'Cboe 보고 종가(datasets/finance-vix)':'ICE BofA OAS 보고값(FRED 재게시)')+' · 과거 '+sample.cases+'건 중 '+sample.linked+'건 연결 · 구간 양 끝 직전 거래일 기준 해당 지표 방향 일치 '+sample.matched+'건 · 전망 가중 제외'};
   }
-  if(key==='sp500_growth_margin')return {id:key,label,role:'참고',reason:'FactSet 2026-12-18 · CY2027 매출 성장률 9.9%, 순이익률 16.4% 추정 · 과거 동일 기준 발표판 부족'};
+  if(key==='sp500_growth_margin'){
+   // Release time is unknown. Do not show the edition at an earlier origin.
+   const asOf=result?.actual?.at(-1)?.date;
+   if(!asOf||asOf<=annual.published)return {id:key,label,role:'보류',reason:archiveRequirement(key)};
+   return {id:key,label,role:'참고',reason:annual.source+' '+annual.published+' · '+annual.target+
+    ' 매출 성장률 '+annual.revenue+'%, 순이익률 '+annual.margin+'% 추정 · 과거 동일 기준 발표판 부족'};
+  }
   const exclusion=excluded.get(key);
   const reason=gaps[key]||(exclusion==='이력 없음'?'발행용 이력 없음 · '+(needed.get(key)??'시점이 확인된 비교 관측 쌍 필요'):exclusion);
   return {id:key,label,role:reason?'보류':'참고',reason:reason||'시장 여건 대조용 · 이 모델의 비교 산식에서 제외'};

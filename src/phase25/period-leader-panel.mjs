@@ -1,3 +1,5 @@
+import {matchedLeaders} from './matched-leaders.mjs';
+import {cpiEditions} from '../analysis/cpi-editions.mjs';
 import {ppiEditions} from '../analysis/ppi-editions.mjs';
 import {shiftedStudy} from '../analysis/shifted-calendar.mjs';
 import {archiveRequirement} from './model-roles.mjs';
@@ -120,6 +122,35 @@ function showShifted(panel,study){
  }
 }
 
+function showCpi(panel){
+ const box=fold(panel,'미국 소비자물가 · 전체·근원 CPI 발표판과 저장값 대조');
+ el(box,'small','BLS 비계절조정 전년 대비 보고값 · 2022년 1월~2026년 12월 발표 · 1.5 및 보관 지수로 계산한 전년비와 비교. 방향은 반올림 전 저장값을 사용합니다.');
+ for(const [i,label] of ['전체','근원'].entries()){
+  const available=cpiEditions.filter(v=>v.checks[i]);
+  const pairs=available.filter(v=>v.checks[i].savedDirection!=null);
+  const changed=pairs.filter(v=>v.checks[i].publishedDirection!==v.checks[i].savedDirection);
+  el(box,'p',label+' · 소수 첫째 자리 일치 '+available.length+'개월 · 반올림 시 방향 변화 '+changed.length+'/'+pairs.length+'쌍');
+  el(box,'small',changed.map(v=>v.period).join(' · '));
+ }
+ el(box,'small','2025년 10월 지수 누락으로 2026년 10월 전년비와 11월 방향은 보류합니다. 공백 전후를 연결하지 않습니다.');
+ const history=fold(box,'관측월별 수치와 출처');
+ history.ontoggle=()=>{
+  if(!history.open||history.childElementCount>1)return;
+  for(const v of [...cpiEditions].reverse()){
+   const row=el(history,'p',v.period+' 관측 · '+v.day+' 발표');
+   for(const [i,x] of v.checks.entries()){
+    const label=i?'근원':'전체';
+    el(row,'small',label+(x?' 보고 '+x.reported.toFixed(1)+'% · 지수로 계산 '+x.saved.toFixed(6)+'%'+
+     (x.savedDirection==null?' · 방향 보류':x.publishedDirection!==x.savedDirection?' · 반올림 시 방향 변화':''):' · 전년비 미발표'));
+   }
+   for(const [title,url] of [['재게시 출처 ↗ ',v.source],['BLS ↗',v.url]])if(url){
+    const link=el(row,'a',title);
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
+ };
+}
+
 function showPpi(panel){
  const comparable=ppiEditions.filter(x=>x.saved!==null);
  const diff=comparable.filter(x=>x.saved!==x.reported);
@@ -154,6 +185,7 @@ function showConsecutive(panel,symbol,asOf){
  const detail=fold(panel,'기간별 연속 만기 · 겹치지 않는 구간 모의평가');
  el(detail,'small',asOf+'부터 각 기간만큼 거슬러 평가 · 연 1회 표본 포함 · 기간 간 합산 및 실제 성과 반영 제외');
  showPpi(detail);
+ showCpi(detail);
  for(const p of series){
   const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
   el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
@@ -167,6 +199,13 @@ function showConsecutive(panel,symbol,asOf){
    el(rank,'small',c.first+' ~ '+c.last+' · v3 산출 '+total+'건 중 전 후보가 산출된 경우만 비교 · 표본 간 합산 제외');
    el(rank,'small','평균 절대 오차율이 낮은 순 · 동률은 방향 적중 수 우선 · 공통 만기 종가 유지 '+c.hold+'% · 기본 모델 자동 변경 없음');
    el(rank,'small','같은 만기에서 항상 상승 적중 '+c.up+'건 · 하락 '+c.falls+'건');
+   const matched=matchedLeaders(c);
+   if(matched){
+    const names=rows=>rows.map(v=>models[v.id]).join(' · ');
+    el(rank,'strong','같은 '+c.n+'건에서 기존 5개 중 선두 '+names(matched.prior)+' → 9개 중 선두 '+names(matched.best));
+    el(rank,'small','후보 확대 후 선두 오차 감소 '+matched.errorGain+'%p · 적중 수 변화 '+(matched.hitChange>0?'+':'')+matched.hitChange+'건 · 사후 비교');
+    el(rank,'small','항상 상승 적중 수와 종가 유지 오차를 동시에 앞선 후보 · '+(names(matched.superior)||'없음'));
+   }
    for(const v of c.scores){
     const place=c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits)+1;
     el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건 · 하락 적중 '+v.fallHits+'/'+c.falls+'건');

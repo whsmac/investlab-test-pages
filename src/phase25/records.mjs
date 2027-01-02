@@ -89,6 +89,17 @@ function pathCheck(values){
  }
  return (crc^0xffffffff)>>>0;
 }
+// Roles alone cannot detect a changed report date, source or estimate label.
+// Include auxiliary sources such as GC=F without counting them as tracker ids.
+function evidenceCheck(r){
+ const roles=issuedRoles(r);
+ if(!roles)return null;
+ const sources=r.roleSnapshot.sources;
+ return pathCheck([roles.map(v=>[v.id,v.role,v.reason]).sort(([a],[b])=>a<b?-1:a>b?1:0),
+  Object.keys(sources).sort().map(id=>[id,sources[id]]),
+  Array.isArray(r.evidence)?r.evidence.map(v=>[v.id,v.date,v.previousDate,v.source,v.estimated,
+   v.reportEstimate,v.scenario,v.sign,v.strength,v.display,v.description]):null]);
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
@@ -116,6 +127,12 @@ function receiptDifferences(r,receipt,times){
     differences.push({label:'발행 지표 역할 변경 · '+label,saved:name[prior[i]],current:name[current[i]]});
    });
   }
+ }
+ if(r.evidenceCheck!==undefined||receipt?.evidenceCheck!==undefined){
+  const current=evidenceCheck(r);
+  if(current===null||r.evidenceCheck!==undefined&&current!==r.evidenceCheck||
+     receipt?.evidenceCheck!==undefined&&current!==receipt.evidenceCheck)
+   differences.push({label:'발행 당시 지표 출처·근거 불일치'});
  }
  const pair=receipt?.issuePrices;
  if(pair!==undefined){
@@ -295,9 +312,10 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const roles=horizons.includes(horizon)?modelRoles(symbol,result.model,result):undefined;
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
+ const check=roleSnapshot?evidenceCheck({roleSnapshot,directIds,evidence}):null;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
  const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
- records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,...(check!=null?{evidenceCheck:check}:{}),trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 // Pin the comparison to the preceding issue known at save time. Restoring
 // an older archive must not silently move the baseline of an existing alert.
@@ -537,6 +555,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
    if(old.pathCheck!==undefined)results[id].pathCheck=old.pathCheck;
+   if(old.evidenceCheck!==undefined)results[id].evidenceCheck=old.evidenceCheck;
    if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
    if(old.issuePrices)results[id].issuePrices=old.issuePrices;
    changed=true;
@@ -545,7 +564,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
-   results[id]={pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
