@@ -8,7 +8,22 @@ const ids=new Set(trackerDefinitions.map(x=>x.id));
 // so only the first two passes are expected to use identical pattern windows.
 export function inputBridge(symbol,recent,full,items,h,replay){
  const index=symbol==='NDX'?'nasdaq100':'sp500';
- const samples=[];
+ const samples=[],earlier=[];
+ // Reserve the most recent 720 sessions for the existing comparison. At
+ // every older origin the reader sees only the prefix ending on that day.
+ if(full.length<=4800||full.slice(-4801).some((row,i,a)=>!(row.close>0)||i&&row.date<=a[i-1].date))
+  throw Error('장기 평가 이력 확인');
+ for(let remaining=4800;remaining>720;remaining-=h){
+  const history=full.slice(0,-remaining);
+  const v=replay(history,h),origin=history.at(-1).date;
+  const direct=new Set(v.predicted==null?[]:[index,...v.inputs.map(x=>x.id)]);
+  if(v.inputs.some(x=>!ids.has(x.id)||x.date>origin||x.previousDate>=x.date||x.published>origin||
+      !x.source||typeof x.estimated!=='boolean'||x.comparable<v.minimum))throw Error('장기 입력 시점 확인 '+origin);
+  const reference=new Set([...v.inputs,...v.held].filter(x=>x.date&&x.date<=origin&&
+   (!x.published||x.published<=origin)&&!direct.has(x.id)).map(x=>x.id));
+  earlier.push({base:history.at(-1).close,actual:full[history.length+h-1].close,
+   series:[{predicted:v.predicted,direct:[...direct],reference}]});
+ }
  for(let remaining=720;remaining>=0;remaining-=h){
   const rows=recent.slice(0,recent.length-remaining),origin=rows.at(-1).date;
   const history=full.slice(0,full.length-remaining);
@@ -44,7 +59,13 @@ export function inputBridge(symbol,recent,full,items,h,replay){
     }
     return {direct,cases,evidence};
    });
-   return {h,origin,latest,
+   const past=score(earlier,0);
+   const rolesById=Object.fromEntries([...ids].map(id=>[id,[
+    earlier.filter(s=>s.series[0].direct.includes(id)).length,
+    earlier.filter(s=>s.series[0].reference.has(id)).length
+   ]]));
+   return {h,origin,latest,extension:{start:full.at(-4801).date,end:full.at(-721).date,
+    scheduled:earlier.length,past,rolesById,combined:score([...earlier,...samples.map(s=>({...s,series:[s.series[2]]}))],0)},
    scheduled:samples.length,totals:series.map((_,i)=>score(samples,i)),
    common:series.map((_,i)=>score(samples.filter(x=>x.series.every(v=>v.predicted!=null)),i))};
   }

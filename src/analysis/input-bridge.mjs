@@ -7,7 +7,6 @@ export const bridgeStudy={
     {
      "direct": [
       "us10y",
-      "usdkrw",
       "wti",
       "sp500",
       "nasdaq100"
@@ -59,8 +58,8 @@ export const bridgeStudy={
        "text": "2026-12-28 → 2026-12-29 · Yahoo Finance 일별 종가 (기존 게시 파일) · 보고"
       },
       "usdkrw": {
-       "role": "직접 입력",
-       "text": "2026-12-23 → 2026-12-24 · Federal Reserve H.10 DEXKOUS · 보고"
+       "role": "보류",
+       "text": "비교 이력 부족"
       },
       "wti": {
        "role": "직접 입력",
@@ -324,20 +323,287 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 204,
+    "past": {
+     "n": 204,
+     "hits": 119,
+     "up": 133,
+     "error": 4.218,
+     "hold": 4.23,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "fed_assets",
+      "sp500_forward_pe",
+      "btc",
+      "ppi_headline",
+      "ppi_core"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      72
+     ],
+     "fed_assets": [
+      65,
+      135
+     ],
+     "fed_treasuries": [
+      68,
+      135
+     ],
+     "bank_reserves": [
+      68,
+      135
+     ],
+     "tga": [
+      68,
+      135
+     ],
+     "fed_target_range": [
+      0,
+      44
+     ],
+     "m2": [
+      164,
+      40
+     ],
+     "us2y": [
+      202,
+      0
+     ],
+     "us10y": [
+      204,
+      0
+     ],
+     "usdkrw": [
+      159,
+      0
+     ],
+     "wti": [
+      161,
+      43
+     ],
+     "btc": [
+      46,
+      124
+     ],
+     "nasdaq100_futures": [
+      152,
+      48
+     ],
+     "sp500": [
+      204,
+      0
+     ],
+     "dow": [
+      204,
+      0
+     ],
+     "nasdaq": [
+      204,
+      0
+     ],
+     "nasdaq100": [
+      204,
+      0
+     ],
+     "sox": [
+      204,
+      0
+     ],
+     "hy_spread": [
+      187,
+      17
+     ],
+     "cdx_ig": [
+      0,
+      53
+     ],
+     "cdx_hy": [
+      0,
+      22
+     ],
+     "vix": [
+      204,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      94
+     ],
+     "fear_greed": [
+      0,
+      75
+     ],
+     "margin_debt": [
+      186,
+      18
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      7
+     ],
+     "btc_etf": [
+      0,
+      1
+     ],
+     "sp500_forward_pe": [
+      55,
+      127
+     ],
+     "nasdaq100_forward_pe": [
+      111,
+      93
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      81,
+      35
+     ],
+     "cpi_core": [
+      81,
+      35
+     ],
+     "ppi_headline": [
+      4,
+      120
+     ],
+     "ppi_core": [
+      4,
+      120
+     ],
+     "pce_headline": [
+      151,
+      43
+     ],
+     "pce_core": [
+      151,
+      43
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      31
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 240,
+     "hits": 142,
+     "up": 158,
+     "error": 4.1297,
+     "hold": 4.1537,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "fed_assets",
+      "sp500_forward_pe",
+      "btc",
+      "ppi_headline",
+      "ppi_core"
+     ]
+    }
+   },
    "scheduled": 36,
    "totals": [
     {
-     "n": 30,
-     "hits": 21,
-     "up": 21,
-     "error": 3.3929,
-     "hold": 3.4544,
+     "n": 12,
+     "hits": 8,
+     "up": 6,
+     "error": 3.9081,
+     "hold": 3.6794,
      "direct": [
-      "usdkrw",
+      "us10y",
+      "wti",
       "sp500",
       "nasdaq100",
-      "us10y",
-      "wti"
+      "usdkrw"
      ]
     },
     {
@@ -423,25 +689,25 @@ export const bridgeStudy={
    ],
    "common": [
     {
-     "n": 30,
-     "hits": 21,
-     "up": 21,
-     "error": 3.3929,
-     "hold": 3.4544,
+     "n": 12,
+     "hits": 8,
+     "up": 6,
+     "error": 3.9081,
+     "hold": 3.6794,
      "direct": [
-      "usdkrw",
+      "us10y",
+      "wti",
       "sp500",
       "nasdaq100",
-      "us10y",
-      "wti"
+      "usdkrw"
      ]
     },
     {
-     "n": 30,
-     "hits": 21,
-     "up": 21,
-     "error": 3.3604,
-     "hold": 3.4544,
+     "n": 12,
+     "hits": 8,
+     "up": 6,
+     "error": 3.8734,
+     "hold": 3.6794,
      "direct": [
       "nasdaq100",
       "sofr",
@@ -452,7 +718,6 @@ export const bridgeStudy={
       "m2",
       "us2y",
       "us10y",
-      "usdkrw",
       "wti",
       "btc",
       "nasdaq100_futures",
@@ -467,25 +732,25 @@ export const bridgeStudy={
       "margin_debt",
       "sp500_forward_pe",
       "nasdaq100_forward_pe",
-      "ppi_headline",
-      "ppi_core",
-      "pce_headline",
-      "pce_core",
+      "usdkrw",
+      "institutional_buying",
       "cpi_headline",
       "cpi_core",
+      "ppi_headline",
+      "ppi_core",
       "nand_price",
-      "institutional_buying",
-      "fed_target_range",
       "btc_etf",
+      "pce_headline",
+      "pce_core",
       "dram_price"
      ]
     },
     {
-     "n": 30,
-     "hits": 19,
-     "up": 21,
-     "error": 3.3764,
-     "hold": 3.4544,
+     "n": 12,
+     "hits": 7,
+     "up": 6,
+     "error": 3.7502,
+     "hold": 3.6794,
      "direct": [
       "nasdaq100",
       "fed_assets",
@@ -495,8 +760,8 @@ export const bridgeStudy={
       "m2",
       "us2y",
       "us10y",
-      "usdkrw",
       "wti",
+      "btc",
       "nasdaq100_futures",
       "sp500",
       "dow",
@@ -505,13 +770,13 @@ export const bridgeStudy={
       "hy_spread",
       "vix",
       "margin_debt",
-      "nasdaq100_forward_pe",
-      "pce_headline",
-      "pce_core",
       "sp500_forward_pe",
-      "btc",
+      "nasdaq100_forward_pe",
+      "usdkrw",
       "cpi_headline",
       "cpi_core",
+      "pce_headline",
+      "pce_core",
       "ppi_headline",
       "ppi_core"
      ]
@@ -523,11 +788,7 @@ export const bridgeStudy={
    "origin": "2026-12-29",
    "latest": [
     {
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ],
+     "direct": [],
      "cases": 12,
      "evidence": {
       "on_rrp": {
@@ -575,8 +836,8 @@ export const bridgeStudy={
        "text": "비교 이력 부족"
       },
       "usdkrw": {
-       "role": "직접 입력",
-       "text": "2026-12-23 → 2026-12-24 · Federal Reserve H.10 DEXKOUS · 보고"
+       "role": "보류",
+       "text": "비교 이력 부족"
       },
       "wti": {
        "role": "보류",
@@ -591,8 +852,8 @@ export const bridgeStudy={
        "text": "발행용 이력 없음 · 동일 선물 계약·거래시간 기준 연속 종가 필요"
       },
       "sp500": {
-       "role": "직접 입력",
-       "text": "2026-12-28 → 2026-12-29 · Yahoo Finance 지수 종가 (기존 게시 파일) · 보고"
+       "role": "보류",
+       "text": "전망 보류 · 비교 가능한 지표 2개 · 독립 비교 축 1개 (최소 2개 축 필요)"
       },
       "dow": {
        "role": "보류",
@@ -603,8 +864,8 @@ export const bridgeStudy={
        "text": "발행용 이력 없음 · 지수 종가의 발행 전 게시 이력과 정정 여부 확인 필요"
       },
       "nasdaq100": {
-       "role": "직접 입력",
-       "text": "2026-12-01 → 2026-12-29 · Yahoo Finance NDX · 보고 / 방향 가중 2026-12-28 → 2026-12-29 · Yahoo Finance 지수 종가 (기존 게시 파일) · 보고"
+       "role": "보류",
+       "text": "전망 보류 · 비교 가능한 지표 2개 · 독립 비교 축 1개 (최소 2개 축 필요)"
       },
       "sox": {
        "role": "보류",
@@ -837,19 +1098,280 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 68,
+    "past": {
+     "n": 68,
+     "hits": 49,
+     "up": 52,
+     "error": 6.8239,
+     "hold": 7.4423,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "fed_assets",
+      "sp500_forward_pe",
+      "btc"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      23
+     ],
+     "fed_assets": [
+      17,
+      49
+     ],
+     "fed_treasuries": [
+      20,
+      48
+     ],
+     "bank_reserves": [
+      20,
+      48
+     ],
+     "tga": [
+      20,
+      48
+     ],
+     "fed_target_range": [
+      0,
+      14
+     ],
+     "m2": [
+      54,
+      14
+     ],
+     "us2y": [
+      67,
+      0
+     ],
+     "us10y": [
+      68,
+      0
+     ],
+     "usdkrw": [
+      52,
+      0
+     ],
+     "wti": [
+      52,
+      16
+     ],
+     "btc": [
+      7,
+      49
+     ],
+     "nasdaq100_futures": [
+      50,
+      16
+     ],
+     "sp500": [
+      68,
+      0
+     ],
+     "dow": [
+      68,
+      0
+     ],
+     "nasdaq": [
+      68,
+      0
+     ],
+     "nasdaq100": [
+      68,
+      0
+     ],
+     "sox": [
+      68,
+      0
+     ],
+     "hy_spread": [
+      66,
+      2
+     ],
+     "cdx_ig": [
+      0,
+      19
+     ],
+     "cdx_hy": [
+      0,
+      8
+     ],
+     "vix": [
+      68,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      32
+     ],
+     "fear_greed": [
+      0,
+      25
+     ],
+     "margin_debt": [
+      66,
+      2
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      2
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      10,
+      50
+     ],
+     "nasdaq100_forward_pe": [
+      33,
+      35
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      30,
+      12
+     ],
+     "cpi_core": [
+      30,
+      12
+     ],
+     "ppi_headline": [
+      0,
+      41
+     ],
+     "ppi_core": [
+      0,
+      41
+     ],
+     "pce_headline": [
+      48,
+      17
+     ],
+     "pce_core": [
+      48,
+      17
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      11
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 80,
+     "hits": 57,
+     "up": 60,
+     "error": 6.8128,
+     "hold": 7.4104,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "fed_assets",
+      "sp500_forward_pe",
+      "btc",
+      "ppi_headline",
+      "ppi_core"
+     ]
+    }
+   },
    "scheduled": 12,
    "totals": [
     {
-     "n": 3,
-     "hits": 2,
-     "up": 1,
-     "error": 8.6301,
-     "hold": 8.6437,
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
      "n": 3,
@@ -925,85 +1447,28 @@ export const bridgeStudy={
    ],
    "common": [
     {
-     "n": 3,
-     "hits": 2,
-     "up": 1,
-     "error": 8.6301,
-     "hold": 8.6437,
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
-     "n": 3,
-     "hits": 1,
-     "up": 1,
-     "error": 8.8108,
-     "hold": 8.6437,
-     "direct": [
-      "nasdaq100",
-      "sofr",
-      "fed_assets",
-      "fed_treasuries",
-      "bank_reserves",
-      "tga",
-      "m2",
-      "us2y",
-      "us10y",
-      "wti",
-      "btc",
-      "sp500",
-      "dow",
-      "nasdaq",
-      "sox",
-      "hy_spread",
-      "vix",
-      "fear_greed",
-      "margin_debt",
-      "sp500_forward_pe",
-      "nasdaq100_forward_pe",
-      "nasdaq100_futures",
-      "ppi_headline",
-      "ppi_core",
-      "pce_headline",
-      "pce_core"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
-     "n": 3,
-     "hits": 1,
-     "up": 1,
-     "error": 9.9485,
-     "hold": 8.6437,
-     "direct": [
-      "nasdaq100",
-      "fed_assets",
-      "fed_treasuries",
-      "bank_reserves",
-      "tga",
-      "m2",
-      "us2y",
-      "us10y",
-      "usdkrw",
-      "wti",
-      "btc",
-      "nasdaq100_futures",
-      "sp500",
-      "dow",
-      "nasdaq",
-      "sox",
-      "hy_spread",
-      "vix",
-      "margin_debt",
-      "sp500_forward_pe",
-      "nasdaq100_forward_pe",
-      "cpi_headline",
-      "cpi_core",
-      "pce_headline",
-      "pce_core"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     }
    ]
   },
@@ -1296,6 +1761,267 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 34,
+    "past": {
+     "n": 34,
+     "hits": 22,
+     "up": 23,
+     "error": 10.5937,
+     "hold": 11.1524,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      11
+     ],
+     "fed_assets": [
+      5,
+      29
+     ],
+     "fed_treasuries": [
+      6,
+      28
+     ],
+     "bank_reserves": [
+      6,
+      28
+     ],
+     "tga": [
+      6,
+      28
+     ],
+     "fed_target_range": [
+      0,
+      7
+     ],
+     "m2": [
+      27,
+      7
+     ],
+     "us2y": [
+      33,
+      0
+     ],
+     "us10y": [
+      34,
+      0
+     ],
+     "usdkrw": [
+      27,
+      0
+     ],
+     "wti": [
+      26,
+      8
+     ],
+     "btc": [
+      0,
+      28
+     ],
+     "nasdaq100_futures": [
+      23,
+      10
+     ],
+     "sp500": [
+      34,
+      0
+     ],
+     "dow": [
+      34,
+      0
+     ],
+     "nasdaq": [
+      34,
+      0
+     ],
+     "nasdaq100": [
+      34,
+      0
+     ],
+     "sox": [
+      34,
+      0
+     ],
+     "hy_spread": [
+      34,
+      0
+     ],
+     "cdx_ig": [
+      0,
+      10
+     ],
+     "cdx_hy": [
+      0,
+      4
+     ],
+     "vix": [
+      34,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      18
+     ],
+     "fear_greed": [
+      0,
+      12
+     ],
+     "margin_debt": [
+      34,
+      0
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      1
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      0,
+      30
+     ],
+     "nasdaq100_forward_pe": [
+      12,
+      22
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      12,
+      9
+     ],
+     "cpi_core": [
+      12,
+      9
+     ],
+     "ppi_headline": [
+      0,
+      20
+     ],
+     "ppi_core": [
+      0,
+      20
+     ],
+     "pce_headline": [
+      22,
+      10
+     ],
+     "pce_core": [
+      22,
+      10
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      5
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 40,
+     "hits": 27,
+     "up": 28,
+     "error": 10.162,
+     "hold": 10.8518,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "btc",
+      "sp500_forward_pe"
+     ]
+    }
+   },
    "scheduled": 6,
    "totals": [
     {
@@ -1664,6 +2390,265 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 17,
+    "past": {
+     "n": 17,
+     "hits": 14,
+     "up": 14,
+     "error": 17.8153,
+     "hold": 20.2886,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "vix",
+      "cpi_headline",
+      "cpi_core",
+      "sox",
+      "usdkrw",
+      "hy_spread",
+      "margin_debt",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "nasdaq100_forward_pe"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      6
+     ],
+     "fed_assets": [
+      1,
+      16
+     ],
+     "fed_treasuries": [
+      1,
+      16
+     ],
+     "bank_reserves": [
+      1,
+      16
+     ],
+     "tga": [
+      1,
+      16
+     ],
+     "fed_target_range": [
+      0,
+      4
+     ],
+     "m2": [
+      11,
+      6
+     ],
+     "us2y": [
+      17,
+      0
+     ],
+     "us10y": [
+      17,
+      0
+     ],
+     "usdkrw": [
+      13,
+      1
+     ],
+     "wti": [
+      11,
+      6
+     ],
+     "btc": [
+      0,
+      14
+     ],
+     "nasdaq100_futures": [
+      10,
+      6
+     ],
+     "sp500": [
+      17,
+      0
+     ],
+     "dow": [
+      17,
+      0
+     ],
+     "nasdaq": [
+      17,
+      0
+     ],
+     "nasdaq100": [
+      17,
+      0
+     ],
+     "sox": [
+      16,
+      1
+     ],
+     "hy_spread": [
+      13,
+      4
+     ],
+     "cdx_ig": [
+      0,
+      5
+     ],
+     "cdx_hy": [
+      0,
+      2
+     ],
+     "vix": [
+      17,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      10
+     ],
+     "fear_greed": [
+      0,
+      6
+     ],
+     "margin_debt": [
+      13,
+      4
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      0
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      0,
+      15
+     ],
+     "nasdaq100_forward_pe": [
+      1,
+      16
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      8,
+      3
+     ],
+     "cpi_core": [
+      8,
+      3
+     ],
+     "ppi_headline": [
+      0,
+      10
+     ],
+     "ppi_core": [
+      0,
+      10
+     ],
+     "pce_headline": [
+      11,
+      6
+     ],
+     "pce_core": [
+      11,
+      6
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      3
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 20,
+     "hits": 17,
+     "up": 17,
+     "error": 16.2,
+     "hold": 19.2951,
+     "direct": [
+      "nasdaq100",
+      "us2y",
+      "us10y",
+      "sp500",
+      "dow",
+      "nasdaq",
+      "vix",
+      "cpi_headline",
+      "cpi_core",
+      "sox",
+      "usdkrw",
+      "hy_spread",
+      "margin_debt",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "nasdaq100_forward_pe"
+     ]
+    }
+   },
    "scheduled": 3,
    "totals": [
     {
@@ -1751,7 +2736,6 @@ export const bridgeStudy={
     {
      "direct": [
       "us10y",
-      "usdkrw",
       "wti",
       "sp500",
       "nasdaq100"
@@ -1803,8 +2787,8 @@ export const bridgeStudy={
        "text": "2026-12-28 → 2026-12-29 · Yahoo Finance 일별 종가 (기존 게시 파일) · 보고"
       },
       "usdkrw": {
-       "role": "직접 입력",
-       "text": "2026-12-23 → 2026-12-24 · Federal Reserve H.10 DEXKOUS · 보고"
+       "role": "보류",
+       "text": "비교 이력 부족"
       },
       "wti": {
        "role": "직접 입력",
@@ -2067,20 +3051,284 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 204,
+    "past": {
+     "n": 203,
+     "hits": 119,
+     "up": 129,
+     "error": 3.3256,
+     "hold": 3.3844,
+     "direct": [
+      "sp500",
+      "m2",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "wti",
+      "nasdaq100_futures",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "pce_headline",
+      "pce_core",
+      "cpi_headline",
+      "cpi_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "btc",
+      "sp500_forward_pe"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      72
+     ],
+     "fed_assets": [
+      24,
+      176
+     ],
+     "fed_treasuries": [
+      34,
+      169
+     ],
+     "bank_reserves": [
+      34,
+      169
+     ],
+     "tga": [
+      34,
+      169
+     ],
+     "fed_target_range": [
+      0,
+      44
+     ],
+     "m2": [
+      149,
+      55
+     ],
+     "us2y": [
+      201,
+      1
+     ],
+     "us10y": [
+      203,
+      1
+     ],
+     "usdkrw": [
+      158,
+      1
+     ],
+     "wti": [
+      145,
+      59
+     ],
+     "btc": [
+      16,
+      154
+     ],
+     "nasdaq100_futures": [
+      135,
+      65
+     ],
+     "sp500": [
+      203,
+      1
+     ],
+     "dow": [
+      203,
+      1
+     ],
+     "nasdaq": [
+      203,
+      1
+     ],
+     "nasdaq100": [
+      203,
+      1
+     ],
+     "sox": [
+      203,
+      1
+     ],
+     "hy_spread": [
+      177,
+      27
+     ],
+     "cdx_ig": [
+      0,
+      53
+     ],
+     "cdx_hy": [
+      0,
+      22
+     ],
+     "vix": [
+      203,
+      1
+     ],
+     "cnn_fear_greed": [
+      0,
+      94
+     ],
+     "fear_greed": [
+      0,
+      75
+     ],
+     "margin_debt": [
+      173,
+      31
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      7
+     ],
+     "btc_etf": [
+      0,
+      1
+     ],
+     "sp500_forward_pe": [
+      25,
+      157
+     ],
+     "nasdaq100_forward_pe": [
+      65,
+      139
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      72,
+      44
+     ],
+     "cpi_core": [
+      72,
+      44
+     ],
+     "ppi_headline": [
+      0,
+      124
+     ],
+     "ppi_core": [
+      0,
+      124
+     ],
+     "pce_headline": [
+      124,
+      70
+     ],
+     "pce_core": [
+      124,
+      70
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      31
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 239,
+     "hits": 141,
+     "up": 152,
+     "error": 3.2328,
+     "hold": 3.2865,
+     "direct": [
+      "sp500",
+      "m2",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "wti",
+      "nasdaq100_futures",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "pce_headline",
+      "pce_core",
+      "cpi_headline",
+      "cpi_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "btc",
+      "sp500_forward_pe",
+      "ppi_headline",
+      "ppi_core"
+     ]
+    }
+   },
    "scheduled": 36,
    "totals": [
     {
-     "n": 30,
-     "hits": 17,
-     "up": 18,
-     "error": 2.6937,
-     "hold": 2.6715,
+     "n": 12,
+     "hits": 6,
+     "up": 6,
+     "error": 2.3531,
+     "hold": 2.0199,
      "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100",
       "us10y",
-      "wti"
+      "wti",
+      "sp500",
+      "nasdaq100"
      ]
     },
     {
@@ -2166,25 +3414,24 @@ export const bridgeStudy={
    ],
    "common": [
     {
-     "n": 30,
-     "hits": 17,
-     "up": 18,
-     "error": 2.6937,
-     "hold": 2.6715,
+     "n": 12,
+     "hits": 6,
+     "up": 6,
+     "error": 2.3531,
+     "hold": 2.0199,
      "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100",
       "us10y",
-      "wti"
+      "wti",
+      "sp500",
+      "nasdaq100"
      ]
     },
     {
-     "n": 30,
-     "hits": 15,
-     "up": 18,
-     "error": 2.6535,
-     "hold": 2.6715,
+     "n": 12,
+     "hits": 6,
+     "up": 6,
+     "error": 2.2556,
+     "hold": 2.0199,
      "direct": [
       "sp500",
       "sofr",
@@ -2195,7 +3442,6 @@ export const bridgeStudy={
       "m2",
       "us2y",
       "us10y",
-      "usdkrw",
       "wti",
       "btc",
       "nasdaq100_futures",
@@ -2210,25 +3456,26 @@ export const bridgeStudy={
       "margin_debt",
       "sp500_forward_pe",
       "nasdaq100_forward_pe",
+      "nand_price",
+      "usdkrw",
+      "institutional_buying",
+      "cpi_headline",
+      "cpi_core",
+      "fed_target_range",
+      "btc_etf",
       "ppi_headline",
       "ppi_core",
       "pce_headline",
       "pce_core",
-      "cpi_headline",
-      "cpi_core",
-      "nand_price",
-      "institutional_buying",
-      "fed_target_range",
-      "btc_etf",
       "dram_price"
      ]
     },
     {
-     "n": 30,
-     "hits": 17,
-     "up": 18,
-     "error": 2.6833,
-     "hold": 2.6715,
+     "n": 12,
+     "hits": 5,
+     "up": 6,
+     "error": 2.0828,
+     "hold": 2.0199,
      "direct": [
       "sp500",
       "fed_assets",
@@ -2238,7 +3485,6 @@ export const bridgeStudy={
       "m2",
       "us2y",
       "us10y",
-      "usdkrw",
       "wti",
       "btc",
       "nasdaq100_futures",
@@ -2251,12 +3497,11 @@ export const bridgeStudy={
       "margin_debt",
       "sp500_forward_pe",
       "nasdaq100_forward_pe",
-      "pce_headline",
-      "pce_core",
-      "ppi_headline",
-      "ppi_core",
+      "usdkrw",
       "cpi_headline",
-      "cpi_core"
+      "cpi_core",
+      "pce_headline",
+      "pce_core"
      ]
     }
    ]
@@ -2266,11 +3511,7 @@ export const bridgeStudy={
    "origin": "2026-12-29",
    "latest": [
     {
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ],
+     "direct": [],
      "cases": 12,
      "evidence": {
       "on_rrp": {
@@ -2318,8 +3559,8 @@ export const bridgeStudy={
        "text": "비교 이력 부족"
       },
       "usdkrw": {
-       "role": "직접 입력",
-       "text": "2026-12-23 → 2026-12-24 · Federal Reserve H.10 DEXKOUS · 보고"
+       "role": "보류",
+       "text": "비교 이력 부족"
       },
       "wti": {
        "role": "보류",
@@ -2334,8 +3575,8 @@ export const bridgeStudy={
        "text": "발행용 이력 없음 · 동일 선물 계약·거래시간 기준 연속 종가 필요"
       },
       "sp500": {
-       "role": "직접 입력",
-       "text": "2026-12-01 → 2026-12-29 · Yahoo Finance SPX · 보고 / 방향 가중 2026-12-28 → 2026-12-29 · Yahoo Finance 지수 종가 (기존 게시 파일) · 보고"
+       "role": "보류",
+       "text": "전망 보류 · 비교 가능한 지표 2개 · 독립 비교 축 1개 (최소 2개 축 필요)"
       },
       "dow": {
        "role": "보류",
@@ -2346,8 +3587,8 @@ export const bridgeStudy={
        "text": "발행용 이력 없음 · 지수 종가의 발행 전 게시 이력과 정정 여부 확인 필요"
       },
       "nasdaq100": {
-       "role": "직접 입력",
-       "text": "2026-12-28 → 2026-12-29 · Yahoo Finance 지수 종가 (기존 게시 파일) · 보고"
+       "role": "보류",
+       "text": "전망 보류 · 비교 가능한 지표 2개 · 독립 비교 축 1개 (최소 2개 축 필요)"
       },
       "sox": {
        "role": "보류",
@@ -2578,19 +3819,278 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 68,
+    "past": {
+     "n": 68,
+     "hits": 47,
+     "up": 50,
+     "error": 5.3698,
+     "hold": 5.6256,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "btc",
+      "sp500_forward_pe"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      23
+     ],
+     "fed_assets": [
+      6,
+      60
+     ],
+     "fed_treasuries": [
+      8,
+      60
+     ],
+     "bank_reserves": [
+      8,
+      60
+     ],
+     "tga": [
+      8,
+      60
+     ],
+     "fed_target_range": [
+      0,
+      14
+     ],
+     "m2": [
+      52,
+      16
+     ],
+     "us2y": [
+      67,
+      0
+     ],
+     "us10y": [
+      68,
+      0
+     ],
+     "usdkrw": [
+      52,
+      0
+     ],
+     "wti": [
+      51,
+      17
+     ],
+     "btc": [
+      3,
+      53
+     ],
+     "nasdaq100_futures": [
+      44,
+      22
+     ],
+     "sp500": [
+      68,
+      0
+     ],
+     "dow": [
+      68,
+      0
+     ],
+     "nasdaq": [
+      68,
+      0
+     ],
+     "nasdaq100": [
+      68,
+      0
+     ],
+     "sox": [
+      68,
+      0
+     ],
+     "hy_spread": [
+      68,
+      0
+     ],
+     "cdx_ig": [
+      0,
+      19
+     ],
+     "cdx_hy": [
+      0,
+      8
+     ],
+     "vix": [
+      68,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      32
+     ],
+     "fear_greed": [
+      0,
+      25
+     ],
+     "margin_debt": [
+      67,
+      1
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      2
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      4,
+      56
+     ],
+     "nasdaq100_forward_pe": [
+      22,
+      46
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      26,
+      16
+     ],
+     "cpi_core": [
+      26,
+      16
+     ],
+     "ppi_headline": [
+      0,
+      41
+     ],
+     "ppi_core": [
+      0,
+      41
+     ],
+     "pce_headline": [
+      42,
+      23
+     ],
+     "pce_core": [
+      42,
+      23
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      11
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 80,
+     "hits": 55,
+     "up": 58,
+     "error": 5.3555,
+     "hold": 5.6179,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_futures",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "btc",
+      "sp500_forward_pe"
+     ]
+    }
+   },
    "scheduled": 12,
    "totals": [
     {
-     "n": 4,
-     "hits": 3,
-     "up": 3,
-     "error": 4.9465,
-     "hold": 4.8197,
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
      "n": 4,
@@ -2665,85 +4165,28 @@ export const bridgeStudy={
    ],
    "common": [
     {
-     "n": 4,
-     "hits": 3,
-     "up": 3,
-     "error": 4.9465,
-     "hold": 4.8197,
-     "direct": [
-      "usdkrw",
-      "sp500",
-      "nasdaq100"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
-     "n": 4,
-     "hits": 2,
-     "up": 3,
-     "error": 5.041,
-     "hold": 4.8197,
-     "direct": [
-      "sp500",
-      "sofr",
-      "fed_assets",
-      "fed_treasuries",
-      "bank_reserves",
-      "tga",
-      "m2",
-      "us2y",
-      "us10y",
-      "usdkrw",
-      "wti",
-      "btc",
-      "nasdaq100_futures",
-      "dow",
-      "nasdaq",
-      "nasdaq100",
-      "sox",
-      "hy_spread",
-      "vix",
-      "fear_greed",
-      "margin_debt",
-      "sp500_forward_pe",
-      "nasdaq100_forward_pe",
-      "ppi_headline",
-      "ppi_core",
-      "pce_headline",
-      "pce_core"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     },
     {
-     "n": 4,
-     "hits": 3,
-     "up": 3,
-     "error": 4.2145,
-     "hold": 4.8197,
-     "direct": [
-      "sp500",
-      "m2",
-      "us2y",
-      "us10y",
-      "usdkrw",
-      "wti",
-      "nasdaq100_futures",
-      "dow",
-      "nasdaq",
-      "nasdaq100",
-      "sox",
-      "hy_spread",
-      "vix",
-      "margin_debt",
-      "nasdaq100_forward_pe",
-      "pce_headline",
-      "pce_core",
-      "fed_assets",
-      "fed_treasuries",
-      "bank_reserves",
-      "tga",
-      "sp500_forward_pe",
-      "cpi_headline",
-      "cpi_core"
-     ]
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "error": null,
+     "hold": null,
+     "direct": []
     }
    ]
   },
@@ -3034,6 +4477,268 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 34,
+    "past": {
+     "n": 34,
+     "hits": 22,
+     "up": 23,
+     "error": 8.8851,
+     "hold": 8.7691,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "sp500_forward_pe"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      11
+     ],
+     "fed_assets": [
+      3,
+      31
+     ],
+     "fed_treasuries": [
+      3,
+      31
+     ],
+     "bank_reserves": [
+      3,
+      31
+     ],
+     "tga": [
+      3,
+      31
+     ],
+     "fed_target_range": [
+      0,
+      7
+     ],
+     "m2": [
+      29,
+      5
+     ],
+     "us2y": [
+      33,
+      0
+     ],
+     "us10y": [
+      34,
+      0
+     ],
+     "usdkrw": [
+      27,
+      0
+     ],
+     "wti": [
+      27,
+      7
+     ],
+     "btc": [
+      0,
+      28
+     ],
+     "nasdaq100_futures": [
+      24,
+      9
+     ],
+     "sp500": [
+      34,
+      0
+     ],
+     "dow": [
+      34,
+      0
+     ],
+     "nasdaq": [
+      34,
+      0
+     ],
+     "nasdaq100": [
+      34,
+      0
+     ],
+     "sox": [
+      34,
+      0
+     ],
+     "hy_spread": [
+      34,
+      0
+     ],
+     "cdx_ig": [
+      0,
+      10
+     ],
+     "cdx_hy": [
+      0,
+      4
+     ],
+     "vix": [
+      34,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      18
+     ],
+     "fear_greed": [
+      0,
+      12
+     ],
+     "margin_debt": [
+      34,
+      0
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      1
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      1,
+      29
+     ],
+     "nasdaq100_forward_pe": [
+      9,
+      25
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      15,
+      6
+     ],
+     "cpi_core": [
+      15,
+      6
+     ],
+     "ppi_headline": [
+      0,
+      20
+     ],
+     "ppi_core": [
+      0,
+      20
+     ],
+     "pce_headline": [
+      22,
+      10
+     ],
+     "pce_core": [
+      22,
+      10
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      5
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 40,
+     "hits": 27,
+     "up": 28,
+     "error": 8.4181,
+     "hold": 8.4816,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "hy_spread",
+      "vix",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "sp500_forward_pe",
+      "btc"
+     ]
+    }
+   },
    "scheduled": 6,
    "totals": [
     {
@@ -3401,6 +5106,261 @@ export const bridgeStudy={
      }
     }
    ],
+   "extension": {
+    "start": "2007-11-28",
+    "end": "2024-02-14",
+    "scheduled": 17,
+    "past": {
+     "n": 17,
+     "hits": 13,
+     "up": 13,
+     "error": 12.9136,
+     "hold": 14.5406,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "vix",
+      "sox",
+      "hy_spread",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe"
+     ]
+    },
+    "rolesById": {
+     "on_rrp": [
+      0,
+      0
+     ],
+     "srf": [
+      0,
+      0
+     ],
+     "sofr": [
+      0,
+      6
+     ],
+     "fed_assets": [
+      0,
+      17
+     ],
+     "fed_treasuries": [
+      0,
+      17
+     ],
+     "bank_reserves": [
+      0,
+      17
+     ],
+     "tga": [
+      0,
+      17
+     ],
+     "fed_target_range": [
+      0,
+      4
+     ],
+     "m2": [
+      11,
+      6
+     ],
+     "us2y": [
+      17,
+      0
+     ],
+     "us10y": [
+      17,
+      0
+     ],
+     "usdkrw": [
+      14,
+      0
+     ],
+     "wti": [
+      11,
+      6
+     ],
+     "btc": [
+      0,
+      14
+     ],
+     "nasdaq100_futures": [
+      9,
+      7
+     ],
+     "sp500": [
+      17,
+      0
+     ],
+     "dow": [
+      16,
+      1
+     ],
+     "nasdaq": [
+      17,
+      0
+     ],
+     "nasdaq100": [
+      17,
+      0
+     ],
+     "sox": [
+      16,
+      1
+     ],
+     "hy_spread": [
+      14,
+      3
+     ],
+     "cdx_ig": [
+      0,
+      5
+     ],
+     "cdx_hy": [
+      0,
+      2
+     ],
+     "vix": [
+      17,
+      0
+     ],
+     "cnn_fear_greed": [
+      0,
+      10
+     ],
+     "fear_greed": [
+      0,
+      6
+     ],
+     "margin_debt": [
+      14,
+      3
+     ],
+     "retail_buying": [
+      0,
+      0
+     ],
+     "algo_buying": [
+      0,
+      0
+     ],
+     "pension_buying": [
+      0,
+      0
+     ],
+     "institutional_buying": [
+      0,
+      0
+     ],
+     "btc_etf": [
+      0,
+      0
+     ],
+     "sp500_forward_pe": [
+      0,
+      15
+     ],
+     "nasdaq100_forward_pe": [
+      4,
+      13
+     ],
+     "sox_forward_pe": [
+      0,
+      0
+     ],
+     "sp500_growth_margin": [
+      0,
+      0
+     ],
+     "nasdaq100_growth_margin": [
+      0,
+      0
+     ],
+     "cpi_headline": [
+      6,
+      5
+     ],
+     "cpi_core": [
+      6,
+      5
+     ],
+     "ppi_headline": [
+      0,
+      10
+     ],
+     "ppi_core": [
+      0,
+      10
+     ],
+     "pce_headline": [
+      10,
+      7
+     ],
+     "pce_core": [
+      10,
+      7
+     ],
+     "dram_price": [
+      0,
+      0
+     ],
+     "nand_price": [
+      0,
+      3
+     ],
+     "hbm_price": [
+      0,
+      0
+     ],
+     "gpu_price": [
+      0,
+      0
+     ]
+    },
+    "combined": {
+     "n": 20,
+     "hits": 16,
+     "up": 16,
+     "error": 12.286,
+     "hold": 14.1744,
+     "direct": [
+      "sp500",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "dow",
+      "nasdaq",
+      "nasdaq100",
+      "vix",
+      "sox",
+      "hy_spread",
+      "margin_debt",
+      "cpi_headline",
+      "cpi_core",
+      "m2",
+      "wti",
+      "nasdaq100_futures",
+      "pce_headline",
+      "pce_core",
+      "nasdaq100_forward_pe",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga"
+     ]
+    }
+   },
    "scheduled": 3,
    "totals": [
     {

@@ -847,8 +847,15 @@ function showBridge(host,symbol,h){
   if(c.n)el(line,'p','세 조건의 공통 만기 '+c.n+'건 · 적중 '+c.hits+' 대 '+c.up+'건 · 오차율 '+c.error+'% 대 '+c.hold+'%');
   else el(line,'small','공통 만기 없음 · 조건 간 성과 비교 보류');
  }
+ const {past,combined,start,end,scheduled,rolesById}=p.extension;
+ const long=fold(box,'4,800거래일 장기 모의 · '+combined.n+'건 산출 · 최근 720거래일 포함');
+ el(long,'small','보관 지표와 장기 지수로 재현 · 기간별 만기 비중복 · 당시 발표판 일부 미확인 · 실제 성과 제외');
+ for(const [label,v,total] of [[start+' ~ '+end,past,scheduled],['최근 720거래일',p.totals[2],p.scheduled],['전체',combined,scheduled+p.scheduled]]){
+  el(long,'p',label+' · 산출 '+v.n+'/'+total+'건 · 누적 직접 '+v.direct.length+'종');
+  if(v.n)el(long,'small','방향 적중 '+v.hits+'건 / 항상 상승 '+v.up+'건 · 평균 절대 오차율 '+v.error+'% / 종가 유지 '+v.hold+'%');
+ }
  const fx=extra.evidence.usdkrw;
- if(fx)el(box,'small','원·달러 · '+fx+' · 개별 공표일 미검증. 발행용 자료의 관측일 기준과 구분합니다.');
+ if(fx)el(box,'small','원·달러 · '+fx+' · 개별 공표일 미검증. 발행용은 공표 예정일 이후로 제한하고 관측값의 기존 유효기간을 유지합니다.');
  const delta=extra.direct.filter(id=>!local.direct.includes(id));
  const lost=trackerDefinitions.filter(x=>local.direct.includes(x.id)&&!extra.direct.includes(x.id));
  if(local.cases<minimumComparisons(local.cases))el(box,'small','지표별 비교 최소 '+minimumComparisons(local.cases)+'건 미달 · 지수 이력 확대 전 산출 보류');
@@ -856,6 +863,8 @@ function showBridge(host,symbol,h){
  const roles=fold(box,'47개 지표별 근거 · 발행용 / 지표 보강 / 장기 이력');
  for(const {id,label} of trackerDefinitions){
   const row=fold(roles,label+' · '+p.latest.map(v=>v.direct.includes(id)?'직접':!v.direct.length?'보류':v===local?v.evidence[id].role:v.evidence[id]?'참고':'보류').join(' / '));
+  const [d,r]=rolesById[id];
+  el(row,'small',start+' ~ '+end+' 추가 구간 · 직접 '+d+'건 · 참고 '+r+'건 · 보류 '+(scheduled-d-r)+'건');
   for(const [i,v] of p.latest.entries()){
    const reason=i?v.evidence[id]??(id==='usdkrw'?'연준 H.10 DEXKOUS 동일 출처 관측 쌍 부족 · 다른 출처 환율 미연결':archiveRequirement(id)):v.evidence[id].text;
    el(row,'small',labels[i]+' · '+reason);

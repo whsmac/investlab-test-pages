@@ -5,32 +5,30 @@ export const weightStudy={
   {
    "h": 20,
    "public": {
-    "n": 30,
-    "rises": 26,
-    "riseFalls": 7,
-    "alerts": 10,
-    "falls": 2,
-    "losses": 2,
-    "hits": 8,
+    "n": 12,
+    "rises": 10,
+    "riseFalls": 4,
+    "alerts": 2,
+    "falls": 1,
+    "losses": 1,
+    "hits": 1,
     "usage": {
-     "nasdaq100": 30,
-     "usdkrw": 30,
-     "sp500": 30,
+     "nasdaq100": 12,
      "us10y": 12,
-     "wti": 12
+     "wti": 12,
+     "sp500": 12,
+     "usdkrw": 1
     },
-    "reference": {
-     "sp500_growth_margin": 30
-    },
+    "reference": {},
     "alertUsage": {
-     "nasdaq100": 10,
-     "usdkrw": 10,
-     "sp500": 10,
+     "nasdaq100": 2,
      "us10y": 2,
-     "wti": 2
+     "usdkrw": 1,
+     "wti": 2,
+     "sp500": 2
     },
-    "error": 3.2747,
-    "hold": 3.8367
+    "error": 2.7298,
+    "hold": 2.6572
    },
    "archive": {
     "n": 36,
@@ -125,28 +123,16 @@ export const weightStudy={
   {
    "h": 60,
    "public": {
-    "n": 3,
-    "rises": 2,
-    "riseFalls": 1,
-    "alerts": 1,
-    "falls": 1,
-    "losses": 1,
+    "n": 0,
+    "rises": 0,
+    "riseFalls": 0,
+    "alerts": 0,
+    "falls": 0,
+    "losses": 0,
     "hits": 0,
-    "usage": {
-     "nasdaq100": 3,
-     "usdkrw": 3,
-     "sp500": 3
-    },
-    "reference": {
-     "sp500_growth_margin": 3
-    },
-    "alertUsage": {
-     "nasdaq100": 1,
-     "usdkrw": 1,
-     "sp500": 1
-    },
-    "error": 0.5726,
-    "hold": 0.3239
+    "usage": {},
+    "reference": {},
+    "alertUsage": {}
    },
    "archive": {
     "n": 12,
@@ -412,32 +398,28 @@ export const weightStudy={
   {
    "h": 20,
    "public": {
-    "n": 30,
-    "rises": 23,
-    "riseFalls": 9,
-    "alerts": 8,
-    "falls": 4,
-    "losses": 4,
-    "hits": 4,
+    "n": 12,
+    "rises": 10,
+    "riseFalls": 5,
+    "alerts": 5,
+    "falls": 2,
+    "losses": 2,
+    "hits": 3,
     "usage": {
-     "sp500": 30,
-     "usdkrw": 30,
-     "nasdaq100": 30,
+     "sp500": 12,
      "us10y": 12,
-     "wti": 12
+     "wti": 12,
+     "nasdaq100": 12
     },
-    "reference": {
-     "sp500_growth_margin": 30
-    },
+    "reference": {},
     "alertUsage": {
-     "sp500": 8,
-     "usdkrw": 8,
-     "nasdaq100": 8,
-     "us10y": 4,
-     "wti": 4
+     "sp500": 5,
+     "us10y": 5,
+     "wti": 5,
+     "nasdaq100": 5
     },
-    "error": 3.0413,
-    "hold": 3.0023
+    "error": 2.8273,
+    "hold": 2.5759
    },
    "archive": {
     "n": 36,
@@ -532,28 +514,16 @@ export const weightStudy={
   {
    "h": 60,
    "public": {
-    "n": 4,
-    "rises": 4,
-    "riseFalls": 1,
-    "alerts": 1,
+    "n": 0,
+    "rises": 0,
+    "riseFalls": 0,
+    "alerts": 0,
     "falls": 0,
     "losses": 0,
-    "hits": 1,
-    "usage": {
-     "sp500": 4,
-     "usdkrw": 4,
-     "nasdaq100": 4
-    },
-    "reference": {
-     "sp500_growth_margin": 4
-    },
-    "alertUsage": {
-     "sp500": 1,
-     "usdkrw": 1,
-     "nasdaq100": 1
-    },
-    "error": 2.073,
-    "hold": 2.3189
+    "hits": 0,
+    "usage": {},
+    "reference": {},
+    "alertUsage": {}
    },
    "archive": {
     "n": 12,

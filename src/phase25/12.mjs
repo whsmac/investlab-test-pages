@@ -54,7 +54,7 @@ export function render(root,market){
  // while reading model and horizon from the live selection on every redraw.
  const selection=market;
  market=Object.assign(Object.create(selection),{indices:closed});
- const {records,rejected,duplicates,conflicts,receiptError,legacyReceipts,unmatched=[]}=readStoredIssues(localStorage);
+ const {records,rejected,duplicates,conflicts,receiptError,legacyReceipts,unidentified=0,unmatched=[]}=readStoredIssues(localStorage);
  const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
  sessionStorage.removeItem('phase25.issueDate');
@@ -73,6 +73,12 @@ export function render(root,market){
  try{
   const focus=sessionStorage.getItem('phase25.maturityFocus');
   sessionStorage.removeItem('phase25.maturityFocus');
+  if(unidentified){
+   const log=fold(root,'발행 대상을 식별할 수 없는 만기 기록 '+unidentified+'건');
+   calendar.before(log);
+   el(log,'small','지수·모델·기준일·기간을 백업 원본과 대조하세요. 최초 종가가 중복 저장되지 않도록 새 만기 대조를 보류합니다. 기존 정상 기록은 유지합니다.');
+   if(focus==='unidentified'){log.open=true;requestAnimationFrame(()=>log.scrollIntoView({block:'center'}));}
+  }
   if(unmatched.length){
    const log=fold(root,'발행 원본과 연결되지 않은 만기 기록 '+unmatched.length+'건');
    calendar.before(log);

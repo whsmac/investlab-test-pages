@@ -19,24 +19,24 @@ export const priorityHistory={
    "score": 56.672
   },
   {
-   "id": "consensus",
-   "score": 36.403
-  },
-  {
    "id": "combined",
    "score": 27.756
   },
   {
-   "id": "brother",
-   "score": 20
+   "id": "consensus",
+   "score": 25.951
   },
   {
    "id": "macro",
-   "score": 19.049
+   "score": 17.015
   },
   {
    "id": "indicator",
    "score": 16.619
+  },
+  {
+   "id": "brother",
+   "score": 15
   },
   {
    "id": "institution",
@@ -233,54 +233,6 @@ export const priorityHistory={
      "removed": []
     }
    },
-   "consensus": {
-    "20": {
-     "n": 29,
-     "points": 72.845,
-     "frequency": {
-      "usdkrw": 30,
-      "sp500": 30,
-      "nasdaq100": 30,
-      "us10y": 12,
-      "wti": 12
-     },
-     "before": 5,
-     "after": 5,
-     "added": [],
-     "removed": []
-    },
-    "60": {
-     "n": 2,
-     "points": 39.045,
-     "frequency": {
-      "usdkrw": 3,
-      "sp500": 3,
-      "nasdaq100": 3
-     },
-     "before": 3,
-     "after": 3,
-     "added": [],
-     "removed": []
-    },
-    "120": {
-     "n": 0,
-     "points": 15,
-     "frequency": {},
-     "before": 0,
-     "after": 0,
-     "added": [],
-     "removed": []
-    },
-    "240": {
-     "n": 0,
-     "points": 15,
-     "frequency": {},
-     "before": 0,
-     "after": 0,
-     "added": [],
-     "removed": []
-    }
-   },
    "combined": {
     "20": {
      "n": 4,
@@ -335,8 +287,23 @@ export const priorityHistory={
      "removed": []
     }
    },
-   "brother": {
+   "consensus": {
     "20": {
+     "n": 11,
+     "points": 62.166,
+     "frequency": {
+      "us10y": 12,
+      "wti": 12,
+      "sp500": 12,
+      "nasdaq100": 12,
+      "usdkrw": 1
+     },
+     "before": 4,
+     "after": 4,
+     "added": [],
+     "removed": []
+    },
+    "60": {
      "n": 0,
      "points": 15,
      "frequency": {},
@@ -344,62 +311,35 @@ export const priorityHistory={
      "after": 0,
      "added": [],
      "removed": []
-    },
-    "60": {
-     "n": 0,
-     "points": 25,
-     "frequency": {
-      "us10y": 1,
-      "usdkrw": 1,
-      "wti": 1,
-      "sp500": 1,
-      "nasdaq100": 1
-     },
-     "before": 5,
-     "after": 0,
-     "added": [],
-     "removed": [
-      "us10y",
-      "usdkrw",
-      "wti",
-      "sp500",
-      "nasdaq100"
-     ]
     },
     "120": {
      "n": 0,
      "points": 15,
      "frequency": {},
      "before": 0,
-     "after": 5,
-     "added": [
-      "us10y",
-      "usdkrw",
-      "wti",
-      "sp500",
-      "nasdaq100"
-     ],
+     "after": 0,
+     "added": [],
      "removed": []
     },
     "240": {
      "n": 0,
-     "points": 25,
+     "points": 15,
      "frequency": {},
-     "before": 5,
-     "after": 5,
+     "before": 0,
+     "after": 0,
      "added": [],
      "removed": []
     }
    },
    "macro": {
     "20": {
-     "n": 2,
-     "points": 25.894,
+     "n": 1,
+     "points": 17.977,
      "frequency": {
-      "us10y": 2,
-      "usdkrw": 2,
-      "wti": 2,
-      "nasdaq100": 2
+      "us10y": 1,
+      "usdkrw": 1,
+      "wti": 1,
+      "nasdaq100": 1
      },
      "before": 0,
      "after": 4,
@@ -512,6 +452,62 @@ export const priorityHistory={
      "added": [
       "us10y",
       "wti",
+      "nasdaq100"
+     ],
+     "removed": []
+    }
+   },
+   "brother": {
+    "20": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 0,
+     "added": [],
+     "removed": []
+    },
+    "60": {
+     "n": 0,
+     "points": 15,
+     "frequency": {
+      "us10y": 1,
+      "usdkrw": 1,
+      "wti": 1,
+      "sp500": 1,
+      "nasdaq100": 1
+     },
+     "before": 0,
+     "after": 0,
+     "added": [],
+     "removed": []
+    },
+    "120": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 5,
+     "added": [
+      "us10y",
+      "usdkrw",
+      "wti",
+      "sp500",
+      "nasdaq100"
+     ],
+     "removed": []
+    },
+    "240": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 5,
+     "added": [
+      "us10y",
+      "usdkrw",
+      "wti",
+      "sp500",
       "nasdaq100"
      ],
      "removed": []
@@ -741,54 +737,6 @@ export const priorityHistory={
      "removed": []
     }
    },
-   "consensus": {
-    "20": {
-     "n": 29,
-     "points": 68.431,
-     "frequency": {
-      "usdkrw": 30,
-      "sp500": 30,
-      "nasdaq100": 30,
-      "us10y": 12,
-      "wti": 12
-     },
-     "before": 5,
-     "after": 5,
-     "added": [],
-     "removed": []
-    },
-    "60": {
-     "n": 3,
-     "points": 50.905,
-     "frequency": {
-      "usdkrw": 4,
-      "sp500": 4,
-      "nasdaq100": 4
-     },
-     "before": 3,
-     "after": 3,
-     "added": [],
-     "removed": []
-    },
-    "120": {
-     "n": 0,
-     "points": 15,
-     "frequency": {},
-     "before": 0,
-     "after": 0,
-     "added": [],
-     "removed": []
-    },
-    "240": {
-     "n": 0,
-     "points": 15,
-     "frequency": {},
-     "before": 0,
-     "after": 0,
-     "added": [],
-     "removed": []
-    }
-   },
    "combined": {
     "20": {
      "n": 7,
@@ -843,8 +791,22 @@ export const priorityHistory={
      ]
     }
    },
-   "brother": {
+   "consensus": {
     "20": {
+     "n": 11,
+     "points": 55.441,
+     "frequency": {
+      "us10y": 12,
+      "wti": 12,
+      "sp500": 12,
+      "nasdaq100": 12
+     },
+     "before": 4,
+     "after": 4,
+     "added": [],
+     "removed": []
+    },
+    "60": {
      "n": 0,
      "points": 15,
      "frequency": {},
@@ -852,62 +814,35 @@ export const priorityHistory={
      "after": 0,
      "added": [],
      "removed": []
-    },
-    "60": {
-     "n": 0,
-     "points": 25,
-     "frequency": {
-      "us10y": 1,
-      "usdkrw": 1,
-      "wti": 1,
-      "sp500": 1,
-      "nasdaq100": 1
-     },
-     "before": 5,
-     "after": 0,
-     "added": [],
-     "removed": [
-      "us10y",
-      "usdkrw",
-      "wti",
-      "sp500",
-      "nasdaq100"
-     ]
     },
     "120": {
      "n": 0,
      "points": 15,
      "frequency": {},
      "before": 0,
-     "after": 5,
-     "added": [
-      "us10y",
-      "usdkrw",
-      "wti",
-      "sp500",
-      "nasdaq100"
-     ],
+     "after": 0,
+     "added": [],
      "removed": []
     },
     "240": {
      "n": 0,
-     "points": 25,
+     "points": 15,
      "frequency": {},
-     "before": 5,
-     "after": 5,
+     "before": 0,
+     "after": 0,
      "added": [],
      "removed": []
     }
    },
    "macro": {
     "20": {
-     "n": 3,
-     "points": 24.965,
+     "n": 1,
+     "points": 15.417,
      "frequency": {
-      "us10y": 3,
-      "usdkrw": 3,
-      "wti": 3,
-      "sp500": 3
+      "us10y": 1,
+      "usdkrw": 1,
+      "wti": 1,
+      "sp500": 1
      },
      "before": 0,
      "after": 4,
@@ -921,7 +856,7 @@ export const priorityHistory={
     },
     "60": {
      "n": 1,
-     "points": 26.536,
+     "points": 27.727,
      "frequency": {
       "us10y": 1,
       "usdkrw": 1,
@@ -957,8 +892,13 @@ export const priorityHistory={
      "points": 15,
      "frequency": {},
      "before": 0,
-     "after": 0,
-     "added": [],
+     "after": 4,
+     "added": [
+      "us10y",
+      "usdkrw",
+      "wti",
+      "sp500"
+     ],
      "removed": []
     }
    },
@@ -1016,6 +956,62 @@ export const priorityHistory={
       "us10y",
       "wti",
       "sp500"
+     ],
+     "removed": []
+    }
+   },
+   "brother": {
+    "20": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 0,
+     "added": [],
+     "removed": []
+    },
+    "60": {
+     "n": 0,
+     "points": 15,
+     "frequency": {
+      "us10y": 1,
+      "usdkrw": 1,
+      "wti": 1,
+      "sp500": 1,
+      "nasdaq100": 1
+     },
+     "before": 0,
+     "after": 0,
+     "added": [],
+     "removed": []
+    },
+    "120": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 5,
+     "added": [
+      "us10y",
+      "usdkrw",
+      "wti",
+      "sp500",
+      "nasdaq100"
+     ],
+     "removed": []
+    },
+    "240": {
+     "n": 0,
+     "points": 15,
+     "frequency": {},
+     "before": 0,
+     "after": 5,
+     "added": [
+      "us10y",
+      "usdkrw",
+      "wti",
+      "sp500",
+      "nasdaq100"
      ],
      "removed": []
     }

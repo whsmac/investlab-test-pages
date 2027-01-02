@@ -59,10 +59,13 @@ function receiptId(r){
 const issueGroup=r=>JSON.stringify([r.symbol,r.model,r.date,r.horizon]);
 function receiptIndex(saved){
  const times=new Map(),damaged=new Set();
+ let unidentified=0;
  for(const key of Object.keys(saved)){
   let fields;
-  try{fields=JSON.parse(key);}catch{continue;}
-  if(!Array.isArray(fields)||fields.length<4)continue;
+  try{fields=JSON.parse(key);}catch{unidentified++;continue;}
+  if(!Array.isArray(fields)||fields.length<4||!['NDX','SPX'].includes(fields[0])||
+     typeof fields[1]!=='string'||!fields[1].trim()||!validDay(fields[2])||
+     ![10,30,...horizons].includes(fields[3])){unidentified++;continue;}
   const group=JSON.stringify(fields.slice(0,4));
   const value=saved[key];
   // A malformed or re-encoded key can hide an existing first settlement.
@@ -76,7 +79,7 @@ function receiptIndex(saved){
   if(!times.has(group))times.set(group,new Set());
   times.get(group).add(fields[4]);
  }
- return {times,damaged};
+ return {times,damaged,unidentified};
 }
 // Freeze one role per stable tracker id. No reconstruction from current inputs.
 // Sorting makes display order and the order of restored groups irrelevant.
@@ -213,7 +216,7 @@ export function readStoredIssues(store){
  try{saved=JSON.parse(store.getItem(archiveKey+'.maturity')??'{}');}catch{saved=null;}
  if(!saved||typeof saved!=='object'||Array.isArray(saved))
   return {...parsed,records:[],conflicts:[],receiptError:true};
- const conflicts=[],records=[],{times,damaged}=receiptIndex(saved);
+ const conflicts=[],records=[],{times,damaged,unidentified}=receiptIndex(saved);
  let legacyReceipts=0;
  for(const r of parsed.records){
   const receipt=saved[receiptId(r)],differences=receiptDifferences(r,receipt,times,damaged);
@@ -232,7 +235,7 @@ export function readStoredIssues(store){
      typeof date!=='string'||!validDay(date)||!horizons.includes(horizon))continue;
   for(const created of dates)unmatched.push({symbol,model,date,horizon,created});
  }
- return {...parsed,records,conflicts,legacyReceipts,...(unmatched.length?{unmatched}:{})};
+ return {...parsed,records,conflicts,legacyReceipts,...(unidentified?{unidentified}:{}),...(unmatched.length?{unmatched}:{})};
 }
 
 // JSON object key order can change on backup. Preserve array order, since
@@ -618,12 +621,14 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
  const key=archiveKey+'.maturity';
  const results=JSON.parse(store.getItem(key)??'{}');
  if(!results||Array.isArray(results)||typeof results!=='object')throw Error('만기 기록 형식 확인 필요');
- const list=[],{times,damaged}=receiptIndex(results);
+ const list=[],{times,damaged,unidentified}=receiptIndex(results);
  let changed=false;
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||lateIssue(r)||r.created>now.toISOString())continue;
   const id=receiptId(r);
-  if(readOnly&&!results[id])continue;
+  // An unreadable key may already hold the first close for this issue.
+  // Keep readable receipts usable, without replacing unlinked outcomes.
+  if((readOnly||unidentified)&&!results[id])continue;
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   const old=results[id];
   if(receiptDifferences(r,old,times,damaged).length)continue;

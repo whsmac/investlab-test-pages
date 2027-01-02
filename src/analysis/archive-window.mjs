@@ -351,19 +351,19 @@ export const archiveWindow={
    "periods": [
     {
      "id": "snapshot",
-     "n": 30,
+     "n": 12,
      "frequency": {
-      "usdkrw": 30,
-      "sp500": 30,
-      "nasdaq100": 30,
       "us10y": 12,
-      "wti": 12
+      "wti": 12,
+      "sp500": 12,
+      "nasdaq100": 12,
+      "usdkrw": 1
      },
      "breadth": {
-      "n": 30,
+      "n": 12,
       "inputs": [
-       3,
-       3,
+       4,
+       4,
        5
       ],
       "groups": [
@@ -474,35 +474,35 @@ export const archiveWindow={
    ],
    "same": {
     "h": 20,
-    "n": 30,
-    "hold": 3.4544,
+    "n": 12,
+    "hold": 3.6794,
     "scores": [
      {
       "id": "snapshot",
-      "hits": 21,
-      "error": 3.3929
+      "hits": 8,
+      "error": 3.9081
      },
      {
       "id": "archive",
-      "hits": 21,
-      "error": 3.359
+      "hits": 8,
+      "error": 3.8808
      }
     ],
-    "up": 21,
+    "up": 6,
     "declines": {
      "h": 20,
-     "n": 9,
-     "hold": 3.497,
+     "n": 6,
+     "hold": 3.3065,
      "scores": [
       {
        "id": "snapshot",
        "hits": 2,
-       "error": 4.5161
+       "error": 4.4742
       },
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4546
+       "error": 4.448
       }
      ]
     }
@@ -876,25 +876,9 @@ export const archiveWindow={
    "periods": [
     {
      "id": "snapshot",
-     "n": 3,
-     "frequency": {
-      "usdkrw": 3,
-      "sp500": 3,
-      "nasdaq100": 3
-     },
-     "breadth": {
-      "n": 3,
-      "inputs": [
-       3,
-       3,
-       3
-      ],
-      "groups": [
-       2,
-       2,
-       2
-      ]
-     }
+     "n": 0,
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
@@ -989,37 +973,11 @@ export const archiveWindow={
    ],
    "same": {
     "h": 60,
-    "n": 3,
-    "hold": 8.6437,
-    "scores": [
-     {
-      "id": "snapshot",
-      "hits": 2,
-      "error": 8.6301
-     },
-     {
-      "id": "archive",
-      "hits": 1,
-      "error": 8.8175
-     }
-    ],
-    "up": 1,
+    "n": 0,
+    "up": 0,
     "declines": {
      "h": 60,
-     "n": 2,
-     "hold": 5.6602,
-     "scores": [
-      {
-       "id": "snapshot",
-       "hits": 1,
-       "error": 5.7453
-      },
-      {
-       "id": "archive",
-       "hits": 0,
-       "error": 6.0635
-      }
-     ]
+     "n": 0
     }
    },
    "depth": {
@@ -2177,20 +2135,19 @@ export const archiveWindow={
    "periods": [
     {
      "id": "snapshot",
-     "n": 30,
+     "n": 12,
      "frequency": {
-      "usdkrw": 30,
-      "sp500": 30,
-      "nasdaq100": 30,
       "us10y": 12,
-      "wti": 12
+      "wti": 12,
+      "sp500": 12,
+      "nasdaq100": 12
      },
      "breadth": {
-      "n": 30,
+      "n": 12,
       "inputs": [
-       3,
-       3,
-       5
+       4,
+       4,
+       4
       ],
       "groups": [
        2,
@@ -2300,35 +2257,35 @@ export const archiveWindow={
    ],
    "same": {
     "h": 20,
-    "n": 30,
-    "hold": 2.6715,
+    "n": 12,
+    "hold": 2.0199,
     "scores": [
      {
       "id": "snapshot",
-      "hits": 17,
-      "error": 2.6937
+      "hits": 6,
+      "error": 2.3531
      },
      {
       "id": "archive",
-      "hits": 15,
-      "error": 2.6539
+      "hits": 6,
+      "error": 2.2535
      }
     ],
-    "up": 18,
+    "up": 6,
     "declines": {
      "h": 20,
-     "n": 12,
-     "hold": 2.5202,
+     "n": 6,
+     "hold": 1.6936,
      "scores": [
       {
        "id": "snapshot",
-       "hits": 3,
-       "error": 3.0522
+       "hits": 1,
+       "error": 2.4189
       },
       {
        "id": "archive",
-       "hits": 3,
-       "error": 3.0457
+       "hits": 1,
+       "error": 2.3562
       }
      ]
     }
@@ -2702,25 +2659,9 @@ export const archiveWindow={
    "periods": [
     {
      "id": "snapshot",
-     "n": 4,
-     "frequency": {
-      "usdkrw": 4,
-      "sp500": 4,
-      "nasdaq100": 4
-     },
-     "breadth": {
-      "n": 4,
-      "inputs": [
-       3,
-       3,
-       3
-      ],
-      "groups": [
-       2,
-       2,
-       2
-      ]
-     }
+     "n": 0,
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
@@ -2815,37 +2756,11 @@ export const archiveWindow={
    ],
    "same": {
     "h": 60,
-    "n": 4,
-    "hold": 4.8197,
-    "scores": [
-     {
-      "id": "snapshot",
-      "hits": 3,
-      "error": 4.9465
-     },
-     {
-      "id": "archive",
-      "hits": 2,
-      "error": 5.033
-     }
-    ],
-    "up": 3,
+    "n": 0,
+    "up": 0,
     "declines": {
      "h": 60,
-     "n": 1,
-     "hold": 4.4542,
-     "scores": [
-      {
-       "id": "snapshot",
-       "hits": 0,
-       "error": 5.7279
-      },
-      {
-       "id": "archive",
-       "hits": 0,
-       "error": 5.8311
-      }
-     ]
+     "n": 0
     }
    },
    "depth": {

@@ -69,6 +69,9 @@ test('relative leadership needs aligned sessions and FX cannot switch provider',
   date,value:100+i*(k==='sp500'?2:1),source:k==='usdkrw'?'Federal Reserve H.10 DEXKOUS':k
  }))}]));
  const signal=()=>factorVector(items,'brother')('2026-03-03','2026-03-10').at(-1);
+ assert.ok(Number.isNaN(signal()),'관측 다음 날은 전주분 발표 전');
+ items.get('usdkrw').rows[0].date='2026-02-27';
+ items.get('usdkrw').rows[1].date='2026-03-06';
  assert.equal(signal(),-.04);
  items.get('sp500').rows[1].date='2026-03-06';
  assert.ok(Number.isNaN(signal()));
@@ -2062,9 +2065,11 @@ test('a saved common rank mismatch alerts before maturity and settles once',()=>
  const date='2026-12-29',path=[{date,close:100}];
  while(path.length<=20)path.push({date:nextIndexSession(path.at(-1).date),close:90});
  const snapshot=d=>freezeBlockRank('NDX',20,'consensus',d);
- const r={...record,model:models.consensus,date,created:date+'T23:00:00.000Z',periodRank:freezeRank('NDX',20,'consensus',date),blockRank:snapshot(date)};
+ const r={...record,model:models.consensus,date,created:date+'T23:00:00.000Z',periodRank:{symbol:'NDX',horizon:20,asOf:date,rank:1,n:30,hits:21,points:73.767,error:3.393,hold:3.454,up:21},blockRank:snapshot(date)};
  const hit=v=>decide({symbol:'NDX',kind:'blockSplit',horizon:20},{indices:new Map([['NDX',path.slice(0,1)]])},[],new Date(r.created),[v]).hit;
  assert.equal(snapshot('2026-12-28'),undefined);
+ // A stored rank from before the H.10 cutoff correction survives reranking.
+ assert.equal(hit({...r,periodRank:freezeRank('NDX',20,'consensus',date)}),false);
  assert.equal(hit(r),true);
  assert.equal(blockWarning({...r,blockRank:{...r.blockRank,asOf:'2026-12-30'}}),false);
  const other={...r,blockRank:undefined};
@@ -3226,7 +3231,7 @@ test('v3 저장본과 보강 모의의 지표 근거 및 공통 만기 일치',(
     assert.equal(v.error===null,!v.n);
    }
    if(p.origin==='2026-12-29'){
-    assert.equal(local.direct.length,p.h===20?5:p.h===60?3:0);
+    assert.equal(local.direct.length,p.h===20?4:0);
     if(p.h<=60)assert.ok(extra.direct.length>local.direct.length);
     else assert.equal(p.common[0].n,0);
    }
@@ -3301,6 +3306,48 @@ test('만기 키·값 손상은 해당 묶음만 격리하고 최초 대조 재�
  m.set(key,JSON.stringify({[id]:legacy,[other]:ok}));
  assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'이전 기록의 만기 거래일 불일치');
  assert.equal(run().length,1);
+ m.set(key,raw);
+ assert.equal(run().length,2);
+});
+
+import {h10ReleaseFloor} from '../src/analysis/h10-cutoff.mjs';
+test('연준 전주분 공표 전에는 금요일 환율을 월요일 종가에 연결하지 않는다',()=>{
+ assert.equal(h10ReleaseFloor('2026-12-24'),'2026-12-28');
+ assert.equal(h10ReleaseFloor('2026-10-09'),'2026-10-13');
+ assert.equal(h10ReleaseFloor('2026-01-13'),'2026-01-20');
+ assert.equal(h10ReleaseFloor('2026-05-22'),'2026-05-26');
+ assert.equal(h10ReleaseFloor('2026-09-04'),'2026-09-08');
+ assert.equal(h10ReleaseFloor('2026-12-28'),'2027-01-04');
+});
+test('추가 구간 47종 분류와 비중복 4,800거래일 만기 집계 일치',()=>{
+ for(const p of [...bridgeStudy.NDX,...bridgeStudy.SPX]){
+  const {past,combined,rolesById,scheduled}=p.extension;
+  assert.equal((scheduled+p.scheduled)*p.h,4800);
+  assert.equal(Object.keys(rolesById).length,47);
+  for(const {id} of trackerDefinitions){
+   const [d,r]=rolesById[id];
+   assert.ok(d>=0&&r>=0&&d+r<=scheduled);
+   assert.equal(past.direct.includes(id),d>0);
+  }
+  for(const k of ['n','hits','up'])assert.equal(combined[k],past[k]+p.totals[2][k]);
+  for(const k of ['error','hold'])assert.ok(Math.abs(combined[k]-(past[k]*past.n+p.totals[2][k]*p.totals[2].n)/combined.n)<.00011);
+ }
+});
+test('식별 불능 만기 키 복구 전에는 정상 기록만 읽고 누락분을 다시 쓰지 않는다',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const issues=[models.trend,models.risk].map(model=>({...record,model}));
+ m.set(receiptArchive,JSON.stringify(issues));
+ const run=()=>settleIssues(store,issues,new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,2);
+ const key=receiptArchive+'.maturity',raw=m.get(key);
+ const [[id,v],[other,ok]]=Object.entries(JSON.parse(raw));
+ for(const broken of [id.slice(1),'[]','null','["NDX","A","bad",20]']){
+  const original=JSON.stringify({[broken]:v,[other]:ok});
+  m.set(key,original);
+  assert.equal(readStoredIssues(store).unidentified,1);
+  assert.equal(run().length,1);
+  assert.equal(m.get(key),original);
+ }
  m.set(key,raw);
  assert.equal(run().length,2);
 });

@@ -1,3 +1,4 @@
+import {h10ReleaseFloor} from './h10-cutoff.mjs';
 export const horizons=[20,60,120,240];
 export const periods={20:'1개월',60:'3개월',120:'6개월',240:'1년'};
 export const periodLabel=h=>periods[h]+' ('+h+'거래일)';
@@ -14,13 +15,13 @@ export function factorVector(items,id){
   const item=items.get(key);
   const rows=item?.estimated||item?.private||item?.modelEligible===false?[]:item?.rows??[];
   // The portfolio tail uses KRW=X. Never splice it onto a DEXKOUS change.
-  return key==='usdkrw'?rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS'):rows;
+  return key==='usdkrw'?rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS').map(r=>({...r,fxRelease:h10ReleaseFloor(r.date)})):rows;
  });
  function prior(rows,date){
   let lo=0,hi=rows.length;
   while(lo<hi){
    const mid=(lo+hi)>>1;
-   if(rows[mid].date<date)lo=mid+1;else hi=mid;
+   if((rows[mid].fxRelease??rows[mid].date)<date)lo=mid+1;else hi=mid;
   }
   const r=rows[lo-1];
   if(!r||r.modelEligible===false||r.alternativeDefinition||r.breakBefore)return null;

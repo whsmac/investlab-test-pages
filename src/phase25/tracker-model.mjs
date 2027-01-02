@@ -1,3 +1,4 @@
+import {h10ReleaseFloor} from '../analysis/h10-cutoff.mjs';
 import {matchesInputSeries,consistentInputQuote} from './public-inputs.mjs';
 import {sameQuoteMethod} from './public-breaks.mjs';
 import {alternativeInput} from './alternative-editions.mjs';
@@ -22,7 +23,7 @@ function operationProxy(record){
 // Compare the direction of change within each series; never pool raw units.
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
-function signal(def,item,balanced,asOf){
+function signal(def,item,balanced,asOf,weeklyFx=false){
  const boundClose=['market-indices','market-trends','portfolio-fx'].includes(item?.binding?.route);
  const publicClose=boundClose&&
   item?.binding?.route===def.binding.route&&item.binding.symbol===def.binding.symbol;
@@ -95,7 +96,7 @@ function signal(def,item,balanced,asOf){
   // H.4.1 is released after the New York close. Keep prior pairs
   // available until a later trading session, without moving observation dates.
   // For H.6 a release date alone does not establish availability at that close.
-  const cutoff=board?.date??(def.id==='m2'&&source==='Federal Reserve Board H.6'?publishedDay:null);
+  const cutoff=weeklyFx&&primaryFx?h10ReleaseFloor(r.date):board?.date??(def.id==='m2'&&source==='Federal Reserve Board H.6'?publishedDay:null);
   let usable=cutoff&&known<=cutoff?new Date(Date.parse(cutoff)+day).toISOString().slice(0,10):known;
   const late=afterCloseDay(r);
   if(late&&usable<=late)usable=new Date(Date.parse(late)+day).toISOString().slice(0,10);
@@ -165,18 +166,18 @@ export function yieldPairReader(items){
   return {source:b.source,bp:Number(((b.fields[0]-a.fields[0])*100).toFixed(3))};
  };
 }
-export function weigh(items,matches,date,balanced=false){
- return scoreDirections(items,matches,date,balanced,new Map());
+export function weigh(items,matches,date,balanced=false,weeklyFx=false){
+ return scoreDirections(items,matches,date,balanced,new Map(),weeklyFx);
 }
 
 // Separate retrospective comparison only. The production weigh() entry point
 // never accepts personal readers or changes the eligibility of archived items.
-export function scoreDirections(items,matches,date,balanced,comparisons){
+export function scoreDirections(items,matches,date,balanced,comparisons,weeklyFx=false){
  const used=[],excluded=[],caseMasks=[],scores=matches.map(()=>[]);
  for(const def of trackerDefinitions){
   const item=items.get(def.id);
   const comparison=comparisons.get(def.id);
-  const read=comparison??signal(def,item,balanced,date);
+  const read=comparison??signal(def,item,balanced,date,weeklyFx);
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
   const current=read(date);
   if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}

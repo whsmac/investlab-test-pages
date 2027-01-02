@@ -364,96 +364,6 @@ export const study={
    }
   },
   {
-   "id": "consensus",
-   "score": 39.074,
-   "stats": {
-    "NDX": [
-     {
-      "h": 20,
-      "n": 30,
-      "up": 21,
-      "hits": 21,
-      "error": 3.393,
-      "hold": 3.454,
-      "ready": true,
-      "points": 73.767
-     },
-     {
-      "h": 60,
-      "n": 3,
-      "up": 1,
-      "hits": 2,
-      "error": 8.63,
-      "hold": 8.644,
-      "ready": true,
-      "points": 49.764
-     },
-     {
-      "h": 120,
-      "n": 0,
-      "up": 0,
-      "hits": 0,
-      "error": null,
-      "hold": null,
-      "ready": false,
-      "points": 15
-     },
-     {
-      "h": 240,
-      "n": 0,
-      "up": 0,
-      "hits": 0,
-      "error": null,
-      "hold": null,
-      "ready": false,
-      "points": 15
-     }
-    ],
-    "SPX": [
-     {
-      "h": 20,
-      "n": 30,
-      "up": 18,
-      "hits": 17,
-      "error": 2.694,
-      "hold": 2.671,
-      "ready": true,
-      "points": 69.375
-     },
-     {
-      "h": 60,
-      "n": 4,
-      "up": 3,
-      "hits": 3,
-      "error": 4.946,
-      "hold": 4.82,
-      "ready": true,
-      "points": 59.684
-     },
-     {
-      "h": 120,
-      "n": 0,
-      "up": 0,
-      "hits": 0,
-      "error": null,
-      "hold": null,
-      "ready": false,
-      "points": 15
-     },
-     {
-      "h": 240,
-      "n": 0,
-      "up": 0,
-      "hits": 0,
-      "error": null,
-      "hold": null,
-      "ready": false,
-      "points": 15
-     }
-    ]
-   }
-  },
-  {
    "id": "combined",
    "score": 34.352,
    "stats": {
@@ -544,29 +454,119 @@ export const study={
    }
   },
   {
-   "id": "macro",
-   "score": 27.119,
+   "id": "consensus",
+   "score": 26.449,
    "stats": {
     "NDX": [
      {
       "h": 20,
-      "n": 2,
-      "up": 1,
-      "hits": 1,
-      "error": 5.892,
-      "hold": 4.453,
+      "n": 12,
+      "up": 6,
+      "hits": 8,
+      "error": 3.908,
+      "hold": 3.679,
       "ready": true,
-      "points": 35.894
+      "points": 64.068
+     },
+     {
+      "h": 60,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 12,
+      "up": 6,
+      "hits": 6,
+      "error": 2.353,
+      "hold": 2.02,
+      "ready": true,
+      "points": 57.526
+     },
+     {
+      "h": 60,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "up": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "macro",
+   "score": 26.167,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 1,
+      "up": 0,
+      "hits": 0,
+      "error": 9.787,
+      "hold": 8.537,
+      "ready": true,
+      "points": 27.977
      },
      {
       "h": 60,
       "n": 1,
       "up": 0,
       "hits": 0,
-      "error": 11.053,
+      "error": 11.711,
       "hold": 10.996,
       "ready": true,
-      "points": 29.235
+      "points": 29.055
      },
      {
       "h": 120,
@@ -592,23 +592,23 @@ export const study={
     "SPX": [
      {
       "h": 20,
-      "n": 3,
-      "up": 1,
-      "hits": 1,
-      "error": 3.155,
-      "hold": 1.858,
+      "n": 1,
+      "up": 0,
+      "hits": 0,
+      "error": 4.161,
+      "hold": 1.882,
       "ready": true,
-      "points": 34.965
+      "points": 25.417
      },
      {
       "h": 60,
       "n": 1,
       "up": 0,
       "hits": 0,
-      "error": 8.011,
+      "error": 7.963,
       "hold": 4.454,
       "ready": true,
-      "points": 26.855
+      "points": 26.887
      },
      {
       "h": 120,
@@ -627,8 +627,8 @@ export const study={
       "hits": 0,
       "error": null,
       "hold": null,
-      "ready": false,
-      "points": 15
+      "ready": true,
+      "points": 25
      }
     ]
    }
@@ -725,7 +725,7 @@ export const study={
   },
   {
    "id": "brother",
-   "score": 21.55,
+   "score": 20.738,
    "stats": {
     "NDX": [
      {
@@ -742,11 +742,11 @@ export const study={
       "h": 60,
       "n": 1,
       "up": 0,
-      "hits": 1,
-      "error": 10.556,
+      "hits": 0,
+      "error": 12.362,
       "hold": 10.996,
       "ready": false,
-      "points": 25.37
+      "points": 18.878
      },
      {
       "h": 120,
@@ -785,10 +785,10 @@ export const study={
       "n": 1,
       "up": 0,
       "hits": 0,
-      "error": 7.753,
+      "error": 7.752,
       "hold": 4.454,
       "ready": false,
-      "points": 17.028
+      "points": 17.029
      },
      {
       "h": 120,
