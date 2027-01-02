@@ -640,3 +640,33 @@ test('issued warning cohorts require matching issue settings and complete closes
  peers[1].floorThresholds=[5];
  assert.deepEqual(summarize(rows),[]);
 });
+
+test('continuous confirmation needs a second consecutive close before maturity',()=>{
+ const paths=Array(3).fill([100,100,100,100,100,100]);
+ assert.equal(firstCrossing(paths,[100,96,100,96,96,95],3,2).floorDay,4);
+ assert.equal(firstCrossing(paths,[100,96,100,100,96,96],3,2).floorDay,null);
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map(model=>({...record,model,lineup,confirmedThresholds:[3]}));
+ const check=n=>decide({kind:'pathFloor2',threshold:3,symbol:'NDX',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,n)]])},[],new Date('2026-06-01'),peers);
+ assert.equal(check(3).hit,false);
+ assert.equal(check(4).hit,true);
+ const ranges=settledRanges(peers.map(r=>({record:r,status:'일치',date:rows.at(-1).date,close:100})));
+ const result=issuedWarnings(ranges,new Map([['NDX',rows]]));
+ assert.equal(result.length,1);
+ assert.equal(result[0].days,2);
+ assert.equal(result[0].floor.falseAlarms,1);
+});
+test('same cohorts for delayed confirmation and dated asset-manager context',()=>{
+ for(const [symbol,study] of Object.entries(longHistory)){
+  const context=riskContext[symbol];
+  assert.equal(context.root,symbol==='NDX'?'NQ':'ES');
+  assert.equal(context.positions.length,7);
+  assert.ok(context.positions.every(v=>v.to<=study.asOf&&v.from<v.to));
+  for(const {consensus:{warning:a,confirmedWarning:b}} of Object.values(study.periods)){
+   assert.equal(a.total,b.total);
+   assert.equal(a.down,b.down);
+   assert.ok(b.floor.hits<=a.floor.hits&&b.floor.falseAlarms<=a.floor.falseAlarms);
+  }
+ }
+});

@@ -1,15 +1,17 @@
 // Compare two pre-specified rules on identical paths. Never include the
 // maturity itself in the warning window or use its close to set a threshold.
-export function firstCrossing(paths,closes,threshold){
+export function firstCrossing(paths,closes,threshold,days=1){
  const horizon=closes.length-1;
- if(paths.length!==3||paths.some(p=>p.length!==horizon+1||p[0]!==closes[0])||
+ if(![1,2].includes(days)||paths.length!==3||paths.some(p=>p.length!==horizon+1||p[0]!==closes[0])||
     !(threshold>0&&Number.isFinite(threshold))||horizon<2)throw Error('경로 또는 이탈률 기준 확인');
- let floorDay=null,baseDay=null;
+ let floorDay=null,baseDay=null,floorRun=0,baseRun=0;
  for(let i=1;i<horizon;i++){
   const floor=Math.min(...paths.map(p=>p[i])),price=closes[i];
   if(![floor,price,closes[0]].every(v=>v>0&&Number.isFinite(v)))throw Error('이탈률 비교 종가 확인');
-  if(floorDay===null&&100*(floor-price)/floor>=threshold)floorDay=i;
-  if(baseDay===null&&100*(closes[0]-price)/closes[0]>=threshold)baseDay=i;
+  floorRun=100*(floor-price)/floor>=threshold?floorRun+1:0;
+  baseRun=100*(closes[0]-price)/closes[0]>=threshold?baseRun+1:0;
+  if(floorDay===null&&floorRun>=days)floorDay=i;
+  if(baseDay===null&&baseRun>=days)baseDay=i;
  }
  const last=closes[horizon];
  if(!(last>0&&Number.isFinite(last)))throw Error('만기 종가 확인');

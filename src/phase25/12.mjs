@@ -82,7 +82,7 @@ export function render(root,market){
     const check=fold(panel,'발행 당시 조건별 하락 포착 · 보고 종가 재현');
     el(check,'small','기간·조건별 비중복 발행분 · 기준 종가 대비 만기 하락 여부와 비교 · 현재 보고 경로로 재현하며 실제 알림 수신 이력은 포함하지 않습니다.');
     for(const g of warnings){
-     el(check,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.threshold+'% 이탈 · '+g.total+'건');
+     el(check,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.threshold+'% 이탈'+(g.days===2?' 2거래일 연속':'')+' · '+g.total+'건');
      for(const line of warningText(g))el(check,'p',line);
     }
    }
@@ -249,10 +249,10 @@ export function render(root,market){
     if(gap)el(comparison,'p',point.date+' 경로 하단 추정 '+fmt(gap.floor)+' · 보고 종가 '+fmt(point.close)+
      (gap.shortfall>0?' · 하단 이탈 '+fmt(gap.shortfall)+'%':' · 하단 이상'));
     if(results.length){
-     for(const threshold of savedThresholds(spread.peers)){
-      const trace=floorTrace(spread,results,threshold);
-      if(trace)el(comparison,'p','발행 당시 하단 이탈 기준 '+threshold+'% · '+results.at(-1).date+'까지의 보고 종가로 만기 전 구간 재현 · '+
-       (trace.first?'첫 이탈 '+trace.first+' · 누적 '+trace.count+'거래일':'이탈 없음'));
+     for(const days of [1,2])for(const threshold of savedThresholds(spread.peers,days)){
+      const trace=floorTrace(spread,results,threshold,days);
+      if(trace)el(comparison,'p','발행 당시 하단 이탈 기준 '+threshold+'%'+(days===2?' 2거래일 연속':'')+' · '+results.at(-1).date+'까지의 보고 종가로 만기 전 구간 재현 · '+
+       (trace.first?'첫 충족 '+trace.first+' · 누적 '+trace.count+'거래일':'이탈 없음'));
      }
     }
     const outcome=spreadOutcome(spread,firstReceipts);

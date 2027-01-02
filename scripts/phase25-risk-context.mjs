@@ -18,6 +18,7 @@ for(const [id,source] of Object.entries({m2:'연준 H.6',pce_headline:'BEA PCEPI
  readers.set(id,monthlyPairs(rows,source+' 보고 지수 · 수정 가능'));
 }
 readers.set('margin_debt',monthlyPairs(finraRows(dir),'FINRA 보고 잔고 · 공개 시차 추정'));
+const weekly=JSON.parse(readFileSync(dir+'/tff252/weekly.json','utf8'));
 const context={};
 for(const [symbol,rows] of indices){
  const asOf=rows.at(-1).date;
@@ -35,7 +36,14 @@ for(const [symbol,rows] of indices){
     source:series.source+' · '+series.basis+' · 보고 · 대안',url:series.url,notice:series.notice};
   });
  }
- context[symbol]={asOf,periods:{}};
+ const closes=new Map(rows.map(r=>[r.date,r.close]));
+ const root=symbol==='NDX'?'NQ':'ES';
+ const positions=weekly.map(({from,to,[root]:change},i)=>{
+  if(!closes.has(from)||!closes.has(to)||from>=to||to>asOf||![1,0,-1].includes(change)||
+     (i&&from!==weekly[i-1].to))throw Error('CFTC 관측기간 확인');
+  return {from,to,change,index:Math.sign(closes.get(to)-closes.get(from))};
+ });
+ context[symbol]={asOf,root,positions,periods:{}};
  for(const h of horizons){
   const {actual,cases}=forecast(rows,'risk',items,true,h);
   const period=context[symbol].periods[h]={cases:cases.length,from:actual[0].date,signals:{}};

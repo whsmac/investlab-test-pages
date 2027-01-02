@@ -104,6 +104,12 @@ export function priorities(host,market,symbol){
     el(panel,'strong','만기 전 '+warning.threshold+'% 이탈 · 사후 모의 '+warning.total+'건');
     el(panel,'small','첫 거래일부터 만기 전날까지 첫 이탈만 집계 · 만기 종가가 기준 종가보다 낮으면 하락 · 비교용 기준으로 알림 설정과 별개');
     for(const line of warningText(warning))el(panel,'p',line);
+    const confirmed=extra.consensus.confirmedWarning;
+    if(confirmed){
+     el(panel,'strong','같은 기준을 2거래일 연속 충족한 경우');
+     el(panel,'small','두 번째 종가 확인일부터 집계 · 만기 당일 제외');
+     for(const line of warningText(confirmed))el(panel,'p',line);
+    }
    }
    if(range.down)el(panel,'p','실제로 하락한 '+range.down+'건 중 세 모델이 모두 실제 종가보다 높게 예상한 경우 '+range.downBelow+'건');
   }
@@ -180,6 +186,14 @@ export function priorities(host,market,symbol){
    if(id==='consensus')el(roles,'small','비중복 사례 '+result.matches+'건 · 지표당 최소 '+minimumComparisons(result.matches)+'건 · 독립 비교 축 2개 이상 필요');
    const studyCase=riskContext[symbol]?.periods[market.horizon];
    if(id==='risk'&&riskContext[symbol]?.asOf===day&&studyCase?.cases===result.matches&&studyCase.from===result.actual[0].date){
+    const {positions,root}=riskContext[symbol];
+    const report=fold(roles,'기관 수급 · CFTC '+root+' 선물 주간 대조 · 사후 참고');
+    el(report,'small','CFTC TFF Futures Only · SignalClaw 2026-03-04 보관 · 자산운용사 매수−매도 계약 수와 1.5 Yahoo Finance 지수 종가의 주간 증감 방향 추정 · 최초 발표 시각 미확인 · 현물 순매수와 구분하며 전망 가중 제외');
+    el(report,'small','1월 6일~2월 17일은 동일 출처 두 보관판 일치 · 2월 24일은 단일 보관판 · 동기간 비교로 선행 신호가 아닙니다.');
+    const link=el(report,'a','CFTC 연간 보고 원본 ↗');
+    link.href='https://www.cftc.gov/files/dea/history/fut_fin_xls_2026.zip';
+    link.target='_blank';link.rel='noopener noreferrer';
+    for(const v of positions)el(report,'p',v.from+' → '+v.to+' · '+root+' 순포지션 '+['감소','보합','증가'][v.change+1]+' · '+symbol+' '+['하락','보합','상승'][v.index+1]);
     const context=fold(roles,'유사사례의 지표 방향 · 사후 참고');
     el(context,'small','기준일과 각 사례 종료일의 직전 거래일 선물 방향 또는 월별 변화 방향 비교 · PPI·PCE는 전년동월비 변화 · 최초 발표판 미확인 · 전망 가중 제외');
     if(studyCase.signals.srf)el(context,'small',studyCase.signals.srf.notice+' · 역레포 잔액과 정규 SRF 사용액은 확인되지 않아 낙찰액을 참고용으로만 표시합니다.');

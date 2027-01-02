@@ -625,6 +625,21 @@ export const longHistory={
        "falseAlarms": 29,
        "median": 14
       }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 262,
+      "down": 90,
+      "floor": {
+       "hits": 57,
+       "falseAlarms": 24,
+       "median": 12
+      },
+      "base": {
+       "hits": 57,
+       "falseAlarms": 24,
+       "median": 13
+      }
      }
     }
    },
@@ -1246,6 +1261,21 @@ export const longHistory={
        "hits": 21,
        "falseAlarms": 27,
        "median": 40
+      }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 88,
+      "down": 22,
+      "floor": {
+       "hits": 21,
+       "falseAlarms": 26,
+       "median": 40
+      },
+      "base": {
+       "hits": 21,
+       "falseAlarms": 22,
+       "median": 37
       }
      }
     }
@@ -1872,6 +1902,21 @@ export const longHistory={
        "hits": 13,
        "falseAlarms": 19,
        "median": 95
+      }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 44,
+      "down": 13,
+      "floor": {
+       "hits": 13,
+       "falseAlarms": 19,
+       "median": 95
+      },
+      "base": {
+       "hits": 12,
+       "falseAlarms": 17,
+       "median": 100
       }
      },
      "shifted": [
@@ -2591,6 +2636,21 @@ export const longHistory={
        "hits": 3,
        "falseAlarms": 15,
        "median": 215
+      }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 25,
+      "down": 3,
+      "floor": {
+       "hits": 3,
+       "falseAlarms": 14,
+       "median": 215
+      },
+      "base": {
+       "hits": 3,
+       "falseAlarms": 15,
+       "median": 214
       }
      },
      "indexOnly": {
@@ -3338,6 +3398,21 @@ export const longHistory={
        "falseAlarms": 23,
        "median": 13
       }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 259,
+      "down": 91,
+      "floor": {
+       "hits": 50,
+       "falseAlarms": 18,
+       "median": 12.5
+      },
+      "base": {
+       "hits": 49,
+       "falseAlarms": 18,
+       "median": 12
+      }
      }
     }
    },
@@ -3964,6 +4039,21 @@ export const longHistory={
        "falseAlarms": 18,
        "median": 35
       }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 87,
+      "down": 25,
+      "floor": {
+       "hits": 21,
+       "falseAlarms": 17,
+       "median": 35
+      },
+      "base": {
+       "hits": 21,
+       "falseAlarms": 16,
+       "median": 34
+      }
      }
     }
    },
@@ -4587,6 +4677,21 @@ export const longHistory={
        "hits": 12,
        "falseAlarms": 13,
        "median": 95
+      }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 43,
+      "down": 13,
+      "floor": {
+       "hits": 13,
+       "falseAlarms": 14,
+       "median": 94
+      },
+      "base": {
+       "hits": 11,
+       "falseAlarms": 13,
+       "median": 92
       }
      },
      "shifted": [
@@ -5307,6 +5412,21 @@ export const longHistory={
        "hits": 4,
        "falseAlarms": 11,
        "median": 215
+      }
+     },
+     "confirmedWarning": {
+      "threshold": 3,
+      "total": 23,
+      "down": 4,
+      "floor": {
+       "hits": 4,
+       "falseAlarms": 12,
+       "median": 217.5
+      },
+      "base": {
+       "hits": 4,
+       "falseAlarms": 10,
+       "median": 214
       }
      },
      "indexOnly": {

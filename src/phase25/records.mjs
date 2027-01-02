@@ -77,7 +77,7 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
  let rules=[];
  try{
   const data=JSON.parse(localStorage.getItem(alertKey)??'[]');
-  if(Array.isArray(data))rules=data.filter(c=>c?.kind==='pathFloor'&&!c.paused&&c.symbol===symbol&&
+  if(Array.isArray(data))rules=data.filter(c=>['pathFloor','pathFloor2'].includes(c?.kind)&&!c.paused&&c.symbol===symbol&&
    Number.isFinite(c.threshold)&&c.threshold>0);
  }catch{ /* Damaged alert settings must not prevent recording a forecast. */ }
  for(const h of horizons){
@@ -85,8 +85,10 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
   if(batch.length===3&&new Set(batch.map(r=>r.model)).size===3)
    for(const r of batch){
     r.lineup=lineup;
-    const thresholds=[...new Set(rules.filter(c=>c.horizon===h).map(c=>c.threshold))];
-    if(thresholds.length)r.floorThresholds=thresholds;
+    for(const [kind,key] of [['pathFloor','floorThresholds'],['pathFloor2','confirmedThresholds']]){
+     const thresholds=[...new Set(rules.filter(c=>c.kind===kind&&c.horizon===h).map(c=>c.threshold))];
+     if(thresholds.length)r[key]=thresholds;
+    }
    }
  }
  if(records.length!==previous)localStorage.setItem(archiveKey,JSON.stringify(records));

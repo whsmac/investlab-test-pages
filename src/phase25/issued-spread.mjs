@@ -79,23 +79,27 @@ export function interimFloor(spread,point){
 }
 
 // This is a reconstruction from published closes, not a log of notifications.
-export function floorTrace(spread,points,threshold){
+export function floorTrace(spread,points,threshold,days=1){
  if(!spread||!(threshold>0&&Number.isFinite(threshold)))return null;
- let first=null,count=0;
+ let first=null,count=0,run=0,last=0;
  for(const point of points){
   const gap=interimFloor(spread,point);
-  if(!gap||gap.shortfall<threshold)continue;
+  if(!gap||gap.shortfall<threshold){run=0;continue;}
+  run=point.i===last+1?run+1:1;
+  last=point.i;
+  if(run<days)continue;
   first??=point.date;
   count++;
  }
  return {threshold,first,count};
 }
 
-export function savedThresholds(peers){
- const saved=peers[0]?.floorThresholds;
+export function savedThresholds(peers,days=1){
+ const key=days===2?'confirmedThresholds':'floorThresholds';
+ const saved=peers[0]?.[key];
  if(!Array.isArray(saved)||peers.length!==3||!peers.every(r=>
-  Array.isArray(r.floorThresholds)&&r.floorThresholds.length===saved.length&&
-  saved.every((v,i)=>v===r.floorThresholds[i])))return [];
+  Array.isArray(r[key])&&r[key].length===saved.length&&
+  saved.every((v,i)=>v===r[key][i])))return [];
  return [...new Set(saved.filter(v=>Number.isFinite(v)&&v>0))];
 }
 
@@ -104,16 +108,16 @@ export function savedThresholds(peers){
 export function issuedWarnings(ranges,indices){
  const groups=new Map();
  for(const {record:r,peers,date,close} of ranges){
-  const thresholds=savedThresholds(peers);
+  const thresholds=[1,2].flatMap(days=>savedThresholds(peers,days).map(threshold=>({days,threshold})));
   if(!thresholds.length)continue;
   const points=evaluate(r,indices.get(r.symbol)??[]);
   if(points.length!==r.horizon||points.at(-1).date!==date||points.at(-1).close!==close)continue;
-  for(const threshold of thresholds){
-   const key=[r.symbol,r.horizon,threshold].join('/');
-   if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,threshold,events:[]});
+  for(const {days,threshold} of thresholds){
+   const key=[r.symbol,r.horizon,threshold,days].join('/');
+   if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,threshold,days,events:[]});
    const group=groups.get(key);
    if(group.through&&r.date<group.through)continue;
-   group.events.push(firstCrossing(peers.map(p=>p.values),[r.values[0],...points.map(p=>p.close)],threshold));
+   group.events.push(firstCrossing(peers.map(p=>p.values),[r.values[0],...points.map(p=>p.close)],threshold,days));
    group.through=date;
   }
  }

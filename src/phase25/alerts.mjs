@@ -28,7 +28,8 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
- if(kind==='pathFloor'){
+ if(kind==='pathFloor'||kind==='pathFloor2'){
+  const days=kind==='pathFloor2'?2:1;
   const end=rows?.at(-1);
   if(!end||end.date>now.toISOString().slice(0,10)||!Number.isFinite(threshold)||threshold<=0)
    return {hit:false,reason:'보고 종가와 이탈률 기준 확인 필요'};
@@ -46,13 +47,18 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    const points=evaluate(record,rows),point=points.at(-1);
    if(point?.date!==end.date)continue;
    const gap=interimFloor(spread,point);
-   if(gap&&(!worst||gap.shortfall>worst.shortfall))worst={...gap,record,trace:floorTrace(spread,points,threshold)};
+   if(!gap)continue;
+   const prior=days===2?interimFloor(spread,points.at(-2)):gap;
+   const hit=gap.shortfall>=threshold&&prior?.shortfall>=threshold;
+   if(!worst||(hit&&!worst.hit)||(hit===worst.hit&&gap.shortfall>worst.shortfall))
+    worst={...gap,hit,record,trace:floorTrace(spread,points,threshold,days)};
   }
   if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
-  return {hit:worst.shortfall>=threshold,issueDate:worst.record.date,focusModel:worst.record.model,
+  return {hit:worst.hit,issueDate:worst.record.date,focusModel:worst.record.model,
    reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
-    ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
-    (worst.trace.first?' · 현재 조건으로 재현한 첫 이탈 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
+    ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
+    (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
+    (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
  }
  if(kind==='rangeExit'){
   const end=rows?.at(-1);

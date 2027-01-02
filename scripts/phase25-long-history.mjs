@@ -93,9 +93,9 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    }
   }
   const threshold=3;
-  consensus.warning={threshold,...crossingStats(matched.map(s=>{
+  for(const days of [1,2])consensus[days===1?"warning":"confirmedWarning"]={threshold,...crossingStats(matched.map(s=>{
    const {predictions,closes}=paths.get(s.asOf);
-   return firstCrossing(predictions,closes,threshold);
+   return firstCrossing(predictions,closes,threshold,days);
   }))};
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
