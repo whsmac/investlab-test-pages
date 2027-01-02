@@ -1394,6 +1394,14 @@ test('missed declines require original first place and matching latest settlemen
  const [s]=firstRankSummary([receipt,receipt]);
  assert.equal(s.falls,1);
  assert.equal(s.worst.fall,10);
+ assert.equal(s.unprovenFalls,undefined);
+ r.rankWindow={symbol:r.symbol,h:20,model:r.model,date:r.date,asOf:'2026-03-02',earlier:'2026-02-13',a:1,b:4,n:100,m:101,
+  history:{from:'2004-02-05',boundary:'2015-07-16',n:110,rank:5,past:{hits:0,falls:2},recent:{hits:0,falls:4}}};
+ assert.match(check().reason,/비중복 모의 210건 · 하락 적중 0\/6건/);
+ const [frozen]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([frozen.unprovenFalls,frozen.repeatMiss],[1,1]);
+ r.rankWindow.history.past.hits=1;
+ assert.equal(firstRankSummary([receipt])[0].unprovenFalls,undefined);
  assert.equal(check().focusModel,r.model);
  receipt.status='변경';
  assert.equal(check().hit,false);
@@ -1727,5 +1735,44 @@ test('two archived advantages must both be positive and frozen before a maturity
  const [g]=firstRankSummary([v,v]);
  assert.deepEqual([g.compared,g.bothBetter,g.bothReversed],[1,1,1]);
  v.status='게시값 변경';
+ assert.equal(check(),false);
+});
+
+import {priorArchive} from '../src/analysis/prior-archive.mjs';
+import {separateHistory,fallRecord} from '../src/phase25/rank-window.mjs';
+
+test('earlier maturities end at the first base origin and exclude the shifted window',()=>{
+ for(const symbol of ['NDX','SPX'])for(const {h,comparison:c,asOf} of priorArchive[symbol].periods){
+  assert.equal(asOf,'2015-07-16');
+  assert.equal(c.scores.length,9);
+  for(const s of c.scores){
+   const w=rankWindow(symbol,h,s.id,'2026-12-29');
+   assert.equal(w.history.boundary,asOf);
+   const history=separateHistory(w);
+   assert.equal(history.n,c.n+w.n);
+   assert.equal(history.hits,s.fallHits+w.history.recent.hits);
+   if(h===240)assert.deepEqual([history.n,history.hits],[22,0]);
+   assert.equal(fallRecord({...w,history:undefined}),'');
+   assert.equal(separateHistory({...w,history:{...w.history,boundary:w.asOf}}),undefined);
+   assert.equal(separateHistory({...w,history:{...w.history,past:{hits:1,falls:0}}}),undefined);
+  }
+  for(const [key,n] of Object.entries(c.short))assert.ok(n+(c.usage[key]??0)<=c.n);
+ }
+});
+
+test('new issue warning requires observed declines, no hits and a nonnegative outlook',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const history={from:'2004-02-05',boundary:'2015-07-16',n:110,rank:5,past:{hits:0,falls:2},recent:{hits:0,falls:0}};
+ r.rankWindow={symbol:r.symbol,h:20,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:3,b:4,n:100,m:101,history};
+ const check=(stamp=r.created)=>decide({symbol:'NDX',kind:'missedAll',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(stamp),[r]).hit;
+ assert.equal(check(),true);
+ assert.equal(check(rows[2].date+'T17:00:00Z'),false);
+ history.past.hits=1;
+ assert.equal(check(),false);
+ history.past={hits:0,falls:0};
+ assert.equal(check(),false);
+ history.past.falls=1;
+ r.values=[100,...Array(20).fill(95)];
  assert.equal(check(),false);
 });

@@ -1,3 +1,4 @@
+import {priorArchive} from '../analysis/prior-archive.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
 import {shiftedArchive} from '../analysis/shifted-archive.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
@@ -15,7 +16,12 @@ export function rankWindow(symbol,h,id,date){
  if(!original||!other||date<original.asOf||other.asOf>=original.asOf)return;
  const base=original.periods.find(p=>p.h===h)?.comparison,shift=other.comparison;
  const a=windowRank(base,id),b=windowRank(shift,id);
- if(a&&b)return {symbol,h,model:models[id],date,asOf:original.asOf,earlier:other.asOf,a,b,n:base.n,m:shift.n,margins:holdMargins(base,shift,id)};
+ const prior=priorArchive[symbol]?.periods.find(p=>p.h===h);
+ const stats=prior?.comparison,rank=windowRank(stats,id);
+ const record=(sample)=>({falls:sample.falls,hits:sample.scores.find(r=>r.id===id).fallHits});
+ const history=rank&&prior.asOf===original.from?{from:prior.from,boundary:prior.asOf,rank,n:stats.n,
+  past:record(stats),recent:record(base)}:undefined;
+ if(a&&b)return {history,symbol,h,model:models[id],date,asOf:original.asOf,earlier:other.asOf,a,b,n:base.n,m:shift.n,margins:holdMargins(base,shift,id)};
 }
 
 // Read only frozen fields. Older records and conflicting copies have no comparison.
@@ -28,8 +34,26 @@ export function savedWindow(issue){
  return w;
 }
 export const splitTop=w=>!!w&&((w.a<=3)!==(w.b<=3));
+// The shifted study overlaps both windows and is never included here.
+export function separateHistory(w){
+ const x=w?.history;
+ if(!x||!validDay(x.from)||!validDay(x.boundary)||x.from>=x.boundary||x.boundary>=w.earlier||
+    !Number.isInteger(x.rank)||x.rank<1||x.rank>9||!Number.isInteger(x.n)||x.n<1||x.n>2880/w.h)return;
+ const valid=(v,n)=>Number.isInteger(v?.falls)&&Number.isInteger(v.hits)&&v.hits>=0&&v.hits<=v.falls&&v.falls<=n;
+ if(!valid(x.past,x.n)||!valid(x.recent,w.n))return;
+ return {hits:x.past.hits+x.recent.hits,falls:x.past.falls+x.recent.falls,n:x.n+w.n};
+}
+export function missedAll(w){
+ const r=separateHistory(w);
+ return !!r&&r.falls>0&&r.hits===0;
+}
+export function fallRecord(w){
+ const r=separateHistory(w);
+ if(!r)return '';
+ return '비중복 모의 '+r.n+'건 · '+(r.falls?'하락 적중 '+r.hits+'/'+r.falls+'건':'하락 표본 없음');
+}
 export function windowText(w){
- return '아홉 후보 모의 오차 순위 · '+w.asOf+' 종료 '+w.a+'위 ('+w.n+'건) / '+w.h/2+'거래일 앞당긴 '+w.earlier+' 종료 '+w.b+'위 ('+w.m+'건)';
+ return '아홉 후보 모의 오차 순위 · '+w.asOf+' 종료 '+w.a+'위 ('+w.n+'건) / '+w.h/2+'거래일 앞당긴 '+w.earlier+' 종료 '+w.b+'위 ('+w.m+'건)'+(separateHistory(w)?' · '+w.history.boundary+' 종료 이전 구간 '+w.history.rank+'위 · '+fallRecord(w):'');
 }
 
 // Both historical comparisons have overlapping dates. Never pool their samples.

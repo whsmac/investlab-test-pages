@@ -1,3 +1,5 @@
+import {collateral} from '../analysis/srf-collateral.mjs';
+import {priorArchive} from '../analysis/prior-archive.mjs';
 import {rrpReview} from '../analysis/rrp-review.mjs';
 import {holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
 import {shiftedArchive} from '../analysis/shifted-archive.mjs';
@@ -49,6 +51,25 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
       el(diagnostic,'small','하락 구간에서 과거 하락 사례의 최대 비중 '+(100*a.peak).toFixed(1)+'% · '+(r.id==='consensus'?'v3 지표 가중 적용':'사례 수 기준'));
      }
      el(card,'small','종가 유지보다 오차가 작은 경우 '+r.better+'/'+c.n+'건');
+    }
+    const prior=priorArchive[symbol].periods.find(p=>p.h===v.h);
+    const past=prior?.comparison;
+    if(past?.n&&prior.asOf===archive.from){
+     const history=fold(nine,'이전 구간 추가 · 비중복 공통 만기 '+(c.n+past.n)+'건');
+     el(history,'small',prior.from+' → '+prior.asOf+' · 이전 '+past.n+'건 + 기준 '+c.n+'건 · 앞당긴 구간은 중복으로 제외');
+     el(history,'p','이전 구간 종가 유지 오차 '+past.hold+'% · 하락 '+past.falls+'건 · 기준 구간 하락 '+c.falls+'건');
+     for(const r of past.scores){
+      const now=c.scores.find(s=>s.id===r.id);
+      el(history,'strong',models[r.id]+' · 이전 '+windowRank(past,r.id)+'위 → 기준 '+windowRank(c,r.id)+'위');
+      el(history,'small','이전 오차 '+r.error+'% · 방향 적중 '+r.hits+'/'+past.n+'건 · 하락 적중 '+r.fallHits+'/'+past.falls+'건');
+      el(history,'p','두 구간 합계 · 방향 적중 '+(r.hits+now.hits)+'/'+(past.n+c.n)+'건 · 하락 적중 '+(r.fallHits+now.fallHits)+'/'+(past.falls+c.falls)+'건');
+     }
+     const audit=fold(history,'이전 구간 v3 지표별 사용 횟수');
+     el(audit,'small','참고는 비교 이력 부족 · 보류는 관측 쌍 또는 보관 자료 부족');
+     for(const {id,label} of trackerDefinitions){
+      const used=past.usage[id]??0,ref=past.short[id]??0;
+      el(audit,'p',label+' · 직접 '+used+' / 참고 '+ref+' / 보류 '+(past.n-used-ref));
+     }
     }
     const alt=shiftedArchive[symbol].periods.find(p=>p.h===v.h);
     const other=alt?.comparison;
@@ -202,6 +223,13 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     if(!audit.open||audit.querySelector('p'))return;
     for(const role of ['직접 입력','참고','보류'])for(const r of v.roles.filter(r=>r.role===role)){
      el(audit,'p',r.label+' · '+role+' · '+r.reason);
+     if(r.id==='srf'&&role!=='직접 입력'){
+      const x=collateral;
+      const note=fold(audit,'SRF 담보 범위 대조 · 사후 참고');
+      el(note,'small',x.from+' ~ '+x.through+' · 뉴욕 연준 익일물 보고값 · 1.5 전체 담보와 국채 담보 재게시 자료');
+      el(note,'p','금액 일치 '+x.equal+'/'+x.n+'건 · 최대 차이 '+x.max+'백만 달러 · 회차별 시험 거래 구분 불가로 정규 사용액 추정 제외');
+      const a=el(note,'a','FRED RPONTSYD ↗');a.href='https://fred.stlouisfed.org/series/RPONTSYD';a.target='_blank';a.rel='noopener noreferrer';
+     }
      if(r.id==='on_rrp'&&role!=='직접 입력'){
       const x=rrpReview;
       const note=fold(audit,'수요일 역레포 잔액과 낙찰액 대조 · 사후 참고');
