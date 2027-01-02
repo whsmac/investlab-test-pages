@@ -34,8 +34,8 @@ export const longHistory={
       "us2y": 261,
       "sofr": 0,
       "us10y": 198,
-      "wti": 78,
-      "usdkrw": 78,
+      "wti": 194,
+      "usdkrw": 260,
       "hy_spread": 221,
       "nasdaq100": 262,
       "sp500": 262,
@@ -77,7 +77,7 @@ export const longHistory={
        },
        {
         "id": "wti",
-        "comparable": 18,
+        "comparable": 22,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -148,8 +148,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 156,
-        "error": 3.9801
+        "hits": 157,
+        "error": 3.9802
        }
       ]
      },
@@ -186,8 +186,8 @@ export const longHistory={
       "us2y": 87,
       "sofr": 0,
       "us10y": 66,
-      "wti": 17,
-      "usdkrw": 17,
+      "wti": 64,
+      "usdkrw": 87,
       "hy_spread": 81,
       "nasdaq100": 88,
       "sp500": 88,
@@ -229,7 +229,7 @@ export const longHistory={
        },
        {
         "id": "wti",
-        "comparable": 16,
+        "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -301,7 +301,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 63,
-        "error": 6.5497
+        "error": 6.5508
        }
       ]
      },
@@ -338,8 +338,8 @@ export const longHistory={
       "us2y": 43,
       "sofr": 0,
       "us10y": 33,
-      "wti": 4,
-      "usdkrw": 4,
+      "wti": 29,
+      "usdkrw": 43,
       "hy_spread": 44,
       "nasdaq100": 44,
       "sp500": 44,
@@ -381,7 +381,7 @@ export const longHistory={
        },
        {
         "id": "wti",
-        "comparable": 15,
+        "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -453,7 +453,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.7587
+        "error": 9.7859
        }
       ]
      },
@@ -484,18 +484,18 @@ export const longHistory={
     "up": 10,
     "slots": 12,
     "consensus": {
-     "from": "2005-12-30",
-     "slots": 22,
+     "from": "2003-02-24",
+     "slots": 25,
      "counts": {
-      "us2y": 22,
+      "us2y": 25,
       "sofr": 0,
       "us10y": 14,
-      "wti": 0,
-      "usdkrw": 0,
+      "wti": 13,
+      "usdkrw": 25,
       "hy_spread": 16,
-      "nasdaq100": 22,
-      "sp500": 22,
-      "vix": 22,
+      "nasdaq100": 25,
+      "sp500": 25,
+      "vix": 25,
       "sox": 19,
       "nasdaq": 3,
       "dow": 3
@@ -507,13 +507,6 @@ export const longHistory={
         "comparable": 6,
         "previousDate": "2026-12-24",
         "date": "2026-12-28",
-        "reason": "비교 이력 부족"
-       },
-       {
-        "id": "wti",
-        "comparable": 11,
-        "previousDate": "2026-12-28",
-        "date": "2026-12-29",
         "reason": "비교 이력 부족"
        },
        {
@@ -535,6 +528,12 @@ export const longHistory={
        {
         "id": "us10y",
         "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 17,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -585,62 +584,62 @@ export const longHistory={
      },
      "validation": {
       "h": 240,
-      "n": 22,
-      "hold": 18.57,
+      "n": 25,
+      "hold": 18.0765,
       "scores": [
        {
         "id": "risk",
-        "hits": 19,
-        "error": 14.8871
+        "hits": 22,
+        "error": 14.324
        },
        {
         "id": "path",
-        "hits": 19,
-        "error": 15.6654
+        "hits": 22,
+        "error": 16.1369
        },
        {
         "id": "trend",
-        "hits": 19,
-        "error": 14.3552
+        "hits": 22,
+        "error": 15.6548
        },
        {
         "id": "consensus",
-        "hits": 19,
-        "error": 15.7176
+        "hits": 22,
+        "error": 15.3677
        }
       ]
      },
-     "up": 19,
+     "up": 22,
      "shifted": [
       {
-       "from": "2006-03-29",
+       "from": "2003-05-20",
        "shift": 60,
-       "n": 21,
-       "hold": 17.2876,
-       "up": 18,
+       "n": 24,
+       "hold": 16.7589,
+       "up": 20,
        "id": "consensus",
-       "hits": 18,
-       "error": 14.0639
+       "hits": 20,
+       "error": 14.539
       },
       {
-       "from": "2006-06-23",
+       "from": "2003-08-14",
        "shift": 120,
-       "n": 21,
-       "hold": 17.7299,
-       "up": 19,
+       "n": 23,
+       "hold": 16.6398,
+       "up": 20,
        "id": "consensus",
-       "hits": 19,
-       "error": 13.7004
+       "hits": 20,
+       "error": 13.2914
       },
       {
-       "from": "2006-09-19",
+       "from": "2003-11-07",
        "shift": 180,
-       "n": 21,
-       "hold": 17.2935,
-       "up": 18,
+       "n": 23,
+       "hold": 16.2913,
+       "up": 20,
        "id": "consensus",
-       "hits": 18,
-       "error": 14.9724
+       "hits": 20,
+       "error": 13.597
       }
      ]
     }
@@ -681,8 +680,8 @@ export const longHistory={
       "us2y": 258,
       "sofr": 0,
       "us10y": 187,
-      "wti": 44,
-      "usdkrw": 44,
+      "wti": 169,
+      "usdkrw": 257,
       "hy_spread": 217,
       "nasdaq100": 259,
       "sp500": 259,
@@ -698,13 +697,6 @@ export const longHistory={
         "comparable": 5,
         "previousDate": "2026-12-24",
         "date": "2026-12-28",
-        "reason": "비교 이력 부족"
-       },
-       {
-        "id": "wti",
-        "comparable": 14,
-        "previousDate": "2026-12-28",
-        "date": "2026-12-29",
         "reason": "비교 이력 부족"
        },
        {
@@ -726,6 +718,12 @@ export const longHistory={
        {
         "id": "us10y",
         "comparable": 22,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 20,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -796,8 +794,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 159,
-        "error": 3.0479
+        "hits": 158,
+        "error": 3.0511
        }
       ]
      },
@@ -834,8 +832,8 @@ export const longHistory={
       "us2y": 86,
       "sofr": 0,
       "us10y": 66,
-      "wti": 9,
-      "usdkrw": 7,
+      "wti": 52,
+      "usdkrw": 86,
       "hy_spread": 85,
       "nasdaq100": 87,
       "sp500": 87,
@@ -851,13 +849,6 @@ export const longHistory={
         "comparable": 6,
         "previousDate": "2026-12-24",
         "date": "2026-12-28",
-        "reason": "비교 이력 부족"
-       },
-       {
-        "id": "wti",
-        "comparable": 13,
-        "previousDate": "2026-12-28",
-        "date": "2026-12-29",
         "reason": "비교 이력 부족"
        },
        {
@@ -879,6 +870,12 @@ export const longHistory={
        {
         "id": "us10y",
         "comparable": 22,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 19,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -949,8 +946,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 59,
-        "error": 5.1766
+        "hits": 60,
+        "error": 5.1635
        }
       ]
      },
@@ -987,8 +984,8 @@ export const longHistory={
       "us2y": 42,
       "sofr": 0,
       "us10y": 34,
-      "wti": 5,
-      "usdkrw": 4,
+      "wti": 30,
+      "usdkrw": 42,
       "hy_spread": 43,
       "nasdaq100": 43,
       "sp500": 43,
@@ -1004,13 +1001,6 @@ export const longHistory={
         "comparable": 7,
         "previousDate": "2026-12-24",
         "date": "2026-12-28",
-        "reason": "비교 이력 부족"
-       },
-       {
-        "id": "wti",
-        "comparable": 14,
-        "previousDate": "2026-12-28",
-        "date": "2026-12-29",
         "reason": "비교 이력 부족"
        },
        {
@@ -1032,6 +1022,12 @@ export const longHistory={
        {
         "id": "us10y",
         "comparable": 21,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 20,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -1102,8 +1098,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 29,
-        "error": 8.0825
+        "hits": 30,
+        "error": 8.0686
        }
       ]
      },
@@ -1134,18 +1130,18 @@ export const longHistory={
     "up": 9,
     "slots": 12,
     "consensus": {
-     "from": "2005-12-30",
-     "slots": 22,
+     "from": "2003-02-24",
+     "slots": 25,
      "counts": {
-      "us2y": 21,
+      "us2y": 23,
       "sofr": 0,
       "us10y": 14,
-      "wti": 0,
-      "usdkrw": 0,
+      "wti": 11,
+      "usdkrw": 23,
       "hy_spread": 17,
-      "nasdaq100": 21,
-      "sp500": 21,
-      "vix": 21,
+      "nasdaq100": 23,
+      "sp500": 23,
+      "vix": 23,
       "sox": 18,
       "nasdaq": 2,
       "dow": 2
@@ -1157,13 +1153,6 @@ export const longHistory={
         "comparable": 6,
         "previousDate": "2026-12-24",
         "date": "2026-12-28",
-        "reason": "비교 이력 부족"
-       },
-       {
-        "id": "wti",
-        "comparable": 11,
-        "previousDate": "2026-12-28",
-        "date": "2026-12-29",
         "reason": "비교 이력 부족"
        },
        {
@@ -1185,6 +1174,12 @@ export const longHistory={
        {
         "id": "us10y",
         "comparable": 18,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "wti",
+        "comparable": 17,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -1235,62 +1230,62 @@ export const longHistory={
      },
      "validation": {
       "h": 240,
-      "n": 21,
-      "hold": 13.5286,
+      "n": 23,
+      "hold": 12.7796,
       "scores": [
        {
         "id": "risk",
-        "hits": 17,
-        "error": 11.621
+        "hits": 19,
+        "error": 10.7668
        },
        {
         "id": "path",
-        "hits": 17,
-        "error": 10.7836
+        "hits": 19,
+        "error": 10.3186
        },
        {
         "id": "trend",
-        "hits": 17,
-        "error": 10.8894
+        "hits": 19,
+        "error": 10.3344
        },
        {
         "id": "consensus",
-        "hits": 17,
-        "error": 11.8627
+        "hits": 19,
+        "error": 10.9154
        }
       ]
      },
-     "up": 17,
+     "up": 19,
      "shifted": [
       {
-       "from": "2006-03-29",
+       "from": "2003-05-20",
        "shift": 60,
-       "n": 21,
-       "hold": 13.9026,
-       "up": 16,
+       "n": 24,
+       "hold": 13.5063,
+       "up": 19,
        "id": "consensus",
-       "hits": 16,
-       "error": 11.9499
+       "hits": 19,
+       "error": 11.4531
       },
       {
-       "from": "2006-06-23",
+       "from": "2003-08-14",
        "shift": 120,
-       "n": 21,
-       "hold": 14.3795,
-       "up": 17,
+       "n": 24,
+       "hold": 13.4881,
+       "up": 20,
        "id": "consensus",
-       "hits": 17,
-       "error": 12.5753
+       "hits": 20,
+       "error": 11.4421
       },
       {
-       "from": "2006-09-19",
+       "from": "2003-11-07",
        "shift": 180,
-       "n": 21,
-       "hold": 13.0349,
-       "up": 17,
+       "n": 23,
+       "hold": 12.6673,
+       "up": 19,
        "id": "consensus",
-       "hits": 17,
-       "error": 11.7972
+       "hits": 19,
+       "error": 11.0777
       }
      ]
     }

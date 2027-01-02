@@ -51,3 +51,51 @@ export function inputEvidence(symbol,result,items){
  });
  return evidence;
 }
+
+// Keep repeated explanations once per issue. Do not save private price arrays.
+export function freezeRoles(roles,evidence){
+ const groups=new Map();
+ for(const {id,role,reason} of roles){
+  const key=JSON.stringify([role,reason]);
+  if(!groups.has(key))groups.set(key,{role,reason,ids:[]});
+  groups.get(key).ids.push(id);
+ }
+ return {groups:[...groups.values()],sources:Object.fromEntries(evidence)};
+}
+
+export function issuedRoles(issue){
+ const snapshot=issue.roleSnapshot;
+ if(!Array.isArray(snapshot?.groups)||!Array.isArray(issue.directIds))return null;
+ const entries=new Map();
+ for(const group of snapshot.groups){
+  if(!Array.isArray(group?.ids)||!['직접 입력','참고','보류'].includes(group.role)||
+     typeof group.reason!=='string'||!group.reason.trim())return null;
+  for(const id of group.ids){
+   if(entries.has(id)||issue.directIds.includes(id)!==(group.role==='직접 입력'))return null;
+   const source=snapshot.sources?.[id];
+   if(group.role==='직접 입력'&&(typeof source!=='string'||!source.trim()))return null;
+   entries.set(id,{role:group.role,reason:group.reason,source});
+  }
+ }
+ if(entries.size!==trackerDefinitions.length||trackerDefinitions.some(d=>!entries.has(d.id)))return null;
+ return trackerDefinitions.map(({id,label})=>({id,label,...entries.get(id)}));
+}
+
+// Descriptive usage, one original snapshot per forecast day within a model,
+// symbol and horizon. Never infer a missing historical role from today's data.
+export function roleHistory(records){
+ const first=new Map();
+ for(const r of records){
+  const key=JSON.stringify([r.symbol,r.model,r.horizon,r.date]);
+  if(!first.has(key)||first.get(key).created>r.created)first.set(key,r);
+ }
+ const counts=new Map(trackerDefinitions.map(d=>[d.id,{label:d.label,direct:0,reference:0,held:0}]));
+ let n=0;
+ for(const issue of first.values()){
+  const roles=issuedRoles(issue);
+  if(!roles)continue;
+  n++;
+  for(const r of roles)counts.get(r.id)[r.role==='직접 입력'?'direct':r.role==='참고'?'reference':'held']++;
+ }
+ return {n,missing:first.size-n,rows:[...counts.values()].sort((a,b)=>b.direct-a.direct||b.held-a.held)};
+}

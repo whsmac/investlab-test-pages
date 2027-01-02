@@ -62,7 +62,7 @@ export function historicalReaders(dir,items,earlier){
  for(const [key,source] of Object.entries({us10y:'TNX',wti:'CL=F',usdkrw:'Federal Reserve H.10 DEXKOUS',hy_spread:'ICE BofA OAS via FRED'})){
   const recent=key==='hy_spread'?read('hy-joined-reported'):items.get(key).rows.filter(v=>key!=='usdkrw'||v.source===source);
   const old=read(key+'-before');
-  const joined=prepend(['us10y','hy_spread'].includes(key)?prepend(read(key+'-early'),old,key):old,recent,key);
+  const joined=prepend(prepend(read(key+'-early'),old,key),recent,key);
   readers.set(key,pairReader(joined,source));
  }
  for(const [symbol,key] of [['NDX','nasdaq100'],['SPX','sp500']]){

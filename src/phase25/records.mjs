@@ -1,4 +1,4 @@
-import {modelRoles} from './model-roles.mjs';
+import {modelRoles,inputEvidence,freezeRoles} from './model-roles.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
 import {issuedValue} from './public-inputs.mjs';
 import {validStability} from './year-stability.mjs';
@@ -41,7 +41,7 @@ export function readIssues(raw){
   (r.evidence==null||Array.isArray(r.evidence)&&r.evidence.every(v=>v&&typeof v==='object')));
  return {records,rejected:data.length-records.length};
 }
-export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={}){
+export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={},items){
  const {actual,estimates}=result;
  if(!estimates.length)return;
  const start=reviewStart(models[result.model]);
@@ -74,8 +74,10 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
   return {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly,...(display?{display}:{})};
  });
  const warnings=result.model==='consensus'?[...new Set(Object.values(inputIssues))]:[];
- const directIds=horizons.includes(horizon)?modelRoles(symbol,result.model,result).filter(v=>v.role==='직접 입력').map(v=>v.id):undefined;
- records.push({symbol,model,directIds,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ const roles=horizons.includes(horizon)?modelRoles(symbol,result.model,result):undefined;
+ const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
+ const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
+ records.push({symbol,model,directIds,roleSnapshot,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function lateIssue(record,next){
@@ -93,6 +95,7 @@ export function evaluate(record,rows){
  for(let i=1;i<record.values.length&&rows[start+i];i++){
   const {date,close}=rows[start+i];
   if(!consecutiveIndexCloses(rows[start+i-1],rows[start+i],7))break;
+  if(horizons.includes(record.horizon)&&nextIndexSession(rows[start+i-1].date)!==date)break;
   // Only score closes still in the future at issue. A conservative cutoff
   // precedes both standard-time and daylight-time US regular closes.
   if(record.created>=date+'T17:00:00.000Z')continue;
@@ -182,6 +185,19 @@ export function approachingMaturity(record,rows){
  if(!rows?.length||!validIssue(record)||!horizons.includes(record.horizon))return false;
  const next=nextIndexSession(rows.at(-1).date);
  return !!next&&next===maturityDay(record)&&evaluate(record,rows).at(-1)?.i===record.horizon-1;
+}
+
+// Only flag a gap after a later published close demonstrates that a
+// scheduled session is missing. Never infer a price from the calendar.
+export function maturityGap(r,rows,results){
+ const latest=rows?.at(-1)?.date;
+ if(!latest||!validIssue(r)||!horizons.includes(r.horizon)||lateIssue(r))return null;
+ const base=rows.find(v=>v.date===r.date);
+ if(!base||base.close!==r.values[0])return null;
+ const last=(results??evaluate(r,rows)).at(-1);
+ if(last?.i===r.horizon)return null;
+ const expected=nextIndexSession(last?.date??r.date);
+ return expected&&expected<=latest?expected:null;
 }
 
 // Retain the first reported maturity even after price corrections.

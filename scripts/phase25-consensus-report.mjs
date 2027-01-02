@@ -4,7 +4,7 @@ import {models} from '../src/analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../src/analysis/forecast-periods.mjs';
 import {gaps} from '../src/phase25/model-roles.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
-const sources={us2y:'미 재무부 / FRED DGS2',sofr:'뉴욕 연준 / FRED SOFR · 다음 금리 영업일 기준',sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'Yahoo Finance CL=F / SkariZ',usdkrw:'Federal Reserve H.10 DEXKOUS',
+const sources={us2y:'미 재무부 / FRED DGS2',sofr:'뉴욕 연준 / FRED SOFR · 다음 금리 영업일 기준',sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'CL=F Close / FORTUNAFRAMEWORK · SkariZ · Yahoo Finance',usdkrw:'Federal Reserve H.10 DEXKOUS / justkeepbuyingtqqq · Currency- · 1.5',
  nasdaq100:'NDX / jump-models / Yahoo Finance',sp500:'GSPC / Entregas-UDIT-LPIA / Yahoo Finance',
  vix:'Cboe / datasets/finance-vix',hy_spread:'ICE BofA OAS / FRED 재게시'};
 const csv=row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');

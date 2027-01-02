@@ -7,7 +7,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {record,readIssues,archiveKey,settleIssues,approachingMaturity} from '../phase25/records.mjs';
+import {record,readIssues,archiveKey,settleIssues,maturityGap,approachingMaturity} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -267,7 +267,7 @@ function show(rows,items,inputIssues,expired=false) {
   display();
   try {
     const now=new Date();
-    const saves=expired?[]:projections.map(f=>record(ticker.value,rows,now,f,inputIssues));
+    const saves=expired?[]:projections.map(f=>record(ticker.value,rows,now,f,inputIssues,items));
     if(saves.includes('expired'))$('#method').textContent+=' 다음 거래일 사전 발행 기한 경과 또는 달력 미확인 · 신규 발행 제외';
     if(saves.includes('recalculated')){
       $('#method').textContent+=' 같은 기준일의 최초 저장 전망과 재계산값이 다릅니다. 12 성과 검증에는 최초 저장 전망을 사용합니다.';
@@ -379,8 +379,11 @@ async function refresh(){
     const revised=settled.filter(v=>v.status==='게시값 변경').length;
     const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
     const upcoming=issues.filter(r=>approachingMaturity(r,indices.get(r.symbol))).length;
-    if(due||revised||upcoming){
-      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건',due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+    const recorded=new Set(settled.map(v=>v.record));
+    const gaps=issues.filter(r=>!recorded.has(r)&&maturityGap(r,indices.get(r.symbol))).length;
+    const held=settled.filter(v=>v.status==='재대조 보류').length;
+    if(due||revised||upcoming||gaps||held){
+      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건',due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.hidden=false;
     }
   }catch{

@@ -173,3 +173,37 @@ test('matched maturity results require the same first close and the full candida
  assert.equal(alert.hit,true);
  assert.match(alert.reason,/최초 109.00/);
 });
+
+import {maturityGap} from '../src/phase25/records.mjs';
+import {issuedRoles,roleHistory} from '../src/phase25/model-roles.mjs';
+test('missing exchange session blocks maturity and names the expected close',()=>{
+ const incomplete=rows.filter((_,i)=>i!==7);
+ assert.equal(maturityGap(record,rows.slice(0,7)),null);
+ assert.equal(maturityGap(record,incomplete),rows[7].date);
+ const decision=decide({symbol:'NDX',kind:'maturity',model:'A',threshold:1,horizon:20},
+  {indices:new Map([['NDX',incomplete]])},[],new Date('2026-07-01'),[record]);
+ assert.equal(decision.hit,false);
+ assert.ok(decision.reason.includes(rows[7].date));
+ const extra=[...rows.slice(0,5),{date:'2026-03-07',close:100},...rows.slice(5)];
+ assert.equal(maturityGap(record,extra),rows[5].date);
+});
+test('first issue retains the tracker roles, legacy records are not reconstructed',t=>{
+ const data=new Map(),original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
+ t.after(()=>original?Object.defineProperty(globalThis,'localStorage',original):delete globalThis.localStorage);
+ const result={actual:[rows[1]],model:'risk',estimates:rows.slice(2)};
+ saveIssue('NDX',rows.slice(0,2),new Date(record.created),result,{},new Map());
+ const [saved]=JSON.parse(data.get('investlab.25.issued.v1'));
+ const roles=issuedRoles(saved);
+ assert.equal(roles.length,47);
+ assert.match(roles.find(r=>r.id==='nasdaq100').source,/Yahoo Finance/);
+ assert.ok(roles.every(r=>r.reason));
+ assert.equal(issuedRoles(record),null);
+ const usage=roleHistory([record,saved,saved]);
+ assert.equal(usage.n,1);
+ assert.equal(usage.missing,1);
+ assert.equal(usage.rows[0].direct,1);
+ assert.ok(usage.rows.every(r=>r.direct+r.held+r.reference===1));
+ saved.roleSnapshot.groups[0].ids.pop();
+ assert.equal(issuedRoles(saved),null);
+});

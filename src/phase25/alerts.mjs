@@ -1,4 +1,4 @@
-import {evaluate} from './records.mjs';
+import {evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -28,10 +28,12 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
  const rows=market?.indices.get(symbol);
  if(kind==='maturity'){
   const {model,horizon}=condition;
-  const end=rows?.at(-1),base=rows?.at(-1-horizon);
-  if(!base||!horizons.includes(horizon)||!Number.isFinite(threshold)||threshold<=0||
+  const end=rows?.at(-1);
+  if(!end||!horizons.includes(horizon)||!Number.isFinite(threshold)||threshold<=0||
      end.date>now.toISOString().slice(0,10))return {hit:false,reason:'만기 종가 또는 오차 기준 확인 필요'};
-  const r=issues.find(v=>v.symbol===symbol&&v.model===model&&v.horizon===horizon&&v.date===base.date);
+  const r=issues.find(v=>v.symbol===symbol&&v.model===model&&v.horizon===horizon&&maturityDay(v)===end.date);
+  const gap=r&&maturityGap(r,rows);
+  if(gap)return {hit:false,reason:gap+'부터 연속 종가 확인 필요 · '+end.date+' 만기 오차 판정 보류'};
   const last=r&&evaluate(r,rows).at(-1);
   if(last?.i!==horizon||last.date!==end.date)return {hit:false,reason:end.date+' 만기의 사전 발행과 연속 종가 확인 대기'};
   const first=settlements.find(v=>v.record===r&&v.date===end.date);

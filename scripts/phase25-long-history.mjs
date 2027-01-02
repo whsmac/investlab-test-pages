@@ -52,7 +52,7 @@ for(const [symbol,recent] of indices){
   const comparison=candidates.map(id=>({id,horizon:h,samples:[]}));
   const series=candidates.map(id=>({id,horizon:h,samples:[]}));
   const full=prefix.concat(rows);
-  const first=full.length-1-5280;
+  const first=full.length-1-(h===240?6000:5280);
   for(let i=first;i+h<full.length;i+=h){
    const longRows=full.slice(0,i+1);
    const history=longRows.slice(prefix.length);

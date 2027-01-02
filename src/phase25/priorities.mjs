@@ -79,7 +79,7 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
    el(info,'p',label+' · 보류 · '+r.reason+(r.date?' · '+r.date+' · 비교 '+r.comparable+'건 / 최소 '+current.minimum+'건':''));
   }
-  el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 2년물·10년물, SOFR, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
+  el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 2년물·10년물, SOFR, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. WTI는 CL=F 선물 종가만, 원달러는 연준 H.10만 사용합니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
  }
  const method=panel(box,'method','제안 배점과 사후 정보 차단 기준');
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');
@@ -162,7 +162,7 @@ export function priorities(host,market,symbol){
      const save=el(line,'button','이 기기에 검증용 전망 저장');
      save.onclick=()=>{
       try{
-       const status=record(symbol,rows,new Date(),f,market.inputIssues);
+       const status=record(symbol,rows,new Date(),f,market.inputIssues,market.items);
        records=readIssues(localStorage.getItem(archiveKey)).records;
        const ok=records.some(r=>r.symbol===symbol&&r.date===day&&r.model===models[id]&&r.horizon===h);
        save.textContent=status==='expired'?'발행 기한 경과 · 저장 제외':

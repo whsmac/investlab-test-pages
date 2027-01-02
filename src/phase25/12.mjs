@@ -1,3 +1,4 @@
+import {issuedRoles,roleHistory} from './model-roles.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {priorities} from './priorities.mjs';
 import {periodHeaders,priorityLabel} from './selection.mjs';
@@ -10,7 +11,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,commonMaturities,maturitySummary,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -80,6 +81,7 @@ export function render(root,market){
     const i=positions.get(r.date);
     if(i===undefined||history[i].close!==r.values[0])continue;
     if(lateIssue(r,history[i+1]))excluded++;
+    else if(maturityGap(r,history))return '연속성 확인';
     else if(!history[i+h])return '종가 대기';
    }
    return excluded===records.length?'평가 제외':'종가 확인';
@@ -107,6 +109,12 @@ export function render(root,market){
    el(area,'p','해당 지수·모델·기간의 저장된 전망이 없습니다. 08에서 전망을 확인한 뒤 이후 종가가 게시되면 검증합니다.');
    el(area,'a','08 시장 예측 →').href='market-forecast.html';return;
   }
+  const usage=roleHistory(records);
+  if(usage.n){
+   const summary=fold(area,'지표 사용 이력 · 최초 발행 '+usage.n+'건');
+   el(summary,'small','선택한 지수·모델·기간의 발행 당시 기록 · 만기 전 포함 · 역할 기록 없는 '+usage.missing+'건 제외');
+   for(const row of usage.rows)el(summary,'p',row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
+  }
   const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
   if(requested&&records.some(r=>r.date===requested))date.value=requested;
   requested=null;
@@ -132,8 +140,22 @@ export function render(root,market){
     const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
    }
+   const roles=issuedRoles(r);
+   if(roles){
+    const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');
+    for(const role of ['직접 입력','참고','보류']){
+     const group=roles.filter(v=>v.role===role);
+     const section=fold(audit,role+' '+group.length+'개');
+     for(const v of group){
+      el(section,'p',v.label+' · '+v.reason);
+      if(role==='직접 입력')el(section,'small',v.source);
+     }
+    }
+   }else if(r.roleSnapshot)el(box,'small','발행 당시 지표 기록 확인 필요');
    const due=maturityDay(r);
-   if(due&&base?.close===r.values[0]&&!lateIssue(r,history[history.indexOf(base)+1])&&results.length<r.horizon){
+   const gap=maturityGap(r,history,results);
+   if(gap)el(box,'p',gap+'부터 거래일과 보고 종가의 연속성 확인 필요 · 만기 평가 보류').className='validation-pending';
+   else if(due&&base?.close===r.values[0]&&!lateIssue(r,history[history.indexOf(base)+1])&&results.length<r.horizon){
     el(box,'p','만기 예정 '+due+' · 거래일 달력 기준 추정 · 연속 종가 확인 '+results.length+'/'+r.horizon+'거래일');
    }
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
@@ -189,6 +211,7 @@ export function render(root,market){
     }
     pick.onchange=compare;compare();
    }
+   if(!results.length&&gap)return;
    if(!results.length){
     const next=history[history.indexOf(base)+1];
     const waiting=base&&lateIssue(r,next)?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
