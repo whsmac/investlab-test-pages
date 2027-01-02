@@ -51,6 +51,29 @@ export function readIssues(raw){
  try{data=JSON.parse(raw??'[]');}catch{return {records:[],rejected:1};}
  return resolveIssues(data);
 }
+function receiptId(r){
+ return JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
+}
+function receiptConflict(r,receipt){
+ // Older receipts have no independent copy. Never reconstruct it on restore.
+ const pair=receipt?.issuePrices;
+ return pair!==undefined&&(!Array.isArray(pair)||pair.length!==2||
+  pair[0]!==r.values[0]||pair[1]!==r.values.at(-1));
+}
+export function readStoredIssues(store){
+ const parsed=readIssues(store.getItem(archiveKey));
+ let saved;
+ try{saved=JSON.parse(store.getItem(archiveKey+'.maturity')??'{}');}catch{saved=null;}
+ if(!saved||typeof saved!=='object'||Array.isArray(saved))
+  return {...parsed,records:[],conflicts:[],receiptError:true};
+ const conflicts=[],records=[];
+ for(const r of parsed.records){
+  if(receiptConflict(r,saved[receiptId(r)]))conflicts.push(r);
+  else records.push(r);
+ }
+ return {...parsed,records,conflicts};
+}
+
 function resolveIssues(data){
  if(!Array.isArray(data))return {records:[],rejected:1};
  const eligible=data.filter(r=>validIssue(r)&&['NDX','SPX'].includes(r.symbol)&&
@@ -379,9 +402,10 @@ export function settleIssues(store,records,indices,now=new Date()){
  let changed=false;
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
-  const id=JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
+  const id=receiptId(r);
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   const old=results[id];
+  if(receiptConflict(r,old))continue;
   // Legacy saves could capture an intraday quote. Preserve that record
   // intact and prefer its first genuine post-close correction if present.
   if(old&&old.date===maturityDay(r)&&price(old.close)&&timestampDay(old.checked)===old.date&&
@@ -401,7 +425,7 @@ export function settleIssues(store,records,indices,now=new Date()){
   }
   if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
    const low=interimLow(r.values[0],points.slice(0,-1));
-   results[id]={date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];

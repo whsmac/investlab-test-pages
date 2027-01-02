@@ -2,7 +2,7 @@ import {showOutlook} from './archive-outlook.mjs';
 import {fixedStudy} from '../analysis/fixed-study.mjs';
 import {historyFloor} from './input-depth.mjs';
 import {weightStudy} from '../analysis/weight-study.mjs';
-import {blockReview} from './block-rank.mjs';
+import {blockReview,nextBlockTopThree} from './block-rank.mjs';
 import {startStudy} from '../analysis/start-study.mjs';
 import {collateral} from '../analysis/srf-collateral.mjs';
 import {priorArchive} from '../analysis/prior-archive.mjs';
@@ -421,6 +421,19 @@ function showBlocks(host,symbol,h){
  const total=key=>checks.reduce((sum,v)=>sum+v.next[key],0);
  if(checks.length)el(panel,"p","직전 1위의 다음 구간 방향 적중 "+checks.reduce((sum,v)=>sum+v.row.hits,0)+"/"+total("n")+"건 · 항상 상승 예상 "+total("up")+"건");
  el(panel,'small','직전 구간 단독 1위를 다음 구간에서 평가 · 하락 여부는 만기 후 판정 · 소표본 주의');
+ const top=nextBlockTopThree(blocks);
+ if(top){
+  const comparison=fold(panel,'직전 1·2·3위의 다음 구간 비교 · 순위별 '+top.n+'건');
+  el(comparison,'small','각 구간 시작 전에 순위를 고정한 모의 추정 · 동순위로 셋을 정할 수 없는 구간 제외 · 항상 상승 적중 '+top.up+'건 · 종가 유지 오차 '+top.hold.toFixed(3)+'%');
+  for(const s of top.slots){
+   el(comparison,'strong','직전 '+s.rank+'위 · 방향 적중 '+s.hits+'/'+top.n+'건 · 평균 절대 오차율 '+s.error.toFixed(3)+'%');
+   el(comparison,'small','다음 구간 3위 이내 '+s.retained+'/'+top.windows.length+'회'+(top.falls?' · 하락 적중 '+s.fallHits+'/'+top.falls+'건':''));
+  }
+  for(const w of [...top.windows].reverse()){
+   const detail=fold(comparison,w.from+' ~ '+w.through+' · 공통 만기 '+w.n+'건');
+   w.results.forEach((r,i)=>el(detail,'p','직전 '+(i+1)+'위 '+models[r.id]+' → '+r.rank+'위 · 적중 '+r.hits+'건 · 오차 '+r.error+'%'));
+  }
+ }
  for(const b of blocks.slice().reverse()){
   const detail=fold(panel,b.from+' ~ '+b.through+' · '+b.n+'건'+(b.n?' · '+models[b.scores[0].id]+' 1위':''));
   if(!b.n)continue;

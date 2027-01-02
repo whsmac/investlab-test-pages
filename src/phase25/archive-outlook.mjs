@@ -1,4 +1,4 @@
-import {jointText} from './joint-coverage.mjs';
+import {jointText,gapText} from './joint-coverage.mjs';
 import {blockReview} from './block-rank.mjs';
 import {outlookStudy} from '../analysis/outlook-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -29,6 +29,7 @@ export function showOutlook(host,symbol,day,gaps){
   const detail=fold(line,groups.map(k=>k+' '+p.roles.filter(v=>v.role===k).length+'개').join(' · '));
   detail.ontoggle=()=>{
    if(!detail.open||detail.querySelector('p'))return;
+   if(gapText(p.joint))el(detail,'small',gapText(p.joint));
    el(detail,'small','관측일과 모의 적용일을 구분합니다. 당시 최초 공개 시각과 정정 전 판본이 모두 확인된 자료는 아닙니다.');
    for(const role of groups)for(const x of p.roles.filter(r=>r.role===role)){
     const why=role==='보류'&&gaps[x.id]?gaps[x.id]:x.reason;
@@ -71,6 +72,7 @@ function showTrail(line,symbol,p){
    const d=fold(panel,t.from+' → '+t.through+' · '+(t.hit?'적중':'미적중'));
    el(d,'p','추정 '+t.pct+'% / 보고 종가 변동 '+t.actual+'% · 오차 '+t.error+'% / 종가 유지 '+t.hold+'%');
    if(t.joint)el(d,'small',jointText(t.joint)+' · 지표별 최소 '+t.minimum+'건');
+   if(gapText(t.joint))el(d,'small',gapText(t.joint));
    d.ontoggle=()=>{
     if(!d.open||d.querySelector('details'))return;
     const refs=fold(d,'관측 쌍과 출처 · 최소 비교 '+t.minimum+'건');

@@ -663,7 +663,8 @@ test('CTA and pension reports remain separate by horizon, release and target in 
  const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
  const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
  const cta=refs('algo_buying'),pension=refs('pension_buying');
- assert.equal(cta.length,13);
+ assert.equal(cta.length,15);
+ assert.equal(cta.filter(r=>r.detail.includes('추정 재인용')&&r.detail.includes('방향 입력 제외')).length,2);
  assert.ok(cta.some(r=>/04-14 보도.*04-13 모델 기준.*1주 43[.]5.*1개월 61/.test(r.detail)));
  assert.ok(cta.some(r=>/04-21 보도.*1주 약 20.*미국 1개월 값 미확인/.test(r.detail)));
  assert.ok(cta.some(r=>/05-27 보도.*불일치.*1주 0[.]9.*1개월 2[.]4/.test(r.detail)));

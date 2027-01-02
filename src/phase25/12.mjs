@@ -34,11 +34,11 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {closedBy,reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {closedBy,reviewCandidates,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readStoredIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function reviewOptions(){
- return reviewCandidates(readIssues(localStorage.getItem(archiveKey)).records);
+ return reviewCandidates(readStoredIssues(localStorage).records);
 }
 export function render(root,market){
  if(!market)return;
@@ -50,10 +50,11 @@ export function render(root,market){
   closed.set(symbol,available);
  }
  market={...market,indices:closed};
- const {records,rejected,duplicates}=readIssues(localStorage.getItem(archiveKey));
+ const {records,rejected,duplicates,conflicts,receiptError}=readStoredIssues(localStorage);
  const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
  sessionStorage.removeItem('phase25.issueDate');
+ if(receiptError)el(root,'p','만기 저장소를 읽을 수 없어 실제 성과 집계를 보류했습니다.');
  if(duplicates)el(root,'p','중복·상충 발행 '+duplicates+'건 제외 · 같은 지수·모델·기준일·기간은 최초 발행만 사용하며 최초 시각의 전망값이 다르면 해당 묶음 전체를 보류합니다.');
  if(rejected)el(root,'p','발행 기록 일부를 확인할 수 없어 성과 집계에서 제외했습니다.');
  const ticker=select(root,'지수',indices);
@@ -123,6 +124,11 @@ export function render(root,market){
   }
   const schedule=calendar.querySelector('details');
   let missing;
+  if(conflicts.length){
+   missing=fold(calendar,'만기 평가 보류 · 발행값 불일치 '+conflicts.length+'건');
+   el(missing,'small','최초 만기 대조 때의 기준 종가 또는 만기 전망값과 복원된 발행값이 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
+   for(const r of conflicts)el(missing,'p',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준 · '+r.created+' 발행');
+  }
   for(const r of all){
    if(settled.has(r)&&settled.get(r).status!=='재대조 보류')continue;
    const gap=issueBlock(r,market.indices.get(r.symbol));

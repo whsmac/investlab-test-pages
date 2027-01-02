@@ -2,7 +2,7 @@ import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
 import {observationTiming,observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
-import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
+import {reviewCandidates,readStoredIssues,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
@@ -147,7 +147,7 @@ export function render(root,market){
  const usesModel=k=>groupKind(k)||['forecast','inputChange','groupLoss','counterRise','reboundDrop','bullDrop','pathError','dueNext','issueBlock','revisionImpact','maturity','excessError','overshoot','holdLoss','recovered','worstDrop','missedDrop','missedRise'].includes(k);
  const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',pathFloor2:'만기 전 · 세 모델 경로 하단 이탈률 이상 2거래일 연속',pathFloor:'만기 전 · 세 모델 경로 하단 이탈률 이상',firstRankRecovery:'만기 전 · 기기에서 확인한 기간별 1위 하락 후 첫 기준가 회복',firstRankDip:'만기 전 · 기간별 1위 상승·보합 전망 중 기준가 대비 '+dipLimit+'% 이상 하락',firstRankDue:'전체 후보 중 발행 당시 기간별 1위 · 다음 거래일 만기 예정',firstRankDrop:'최근 만기 · 기간별 1위 상승·보합 예상 후 하락',fallReversal:'최근 발행 · 1위의 모의 오차가 종가 유지보다 전체에서 작고 하락 시 큼',behindBoth:'최근 발행 · 기간별 1위가 항상 상승 적중과 종가 유지 오차 모두 열세',jointShort:'최근 발행 · v3 전체 지표군 동시 비교 건수 부족',partialCases:'최근 발행 · v3 직접 입력 지표의 일부 사례 누락',weightRise:'최근 발행 · v3 상승 전망 중 가중 후 하락 비중 증가',blockSplit:'최근 발행 · 기간별 1위가 최근 공통 표본 4위 이하',v3FallRisk:'최근 발행 · v3 상승·보합 전망과 모든 시작점의 하락 오차 열세',outsidePool:'최근 발행 · 기간별 1위가 장기 모의 오차 4위 이하',missedAll:'최근 발행 · 1위 상승·보합 전망 중 모의 하락 적중 0건',windowSplit:'최근 발행 · 기간별 1위의 모의 오차 상위 3위 포함 여부가 달라짐',noFallCase:'최근 발행 · 기간별 1위 상승 전망에 하락 사례 없음',rankSplit:'최근 발행 · 기간별 1·2위가 상승과 하락으로 엇갈림',pairLoss:'최근 만기 · 기간별 1·2위 모두 종가 유지보다 큰 오차',pairFall:'최근 만기 · 기간별 1·2위 모두 상승 예상 후 하락',rankUpset:'최근 만기 · 동시 저장한 기간별 2위의 오차가 1위보다 작음',windowLoss:'최근 만기 · 1위가 두 모의 구간에서 종가 유지보다 우세했으나 실제 오차는 더 큼',firstRankLoss:'최근 만기 · 전체 후보 중 기간별 1위가 종가 유지보다 큰 오차',leaderLoss:'최근 만기 · 동시 발행 세 후보 중 기간별 선두가 종가 유지보다 큰 오차',jointLoss:'최근 만기 · 세 모델 모두 종가 유지보다 큰 오차',jointRise:'최근 만기 · 세 모델 모두 상승 예상 후 실제 하락',rangeExit:'최근 만기 · 세 모델 전망 범위 이탈',spread:'상위 세 모델 만기 전망 차이 이상',inputChange:'직전 발행 대비 직접 입력 변경',groupLoss:'직전 발행 대비 지표군 전체 제외',counterRise:'최근 20거래일 하락 중 만기 상승 전망',reboundDrop:'반등 전망 후 만기 전 추가 하락률 이상',bullDrop:'만기 전 · 상승 전망 후 기준 종가 대비 하락률 이상',pathError:'만기 전 · 전망 경로 이탈률 이상',issueBlock:'발행 기준 종가 불일치 또는 연속 종가 누락',revisionImpact:'만기 종가 정정 · 방향 적중 또는 오차 우열 변경',dueNext:'다음 거래일 만기 예정',overshoot:'최근 만기 · 방향 적중 중 변동폭 과대 예측 · 초과 오차 이상',excessError:'최근 만기 · 종가 유지 대비 초과 오차 이상',maturity:'최근 만기 · 절대 오차율 이상',missedRise:'최근 만기 · 하락·보합 예상 후 실제 상승률 이상',recovered:'최근 만기 · 상승 적중 전 중간 하락폭 이상',holdLoss:'최근 비중복 만기 2건 모두 종가 유지보다 큰 오차',worstDrop:'누적 비중복 만기 · 놓친 최대 하락률 이상',missedDrop:'최근 만기 · 상승·보합 예상 후 실제 하락률 이상',balanceRelease:'연준 H.4.1 · 발표 후 첫 거래일',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
- const options=reviewCandidates(readIssues(localStorage.getItem(archiveKey)).records);
+ const options=reviewCandidates(readStoredIssues(localStorage).records);
  const candidate=select(form,'사전 전망 모델',Object.fromEntries(options.map(id=>[models[id],models[id]])));
  const term=select(form,'전망 기간',Object.fromEntries(horizons.map(h=>[h,periodLabel(h)])));
  threshold.min=.001;
@@ -175,7 +175,13 @@ export function render(root,market){
  const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
  function refresh(){
   list.replaceChildren();
-  const issues=readIssues(localStorage.getItem(archiveKey)).records;
+  const {records:issues,conflicts,receiptError}=readStoredIssues(localStorage);
+  if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
+  if(conflicts.length){
+   const link=el(list,'a','최초 만기 대조 때와 발행값이 다른 '+conflicts.length+'건 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','gap');
+  }
   let settlements=[];
   if(market&&conditions.some(c=>(floorKind(c.kind)||['firstRankDrop','pairLoss','pairFall','rankUpset','windowLoss','firstRankLoss','leaderLoss','jointLoss','jointRise','rangeExit','revisionImpact','maturity','excessError','overshoot','holdLoss','recovered','worstDrop','missedDrop','missedRise'].includes(c.kind))&&!c.paused)){
    try{settlements=settleIssues(localStorage,issues,market.indices);}

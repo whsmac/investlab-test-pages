@@ -9,7 +9,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {recordBatch,readIssues,archiveKey,settleIssues,issueBlock,pendingMaturities} from '../phase25/records.mjs';
+import {recordBatch,readStoredIssues,settleIssues,issueBlock,pendingMaturities} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -346,7 +346,7 @@ function marketAlerts(market,archive,settlements=[]){
   const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
   if(!conditions.length)return;
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
-  const issues=archive??readIssues(localStorage.getItem(archiveKey)).records;
+  const issues=archive??readStoredIssues(localStorage).records;
   let failed=false,delayed=false;
   const hits=conditions.filter(c=>{
    const result=decide(c,market,news,new Date(),issues,settlements,localStorage);
@@ -390,7 +390,8 @@ async function refresh(){
   let alertIssues,alertReceipts;
   const notice=$('#settlementAlert');
   try{
-    const {records:issues,duplicates,rejected}=readIssues(localStorage.getItem(archiveKey));
+    const {records:issues,duplicates,rejected,conflicts,receiptError}=readStoredIssues(localStorage);
+    if(receiptError)throw Error('만기 저장소 확인 필요');
     alertIssues=issues;
     const settled=settleIssues(localStorage,issues,indices);
     alertReceipts=settled;
@@ -402,10 +403,10 @@ async function refresh(){
     const schedule=[...new Set(next.map(g=>g.symbol+' '+g.due))].join(' / ');
     const gaps=issues.filter(r=>!recorded.has(r)&&issueBlock(r,indices.get(r.symbol))).length;
     const held=settled.filter(v=>v.status==='재대조 보류').length;
-    if(due||revised||upcoming||gaps||held||duplicates||rejected){
-      notice.textContent=[duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+    if(conflicts.length||due||revised||upcoming||gaps||held||duplicates||rejected){
+      notice.textContent=[conflicts.length&&'발행값 불일치 보류 '+conflicts.length+'건',duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.onclick=()=>{
-        try{sessionStorage.setItem('phase25.maturityFocus',duplicates||rejected?'issues':revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
+        try{sessionStorage.setItem('phase25.maturityFocus',conflicts.length?'gap':duplicates||rejected?'issues':revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
       };
       notice.hidden=false;
     }

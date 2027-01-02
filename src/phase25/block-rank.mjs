@@ -40,3 +40,35 @@ export function blockText(r){
  const b=issuedBlock(r);
  return b?b.asOf+' 기준 최근 720거래일 공통 표본 모의 '+b.rank+'위 · '+b.points+'점 · 방향 '+b.hits+'/'+b.n+'건 · 평균 절대 오차율 '+b.error+'% / 종가 유지 '+b.hold+'%':'';
 }
+
+// Select each slot from the preceding block only. Use the same subsequent
+// maturities across all three slots and never count the slots as extra dates.
+export function nextBlockTopThree(blocks){
+ const slots=[1,2,3].map(rank=>({rank,hits:0,retained:0,fallHits:0,error:0}));
+ let n=0,up=0,hold=0,falls=0;
+ const windows=[];
+ for(let i=1;i<blocks.length;i++){
+  const prev=blocks[i-1],next=blocks[i];
+  if(!prev.n||!next.n||prev.through!==next.from||next.through<=next.from)continue;
+  const leaders=slots.map(({rank})=>prev.scores.filter(r=>r.rank===rank));
+  if(leaders.some(matches=>matches.length!==1))continue;
+  const ids=leaders.map(([r])=>r.id);
+  if(new Set(ids).size!==3)continue;
+  const results=ids.map(id=>next.scores.find(s=>s.id===id));
+  if(results.some(s=>!s||!Number.isFinite(s.error)))continue;
+  windows.push({from:next.from,through:next.through,results,n:next.n});
+  n+=next.n;
+  up+=next.up;
+  falls+=next.falls;
+  hold+=next.hold*next.n;
+  slots.forEach((slot,j)=>{
+   const s=results[j];
+   slot.hits+=s.hits;
+   slot.fallHits+=s.fallHits;
+   slot.retained+=Number(s.rank<=3);
+   slot.error+=s.error*next.n;
+  });
+ }
+ if(!n)return null;
+ return {windows,n,up,falls,hold:hold/n,slots:slots.map(s=>({...s,error:s.error/n}))};
+}

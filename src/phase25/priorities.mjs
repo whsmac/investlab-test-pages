@@ -23,7 +23,7 @@ import {modelRoles,inputEvidence} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {models,basis,forecast,candidates} from '../analysis/phase25-market-forecast.mjs';
-import {record,readIssues,archiveKey,issuedBins} from './records.mjs';
+import {record,readStoredIssues,issuedBins} from './records.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
 // Retrospective coverage only. Live issuance uses the current modelRoles.
@@ -423,7 +423,7 @@ export function priorities(host,market,symbol){
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');
  el(method,'p','720거래일을 기간별로 겹치지 않게 평가합니다. 기준일 이후 입력과 현재 비교 구간에 걸치는 사례를 제외합니다. 과거 저장본의 정정 전 판본이나 정확한 게시 시각까지 보장하지는 않습니다. 보류된 구간은 적중률과 평균 절대백분율오차에서 제외합니다.');
  el(method,'p','지표 유사사례에는 구간 양 끝 날짜보다 앞선 7일 이내의 최근 보고값을 씁니다. v3 외 후보는 유사 구간 이후 일별 누적 수익률 중앙값을 사용합니다. 1년은 평가 기회가 최대 3건이라 순위 해석에 주의하세요.');
- let {records}=readIssues(localStorage.getItem(archiveKey));
+ let {records}=readStoredIssues(localStorage);
  for(const [i,{id,score,stats}] of study.ranking.entries()){
   const detail=panel(box,id,(i+1)+'위 · '+models[id]+'　'+(id==='institution'?'평가 보류':score.toFixed(2)+'점 · '+(i<3?'검증 중':'후보')));
   el(detail,'p',basis[id]);
@@ -576,7 +576,7 @@ export function priorities(host,market,symbol){
      save.onclick=()=>{
       try{
        const status=record(symbol,rows,new Date(),f,market.inputIssues,market.items);
-       records=readIssues(localStorage.getItem(archiveKey)).records;
+       records=readStoredIssues(localStorage).records;
        const ok=records.some(r=>r.symbol===symbol&&r.date===day&&r.model===models[id]&&r.horizon===h);
        save.textContent=status==='expired'?'발행 기한 경과 · 저장 제외':
         status==='recalculated'?'재계산값 제외 · 최초 전망 보존':ok?'최초 저장분 유지':'저장 보류';

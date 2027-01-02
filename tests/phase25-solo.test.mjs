@@ -2291,3 +2291,66 @@ test('archive joint counts only use eligible groups at each origin',()=>{
   assert.ok(j.min>=0&&j.min<=j.groups);
  }
 });
+
+import {readStoredIssues,archiveKey as receiptArchive} from '../src/phase25/records.mjs';
+import {flowContext} from '../src/phase25/flow-context.mjs';
+import {gapText} from '../src/phase25/joint-coverage.mjs';
+
+test('restored values cannot reuse the first receipt of a different forecast',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const key=receiptArchive+'.maturity';
+ const run=r=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ const save=r=>m.set(receiptArchive,JSON.stringify([r]));
+ save(record);
+ assert.equal(run(record).length,1);
+ const original=m.get(key);
+ for(const i of [0,20]){
+  const other=structuredClone(record);
+  other.values[i]++;
+  save(other);
+  assert.equal(run(other).length,0);
+  assert.equal(readStoredIssues(store).conflicts.length,1);
+  assert.equal(readStoredIssues(store).records.length,0);
+  assert.equal(m.get(key),original);
+ }
+ save(record);
+ assert.equal(readStoredIssues(store).records.length,1);
+ const old=JSON.parse(original);
+ delete Object.values(old)[0].issuePrices;
+ m.set(key,JSON.stringify(old));
+ assert.equal(run(record).length,1);
+ assert.equal(m.get(key),JSON.stringify(old));
+ m.set(key,'!');
+ assert.ok(readStoredIssues(store).receiptError);
+ assert.equal(readStoredIssues(store).records.length,0);
+});
+test('dated flow estimates are reference-only and group gaps count cases, not indicators',()=>{
+ assert.equal(flowContext('algo_buying','2026-11-21').length,0);
+ assert.equal(flowContext('algo_buying','2026-12-10').length,1);
+ assert.equal(flowContext('algo_buying','2026-12-11').length,2);
+ const g=jointCoverage(['us10y','wti','sp500'],[2,2,4],[3,6,15],4);
+ assert.deepEqual(g.gaps,{rates:1});
+ assert.match(gapText(g),/금리.*1건/);
+});
+
+import {nextBlockTopThree} from '../src/phase25/block-rank.mjs';
+test('rank slots are frozen before the next block and share the same maturities',()=>{
+ for(const symbol of ['NDX','SPX'])for(const h of [20,60,120,240]){
+  const {blocks,checks}=blockReview(symbol,h);
+  const t=nextBlockTopThree(blocks);
+  assert.equal(t.n,checks.reduce((n,c)=>n+c.next.n,0));
+  assert.equal(t.slots[0].hits,checks.reduce((n,c)=>n+c.row.hits,0));
+  for(const w of t.windows){
+   const prev=blocks.find(b=>b.through===w.from);
+   assert.deepEqual(w.results.map(r=>prev.scores.find(v=>v.id===r.id).rank),[1,2,3]);
+  }
+  for(const s of t.slots){
+   assert.ok(s.fallHits<=t.falls&&s.hits<=t.n);
+   const sum=t.windows.reduce((n,w)=>n+w.n*w.results[s.rank-1].error,0);
+   assert.equal(s.error,sum/t.n);
+  }
+  const [a,b]=structuredClone(blocks.slice(-2));
+  a.scores.find(v=>v.rank===4).rank=3;
+  assert.equal(nextBlockTopThree([a,b]),null);
+ }
+});

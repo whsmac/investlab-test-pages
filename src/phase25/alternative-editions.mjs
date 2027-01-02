@@ -1,3 +1,4 @@
+import {flowContextUrls} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
 import {extendedCalendar} from './release-calendar.mjs';
 import {PUBLIC_HOSTED_RISK,hostedRiskChart} from '../market/phase15-public-scalar-history.mjs';
@@ -128,6 +129,7 @@ const hbmReferences=referenceSet([
 // Strip link fragments and tracking parameters, keeping the article path.
 const articleKey=v=>typeof v==='string'?referenceKey(v).split(/[?#]/,1)[0].replace(/\/$/,''):null;
 const forecastArticles=new Set([
+ ...flowContextUrls,
  ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying','pension_buying'].includes(f.id)&&f.kind?.includes('추정')).flatMap(f=>[f.url,...(f.corroboration??[])]),
  GS_FLOW.url,CTA_CORROBORATED_REFERENCE.corroboration.url,CTA_CORROBORATED_REFERENCE.modelDateSource.url,
  PENSION_MID_REVISION.corroboration.url,PENSION_MID_REVISION.alternate.url,...[...CTA_EARLIER_REPORTS,...CTA_PUBLIC_REFERENCE.points].map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,CTA_PUBLIC_REFERENCE.latestRange.url,RETAIL_REPORT.url,
