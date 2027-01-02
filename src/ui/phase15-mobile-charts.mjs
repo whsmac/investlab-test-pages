@@ -5,13 +5,14 @@ export const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').re
 const colors=['#58e4c0','#87aeff','#ffcc79'];
 const txt=(x,y,s,c='#aabdd1',a='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+a+'">'+safe(s)+'</text>';
 const svg=(w,h,label,content)=>'<svg class="mb-chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+safe(label)+'">'+content+'</svg>';
-export function trajectory(lines,{mini=false,tall=false,low=false}={}){
+export function trajectory(lines,{mini=false,tall=false,low=false,label=null,color:singleColor=null}={}){
  const pts=lines[0].points;
  if(pts.length<2)return '';
  const vals=lines.flatMap(l=>l.points.map(p=>p.value));
  const max=Math.max(...vals),min=Math.min(...vals),W=mini?120:322,H=mini?38:tall?198:156;
  const left=5,right=W-(mini?5:43),bottom=H-(mini?5:31);
- const x=i=>left+(right-left)*i/(pts.length-1);
+ const t0=Date.parse(pts[0].date),t1=Date.parse(pts.at(-1).date);
+ const x=i=>left+(right-left)*(t1>t0?(Date.parse(pts[i].date)-t0)/(t1-t0):i/(pts.length-1));
  const y=v=>bottom-(bottom-9)*(max===min ? 0.5 : (v-min)/(max-min));
  let out='';
  if(!mini){
@@ -21,17 +22,17 @@ export function trajectory(lines,{mini=false,tall=false,low=false}={}){
   }
   for(const i of new Set(pts.length<=3?[0,pts.length-1]:[0,Math.floor((pts.length-1)/2),pts.length-1]))
    out+=txt(x(i),H-9,date(pts[i].date,pts[0].date.slice(0,4)!==pts.at(-1).date.slice(0,4)),undefined,i===0?'start':i===pts.length-1?'end':'middle');
-  out+='<defs><linearGradient id="mb-fade" x2="0" y2="1"><stop stop-color="#58e4c0" stop-opacity=".22"/><stop offset="1" stop-color="#58e4c0" stop-opacity="0"/></linearGradient></defs>';
+  if(lines.length>1)out+='<defs><linearGradient id="mb-fade" x2="0" y2="1"><stop stop-color="#58e4c0" stop-opacity=".22"/><stop offset="1" stop-color="#58e4c0" stop-opacity="0"/></linearGradient></defs>';
  }
  lines.forEach(({points},j)=>{
-  const color=colors[mini?2:j];
+  const color=singleColor||colors[mini?2:j];
   const d='M'+points.map((p,i)=>x(i).toFixed(2)+' '+y(p.value).toFixed(2)).join('L');
-  if(!mini&&!j&&points.length>3)out+='<path d="'+d+'V'+bottom+'H5Z" fill="url(#mb-fade)"/>';
+  if(!mini&&!j&&lines.length>1&&points.length>3)out+='<path d="'+d+'V'+bottom+'H5Z" fill="url(#mb-fade)"/>';
   const trough=low?Math.min(...points.map(a=>a.value)):null;
   const i=low?points.findIndex(p=>p.value===trough):points.length-1;
   out+='<path d="'+d+'" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" fill="none"/><circle cx="'+x(i)+'" cy="'+y(points[i].value)+'" r="'+(low?5:3.4)+'" fill="'+color+'" stroke="#091321"/>';
  });
- return svg(W,H,mini?'미 국채 10년물 금리 추이':'나스닥100과 S&P 500 공통 관측일 등락률 비교',out);
+ return svg(W,H,label||(mini?'미 국채 10년물 금리 추이':'나스닥100과 S&P 500 공통 관측일 등락률 비교'),out);
 }
 export function bars(rows,unit='%'){
  const dense=rows.length>4,quantity=unit!=='%'&&unit!=='주';

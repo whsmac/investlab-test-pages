@@ -173,3 +173,49 @@
 #il-markets-b198 .tracker-hosted-image[hidden]{display:none}
 #il-markets-b198 .tracker-hosted-link small:not([hidden]){display:block;line-height:1.5;padding:10px;color:#26364b}
 #il-markets-b198 .il-panel.il-zoom .tracker-hosted-image{max-height:420px}
+
+/* Area 1 — one primary comparison, large returns and compact dated facts. */
+#il-markets-b198 #tracker-lead-summary>.summary-brief{grid-column:1/-1;min-width:0;width:100%}
+#il-markets-b198 .summary-topline{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:2px 0 12px}
+#il-markets-b198 .summary-topline h3{font-size:clamp(20px,2vw,27px);margin:0;color:var(--il-ink);font-weight:750}
+#il-markets-b198 .summary-topline span{font-size:13px;color:#c0d0e1}
+#il-markets-b198 .summary-primary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:stretch}
+#il-markets-b198 :is(.summary-chart-card,.summary-extrema,.summary-events){border:1px solid var(--il-grid);background:var(--il-surface);border-radius:14px;padding:16px;min-width:0}
+#il-markets-b198 .summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#il-markets-b198 .summary-metric{min-width:0;display:flex;flex-direction:column;gap:4px}
+#il-markets-b198 .summary-key{font-size:15px;color:var(--il-ink);font-weight:700;display:flex;align-items:center;gap:7px}
+#il-markets-b198 .summary-key i{height:9px;width:9px;border-radius:50%;flex:none}
+#il-markets-b198 .summary-metric>strong{font-size:clamp(27px,3vw,38px);line-height:1.13;font-weight:780;white-space:nowrap}
+#il-markets-b198 .summary-up{color:#58e4c0}
+#il-markets-b198 .summary-down{color:#ff899a}
+#il-markets-b198 .summary-flat{color:#d0deef}
+#il-markets-b198 .summary-close{font-size:20px;font-weight:650;color:var(--il-ink);white-space:nowrap}
+#il-markets-b198 .summary-close small{display:inline;font-size:12px}
+#il-markets-b198 .summary-metric>small{font-size:12px;color:#b6c8dc}
+#il-markets-b198 .summary-graph-title{display:flex;justify-content:space-between;font-size:13px;color:#b6c8dc;margin:16px 0 2px}
+#il-markets-b198 .summary-chart-card .mb-chart{display:block;width:100%;max-height:280px;margin:0 auto}
+#il-markets-b198 .summary-extrema h3,#il-markets-b198 .summary-events h3{font-size:16px;margin:0 0 12px;font-weight:750;color:var(--il-ink)}
+#il-markets-b198 .summary-extreme{padding:12px 0;border-top:1px solid var(--il-grid)}
+#il-markets-b198 .summary-extreme>strong{font-size:16px;color:var(--il-ink)}
+#il-markets-b198 .summary-extreme>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}
+#il-markets-b198 .summary-extreme span{font-size:13px;color:#b6c8dc}
+#il-markets-b198 .summary-extreme b{display:block;font-size:20px;line-height:1.4;color:var(--il-ink);white-space:nowrap}
+#il-markets-b198 .summary-extreme small{font-size:12px;color:#b6c8dc}
+#il-markets-b198 .summary-events{margin:12px 0 0;padding-block:12px}
+#il-markets-b198 .summary-event-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 12px}
+#il-markets-b198 .summary-event{display:flex;align-items:center;gap:9px;padding:9px 0;min-width:0;line-height:1.4;color:var(--il-ink);font-size:14px;border-top:1px solid var(--il-grid)}
+#il-markets-b198 .summary-event time{font-weight:700;color:#58e4c0;flex:none}
+#il-markets-b198 .summary-event span{min-width:0;overflow-wrap:anywhere}
+#il-markets-b198 .summary-event:after{content:'›';margin-left:auto;color:#aabdd1}
+#il-markets-b198 .summary-evidence{margin-top:12px}
+#il-markets-b198 .summary-separate{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){
+ #il-markets-b198 .summary-primary,#il-markets-b198 .summary-separate{grid-template-columns:minmax(0,1fr);gap:10px}
+ #il-markets-b198 :is(.summary-chart-card,.summary-extrema,.summary-events){padding:13px}
+ #il-markets-b198 .summary-metric>strong{font-size:31px}
+ #il-markets-b198 .summary-close{font-size:19px}
+ #il-markets-b198 .summary-extreme{padding:9px 0}
+ #il-markets-b198 .summary-extreme b{font-size:18px}
+ #il-markets-b198 .summary-event-list{grid-template-columns:minmax(0,1fr)}
+ #il-markets-b198 .summary-chart-card .mb-chart{max-height:none}
+}

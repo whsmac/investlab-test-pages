@@ -1,0 +1,4394 @@
+{
+  "format": "P15_CANONICAL_PREPARATION_LEDGER_1",
+  "asOf": "2027-01-02",
+  "baselineRelease": "c8cf69d0f772ada3f79473149978b173769e66da",
+  "tracked": 47,
+  "sections": 13,
+  "items": 59,
+  "slots": 354,
+  "criteria": [
+    "presence",
+    "value_source",
+    "history_reference",
+    "interpretation",
+    "update",
+    "storage"
+  ],
+  "historicalLedger": {
+    "reference": "docs/phase15-b192-live-acceptance-20261229.json",
+    "sha": "732e22e00f775db309008a3e9c156ab995051019",
+    "from": "2026-12-29",
+    "through": "2026-12-29",
+    "counts": {
+      "pass": 75,
+      "fail": 26,
+      "blocked": 253
+    },
+    "byCriterion": {
+      "presence": {
+        "pass": 57,
+        "fail": 0,
+        "blocked": 2
+      },
+      "value_source": {
+        "pass": 4,
+        "fail": 20,
+        "blocked": 35
+      },
+      "history_reference": {
+        "pass": 0,
+        "fail": 2,
+        "blocked": 57
+      },
+      "interpretation": {
+        "pass": 4,
+        "fail": 4,
+        "blocked": 51
+      },
+      "update": {
+        "pass": 10,
+        "fail": 0,
+        "blocked": 49
+      },
+      "storage": {
+        "pass": 0,
+        "fail": 0,
+        "blocked": 59
+      }
+    },
+    "scope": "recorded historical session; runtime hash not independently reverified",
+    "recordedAccepted": 0
+  },
+  "otherReport": {
+    "reference": "2026-12-30 owner-supplied Project Goals / Design Principles",
+    "counts": {
+      "pass": 326,
+      "fail": 18,
+      "blocked": 10
+    },
+    "scope": "prior reported aggregate; coordinate ledger, evidence, session SHA and date not supplied",
+    "coordinateEvidenceAvailable": false
+  },
+  "differenceOtherMinusHistorical": {
+    "pass": 251,
+    "fail": -8,
+    "blocked": -243
+  },
+  "aggregationRule": "Historical decisions ONLY summarize B192 coordinates; preparation is a distinct non-acceptance field; reported 326/18/10 has no coordinates, criterion evidence or matching session. Never import aggregate as cell decisions.",
+  "historicalCounts": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "failPreparationCounts": {
+    "구현·근거 보완 / 실대조 대기": 12,
+    "부분 근거 확보 / 동일 기준 미해소": 4,
+    "동일 정의·원표 미해소": 10
+  },
+  "formalAcceptance": null,
+  "coordinateReconciliation": {
+    "state": "one authoritative coordinate ledger; other aggregate cannot be aligned",
+    "unverifiedOtherCoordinates": 354,
+    "requires": "326/18/10 원장(59×6 좌표, 기준 정의, 시점, SHA 및 증거) 또는 Hansuk 정식 재검증. Formal acceptance remains separately approved."
+  },
+  "cells": [
+    {
+      "key": "dow@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "dow@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "독립 공개 장기 종가 연결 및 동일 자료 대표값/변화율 표시 보완. 트래커 당일값 대조 대기",
+      "evidence": [
+        "docs/phase15-public-index-history-20261231.md",
+        "docs/phase15-public-close-boundary-followup-20261231.md",
+        "src/market/phase15-overview-model.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 DJIA 종가·공급처·최근 두 관측일 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "dow@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dow@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dow@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dow@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nasdaq@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "공개 장기 종가 연결·단일 대표값 개선; GIW/FRED 원천 동일 여부 및 트래커 현재일 대조 대기",
+      "evidence": [
+        "docs/phase15-public-index-history-20261231.md",
+        "docs/phase15-public-close-boundary-followup-20261231.md",
+        "src/market/phase15-overview-model.mjs"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/0",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/0",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "next": "12/28 COMP 종가와 GIW·Trader 중 사용한 판본 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "nasdaq@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sox@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "공개 장기 종가 연결·단일 대표값 보완. 트래커 종가 및 공급원 재대조 대기",
+      "evidence": [
+        "docs/phase15-public-index-history-20261231.md",
+        "docs/phase15-public-close-boundary-followup-20261231.md",
+        "src/market/phase15-overview-model.mjs"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/2",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/1",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "next": "12/28 SOX 종가·공급처·최종판 시점 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "sox@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_futures@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "부분 근거 확보 / 동일 기준 미해소",
+      "originalCause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+      "historicalNote": "12/24 전달값은 트래커 최근 기록과 일치, Yahoo 보조 비교값과 차이; 실제 12/28 종가 및 Mar27 근월물/롤 원표 별도.",
+      "latestReview": "Yahoo 연속선물 일별 이력 보완, 종가 변화 표기 월물 교체 포함; CME 정산·Mar27 체결 정의와 다름",
+      "evidence": [
+        "docs/phase15-public-index-history-20261231.md",
+        "docs/phase15-nq-cnn-close-recheck-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B267",
+          "pointer": "src/market/phase15-intake-route-plan.mjs#nasdaq100_futures",
+          "role": "existing-Yahoo-series-versus-CME-settlement"
+        }
+      ],
+      "next": "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "nasdaq100_futures@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_futures@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_futures@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_futures@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "vix@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "vix@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+      "historicalNote": "12/24 보관값은 12/28 트래커 변화량에서 산출되는 전값과 양립; 직접 12/24 트래커 관측행·동일 원천 미확인.",
+      "latestReview": "기존 Yahoo 경로 재사용과 Cboe/FRED 별도 원천 보존. 트래커 직접 당일 관측행 재대조 필요",
+      "evidence": [
+        "docs/phase15-vix-cme-access-followup-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B244",
+          "pointer": "VIX source scope / yahooBase",
+          "role": "existing-Yahoo-daily-reuse-not-new-observation"
+        }
+      ],
+      "next": "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "vix@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "vix@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "vix@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "vix@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hy_spread@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "hy_spread@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "부분 근거 확보 / 동일 기준 미해소",
+      "originalCause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+      "historicalNote": "12/23 트래커 직접 최근 기록과 보관 표시 일치; 12/24 신규 관측은 미반영.",
+      "latestReview": "FRED/공개 하이일드 보고 확인 및 기준 분리. 최신 동일 OAS 원천·트래커 행 실대조 필요",
+      "evidence": [
+        "docs/phase15-b242-b244-20261229.md",
+        "src/market/phase15-dashboard-reference.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/24·28일 OAS 관측일·발표일·백분율 또는 bp · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "hy_spread@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hy_spread@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hy_spread@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hy_spread@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cnn_fear_greed@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+      "historicalNote": "트래커 12/28 화면의 전일 마감 표시와 12/24 보관값 일치; 12/28 최신 판은 미반영.",
+      "latestReview": "Hansuk 제공 트래커 대표값/비교값 우선, 단일 그래프 연결 보완. 신규 날짜의 트래커 기록 실대조 필요",
+      "evidence": [
+        "tests/phase15-tracker-layout.test.mjs",
+        "docs/phase15-nq-cnn-close-recheck-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B268",
+          "pointer": "docs/phase15-b267-b270-20261229.md#B268",
+          "role": "post-close-source-date-reuse-not-live-proof"
+        }
+      ],
+      "next": "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "cnn_fear_greed@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cnn_fear_greed@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cnn_fear_greed@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cnn_fear_greed@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc_etf@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "btc_etf@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B268",
+          "pointer": "docs/phase15-b267-b270-20261229.md#B268",
+          "role": "known-session-reuse-not-live-proof"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: same-current-exact; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "btc_etf@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc_etf@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc_etf@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc_etf@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "algo_buying@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "algo_buying@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B241",
+          "pointer": "CTA prior reports / duplicate review",
+          "role": "duplicate-not-new-observation"
+        }
+      ],
+      "latestReview": "Goldman 1주 횡보/상승 수치는 트래커 12/21~26 여러 기록과 양립, 메모 발행일/대상/조건부 판본 직접 대조 미완료.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "algo_buying@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "algo_buying@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "algo_buying@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "algo_buying@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_forward_pe@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sp500_forward_pe@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / sp500",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        },
+        {
+          "batch": "B262",
+          "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+          "role": "prior-public-edition-reused"
+        },
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "FSR-alternative-vintage-not-identical-forward-PE"
+        }
+      ],
+      "latestReview": "트래커 10월 연준 FSR 월별, InvestLab 12/23 독립 NTM 대체 추정값. 비동일.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "sp500_forward_pe@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_forward_pe@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_forward_pe@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_forward_pe@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox_forward_pe@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sox_forward_pe@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/3",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / sox",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        }
+      ],
+      "latestReview": "반올림 표시 양립하나 12/25 보관과 12/27 트래커 관측 날짜 다름.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "sox_forward_pe@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox_forward_pe@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox_forward_pe@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sox_forward_pe@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_growth_margin@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "부분 근거 확보 / 동일 기준 미해소",
+      "originalCause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+      "historicalNote": "12/18 CY2027 매출 성장·순이익률 일치, 이익 성장 필드 미연결. 추정/실적 분리.",
+      "latestReview": "FactSet 연간 이익 성장 별도 전망 보완, 같은 발행판의 매출/이익률/이익 성장 원표 대조 및 실화면 확인 필요",
+      "evidence": [
+        "src/market/phase15-use-followup.mjs",
+        "docs/phase15-b267-b270-20261229.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B267",
+          "pointer": "src/market/phase15-intake-route-plan.mjs#sp500_growth_margin",
+          "role": "annual-estimate-versus-quarterly-actual-routing"
+        },
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "actual-quarter-versus-forecast-period"
+        }
+      ],
+      "next": "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "sp500_growth_margin@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_growth_margin@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_growth_margin@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500_growth_margin@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_growth_margin@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+      "historicalNote": "트래커 CY2027 이익 성장 전망 최신 12/28판과 과거 전달값 상이; 매출·순이익률은 트래커도 미제공, 대체 금지.",
+      "latestReview": "구성사 집계 및 공식 보고는 별도. 트래커 CY2027 매출 성장·순이익률 동일 전망 원표 미확보",
+      "evidence": [
+        "docs/phase15-b229-public-references-20261229.md",
+        "src/market/phase15-use-followup.mjs"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "missing/2",
+          "role": "unresolved-definition-or-access"
+        },
+        {
+          "batch": "B225",
+          "pointer": "ndxReferences / ndxMarginStatus",
+          "role": "Muse-handoff-reference"
+        },
+        {
+          "batch": "B241",
+          "pointer": "CY2027 net margin search result",
+          "role": "same-definition-not-found"
+        },
+        {
+          "batch": "B258",
+          "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/3",
+          "role": "same-period-margin-not-found"
+        },
+        {
+          "batch": "B269",
+          "pointer": "docs/phase15-b267-b270-20261229.md#B269",
+          "role": "EPS-revenue-growth-not-net-margin"
+        },
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "quarterly-actual-versus-CY2027-margin"
+        }
+      ],
+      "next": "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "nasdaq100_growth_margin@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_growth_margin@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_growth_margin@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_growth_margin@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hbm_price@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "hbm_price@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/6",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B258",
+          "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/2",
+          "role": "reconstructed-model-not-observation"
+        },
+        {
+          "batch": "B272",
+          "pointer": "src/market/phase15-hbm-asp-reference.mjs#HBM_ASP_REFERENCE",
+          "role": "company-mixed-ASP-forecast-not-contract"
+        }
+      ],
+      "latestReview": "10/2 동일 표시·36GB 12-Hi 계약/LTA 보도 환산 추정 양립, 공식 실제 계약가 아님.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "hbm_price@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hbm_price@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hbm_price@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "hbm_price@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "gpu_price@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "gpu_price@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/4",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B230",
+          "pointer": "notes/5",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "offer-month-source-and-retrieval-not-executed-price"
+        }
+      ],
+      "latestReview": "표시 추정값 동일하나 트래커 12/28 GPU Poet 3매물 표본, 화면 12/25 기준 타 판본 표시. 원천/기준일 차이.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "gpu_price@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "gpu_price@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "gpu_price@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "gpu_price@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_table@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "contracts_table@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/6",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/7",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/8",
+          "role": "separate-public-reference"
+        }
+      ],
+      "latestReview": "트래커 6분기 11개 범위와 공개 TrendForce 참고 표 11/11 수치 일치. 1개 미공표, 제품 전환·E/F 구분. 트래커 개별 원판 날짜 및 공식 계약 원표 0/11.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "contracts_table@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_table@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_table@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_table@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_band@presence",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_band@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/6",
+          "role": "forecast-not-existing-band-observation"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/7",
+          "role": "forecast-not-existing-band-observation"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/8",
+          "role": "forecast-not-existing-band-observation"
+        }
+      ],
+      "latestReview": "트래커 별도 밴드 미제공. InvestLab 공개 발표표 11/11 참고 밴드 실제 표시, 원표 그래프 0/11. 독립 검증 유지.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "contracts_band@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_band@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_band@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "contracts_band@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B193-local-device"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "bank_reserves@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "historicalNote": "동일 H.4.1 12/28 공표 Table 1: 트래커 12/23 종료 주간 일평균, 화면은 수요일 시점 잔액. 양쪽 공식 원표 확인. 다른 정의이므로 현재 동일값 미충족.",
+      "latestReview": "공식 H.4.1 수요일 잔액과 주간 일평균 각각 표기; 트래커 기준과 동일한 열을 확정·대조해야 함",
+      "evidence": [
+        "docs/phase15-b282-b283-20261229.md",
+        "src/ui/phase15-mobile.mjs#marketBrief"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "weekly-average-versus-Wednesday-balance"
+        }
+      ],
+      "next": "12/23 종료 주간 일평균·발표판 유지 여부 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "bank_reserves@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "bank_reserves@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "bank_reserves@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "bank_reserves@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "btc@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "btc@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "btc@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "btc@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_hy@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+      "historicalNote": "12/24 표시 수치 상이, 거래 환산 중앙값과 CDX NA HY 5년 지수 정의 동일하지 않음.",
+      "latestReview": "V1 5Y 12/30 LCH 청산가 참고 추가. bp 거래 집계 및 공식 지수 스프레드 연속 이력과 다름",
+      "evidence": [
+        "docs/phase15-owner-priority-followup-20270102.md",
+        "src/market/phase15-public-gap-followup.mjs#CDX_LCH_DEC30"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B225",
+          "pointer": "cdxSettlement",
+          "role": "Muse-handoff-reference"
+        },
+        {
+          "batch": "B258",
+          "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/1",
+          "role": "price-and-equivalent-spread-separated"
+        },
+        {
+          "batch": "B259",
+          "pointer": "docs/phase15-b259-b260-20261229.md#B259",
+          "role": "daily-public-note-preparation-not-live"
+        },
+        {
+          "batch": "B263",
+          "pointer": "docs/phase15-b263-b266-20261229.md#B263",
+          "role": "same-day-conflict-retention-not-resolution"
+        },
+        {
+          "batch": "B281",
+          "pointer": "docs/phase15-b279-b281-20261229.md",
+          "role": "diagnostic-lane-not-exact-quote"
+        }
+      ],
+      "next": "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "cdx_hy@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_hy@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_hy@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_hy@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dram_price@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "dram_price@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B239",
+          "pointer": "groups/0",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "dram_price@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dram_price@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dram_price@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "dram_price@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fear_greed@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fear_greed@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B250",
+          "pointer": "docs/phase15-b250-fng-public-20261229.json",
+          "role": "official-public-observation-not-account-receipt"
+        },
+        {
+          "batch": "B265",
+          "pointer": "docs/phase15-b263-b266-20261229.md#B265",
+          "role": "shared-source-conflict-retention-not-resolution"
+        },
+        {
+          "batch": "B279",
+          "pointer": "docs/phase15-b279-b281-20261229.md",
+          "role": "multiple-public-candidates-remain-unresolved"
+        }
+      ],
+      "latestReview": "Alternative.me 공급자·12/28 관측일·표시값 일치. 정확 UTC 타임스탬프와 동일 발표판 추가 확인.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fear_greed@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fear_greed@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fear_greed@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fear_greed@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "institutional_buying@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "institutional_buying@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/4",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/5",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/4",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "institutional_buying@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "institutional_buying@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "institutional_buying@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "institutional_buying@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "margin_debt@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "margin_debt@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B235",
+          "pointer": "rows",
+          "role": "FINRA-reported-monthly-not-tracker-verified"
+        },
+        {
+          "batch": "B280",
+          "pointer": "docs/phase15-b279-b281-20261229.md",
+          "role": "older-edition-cannot-replace-newer-stage"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "margin_debt@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "margin_debt@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "margin_debt@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "margin_debt@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nand_price@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nand_price@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B239",
+          "pointer": "groups/1",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        },
+        {
+          "batch": "B239",
+          "pointer": "groups/2",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "nand_price@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nand_price@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nand_price@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nand_price@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pension_buying@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "pension_buying@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/2",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/3",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/3",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pension_buying@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pension_buying@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pension_buying@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pension_buying@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "retail_buying@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "retail_buying@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/0",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/1",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/0",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "retail_buying@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "retail_buying@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "retail_buying@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "retail_buying@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "srf@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "srf@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "12/28 사용 없음과 0 표시 양립; 모든 overnight repo 낙찰 합계에는 시험 거래 포함 가능.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "srf@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "srf@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "srf@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "srf@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "tga@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "tga@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "historicalNote": "동일 H.4.1 12/28 공표 Table 1: 트래커 12/23 종료 주간 일평균, 화면은 수요일 시점 잔액. 양쪽 공식 원표 확인. 일간 DTS와 혼합하지 않음.",
+      "latestReview": "공식 H.4.1 수요일 잔액과 주간 일평균 별도. 일간 DTS 혼합 금지. 트래커 정의 교차 확인 필요",
+      "evidence": [
+        "docs/phase15-b282-b283-20261229.md",
+        "docs/phase15-public-index-history-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "weekly-average-versus-Wednesday-balance"
+        }
+      ],
+      "next": "12/23 종료 주간 일평균·발표판 유지 여부 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "tga@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "tga@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "tga@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "tga@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "usdkrw@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "usdkrw@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+      "historicalNote": "12/24 양 화면 동일 표기에도 값 차이; 트래커 12/23 기록과 보관값의 표시 수치가 같음. 공급원 마감시각 및 날짜 매핑 원인 미확인.",
+      "latestReview": "H.10 관측과 Yahoo 마감 시각/날짜 차이 해소되지 않음. 원천 전환 분리 유지",
+      "evidence": [
+        "src/market/phase15-overview-model.mjs",
+        "docs/phase15-b242-b244-20261229.md"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "usdkrw@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "usdkrw@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "usdkrw@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "usdkrw@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_target_range@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_target_range@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B282",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "paired-bounds-source-and-date-not-live-proof"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fed_target_range@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_target_range@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_target_range@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_target_range@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_forward_pe@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nasdaq100_forward_pe@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / nasdaq100",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        }
+      ],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "nasdaq100_forward_pe@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_forward_pe@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_forward_pe@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100_forward_pe@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "on_rrp@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "on_rrp@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "12/28 수치 표시 양립; 낙찰 합계와 잔액 및 시험 포함 범위 미확정.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "on_rrp@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "on_rrp@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "on_rrp@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "on_rrp@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sofr@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sofr@value_source",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sofr@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sofr@interpretation",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sofr@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sofr@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_assets@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_assets@value_source",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_assets@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_assets@interpretation",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_assets@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_assets@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_treasuries@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_treasuries@value_source",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_treasuries@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_treasuries@interpretation",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_treasuries@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_treasuries@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "m2@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "m2@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "m2@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "m2@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "m2@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "m2@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "us2y@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "us2y@value_source",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker",
+        "B192-official"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "us2y@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "us2y@interpretation",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "us2y@update",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-independent",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "us2y@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "us10y@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "us10y@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "10년물 단일 카드와 선택 기간 변화·기준일 표시 보완. 트래커 공급원/종가 재대조 대기",
+      "evidence": [
+        "docs/phase15-dow-us10y-usability-20261231.md",
+        "src/market/phase15-overview-model.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 금리의 계열명·관측 시각·표시 정밀도 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "us10y@history_reference",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "12/21 ^TNX와 DGS10 차이 -1bp",
+      "historicalNote": "의미 있는 실제 차트 과거 관측점과 트래커 동일 날짜 수치 차이 확인(2026-12-21). 단일 현재값 일치만으로 수용 불가.",
+      "latestReview": "12/21 ^TNX-DGS10 -1bp 원천 차이 그대로. 장기 그래프 개선은 동일 기준 확인이 아님",
+      "evidence": [
+        "docs/phase15-b242-b244-20261229.md",
+        "src/market/phase15-overview-model.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "us10y@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "us10y@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "us10y@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "wti@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "wti@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "선물 롤/정산·최종체결 기준 일치가 필요. 단일값 일치로 판정하지 않음",
+      "evidence": [
+        "docs/phase15-b242-b244-20261229.md"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 계약월·연속선물 롤·정산 또는 체결 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "wti@history_reference",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+      "historicalNote": "의미 있는 실제 차트 과거 관측점과 트래커 동일 날짜 수치 차이 확인(2026-12-23). 단일 현재값 일치만으로 수용 불가.",
+      "latestReview": "12/23 월물 정산/최종 체결 차이, 정확 월물·시각을 트래커와 대조해야 함",
+      "evidence": [
+        "docs/phase15-b242-b244-20261229.md"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/23 과거 관측행의 2월물·최종 체결 또는 정산 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "wti@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "wti@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "wti@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "sp500@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "기존 Yahoo 종가 기반 기간 대표값·종점·변화율 연결. 동일 트래커 일자/수치 재대조 필요",
+      "evidence": [
+        "src/market/phase15-overview-model.mjs",
+        "docs/phase15-public-close-boundary-followup-20261231.md"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 S&P 500 지수 종가·12/24 전일 및 공급처 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "sp500@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "sp500@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+      "historicalNote": "실제 표시 수치 분류: prior-visible-row-match; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "latestReview": "NDX/N100 공급원 차이 10일은 여전히 별개. 공통 종가로 브리핑 구성, 트래커 정의 대조 필요",
+      "evidence": [
+        "docs/phase15-b242-close-crosscheck-20261229.json",
+        "src/ui/phase15-mobile.mjs#marketBrief"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/1",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/2",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "next": "12/28 NDX 기준·자릿수. Trader N100과 구별 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "nasdaq100@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "nasdaq100@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_ig@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "cdx_ig@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B258",
+          "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/0",
+          "role": "public-trade-report-not-index-quote"
+        },
+        {
+          "batch": "B263",
+          "pointer": "docs/phase15-b263-b266-20261229.md#B263",
+          "role": "same-day-conflict-retention-not-resolution"
+        },
+        {
+          "batch": "B281",
+          "pointer": "docs/phase15-b279-b281-20261229.md",
+          "role": "diagnostic-lane-not-exact-quote"
+        }
+      ],
+      "latestReview": "12/24 반올림 양립이나 거래 중앙값과 실제 CDX NA IG 지수는 비동등.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cdx_ig@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_ig@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_ig@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cdx_ig@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_headline@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "cpi_headline@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cpi_headline@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_headline@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_headline@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_headline@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_core@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "cpi_core@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cpi_core@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_core@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_core@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "cpi_core@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_headline@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "ppi_headline@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "ppi_headline@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_headline@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_headline@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_headline@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_core@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "ppi_core@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "ppi_core@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_core@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_core@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "ppi_core@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_headline@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "pce_headline@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pce_headline@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_headline@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_headline@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_headline@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_core@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "pce_core@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pce_core@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_core@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_core@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "pce_core@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "market_summary@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "market_summary@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+      "historicalNote": "트래커 12/28 미국장 하락 및 출처 기반 사건 요약, 기존 공통 종가 12/24 상승 부분 요약. 실제 전날 요약 불충족.",
+      "latestReview": "선택 기간 공통 시작·종료일 종가/변화율/그래프 하나로 연결; 날짜 불일치시 지수별 표시. 실 트래커 브리핑 대조 필요",
+      "evidence": [
+        "src/ui/phase15-mobile.mjs#marketBrief",
+        "tests/phase15-market-brief-ledger.test.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 미국장·12/24 대비·대상 지수 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "market_summary@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "market_summary@interpretation",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+      "historicalNote": "트래커 12/28 미국장 하락 및 출처 기반 사건 요약, 기존 공통 종가 12/24 상승 부분 요약. 실제 전날 요약 불충족.",
+      "latestReview": "대표 수치, common-period graph, 고저점, 발표일자 소식, 접힌 출처/해석으로 개편. 보도는 인과 단정하지 않음",
+      "evidence": [
+        "src/ui/phase15-mobile.mjs#marketBrief",
+        "tests/phase15-market-brief-ledger.test.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "12/28 사건별 보도와 지수 범위·해석 문맥 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "market_summary@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "market_summary@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_briefing@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "fed_briefing@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "공식 Board 요약 2/2 및 SEP 복원; 트래커 12/28 기준 레포·유동성 종합 브리핑 내용 미연결.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fed_briefing@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+      "historicalNote": "공식 Board 요약 2/2 및 SEP 복원; 트래커 12/28 기준 레포·유동성 종합 브리핑 내용 미연결.",
+      "latestReview": "공식 정책·수요일 잔액/주간 평균 근거를 분리 표시. 트래커 최신 종합 해설 내용 실대조 대기",
+      "evidence": [
+        "docs/phase15-b282-b283-20261229.md",
+        "src/ui/phase15-mobile.mjs#marketBrief"
+      ],
+      "priorOverlayRefs": [],
+      "next": "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "fed_briefing@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "fed_briefing@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "watchlist@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "watchlist@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "각 본인 계정 별개, InvestLab 4개 복원·가격 3/4. 트래커 목록과 동일 계정/티커 요구 아님, 개인 값/티커 비공개.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "watchlist@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "watchlist@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "watchlist@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "watchlist@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-owner"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "update_status@presence",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "update_status@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [
+        {
+          "batch": "B267",
+          "pointer": "src/market/phase15-intake-route-plan.mjs",
+          "role": "47-route-plan-not-execution"
+        },
+        {
+          "batch": "B274",
+          "pointer": "docs/phase15-b271-b274-20261229.md#B274",
+          "role": "47-diagnostic-preview-not-formal-evidence"
+        },
+        {
+          "batch": "B281",
+          "pointer": "docs/phase15-b279-b281-20261229.md",
+          "role": "missing-audit-lanes-repaired-not-live-proof"
+        },
+        {
+          "batch": "B283",
+          "pointer": "docs/phase15-b282-b283-20261229.md",
+          "role": "daily-review-draft-not-ledger"
+        },
+        {
+          "batch": "B284",
+          "pointer": "src/market/phase15-intake-audit-preview.mjs#dailyDraftSummary",
+          "role": "local-draft-preview-not-formal-outcome"
+        }
+      ],
+      "latestReview": "트래커 전체 화면 07:19 KST 갱신 표시, 지표별 독립 수집 성공/실패/발표 시각 상태는 없음. InvestLab 전체 업데이트 상태 60행(금 1 보조) 확인.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "update_status@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "update_status@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "update_status@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "update_status@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "inventory@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "inventory@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "동일 정의·원표 미해소",
+      "originalCause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+      "historicalNote": "트래커 3개의 재고·수량 서술 및 요약 있음. InvestLab 제목/보류 및 독립 설명만; 실제 수치·보고 근거 미연결.",
+      "latestReview": "공급사별 장부가액·재고주수는 보완했으나 DRAM/NAND/HBM 제품별 물리 수량 미확보",
+      "evidence": [
+        "docs/phase15-owner-priority-followup-20270102.md",
+        "docs/phase15-cfm-ds-memory-followup-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B229",
+          "pointer": "missing/1",
+          "role": "unresolved-definition-or-access"
+        },
+        {
+          "batch": "B225",
+          "pointer": "inventoryReferences / pcCorroboration / inventoryOpen",
+          "role": "Muse-handoff-reference"
+        },
+        {
+          "batch": "B258",
+          "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/4",
+          "role": "price-forecast-not-inventory-quantity"
+        },
+        {
+          "batch": "B262",
+          "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+          "role": "paid-supplier-table-excluded-free-summary-only"
+        }
+      ],
+      "next": "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "inventory@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "inventory@interpretation",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "부분 근거 확보 / 동일 기준 미해소",
+      "originalCause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+      "historicalNote": "트래커 3개의 재고·수량 서술 및 요약 있음. InvestLab 제목/보류 및 독립 설명만; 실제 수치·보고 근거 미연결.",
+      "latestReview": "장부금액·주수·일수·구매사와 공급사 모집단 분리; 제품별 물리 재고는 계속 미확보",
+      "evidence": [
+        "docs/phase15-owner-priority-followup-20270102.md",
+        "docs/phase15-cfm-ds-memory-followup-20261231.md"
+      ],
+      "priorOverlayRefs": [
+        {
+          "batch": "B225",
+          "pointer": "inventoryReferences / inventoryOpen",
+          "role": "Muse-handoff-reference"
+        },
+        {
+          "batch": "B262",
+          "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+          "role": "shipment-DIO-lead-time-not-supplier-inventory"
+        }
+      ],
+      "next": "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "inventory@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "inventory@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "glossary@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "glossary@value_source",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "당시 제목만 표시. 독립 정의 14개 확인",
+      "historicalNote": "트래커 14개 용어 실제 펼침. 실행판 InvestLab 제목/보류만; 독립 용어 내용 미연결.",
+      "latestReview": "독립 용어 14개 표시 경로 존재. 트래커 원문과 정확한 동일성은 미확인",
+      "evidence": [
+        "src/market/phase15-independent-glossary.mjs",
+        "src/ui/phase15-editions-ui.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "펼친 용어 14개 이름과 독립 작성 항목 대응 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "glossary@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "glossary@interpretation",
+      "historicalDecision": "fail",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "구현·근거 보완 / 실대조 대기",
+      "originalCause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+      "historicalNote": "트래커 14개 용어 실제 펼침. 실행판 InvestLab 제목/보류만; 독립 용어 내용 미연결.",
+      "latestReview": "독립 설명 14개와 참고 링크 구현; 원문 동일성·실화면 확인 대기",
+      "evidence": [
+        "src/market/phase15-independent-glossary.mjs",
+        "src/ui/phase15-editions-ui.mjs"
+      ],
+      "priorOverlayRefs": [],
+      "next": "용어별 뜻·비교 예시와 자체 설명의 정확성 · 현재 배포 기준 트래커 대조 및 Hansuk 확인"
+    },
+    {
+      "key": "glossary@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "glossary@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_spy@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "heatmap_spy@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "트래커 최신 구성 503종목, InvestLab 과거 SEC 504종목 및 일부 가격, 구성 기준일과 비교일 상이.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_spy@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_spy@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_spy@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_spy@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_qqq@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "heatmap_qqq@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "양쪽 101종목 표시, 트래커 12월 말과 InvestLab 과거 공시 날짜·확인 가격 범위 상이.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_qqq@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_qqq@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_qqq@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_qqq@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_dia@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "heatmap_dia@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "양쪽 30종목 표시, 비중 기준일과 비교일 상이 일부 가격만 확인.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_dia@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_dia@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_dia@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_dia@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_soxx@presence",
+      "historicalDecision": "pass",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "과거 통과 / 최신 실대조 대기"
+    },
+    {
+      "key": "heatmap_soxx@value_source",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기",
+      "priorOverlayRefs": [],
+      "latestReview": "원본 상위 25/전체 33, InvestLab 과거 SEC 31주식 및 일부 가격. 동일 구성·비중·가격 미검증.",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_soxx@history_reference",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_soxx@interpretation",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_soxx@update",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen",
+        "B192-tracker"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    },
+    {
+      "key": "heatmap_soxx@storage",
+      "historicalDecision": "blocked",
+      "historicalEvidenceRefs": [
+        "B192-screen"
+      ],
+      "currentAcceptance": null,
+      "preparation": "기존 보류 / 실근거 확인 대기"
+    }
+  ]
+}
