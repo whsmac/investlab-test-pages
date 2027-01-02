@@ -96,6 +96,10 @@ for(const [symbol,recent] of indices){
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};
+   // Select declines after all forecasts have been produced, never in matching.
+   const allModels=[...comparison,v3];
+   const declines=allModels.map(row=>({...row,samples:row.samples.filter(s=>s.actual<s.base)}));
+   consensus.declines=commonSample(declines,[...candidates,'consensus'],h);
    consensus.shifted=[];
    for(const shift of [60,120,180]){
     const samples=[];

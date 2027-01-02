@@ -16,10 +16,11 @@ import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
  if(!market)return;
- const {records,rejected}=readIssues(localStorage.getItem(archiveKey));
+ const {records,rejected,duplicates}=readIssues(localStorage.getItem(archiveKey));
  const all=records.reverse();
  let requested=sessionStorage.getItem('phase25.issueDate');
  sessionStorage.removeItem('phase25.issueDate');
+ if(duplicates)el(root,'p','중복·상충 발행 '+duplicates+'건 제외 · 같은 지수·모델·기준일·기간은 최초 발행만 사용하며 최초 시각의 전망값이 다르면 해당 묶음 전체를 보류합니다.');
  if(rejected)el(root,'p','발행 기록 일부를 확인할 수 없어 성과 집계에서 제외했습니다.');
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
@@ -83,6 +84,7 @@ export function render(root,market){
     el(line,'p','방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'% · 종가 유지 '+fmt(g.hold)+'%');
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
+    if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }
   }

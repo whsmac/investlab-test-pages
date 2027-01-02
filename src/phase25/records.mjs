@@ -36,10 +36,22 @@ export function readIssues(raw){
  let data;
  try{data=JSON.parse(raw??'[]');}catch{return {records:[],rejected:1};}
  if(!Array.isArray(data))return {records:[],rejected:1};
- const records=data.filter(r=>validIssue(r)&&['NDX','SPX'].includes(r.symbol)&&
+ const eligible=data.filter(r=>validIssue(r)&&['NDX','SPX'].includes(r.symbol)&&
   typeof r.model==='string'&&r.model.trim()&&
   (r.evidence==null||Array.isArray(r.evidence)&&r.evidence.every(v=>v&&typeof v==='object')));
- return {records,rejected:data.length-records.length};
+ // A restored archive can contain multiple copies or recalculations.
+ // Never replace an ambiguous first issue with a later, more convenient one.
+ const first=new Map();
+ for(const r of eligible){
+  const key=JSON.stringify([r.symbol,r.model,r.date,issueHorizon(r)]);
+  const entry=first.get(key);
+  if(!entry||r.created<entry.record.created)first.set(key,{record:r,conflict:false});
+  else if(r.created===entry.record.created&&
+   (r.values.length!==entry.record.values.length||r.values.some((v,i)=>v!==entry.record.values[i])))entry.conflict=true;
+ }
+ const records=[...first.values()].filter(v=>!v.conflict).map(v=>v.record);
+ const duplicates=eligible.length-records.length;
+ return {records,rejected:data.length-eligible.length,...(duplicates?{duplicates}:{})};
 }
 export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={},items){
  return recordBatch(symbol,rows,now,[result],inputIssues,items)[0];
@@ -293,10 +305,14 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
   through.set(key,date);
   seen.add(issue);
-  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,error:0,hold:0,changes:0};
+  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,down:0,downHits:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
   g.up+=Number(close>base);
+  if(close<base){
+   g.down++;
+   g.downHits+=Number(predicted<base);
+  }
   g.hits+=Number(Math.sign(predicted-base)===Math.sign(close-base));
   g.error+=100*Math.abs(predicted/close-1);
   g.hold+=100*Math.abs(base/close-1);

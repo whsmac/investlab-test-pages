@@ -304,3 +304,24 @@ test('each replay uses common samples within its own history and respects minimu
   }
  }
 });
+
+import {policyPairs} from '../scripts/phase25-extended-consensus.mjs';
+import {readIssues as restoredIssues} from '../src/phase25/records.mjs';
+test('policy changes wait for effectiveness and respect the B201 cutoff and age',()=>{
+ const read=policyPairs([['2025-12-11','3.5','3.75'],['2026-09-17','3.75','4'],['2026-12-10','4','4.25']]);
+ assert.equal(read('2026-12-10'),undefined);
+ assert.deepEqual(read('2026-12-11').signs,[1,1]);
+ assert.equal(read('2026-12-30'),undefined);
+ assert.throws(()=>policyPairs([['2026-12-10','4','3.75']]));
+});
+test('restore selects earliest issue and holds conflicting simultaneous copies',()=>{
+ const later={...record,created:record.date+'T23:00:00.000Z'};
+ const other={...record,values:[100,...Array(20).fill(95)]};
+ const restored=restoredIssues(JSON.stringify([later,record,record]));
+ assert.equal(restored.duplicates,2);
+ assert.deepEqual(restored.records,[record]);
+ assert.equal(restoredIssues(JSON.stringify([other,later,record])).records.length,0);
+ const [result]=maturitySummary([{record:other,close:90,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}]);
+ assert.equal(result.down,1);
+ assert.equal(result.downHits,1);
+});

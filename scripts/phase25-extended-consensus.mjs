@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {hostedIndexReference,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from '../src/market/phase15-index-public-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
-import {minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
+import {trackerAges,minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
 import {forecast,agreement} from '../src/analysis/phase25-market-forecast.mjs';
 
 export function prepend(past,recent,key){
@@ -79,6 +79,7 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
+ readers.set('fed_target_range',policyPairs(readFileSync(dir+'/policy-242.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','))));
  readers.set('fear_greed',sentimentPairs(read('sentiment-241')));
  readers.set('btc',utcClosePairs(read('PriceUSD-240'),PUBLIC_BTC_ROWS));
  for(const id of ['fed_assets','bank_reserves','tga','fed_treasuries']){
@@ -173,5 +174,27 @@ function priorDailyPairs(quotes,blocked,source){
   const value=quotes.get(date);
   return {date,previousDate,source,estimated:false,fields:[value],
    signs:[Math.sign(value-quotes.get(previousDate))]};
+ };
+}
+
+// B201 verified both bounds through Dec 28. Never use the announcement
+// before effectiveness, or treat a missing decision as a zero change.
+export function policyPairs(rows){
+ const changes=[];
+ const age=trackerAges['비정기']*86400000;
+ for(const [date,low,high,...extra] of rows){
+  const last=changes.at(-1);
+  if(!validDay(date)||!low?.trim()||!high?.trim()||extra.length||+low<0||+high-Number(low)!==.25||
+     last&&(last.date>=date||last.fields[0]===+low))throw Error('목표범위 효력일·상하한 확인');
+  changes.push({date,fields:[+low,+high]});
+ }
+ return day=>{
+  if(day>'2026-12-29')return;
+  const i=changes.findLastIndex(r=>r.date<day);
+  if(i<1)return;
+  const {date,fields}=changes[i],previous=changes[i-1];
+  if(Date.parse(day)-Date.parse(date)>age||Date.parse(date)-Date.parse(previous.date)>age)return;
+  return {date,previousDate:previous.date,fields,estimated:false,source:'Federal Reserve Board / FRED DFEDTARL · DFEDTARU',
+   signs:fields.map((v,j)=>Math.sign(v-previous.fields[j]))};
  };
 }

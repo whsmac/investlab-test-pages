@@ -144,6 +144,13 @@ export const longHistory={
        "id": "usdkrw",
        "comparable": 0,
        "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fed_target_range",
+       "comparable": 7,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
       }
      ],
      "validation": {
@@ -186,6 +193,7 @@ export const longHistory={
       "sox": 142,
       "nasdaq": 142,
       "dow": 142,
+      "fed_target_range": 0,
       "fear_greed": 6,
       "btc": 142,
       "fed_assets": 141,
@@ -211,6 +219,7 @@ export const longHistory={
       "sox": 262,
       "nasdaq": 113,
       "dow": 113,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 73,
       "fed_assets": 83,
@@ -231,6 +240,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 3,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -511,6 +527,13 @@ export const longHistory={
        "id": "usdkrw",
        "comparable": 0,
        "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fed_target_range",
+       "comparable": 6,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
       }
      ],
      "validation": {
@@ -553,6 +576,7 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "fed_target_range": 0,
       "fear_greed": 1,
       "btc": 48,
       "fed_assets": 46,
@@ -578,6 +602,7 @@ export const longHistory={
       "sox": 88,
       "nasdaq": 33,
       "dow": 33,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 16,
       "fed_assets": 18,
@@ -598,6 +623,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 3,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -875,6 +907,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "fed_target_range",
+       "comparable": 4,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "fear_greed",
        "comparable": 11,
        "previousDate": "2026-12-27",
@@ -922,6 +961,7 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "fed_target_range": 0,
       "fear_greed": 2,
       "btc": 19,
       "fed_assets": 16,
@@ -947,6 +987,7 @@ export const longHistory={
       "sox": 44,
       "nasdaq": 13,
       "dow": 13,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 4,
       "fed_assets": 6,
@@ -967,6 +1008,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 4,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -1244,6 +1292,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "fed_target_range",
+       "comparable": 2,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "fear_greed",
        "comparable": 6,
        "previousDate": "2026-12-27",
@@ -1291,6 +1346,7 @@ export const longHistory={
       "sox": 2,
       "nasdaq": 2,
       "dow": 2,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 2,
       "fed_assets": 2,
@@ -1316,6 +1372,7 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 3,
       "dow": 3,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 0,
       "fed_assets": 0,
@@ -1336,6 +1393,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 2,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -1497,6 +1561,33 @@ export const longHistory={
        }
       ],
       "up": 22
+     },
+     "declines": {
+      "h": 240,
+      "n": 3,
+      "hold": 30.6031,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 62.0872
+       },
+       {
+        "id": "path",
+        "hits": 0,
+        "error": 61.3586
+       },
+       {
+        "id": "trend",
+        "hits": 0,
+        "error": 53.5177
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 48.5685
+       }
+      ]
      },
      "shifted": [
       {
@@ -1679,6 +1770,13 @@ export const longHistory={
        "id": "usdkrw",
        "comparable": 0,
        "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fed_target_range",
+       "comparable": 6,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
       }
      ],
      "validation": {
@@ -1721,6 +1819,7 @@ export const longHistory={
       "sox": 143,
       "nasdaq": 143,
       "dow": 143,
+      "fed_target_range": 0,
       "fear_greed": 7,
       "btc": 143,
       "fed_assets": 142,
@@ -1746,6 +1845,7 @@ export const longHistory={
       "sox": 259,
       "nasdaq": 70,
       "dow": 70,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 37,
       "fed_assets": 36,
@@ -1766,6 +1866,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 1,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -2048,6 +2155,13 @@ export const longHistory={
        "id": "usdkrw",
        "comparable": 0,
        "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fed_target_range",
+       "comparable": 7,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
       }
      ],
      "validation": {
@@ -2090,6 +2204,7 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "fed_target_range": 0,
       "fear_greed": 2,
       "btc": 48,
       "fed_assets": 44,
@@ -2115,6 +2230,7 @@ export const longHistory={
       "sox": 87,
       "nasdaq": 21,
       "dow": 21,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 7,
       "fed_assets": 7,
@@ -2135,6 +2251,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 1,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -2417,6 +2540,13 @@ export const longHistory={
        "id": "usdkrw",
        "comparable": 0,
        "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fed_target_range",
+       "comparable": 5,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
       }
      ],
      "validation": {
@@ -2459,6 +2589,7 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 18,
       "fed_assets": 16,
@@ -2484,6 +2615,7 @@ export const longHistory={
       "sox": 43,
       "nasdaq": 11,
       "dow": 11,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 3,
       "fed_assets": 3,
@@ -2504,6 +2636,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 2,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -2783,6 +2922,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "fed_target_range",
+       "comparable": 2,
+       "previousDate": "2026-09-17",
+       "date": "2026-12-10",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "fear_greed",
        "comparable": 6,
        "previousDate": "2026-12-27",
@@ -2830,6 +2976,7 @@ export const longHistory={
       "sox": 3,
       "nasdaq": 3,
       "dow": 3,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 2,
       "fed_assets": 1,
@@ -2855,6 +3002,7 @@ export const longHistory={
       "sox": 18,
       "nasdaq": 2,
       "dow": 2,
+      "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 0,
       "fed_assets": 1,
@@ -2875,6 +3023,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fed_target_range",
+        "comparable": 2,
+        "previousDate": "2026-09-17",
+        "date": "2026-12-10",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "fear_greed",
@@ -3037,6 +3192,33 @@ export const longHistory={
        }
       ],
       "up": 21
+     },
+     "declines": {
+      "h": 240,
+      "n": 4,
+      "hold": 19.3761,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 33.9142
+       },
+       {
+        "id": "path",
+        "hits": 0,
+        "error": 31.7643
+       },
+       {
+        "id": "trend",
+        "hits": 0,
+        "error": 32.1891
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 27.5141
+       }
+      ]
      },
      "shifted": [
       {

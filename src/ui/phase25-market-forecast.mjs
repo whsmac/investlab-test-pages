@@ -374,7 +374,7 @@ async function refresh(){
   marketAlerts({indices});
   const notice=$('#settlementAlert');
   try{
-    const issues=readIssues(localStorage.getItem(archiveKey)).records;
+    const {records:issues,duplicates,rejected}=readIssues(localStorage.getItem(archiveKey));
     const settled=settleIssues(localStorage,issues,indices);
     const revised=settled.filter(v=>v.status==='게시값 변경').length;
     const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
@@ -384,10 +384,10 @@ async function refresh(){
     const schedule=[...new Set(next.map(g=>g.symbol+' '+g.due))].join(' / ');
     const gaps=issues.filter(r=>!recorded.has(r)&&maturityGap(r,indices.get(r.symbol))).length;
     const held=settled.filter(v=>v.status==='재대조 보류').length;
-    if(due||revised||upcoming||gaps||held){
-      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+    if(due||revised||upcoming||gaps||held||duplicates||rejected){
+      notice.textContent=[duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.onclick=()=>{
-        try{sessionStorage.setItem('phase25.maturityFocus',revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
+        try{sessionStorage.setItem('phase25.maturityFocus',duplicates||rejected?'issues':revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
       };
       notice.hidden=false;
     }
