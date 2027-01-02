@@ -1,0 +1,54 @@
+// Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
+import {loadArchive} from './phase25-archive.mjs';
+import {historicalReaders,replayConsensus} from './phase25-extended-consensus.mjs';
+import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
+import {modelRoles} from '../src/phase25/model-roles.mjs';
+import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
+import {commonSample} from './phase25-common-sample.mjs';
+import {study} from '../src/analysis/forecast-study.mjs';
+
+const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[3]);
+const readers=historicalReaders(process.argv[3],items,extended);
+const report={asOf:study.asOf,from:study.from};
+for(const [symbol,{recent,rows,prefix}] of histories){
+ const full=prefix.concat(rows);
+ if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
+   recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
+ report[symbol]={};
+ for(const h of horizons){
+  const groups=['snapshot','archive','extended'].map(id=>({id,horizon:h,samples:[]}));
+  for(let offset=720;offset>=h;offset-=h){
+   const short=recent.slice(0,-offset),base=short.at(-1),end=recent.at(h-offset-1);
+   const data=new Map([...items].map(([key,v])=>[key,{...v,rows:(v.rows??[]).filter(r=>r.date<=base.date)}]));
+   const f=forecast(short,'consensus',data,true,h);
+   const same=replayConsensus(short,h,readers),long=replayConsensus(full.slice(0,-offset),h,readers);
+   if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
+   function add(group,predicted,ids){
+    if(predicted==null)return;
+    if(!Number.isFinite(predicted)||predicted<=0||!ids.length||new Set(ids).size!==ids.length)throw Error('전망 및 입력 확인');
+    group.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted,ids});
+   }
+   add(groups[0],f.estimates.at(h-1)?.close,modelRoles(symbol,'consensus',f).filter(v=>v.role==='직접 입력').map(v=>v.id));
+   for(const [group,r] of [[groups[1],same],[groups[2],long]]){
+    if(r.inputs.some(v=>v.date>base.date||v.published>base.date||v.previousDate>=v.date))throw Error('기준일 이후 입력 '+base.date);
+    add(group,r.predicted,r.inputs.map(v=>v.id));
+   }
+  }
+  const expected=study.ranking.find(r=>r.id==='consensus').stats[symbol].find(v=>v.h===h);
+  if(groups[0].samples.length!==expected.n)throw Error('기존 순위 표본 불일치');
+  const periods=groups.map(({id,samples})=>{
+   const frequency={};
+   for(const sample of samples)for(const key of sample.ids)frequency[key]=(frequency[key]??0)+1;
+   return {id,n:samples.length,frequency};
+  });
+  const compare=ids=>{
+   const result=commonSample(groups,ids,h);
+   const matched=groups.find(g=>g.id===ids[0]).samples.filter(s=>ids.every(id=>
+    groups.find(g=>g.id===id).samples.some(v=>v.asOf===s.asOf)));
+   if(matched.length!==result.n)throw Error('공통 구간 수 확인');
+   return {...result,up:matched.filter(s=>s.actual>s.base).length};
+  };
+  report[symbol][h]={periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:compare(['extended'])};
+ }
+}
+console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

@@ -718,3 +718,29 @@ test('observed warnings require frozen settings, first hit, pre-close check and 
  assert.equal(changed.length,1);
  assert.equal(changed[0].match,false);
 });
+
+import {observedSummary,signalChange} from '../src/phase25/alert-observations.mjs';
+import {archiveWindow} from '../src/analysis/archive-window.mjs';
+import {study as rankingStudy} from '../src/analysis/forecast-study.mjs';
+test('observed maturity groups separate recovery, overlap and frozen rules',()=>{
+ const first={symbol:'NDX',horizon:20,days:1,threshold:3,date:'2026-03-02',close:90};
+ const hit={first,date:'2026-03-30',base:100,close:100,match:true};
+ const later={...hit,first:{...first,date:hit.date},date:'2026-04-28',close:89};
+ const groups=observedSummary([later,hit,{...hit,match:false},hit,{...hit,first:{...first,days:2}}]);
+ assert.deepEqual(groups.map(g=>[g.n,g.overlap,g.belowBase,g.belowSignal,g.recovered]),[[2,1,1,1,1],[1,0,0,0,1]]);
+ assert.equal(signalChange(hit),'관측 종가 대비 만기 +11.11%');
+});
+test('archived tracker use is counted only in scored windows, never added to ranking samples',()=>{
+ assert.equal(archiveWindow.asOf,rankingStudy.asOf);
+ for(const symbol of ['NDX','SPX'])for(const stat of rankingStudy.ranking.find(r=>r.id==='consensus').stats[symbol]){
+  const {periods,same,depth,long}=archiveWindow[symbol][stat.h];
+  assert.equal(periods[0].n,stat.n);
+  assert.ok(same.n<=Math.min(periods[0].n,periods[1].n));
+  assert.ok(depth.n<=Math.min(periods[1].n,long.n));
+  assert.equal(long.n,periods[2].n);
+  for(const {frequency,n} of periods){
+   assert.ok(n<=720/stat.h);
+   assert.ok(Object.values(frequency).every(v=>v>0&&v<=n));
+  }
+ }
+});

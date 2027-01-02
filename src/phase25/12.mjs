@@ -1,4 +1,4 @@
-import {observations,observedOutcomes} from './alert-observations.mjs';
+import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
@@ -82,10 +82,17 @@ export function render(root,market){
     const seen=observedOutcomes(ranges,market.indices,observations(localStorage));
     const actual=fold(panel,'기기에서 확인한 경로 알림과 만기 결과 · '+seen.filter(v=>v.match).length+'건 일치');
     el(actual,'small','발행 당시 설정별 첫 관측만 표시합니다. 만기일 17시 UTC 이전 확인분만 포함하며 미관측일은 판정하지 않습니다. 발행 간 기간 중복 가능 · 아래 경로 재계산과 별도');
+    for(const g of observedSummary(seen)){
+     const item=el(actual,'article');
+     el(item,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.days+'거래일 '+g.threshold+'% 이탈 · 비중복 '+g.n+'건');
+     el(item,'p','만기 종가가 발행 기준 미만 '+g.belowBase+'건 · 관측 종가 미만 '+g.belowSignal+'건');
+     el(item,'small','관측 때 발행 기준 미만에서 만기에 기준 이상 회복 '+g.recovered+'건 · 기간 중복 제외 '+g.overlap+'건 · 아래 전체 내역 포함');
+    }
     for(const {first:v,date,base,close,match} of seen.reverse()){
      const item=el(actual,'article');
      el(item,'strong',v.symbol+' · '+periodLabel(v.horizon)+' · '+v.days+'거래일 '+v.threshold+'% 이탈');
      el(item,'p',v.date+' 발행 기준 '+fmt(base)+' → '+date+' 만기 '+fmt(close)+' · '+(match?sign[Math.sign(close-base)+1]:v.days===2&&!v.previous?'전일 관측 근거 없음 · 보류':'경로 재대조 불일치 · 보류'));
+     if(match)el(item,'p',signalChange({first:v,close}));
      el(item,'small',v.day+' 보고 종가 '+fmt(v.close)+' · 추정 하단 '+fmt(v.floor)+' · 최초 확인 '+new Date(v.checked).toLocaleString('ko-KR'));
     }
    }catch{el(panel,'small','기기 알림 기록 확인 필요');}

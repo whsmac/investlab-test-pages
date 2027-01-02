@@ -63,3 +63,27 @@ export function observedOutcomes(ranges,indices,seen){
  }
  return results;
 }
+
+// Group only observed hits. An absent log cannot prove the alert did not fire.
+export function observedSummary(outcomes){
+ const groups=new Map();
+ for(const {first:v,match,date,close,base} of [...outcomes].sort((a,b)=>a.date.localeCompare(b.date))){
+  if(!match)continue;
+  const key=JSON.stringify([v.symbol,v.horizon,v.days,v.threshold]);
+  if(!groups.has(key))groups.set(key,{symbol:v.symbol,horizon:v.horizon,days:v.days,threshold:v.threshold,
+   n:0,overlap:0,belowBase:0,belowSignal:0,recovered:0});
+  const g=groups.get(key);
+  if(g.through&&v.date<g.through){g.overlap++;continue;}
+  g.n++;
+  g.through=date;
+  if(close<base)g.belowBase++;
+  if(close<v.close)g.belowSignal++;
+  if(v.close<base&&close>=base)g.recovered++;
+ }
+ return [...groups.values()];
+}
+
+export function signalChange({first,close}){
+ const pct=100*(close/first.close-1);
+ return '관측 종가 대비 만기 '+(pct>0?'+':'')+pct.toFixed(2)+'%';
+}

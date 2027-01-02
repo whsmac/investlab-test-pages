@@ -1,4 +1,5 @@
-import {observeFloor,observations} from './alert-observations.mjs';
+import {settledRanges} from './issued-spread.mjs';
+import {observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
 import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -172,9 +173,14 @@ export function render(root,market){
   list.replaceChildren();
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
   let settlements=[];
-  if(market&&conditions.some(c=>['rangeExit','maturity','excessError','missedDrop','missedRise'].includes(c.kind)&&!c.paused)){
+  if(market&&conditions.some(c=>(floorKind(c.kind)||['rangeExit','maturity','excessError','missedDrop','missedRise'].includes(c.kind))&&!c.paused)){
    try{settlements=settleIssues(localStorage,issues,market.indices);}
    catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 세 모델 범위 이탈은 보류하고 나머지는 현재 게시 종가로 판정');}
+  }
+  let results=[];
+  if(market&&settlements.length&&conditions.some(c=>floorKind(c.kind)&&!c.paused)){
+   try{results=observedOutcomes(settledRanges(settlements),market.indices,observations(localStorage));}
+   catch{el(list,'small','기기 알림 만기 기록 확인 필요');}
   }
   conditions.forEach((condition,i)=>{
    const row=el(list,'article'),result=decide(condition,market,items,new Date(),issues,settlements);
@@ -199,6 +205,14 @@ export function render(root,market){
       v.days===(condition.kind==='pathFloor2'?2:1)&&v.threshold===condition.threshold).at(-1);
      if(last)el(row,'small','같은 조건의 과거 기기 관측 · '+last.day+' 보고 종가 '+last.close.toFixed(2)+' · 추정 하단 '+last.floor.toFixed(2));
     }catch{el(row,'small','경로 알림 기록 저장소 확인 필요');}
+   }
+   if(floorKind(condition.kind)&&!condition.paused){
+    const outcome=results.findLast(({first:v})=>v.symbol===condition.symbol&&v.horizon===condition.horizon&&
+     v.threshold===condition.threshold&&v.days===(condition.kind==='pathFloor2'?2:1));
+    if(outcome){
+     const {first:v,date,match}=outcome;
+     el(row,'small','최근 만기 대조 · '+v.day+' → '+date+' · '+(match?signalChange(outcome):'관측 근거 재확인 필요'));
+    }
    }
    if(sourceUrl){
     const link=el(row,'a','연준 발표 원문 ↗');

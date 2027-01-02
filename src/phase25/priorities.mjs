@@ -1,3 +1,4 @@
+import {archiveWindow} from '../analysis/archive-window.mjs';
 import {priorityHistory as history} from '../analysis/priority-history.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {depthStudy} from './history-depth.mjs';
@@ -52,6 +53,30 @@ export function priorities(host,market,symbol){
    if(old.added.length)el(item,'p','입력 추가 · '+names(old.added));
    if(old.removed.length)el(item,'p','입력 제외 · '+names(old.removed));
   });
+ }
+ if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
+  const h=market.horizon;
+  const {periods,same,depth,long}=archiveWindow[symbol][h];
+  const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
+  const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
+  el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
+  el(section,'p','지표 보강은 같은 지수 구간에서 보관 지표를 사용하고, 이력 보강은 1990년부터 지수 사례를 찾습니다.');
+  for(const {id,n,frequency} of periods){
+   const count=Object.keys(frequency).length;
+   const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
+   if(!n){el(section,'p',title+' · 비교 자료 부족');continue;}
+   const inputs=panel(section,'archive-'+id,title+' · 누적 지표 '+count+'/47개');
+   el(inputs,'small','각 지표가 직접 쓰인 모의 표본 수 · 같은 날 모두 쓰인 수와 다를 수 있습니다.');
+   for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',def.label+' · '+frequency[def.id]+'/'+n+'건');
+  }
+  for(const [title,v] of [['같은 지수 구간',same],['지수 이력 확대 전후',depth],['장기 이력 전체 표본',long]]){
+   if(!v.n)continue;
+   const card=el(section,'article');
+   el(card,'strong',title+' · '+v.n+'건');
+   for(const r of v.scores)el(card,'p',labels[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+   el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
+  }
+  el(section,'small','각 비교 안에서 만기 구간 중복 제외 · 비교 간 합산 금지 · 최초 발표판 미확인 및 수정치 포함 가능 · 출처와 시차는 v3 장기 대조 참조');
  }
  const common=study.common[symbol].find(row=>row.h===market.horizon);
  const matched=panel(box,'common','상위 3개 공통 표본 · '+periodLabel(common.h)+' · '+common.n+'건');
