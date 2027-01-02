@@ -804,3 +804,32 @@ test('alert timing crosses closures and delays do not displace on-time observati
  const grouped=observedSummary([early,delayed,'시각 확인 필요'].map((timing,i)=>({...sample,timing,first:{...first,date:'2026-12-2'+i,close:98}})));
  assert.deepEqual(grouped.map(g=>g.n),[1,1]);
 });
+
+import {trendAnchor,issueTrend,fallingOutcomes} from '../src/phase25/issue-trend.mjs';
+import {breadthSummary} from '../src/phase25/input-breadth.mjs';
+test('direct group loss differs from substitution inside rates',()=>{
+ const make=(i,key)=>{
+  const roles=modelRoles('NDX','risk',{estimates:[1]}).map(v=>({...v,role:v.id===key?'직접 입력':'참고'}));
+  return {...record,model:models.consensus,date:rows[i].date,created:rows[i].date+'T22:00:00.000Z',
+   directIds:[key],roleSnapshot:freezeRoles(roles,new Map([[key,'보관 보고']]))};
+ };
+ const check=key=>decide({symbol:'NDX',model:models.consensus,horizon:20,kind:'groupLoss'},
+  {indices:new Map([['NDX',rows.slice(0,3)]])},[],new Date('2026-04-01'),[make(1,'wti'),make(2,key)]);
+ assert.equal(check('us10y').hit,false);
+ assert.equal(check('sp500').hit,true);
+ assert.deepEqual(breadthSummary([{ids:['wti','us10y']},{ids:['sp500','wti','vix']}]).groups,[1,2,3]);
+});
+test('an upward issue after a trailing fall requires a frozen uninterrupted reference',()=>{
+ const history=rows.map((v,i)=>i===1?{...v,close:110}:v);
+ const r={...record,date:history.at(-1).date,created:history.at(-1).date+'T22:00:00.000Z',trend20:trendAnchor(history)};
+ const check=x=>decide({symbol:r.symbol,kind:'counterRise',horizon:20,model:r.model},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-04-07'),[x]);
+ assert.equal(check(r).hit,true);
+ assert.equal(check({...r,trend20:null}).hit,false);
+ assert.equal(issueTrend({...r,trend20:{date:rows[0].date,close:110}}),null);
+ assert.equal(trendAnchor(history.filter((v,i)=>i!==5)),undefined);
+ const receipt={status:'일치',date:'2026-05-01',close:90};
+ assert.deepEqual(fallingOutcomes([r],new Map([[r,receipt]])),{n:1,down:1,captured:0,upForecasts:1,missed:1});
+ receipt.status='게시값 변경';
+ assert.equal(fallingOutcomes([r],new Map([[r,receipt]])).n,0);
+});

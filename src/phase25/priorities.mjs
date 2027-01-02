@@ -1,3 +1,4 @@
+import {breadthText} from './input-breadth.mjs';
 import {archiveWindow} from '../analysis/archive-window.mjs';
 import {priorityHistory as history} from '../analysis/priority-history.mjs';
 import {warningText,costText} from './floor-study.mjs';
@@ -62,11 +63,12 @@ export function priorities(host,market,symbol){
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
   el(section,'p','지표 보강은 같은 지수 구간에서 보관 지표를 사용하고, 이력 보강은 1990년부터 지수 사례를 찾습니다.');
   el(section,'small','M2는 연준 H.6 M2SL의 ALFRED 재게시 보고값(2000년 1월~2026년 6월)을 발표 다음 날부터 적용한 방향 추정입니다. 수정판과 연결하지 않았습니다.');
-  for(const {id,n,frequency} of periods){
+  for(const {id,n,frequency,breadth} of periods){
    const count=Object.keys(frequency).length;
    const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
    if(!n){el(section,'p',title+' · 비교 자료 부족');continue;}
    const inputs=panel(section,'archive-'+id,title+' · 누적 지표 '+count+'/47개');
+   el(inputs,'p',breadthText(breadth));
    el(inputs,'small','각 지표가 직접 쓰인 모의 표본 수 · 같은 날 모두 쓰인 수와 다를 수 있습니다.');
    for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',def.label+' · '+frequency[def.id]+'/'+n+'건');
   }
@@ -89,6 +91,15 @@ export function priorities(host,market,symbol){
    const score=v.scores[0];
    el(past,'strong',label+' · 방향 적중 '+score.hits+'/'+v.n+'건');
    el(past,'p','평균 절대 오차율 '+fmt(score.error)+'% · 종가 유지 '+fmt(v.hold)+'%');
+  }
+  if(previous.breadth)el(past,'p',breadthText(previous.breadth));
+  const falling=panel(section,'archive-falling','전망 전 20거래일 하락 · '+periodLabel(h));
+  el(falling,'small','전망 기준일 종가가 20거래일 전보다 낮은 구간만 골라 이후 만기와 비교한 사후 모의입니다.');
+  for(const [name,{regime:r}] of [['이전 2,160거래일',previous],['최근 720거래일',long]]){
+   if(!r.n){el(falling,'p',name+' · 해당 표본 없음');continue;}
+   el(falling,'strong',name+' · '+r.n+'건');
+   el(falling,'p',r.down?'실제 하락 '+r.down+'건 중 하락 적중 '+r.captured+'건':'실제 하락 없음');
+   el(falling,'small','전체 방향 적중 '+r.scores[0].hits+'/'+r.n+' · 오차 '+fmt(r.scores[0].error)+'% · 종가 유지 '+fmt(r.hold)+'%');
   }
   el(past,'small','기존 장기 대조와 평가일이 겹치므로 합산하지 않습니다.');
   el(section,'small','연준 H.4.1 총자산 · 2011~2013년 1.5 보관판과 ALFRED 재게시판의 금액이 다른 경우 발표일과 주간 방향이 일치한 구간만 방향 추정에 사용했습니다.');

@@ -1,3 +1,5 @@
+import {breadthText,issuedBreadth} from './input-breadth.mjs';
+import {trendLabel,fallingOutcomes} from './issue-trend.mjs';
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
@@ -219,7 +221,18 @@ export function render(root,market){
   if(usage.n){
    const summary=fold(area,'지표 사용 이력 · 최초 발행 '+usage.n+'건');
    el(summary,'small','선택한 지수·모델·기간의 발행 당시 기록 · 만기 전 포함 · 역할 기록 없는 '+usage.missing+'건 제외');
+   const b=issuedBreadth(records,firstReceipts);
+   if(b.all)el(summary,'p','발행 '+b.all.n+'건 · '+breadthText(b.all));
+   if(b.settled)el(summary,'p','최초 만기 종가 일치 '+b.settled.n+'건 · '+breadthText(b.settled));
+   el(summary,'small','발행 당시 직접 입력을 1.5 지표군 기준으로 분류합니다.');
    for(const row of usage.rows)el(summary,'p',row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
+  }
+  const falling=fallingOutcomes(records,firstReceipts);
+  if(falling.n){
+   const review=fold(area,'발행 전 20거래일 하락 · 실제 만기 '+falling.n+'건');
+   el(review,'p','만기까지 하락한 '+falling.down+'건 중 하락 적중 '+falling.captured+'건');
+   el(review,'p','상승 전망 '+falling.upForecasts+'건 중 실제 하락 '+falling.missed+'건');
+   el(review,'small','발행 당시 기준 종가 보존·최초 만기 종가 일치 · 앞선 발행부터 겹치는 구간 제외');
   }
   const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
   if(requested&&records.some(r=>r.date===requested))date.value=requested;
@@ -246,6 +259,7 @@ export function render(root,market){
     const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
    }
+   if(r.trend20)el(box,'small',trendLabel(r));
    const roles=issuedRoles(r);
    if(roles){
     const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');

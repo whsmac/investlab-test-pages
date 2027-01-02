@@ -1,3 +1,4 @@
+import {inputGroups,groupNames} from './input-breadth.mjs';
 import {issuedRoles} from './model-roles.mjs';
 import {lateIssue} from './records.mjs';
 
@@ -12,12 +13,13 @@ export function inputChanges(records,current){
  const before=issuedRoles(prior),after=issuedRoles(current);
  if(!before||!after)return null;
  const direct=new Set(prior.directIds);
- return {from:prior.date,to:current.date,
+ const oldGroups=inputGroups(prior.directIds),newGroups=inputGroups(current.directIds);
+ return {from:prior.date,to:current.date,lost:oldGroups.filter(k=>!newGroups.includes(k)),
   added:after.filter(v=>v.role==='직접 입력'&&!direct.has(v.id)),
   removed:after.filter(v=>v.role!=='직접 입력'&&direct.has(v.id))};
 }
-export function changeLabel({from,to,added,removed}){
+export function changeLabel({from,to,added,removed,lost=[]}){
  const names=rows=>rows.map(r=>r.label).join(' · ');
- return [from+' → '+to,added.length&&'추가 '+names(added),removed.length&&'제외 '+names(removed),
+ return [from+' → '+to,lost.length&&'직접 입력이 사라진 지표군 '+groupNames(lost),added.length&&'추가 '+names(added),removed.length&&'제외 '+names(removed),
   !added.length&&!removed.length&&'직접 입력 구성 동일'].filter(Boolean).join(' · ');
 }

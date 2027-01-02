@@ -1,3 +1,4 @@
+import {trendAnchor} from './issue-trend.mjs';
 import {worstMiss} from './direction-balance.mjs';
 import {modelRoles,inputEvidence,freezeRoles} from './model-roles.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -131,7 +132,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const roles=horizons.includes(horizon)?modelRoles(symbol,result.model,result):undefined;
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
- records.push({symbol,model,directIds,roleSnapshot,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;

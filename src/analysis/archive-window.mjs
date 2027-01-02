@@ -4,6 +4,33 @@ export const archiveWindow={
  "NDX": {
   "20": {
    "previous": {
+    "regime": {
+     "h": 20,
+     "n": 39,
+     "hold": 5.4271,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 20,
+       "error": 5.4606
+      }
+     ],
+     "down": 19,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 108,
+     "inputs": [
+      8,
+      20,
+      23
+     ],
+     "groups": [
+      4,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 108,
@@ -40,6 +67,19 @@ export const archiveWindow={
       "nasdaq100": 30,
       "us10y": 12,
       "wti": 12
+     },
+     "breadth": {
+      "n": 30,
+      "inputs": [
+       3,
+       3,
+       5
+      ],
+      "groups": [
+       2,
+       2,
+       2
+      ]
      }
     },
     {
@@ -75,6 +115,19 @@ export const archiveWindow={
       "cpi_core": 12,
       "fed_target_range": 1,
       "btc_etf": 9
+     },
+     "breadth": {
+      "n": 36,
+      "inputs": [
+       21,
+       25,
+       28
+      ],
+      "groups": [
+       5,
+       6,
+       6
+      ]
      }
     },
     {
@@ -104,6 +157,19 @@ export const archiveWindow={
       "cpi_core": 13,
       "pce_headline": 29,
       "pce_core": 29
+     },
+     "breadth": {
+      "n": 36,
+      "inputs": [
+       12,
+       21,
+       23
+      ],
+      "groups": [
+       5,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -200,11 +266,52 @@ export const archiveWindow={
        "error": 4.9292
       }
      ]
+    },
+    "regime": {
+     "h": 20,
+     "n": 11,
+     "hold": 3.3342,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 8,
+       "error": 3.3935
+      }
+     ],
+     "down": 3,
+     "captured": 0
     }
    }
   },
   "60": {
    "previous": {
+    "regime": {
+     "h": 60,
+     "n": 13,
+     "hold": 7.9039,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 8,
+       "error": 7.374
+      }
+     ],
+     "down": 5,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 36,
+     "inputs": [
+      13,
+      18.5,
+      23
+     ],
+     "groups": [
+      5,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 36,
@@ -239,6 +346,19 @@ export const archiveWindow={
       "usdkrw": 3,
       "sp500": 3,
       "nasdaq100": 3
+     },
+     "breadth": {
+      "n": 3,
+      "inputs": [
+       3,
+       3,
+       3
+      ],
+      "groups": [
+       2,
+       2,
+       2
+      ]
      }
     },
     {
@@ -270,6 +390,19 @@ export const archiveWindow={
       "ppi_core": 1,
       "pce_headline": 1,
       "pce_core": 1
+     },
+     "breadth": {
+      "n": 3,
+      "inputs": [
+       20,
+       21,
+       24
+      ],
+      "groups": [
+       5,
+       5,
+       6
+      ]
      }
     },
     {
@@ -299,6 +432,19 @@ export const archiveWindow={
       "cpi_core": 6,
       "pce_headline": 10,
       "pce_core": 10
+     },
+     "breadth": {
+      "n": 12,
+      "inputs": [
+       14,
+       21,
+       23
+      ],
+      "groups": [
+       6,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -395,11 +541,52 @@ export const archiveWindow={
        "error": 7.5404
       }
      ]
+    },
+    "regime": {
+     "h": 60,
+     "n": 1,
+     "hold": 10.171,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 8.2721
+      }
+     ],
+     "down": 0,
+     "captured": 0
     }
    }
   },
   "120": {
    "previous": {
+    "regime": {
+     "h": 120,
+     "n": 8,
+     "hold": 10.5344,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 5,
+       "error": 10.5487
+      }
+     ],
+     "down": 3,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 18,
+     "inputs": [
+      14,
+      16,
+      22
+     ],
+     "groups": [
+      5,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 18,
@@ -430,12 +617,14 @@ export const archiveWindow={
     {
      "id": "snapshot",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "extended",
@@ -464,6 +653,19 @@ export const archiveWindow={
       "cpi_core": 4,
       "pce_headline": 4,
       "pce_core": 4
+     },
+     "breadth": {
+      "n": 6,
+      "inputs": [
+       14,
+       21,
+       23
+      ],
+      "groups": [
+       6,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -508,11 +710,52 @@ export const archiveWindow={
        "error": 12.3204
       }
      ]
+    },
+    "regime": {
+     "h": 120,
+     "n": 1,
+     "hold": 16.9273,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 9.4803
+      }
+     ],
+     "down": 0,
+     "captured": 0
     }
    }
   },
   "240": {
    "previous": {
+    "regime": {
+     "h": 240,
+     "n": 4,
+     "hold": 21.7252,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 3,
+       "error": 21.0504
+      }
+     ],
+     "down": 1,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 9,
+     "inputs": [
+      14,
+      14,
+      22
+     ],
+     "groups": [
+      6,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 9,
@@ -543,12 +786,14 @@ export const archiveWindow={
     {
      "id": "snapshot",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "extended",
@@ -576,6 +821,19 @@ export const archiveWindow={
       "pce_headline": 1,
       "pce_core": 1,
       "fed_assets": 1
+     },
+     "breadth": {
+      "n": 3,
+      "inputs": [
+       14,
+       20,
+       21
+      ],
+      "groups": [
+       6,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -612,6 +870,12 @@ export const archiveWindow={
     "declines": {
      "h": 240,
      "n": 0
+    },
+    "regime": {
+     "h": 240,
+     "n": 0,
+     "down": 0,
+     "captured": 0
     }
    }
   }
@@ -619,6 +883,33 @@ export const archiveWindow={
  "SPX": {
   "20": {
    "previous": {
+    "regime": {
+     "h": 20,
+     "n": 36,
+     "hold": 4.2178,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 18,
+       "error": 4.2694
+      }
+     ],
+     "down": 18,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 107,
+     "inputs": [
+      6,
+      16,
+      23
+     ],
+     "groups": [
+      3,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 108,
@@ -655,6 +946,19 @@ export const archiveWindow={
       "nasdaq100": 30,
       "us10y": 12,
       "wti": 12
+     },
+     "breadth": {
+      "n": 30,
+      "inputs": [
+       3,
+       3,
+       5
+      ],
+      "groups": [
+       2,
+       2,
+       2
+      ]
      }
     },
     {
@@ -690,6 +994,19 @@ export const archiveWindow={
       "cpi_core": 12,
       "fed_target_range": 1,
       "btc_etf": 10
+     },
+     "breadth": {
+      "n": 36,
+      "inputs": [
+       20,
+       25,
+       28
+      ],
+      "groups": [
+       5,
+       6,
+       6
+      ]
      }
     },
     {
@@ -719,6 +1036,19 @@ export const archiveWindow={
       "cpi_core": 14,
       "pce_headline": 29,
       "pce_core": 29
+     },
+     "breadth": {
+      "n": 36,
+      "inputs": [
+       12,
+       21,
+       23
+      ],
+      "groups": [
+       5,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -815,11 +1145,52 @@ export const archiveWindow={
        "error": 2.7807
       }
      ]
+    },
+    "regime": {
+     "h": 20,
+     "n": 13,
+     "hold": 3.0753,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 8,
+       "error": 2.9716
+      }
+     ],
+     "down": 5,
+     "captured": 0
     }
    }
   },
   "60": {
    "previous": {
+    "regime": {
+     "h": 60,
+     "n": 14,
+     "hold": 4.5863,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 11,
+       "error": 4.0923
+      }
+     ],
+     "down": 3,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 36,
+     "inputs": [
+      10,
+      16,
+      23
+     ],
+     "groups": [
+      5,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 36,
@@ -854,6 +1225,19 @@ export const archiveWindow={
       "usdkrw": 4,
       "sp500": 4,
       "nasdaq100": 4
+     },
+     "breadth": {
+      "n": 4,
+      "inputs": [
+       3,
+       3,
+       3
+      ],
+      "groups": [
+       2,
+       2,
+       2
+      ]
      }
     },
     {
@@ -885,6 +1269,19 @@ export const archiveWindow={
       "ppi_core": 1,
       "pce_headline": 1,
       "pce_core": 1
+     },
+     "breadth": {
+      "n": 4,
+      "inputs": [
+       20,
+       21,
+       24
+      ],
+      "groups": [
+       5,
+       5,
+       6
+      ]
      }
     },
     {
@@ -914,6 +1311,19 @@ export const archiveWindow={
       "cpi_core": 5,
       "pce_headline": 10,
       "pce_core": 10
+     },
+     "breadth": {
+      "n": 12,
+      "inputs": [
+       13,
+       20,
+       23
+      ],
+      "groups": [
+       5,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -1010,11 +1420,52 @@ export const archiveWindow={
        "error": 5.3283
       }
      ]
+    },
+    "regime": {
+     "h": 60,
+     "n": 4,
+     "hold": 7.5572,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 3,
+       "error": 6.7376
+      }
+     ],
+     "down": 1,
+     "captured": 0
     }
    }
   },
   "120": {
    "previous": {
+    "regime": {
+     "h": 120,
+     "n": 9,
+     "hold": 6.2229,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 6,
+       "error": 6.0445
+      }
+     ],
+     "down": 3,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 18,
+     "inputs": [
+      12,
+      15,
+      22
+     ],
+     "groups": [
+      5,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 18,
@@ -1045,12 +1496,14 @@ export const archiveWindow={
     {
      "id": "snapshot",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "extended",
@@ -1079,6 +1532,19 @@ export const archiveWindow={
       "pce_headline": 4,
       "pce_core": 4,
       "btc": 3
+     },
+     "breadth": {
+      "n": 6,
+      "inputs": [
+       20,
+       20.5,
+       23
+      ],
+      "groups": [
+       6,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -1123,11 +1589,52 @@ export const archiveWindow={
        "error": 4.9496
       }
      ]
+    },
+    "regime": {
+     "h": 120,
+     "n": 1,
+     "hold": 14.3575,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 10.2492
+      }
+     ],
+     "down": 0,
+     "captured": 0
     }
    }
   },
   "240": {
    "previous": {
+    "regime": {
+     "h": 240,
+     "n": 4,
+     "hold": 12.4829,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 2,
+       "error": 13.3843
+      }
+     ],
+     "down": 2,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 9,
+     "inputs": [
+      13,
+      14,
+      16
+     ],
+     "groups": [
+      6,
+      6,
+      6
+     ]
+    },
     "from": "2015-07-16",
     "through": "2024-02-14",
     "slots": 9,
@@ -1158,12 +1665,14 @@ export const archiveWindow={
     {
      "id": "snapshot",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "archive",
      "n": 0,
-     "frequency": {}
+     "frequency": {},
+     "breadth": null
     },
     {
      "id": "extended",
@@ -1191,6 +1700,19 @@ export const archiveWindow={
       "cpi_core": 3,
       "pce_headline": 1,
       "pce_core": 1
+     },
+     "breadth": {
+      "n": 3,
+      "inputs": [
+       16,
+       20,
+       20
+      ],
+      "groups": [
+       6,
+       6,
+       6
+      ]
      }
     }
    ],
@@ -1227,6 +1749,12 @@ export const archiveWindow={
     "declines": {
      "h": 240,
      "n": 0
+    },
+    "regime": {
+     "h": 240,
+     "n": 0,
+     "down": 0,
+     "captured": 0
     }
    }
   }

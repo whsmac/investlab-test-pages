@@ -1,3 +1,4 @@
+import {breadthSummary} from '../src/phase25/input-breadth.mjs';
 import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
@@ -44,7 +45,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   const periods=groups.map(({id,samples})=>{
    const frequency={};
    for(const sample of samples)for(const key of sample.ids)frequency[key]=(frequency[key]??0)+1;
-   return {id,n:samples.length,frequency};
+   return {id,n:samples.length,frequency,breadth:breadthSummary(samples)};
   });
   const compare=ids=>{
    const result=commonSample(groups,ids,h);
@@ -63,12 +64,21 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const r=replayConsensus(history,h,readers);
    if(r.predicted===null)continue;
    if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>study.from)throw Error('과거 평가 시점 확인');
-   earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted});
+   earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,ids:r.inputs.map(v=>v.id)});
   }
-  const previous={from:full.at(-2881).date,through:study.from,slots:2160/h,
+  // Stratify by the known 20-session index return, before evaluating outcomes.
+  const priorClose=new Map(full.slice(20).map((r,i)=>[r.date,full[i].close]));
+  const falling=sample=>sample.base<priorClose.get(sample.asOf);
+  const regime=group=>{
+   const samples=group.samples.filter(falling);
+   return {...commonSample([{...group,samples}],['extended'],h),
+    down:samples.filter(s=>s.actual<s.base).length,
+    captured:samples.filter(s=>s.actual<s.base&&s.predicted<s.base).length};
+  };
+  const previous={regime:regime(earlier),breadth:breadthSummary(earlier.samples),from:full.at(-2881).date,through:study.from,slots:2160/h,
    ...commonSample([earlier],['extended'],h),
    declines:commonSample([{...earlier,samples:earlier.samples.filter(v=>v.actual<v.base)}],['extended'],h)};
-  report[symbol][h]={previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:compare(['extended'])};
+  report[symbol][h]={previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');
