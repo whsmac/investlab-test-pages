@@ -17,6 +17,44 @@ const format = value => value.toLocaleString('ko-KR',{minimumFractionDigits:2,ma
 const label = point => point.date ?? '+'+point.session+'거래일';
 const kind = point => point.date ? '보고' : '추정';
 let points, boundary, step, marker, cursor, guide, left;
+const styles=[
+  {color:'var(--gold)',dash:'none'},
+  {color:'#54e6bd',dash:'9 5'},
+  {color:'#ef9aff',dash:'2 4'}
+];
+let comparison=[];
+const legend=document.createElement('div');
+legend.className='path-legend';
+chart.closest('.plot').after(legend);
+function renderLegend(){
+  legend.replaceChildren();
+  legend.hidden=!comparison.length;
+  if(!comparison.length)return;
+  const heading=document.createElement("b");
+  heading.textContent=periodLabel(choice.horizon)+" 전망값 · 추정";
+  legend.append(heading);
+  for(const {model,estimates,color,dash} of comparison){
+    const row=document.createElement('div');
+    const sample=document.createElementNS(chart.namespaceURI,'svg');
+    sample.setAttribute('viewBox','0 0 32 6');
+    sample.setAttribute('aria-hidden','true');
+    const stroke=document.createElementNS(chart.namespaceURI,'line');
+    stroke.setAttribute('x2',32);
+    stroke.setAttribute('y1',3);
+    stroke.setAttribute('y2',3);
+    stroke.setAttribute('stroke',color);
+    stroke.setAttribute('stroke-width',3);
+    stroke.setAttribute('stroke-dasharray',dash);
+    sample.append(stroke);
+    const name=document.createElement('span');
+    name.textContent=models[model];
+    const value=document.createElement('strong');
+    value.style.color=color;
+    value.textContent=estimates.length?format(estimates.at(-1).close):'보류';
+    row.append(sample,name,value);
+    legend.append(row);
+  }
+}
 const periodKey='phase25.historyPeriod';
 const buttons=[...document.querySelectorAll('#historyPeriod button')];
 
@@ -33,7 +71,11 @@ function inspect(index,highlight=false) {
   sync(index,points.length-1,boundary);
   probe.value = index;
   const point = points[index];
-  const reading = label(point)+' · '+kind(point)+' · '+format(point.close);
+  const multi=comparison.length>0&&index>boundary;
+  const reading = label(point)+' · '+kind(point)+' · '+(multi?
+    comparison.map(f=>models[f.model]+' '+(f.estimates.length?format(f.estimates[index-boundary-1].close):'보류')).join(' · '):
+    format(point.close));
+  marker.setAttribute('visibility',multi?'hidden':'visible');
   $('#reading').textContent = reading;
   probe.setAttribute('aria-valuetext',reading);
   cursor.setAttribute('x1',point.x);
@@ -44,9 +86,10 @@ function inspect(index,highlight=false) {
   marker.setAttribute('fill',color);
   guide.setAttribute('y1',point.y);
   guide.setAttribute('y2',point.y);
-  guide.setAttribute('visibility',highlight?'visible':'hidden');
+  guide.setAttribute('visibility',highlight&&!multi?'visible':'hidden');
   const tip=$('#pointLabel');
-  tip.hidden=!highlight;
+  tip.hidden=!highlight||multi;
+  if(multi)return;
   if(highlight){
     tip.textContent=reading;
     tip.style.borderColor=color;
@@ -61,7 +104,7 @@ function draw() {
   if(!points || !chart.clientWidth) return;
   chart.style.font=ruler.font=axisFont(chart.clientWidth);
   const right = chart.clientWidth-7, bottom = chart.clientHeight-32;
-  const scale=levelScale(points.map(p=>p.close),bottom-12);
+  const scale=levelScale([...points,...comparison.flatMap(f=>f.estimates)].map(p=>p.close),bottom-12);
   left=Math.ceil(Math.max(...scale.ticks.map(v=>measure(scale.format(v))))+10);
   probe.style.marginLeft=(left-8)+'px';
   probe.style.width=(right-left+15)+'px';
@@ -101,7 +144,14 @@ function draw() {
   if(step>=9)for(const p of actual.slice(0,-1)){
     svg('circle',{cx:p.x,cy:p.y,r:2.5,fill:'var(--blue)'});
   }
-  if(boundary<points.length-1){
+  if(comparison.length){
+    for(const {estimates,color,dash} of comparison){
+      if(!estimates.length)continue;
+      const path=estimates.map((p,i)=>({x:points[boundary+i+1].x,y:y(p.close)}));
+      line([base,...path],color,dash);
+      svg('circle',{cx:right,cy:path.at(-1).y,r:3.5,fill:color});
+    }
+  }else if(boundary<points.length-1){
     line(points.slice(boundary),'var(--gold)','6 4');
     const end=points.at(-1);
     svg('circle',{cx:end.x,cy:end.y,r:4,fill:'var(--gold)'});
@@ -130,13 +180,20 @@ function show(rows,items,inputIssues,expired=false) {
    const visible=available.slice(-period);
    boundary=visible.length-1;
    const end=estimates.at(-1);
-   $('#forecastEnd').textContent=end?periodLabel(choice.horizon)+' · '+format(end.close):'';
+   $('#model').classList.toggle('combined',!!comparison.length);
+   $('#forecastEnd').textContent=comparison.length?periodLabel(choice.horizon):end?periodLabel(choice.horizon)+' · '+format(end.close):'';
    points=[...visible,...estimates].map(p=>({...p}));
    for(const button of buttons){
     button.disabled=Number(button.value)>available.length;
     button.setAttribute('aria-pressed',Number(button.value)===period);
    }
-   $('tbody').replaceChildren(...points.map(point=>{
+   $('tbody').replaceChildren(...points.flatMap((point,i)=>{
+     if(comparison.length&&i>boundary)return comparison.map(f=>{
+       const row=document.createElement('tr');
+       const observation=f.estimates[i-boundary-1];
+       for(const value of [label(point),models[f.model]+' · 추정',observation?format(observation.close):'보류'])row.insertCell().textContent=value;
+       return row;
+     });
      const row = document.createElement('tr');
      for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
      return row;
@@ -201,6 +258,10 @@ function show(rows,items,inputIssues,expired=false) {
   if(['spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(['quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
   if(['margin','spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
   if(['retail','margin'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 전망 5개와 개인 누적 순매수 추정 1개를 사용했습니다. 누적 종료일은 미확인입니다. 연말 리밸런싱은 첫 거래일에만 반영합니다.';
+  if(comparison.length){
+    $('#method').textContent=comparison.map(f=>models[f.model]+' · '+basis[f.model]+' · '+(f.estimates.length?'중복 없는 사례 '+f.matches+'건':f.coverage?.hold??'자료 부족으로 보류')).join(' / ')+' · Yahoo Finance 보고 종가 기반 추정 · 검증 중';
+  }
+  renderLegend();
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('#method').closest('details').hidden = false;
   display();
@@ -227,7 +288,7 @@ new ResizeObserver(draw).observe(chart);
 
 linkIndex(ticker);
 const choice={};
-selection(choice,$('#historyPeriod'),$('#algorithm'));
+selection(choice,$('#historyPeriod'),$('#algorithm'),false,true);
 const explanation=document.createElement('details');
 const heading=document.createElement('summary');
 heading.textContent='검토 순위 상위 3개 · 데이터와 산출 방식';
@@ -262,7 +323,7 @@ function compare(rows,items){
   const end=f.estimates.at(-1);
   const b=cell('button',end?format(end.close):'보류');
   b.type='button';
-  b.setAttribute('aria-pressed',String(choice.model===f.model&&choice.horizon===n));
+  b.setAttribute('aria-pressed',String((choice.model==='all'||choice.model===f.model)&&choice.horizon===n));
   b.setAttribute('aria-label',models[f.model]+' '+periodLabel(n)+' '+b.textContent);
   if(end){
    const change=document.createElement('small');
@@ -271,7 +332,10 @@ function compare(rows,items){
   }
   b.onclick=()=>choice.choose(f.model,n);
  }
- return projections.find(f=>f.model===choice.model&&f.days===choice.horizon);
+ const selected=projections.filter(f=>f.days===choice.horizon);
+ comparison=choice.model==='all'?selected.map((f,i)=>({...f,...styles[i]})):[];
+ // One available path provides the time axis only. No composite forecast is issued.
+ return comparison.length?(selected.find(f=>f.estimates.length)||selected[0]):selected.find(f=>f.model===choice.model);
 }
 function marketAlerts(market){
  try{

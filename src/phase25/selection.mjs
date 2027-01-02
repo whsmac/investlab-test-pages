@@ -1,7 +1,7 @@
 import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
 import {candidates,horizons,basis,models,minimumCases} from '../analysis/phase25-market-forecast.mjs';
 
-export function selection(target,host,model=document.createElement('select'),after=false){
+export function selection(target,host,model=document.createElement('select'),after=false,allowAll=false){
  const h=document.createElement('select');
  model.id='algorithm';
  const panel=document.createElement('div');
@@ -15,18 +15,21 @@ export function selection(target,host,model=document.createElement('select'),aft
  const note=document.createElement('span');
  panel.append(label,note);
  host.before(panel);
+ if(allowAll)model.add(new Option("모두","all"));
  for(const id of candidates)model.add(new Option(models[id],id));
  for(const n of horizons)h.add(new Option(periodLabel(n),n));
  h.id='forecastHorizon';
  const saved=sessionStorage.getItem('phase25.candidate');
  model.value=candidates.includes(saved)?saved:candidates[0];
+ if(allowAll&&sessionStorage.getItem('phase25.compareAll')!=='false')model.value='all';
  const days=Number(sessionStorage.getItem('phase25.horizon'));
  h.value=horizons.includes(days)?days:horizons[0];
  function choose(){
   target.model=model.value;target.horizon=Number(h.value);
-  sessionStorage.setItem('phase25.candidate',model.value);
+  if(allowAll)sessionStorage.setItem('phase25.compareAll',String(model.value==='all'));
+  if(model.value!=='all')sessionStorage.setItem('phase25.candidate',model.value);
   sessionStorage.setItem('phase25.horizon',h.value);
-  note.textContent='후보 · 검증 중  |  '+basis[model.value]+' 최소 '+minimumCases[h.value]+'건';
+  note.textContent=model.value==='all'?'상위 후보 비교 · 검증 중':'후보 · 검증 중  |  '+basis[model.value]+' 최소 '+minimumCases[h.value]+'건';
   target.onSelection?.();
  }
  model.onchange=h.onchange=choose;
