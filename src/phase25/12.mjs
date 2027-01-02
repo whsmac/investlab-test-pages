@@ -1,5 +1,5 @@
 import {dipLabel} from './leader-dip.mjs';
-import {firstRankSummary} from './period-leaders.mjs';
+import {firstRankSummary,firstRankOutcome,rankContrast} from './period-leaders.mjs';
 import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
 import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
@@ -110,6 +110,7 @@ export function render(root,market){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.priorBetter)el(panel,'small','발행 당시 모의 평균 오차가 종가 유지보다 작았던 '+g.priorBetter+'건 중 실제 오차가 더 컸던 경우 '+g.reversed+'건 · 당시 오차 미기록분 제외');
     if(g.dips.n)el(panel,'small','최초 만기 확인 때 저장한 중간 최저 종가 기준 · '+dipLabel(g.dips)+' · 알람 수신 이력과 별도');
     if(g.falls)el(panel,'small','실제 하락 적중 '+g.fallHits+'/'+g.falls+'건 · 오차 '+fmt(g.fallError/g.falls)+'% / 종가 유지 '+fmt(g.fallHold/g.falls)+'%');
     if(g.worst)el(panel,'small','놓친 최대 하락 '+g.worst.from+' → '+g.worst.date+' · −'+fmt(g.worst.fall)+'%');
@@ -243,6 +244,8 @@ export function render(root,market){
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));
+   const contrast=rankContrast(firstRankOutcome(r));
+   if(contrast)el(detail,'small',contrast);
    if(frozen?.rank===1&&issue.values.at(-1)>=issue.values[0]&&r.close<issue.values[0])
     el(detail,'small','기간별 1위 상승·보합 예상 후 하락 · 기준 '+fmt(issue.values[0])+' → 최초 만기 '+fmt(r.close)+' · −'+fmt(100*(1-r.close/issue.values[0]))+'%');
    const over=overshoot(issue.values[0],issue.values.at(-1),r.close);

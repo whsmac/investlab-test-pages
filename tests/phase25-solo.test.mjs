@@ -1452,13 +1452,17 @@ test('leader dip uses continuous pre-maturity closes and freezes the first low s
 import {dailyInputs} from '../src/analysis/daily-inputs.mjs';
 import {recoveryPath} from '../src/phase25/leader-dip.mjs';
 test('daily input coverage and recovery groups reconcile without pooling outcomes',()=>{
- for(const [symbol,d] of Object.entries(dailyInputs)){
-  assert.equal(Object.keys(d.usage).length,47);
-  assert.equal(d.through,archiveLeaders[symbol].asOf);
-  assert.ok(d.ready<=240&&d.ready>0);
-  for(const row of Object.values(d.usage)){
-   assert.ok(row.n+row.short<=d.ready);
-   if(row.n)assert.ok(d.from<=row.first&&row.first<=row.last&&row.last<=d.through);
+ for(const [symbol,terms] of Object.entries(dailyInputs)){
+  assert.deepEqual(terms.map(t=>t.h),[20,60,120,240]);
+  for(const d of terms.flatMap(t=>t.extended?[t,t.extended]:[t])){
+  assert.equal(d.ready+d.inputShort+d.caseShort,240);
+   assert.equal(Object.keys(d.usage).length,47);
+   assert.equal(d.through,archiveLeaders[symbol].asOf);
+   assert.ok(d.ready<=240&&d.ready>=0);
+   for(const row of Object.values(d.usage)){
+    assert.ok(row.n+row.short<=d.ready);
+    if(row.n)assert.ok(d.from<=row.first&&row.first<=row.last&&row.last<=d.through);
+   }
   }
   for(const {recovery,dips} of archiveLeaders[symbol].periods){
    assert.ok(recovery.n<=dips.breach&&recovery.relapse<=dips.caught);
@@ -1486,4 +1490,21 @@ test('first recovery after an observed dip requires an intact, still open issue'
  assert.deepEqual(outcome.recovery,recoveryPath(100,path));
  r.periodRank.rank=2;
  assert.equal(check(recovery,5).hit,false);
+});
+
+test('a saved rank keeps its own error benchmark and never scores legacy issues against newer studies',()=>{
+ const stats={h:20,n:12,hits:8,up:7,ready:true,error:3,hold:4,points:70};
+ const source={asOf:rows[0].date,ranking:[{id:'consensus',stats:{NDX:[stats]}}]};
+ const r={...record,model:models.consensus,periodRank:freezeRank('NDX',20,'consensus',record.date,source)};
+ stats.error=6;
+ assert.equal(r.periodRank.error,3);
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:100,checked:'2026-04-30T00:00:00.000Z'};
+ const alert=()=>decide({symbol:'NDX',kind:'firstRankLoss',horizon:20},{indices:new Map([['NDX',rows]])},[],new Date('2026-05-01'),[r],[receipt]);
+ assert.match(alert().reason,/모의 평균 1.000%p 작음 · 이번 최초 만기 10.000%p 큼/);
+ const [g]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([g.n,g.priorBetter,g.reversed],[1,1,1]);
+ delete r.periodRank.error;
+ assert.equal(firstRankSummary([receipt])[0].priorBetter,0);
+ assert.doesNotMatch(alert().reason,/모의 평균/);
+ assert.equal(alert().hit,true);
 });

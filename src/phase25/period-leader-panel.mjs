@@ -28,19 +28,31 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    if(shifted?.n)el(row,'small','20거래일 간격 별도 모의 · 기간 중복으로 합산 제외 · 방향 '+shifted.hits+'/'+shifted.n+'건 · 항상 상승 예상 시 '+shifted.up+'건 · 오차 '+shifted.error+'% / 종가 유지 '+shifted.hold+'%');
   }
  }
- const daily=dailyInputs[symbol];
- if(daily?.through===study.asOf&&rows.at(-1).date>=daily.through){
-  const count=Object.values(daily.usage).filter(r=>r.n).length;
-  const inputs=fold(host,'트래커 방향 합의 v3 · 1개월 모의 직접 입력 '+count+'/47개 · 최근 240거래일');
-  el(inputs,'small',daily.from+' ~ '+daily.through+' · 1.5 저장 종가와 보관 자료로 매일 재현한 추정 · 산출 '+daily.ready+'일 · 기간이 겹쳐 성과와 순위 집계에서 제외');
-  el(inputs,'small','기준 지수 포함 · 관측 쌍은 있으나 같은 출처·보고 구분의 유사사례가 부족한 날은 참고, 사용할 관측 쌍이 없는 날은 보류');
-  for(const d of trackerDefinitions){
-   const v=daily.usage[d.id];
-   const row=el(inputs,'article');
-   el(row,'strong',d.label+' · 직접 입력 '+v.n+'일');
-   if(v.n)el(row,'small','첫 입력 '+v.first+' · 마지막 입력 '+v.last);
-   if(!v.n&&archiveGaps[d.id])el(row,'small',archiveGaps[d.id]);
-   el(row,'small','참고 '+v.short+'일 · 보류 '+(daily.ready-v.n-v.short)+'일');
+ for(const primary of dailyInputs[symbol]??[]){
+  if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
+  const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
+  el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
+  for(const daily of [primary,primary.extended].filter(Boolean)){
+   const count=Object.values(daily.usage).filter(r=>r.n).length;
+   el(inputs,'strong',(daily===primary?'1.5 지수 이력':'장기 보관 지수 추가 · 별도 모의')+' · 산출 '+daily.ready+'/240일');
+   el(inputs,'small','산출 보류 · 유사사례 부족 '+daily.caseShort+'일 · 비교 가능한 지표 또는 지표군 부족 '+daily.inputShort+'일');
+   if(!daily.ready)continue;
+   const latest=trackerDefinitions.filter(d=>daily.usage[d.id].last===daily.through);
+   const current=fold(inputs,daily.through+' 당일 모의 직접 입력 '+latest.length+'/47개');
+   el(current,'small',latest.length?latest.map(d=>d.label).join(' · '):'해당 기준일 전망 산출 보류');
+   const detail=fold(inputs,'240거래일 누적 모의 직접 입력 '+count+'/47개');
+   el(detail,'small','산출일만 집계 · 기준 지수 포함 · 같은 출처와 보고 구분의 비교 이력 부족은 참고, 사용 가능한 관측 쌍 부재는 보류');
+   detail.ontoggle=()=>{
+    if(!detail.open||detail.querySelector('article'))return;
+    for(const d of trackerDefinitions){
+     const v=daily.usage[d.id];
+     const row=el(detail,'article');
+     el(row,'strong',d.label+' · 직접 입력 '+v.n+'일');
+     if(v.n)el(row,'small','첫 입력 '+v.first+' · 마지막 입력 '+v.last);
+     if(!v.n&&archiveGaps[d.id])el(row,'small',archiveGaps[d.id]);
+     el(row,'small','참고 '+v.short+'일 · 보류 '+(daily.ready-v.n-v.short)+'일');
+    }
+   };
   }
  }
  const long=archiveLeaders[symbol];

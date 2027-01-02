@@ -13,8 +13,8 @@ export function freezeRank(symbol,horizon,id,date,source=study){
  if(date<source.asOf||!['NDX','SPX'].includes(symbol))return;
  const row=periodRanks(symbol,horizon,source).find(v=>v.id===id);
  if(!row?.rank)return;
- const {rank,n,hits,points}=row;
- return {symbol,horizon,asOf:source.asOf,rank,n,hits,points};
+ const {rank,n,hits,points,error,hold,up}=row;
+ return {symbol,horizon,asOf:source.asOf,rank,n,hits,points,error,hold,up};
 }
 
 export function issuedRank(r){
@@ -26,8 +26,16 @@ export function issuedRank(r){
  return s;
 }
 
+// No reconstruction from newer studies for issues without the original figures.
+export function rankBaseline(s){
+ if(!s||![s.error,s.hold].every(v=>Number.isFinite(v)&&v>=0)||
+    !Number.isInteger(s.up)||s.up<0||s.up>s.n)return;
+ return {advantage:s.hold-s.error,up:s.up};
+}
+
 export function rankLabel(s){
- return '발행 당시 기간별 모의 '+s.rank+'위 · '+s.asOf+' 기준 · '+s.points.toFixed(3)+'점 · 방향 적중 '+s.hits+'/'+s.n+'건';
+ return '발행 당시 기간별 모의 '+s.rank+'위 · '+s.asOf+' 기준 · '+s.points.toFixed(3)+'점 · 방향 적중 '+s.hits+'/'+s.n+'건'+
+  (rankBaseline(s)?' · 항상 상승 '+s.up+'/'+s.n+'건 · 모의 평균 절대 오차율 '+s.error.toFixed(3)+'% / 종가 유지 '+s.hold.toFixed(3)+'%':'');
 }
 
 // Do not infer a leader for legacy, mixed-vintage or tied batches.

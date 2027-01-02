@@ -1,14 +1,20 @@
+import {minimumCases} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 // Count input use, never outcomes. Consecutive forecast windows overlap.
-export function dailyInputs(full,symbol,replay){
+export function dailyInputs(full,symbol,h,replay){
+ if(full.length<240)throw Error('최근 240거래일 확인');
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const usage=Object.fromEntries(trackerDefinitions.map(d=>[d.id,{n:0,short:0}]));
- let ready=0;
+ let ready=0,caseShort=0,inputShort=0;
  for(let i=full.length-240;i<full.length;i++){
   const date=full[i].date;
-  const result=replay(full.slice(0,i+1),20);
-  if(result.predicted==null)continue;
+  const result=replay(full.slice(0,i+1),h);
+  if(result.predicted==null){
+   if(result.cases<minimumCases[h])caseShort++;
+   else inputShort++;
+   continue;
+  }
   ready++;
   const ids=new Set([index]);
   for(const v of result.inputs){
@@ -23,5 +29,5 @@ export function dailyInputs(full,symbol,replay){
   }
   for(const v of result.held)if(v.date&&!ids.has(v.id)&&usage[v.id])usage[v.id].short++;
  }
- return {from:full.at(-240).date,through:full.at(-1).date,ready,usage};
+ return {h,caseShort,inputShort,from:full.at(-240).date,through:full.at(-1).date,ready,usage};
 }

@@ -1,7 +1,7 @@
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
-import {periodRanks,issuedRank} from './period-rank.mjs';
+import {periodRanks,issuedRank,rankBaseline} from './period-rank.mjs';
 import {modelRoles,inputEvidence,issuedRoles} from './model-roles.mjs';
 import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
 
@@ -39,9 +39,17 @@ export function saveLeaders(symbol,rows,items,inputIssues,preview,now=new Date()
 export function firstRankOutcome(v){
  const r=v.record;
  if(issuedRank(r)?.rank!==1||!validReceipt(v))return;
+ const baseline=rankBaseline(issuedRank(r));
  const base=r.values[0],predicted=r.values.at(-1);
  const hold=Math.abs(base-v.close),error=Math.abs(predicted-v.close);
- return {fall:100*(base-v.close)/base,decline:predicted<base,error:100*error/v.close,hold:100*hold/v.close,lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
+ return {baseline,fall:100*(base-v.close)/base,decline:predicted<base,error:100*error/v.close,hold:100*hold/v.close,lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
+}
+
+export function rankContrast(result){
+ if(!result?.baseline)return '';
+ const {advantage}=result.baseline;
+ const describe=v=>v===0?'동일':Math.abs(v).toFixed(3)+'%p '+(v>0?'작음':'큼');
+ return '종가 유지 대비 오차 · 발행 당시 모의 평균 '+describe(advantage)+' · 이번 최초 만기 '+describe(-result.excess);
 }
 
 export function firstRankSummary(list){
@@ -50,9 +58,13 @@ export function firstRankSummary(list){
   const result=firstRankOutcome(v);
   if(!result)continue;
   const r=v.record,key=JSON.stringify([r.symbol,r.horizon,r.model]);
-  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
+  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,priorBetter:0,reversed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  if(result.baseline?.advantage>0){
+   g.priorBetter++;
+   g.reversed+=Number(result.lost);
+  }
   if(v.low?.date>r.date&&v.low.date<v.date)countDip(g.dips,leaderDip(r.values[0],r.values.at(-1),v.low,v.close));
   if(result.fall>0){
    g.falls++;g.fallHits+=Number(result.decline);

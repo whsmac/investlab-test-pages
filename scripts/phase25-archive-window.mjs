@@ -97,7 +97,13 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
  if(dailyOnly){
-  report[symbol]=dailyInputs(recent,symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
+  const audit=(rows,h)=>dailyInputs(rows,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)));
+  report[symbol]=horizons.map(h=>{
+   const primary=audit(recent,h);
+   // Use the same origins and rules for the independent long-history check.
+   if(h>=120)primary.extended=audit(full,h);
+   return primary;
+  });
   continue;
  }
  if(leaders){
