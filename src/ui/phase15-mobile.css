@@ -389,3 +389,12 @@
  #il-markets-b198 #tracker-inventory>.tracker-inventory-grid{grid-template-columns:minmax(0,1fr)}
  #il-markets-b198 :is(.tracker-contract-graphs,.tracker-inventory-grid)>.mb-box{padding:12px}
 }
+
+/* Actual CSS-pixel axis floor is set by phase15-chart-labels.mjs after sizing.
+   Keep fixed-viewBox charts at their natural aspect ratio on narrow screens. */
+#il-markets-b198 .tracker-chip-window{font-size:14px;color:var(--il-ink);font-weight:650;margin:9px 0 4px}
+#il-markets-b198 .tracker-chip-window-note{font-size:13px;color:#c0cfe1;line-height:1.45;margin:5px 0}
+@media(max-width:760px){
+ #il-markets-b198 .tracker-section :is(.tracker-series,.phase15-chart) svg{width:100%;height:auto;max-height:none}
+ #il-markets-b198 .tracker-section .tracker-contract-graphs .mb-chart{height:auto;max-height:none}
+}
