@@ -1,3 +1,5 @@
+import {hostedIndexReference,publicIndexReference} from '../src/market/phase15-index-public-history.mjs';
+import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
 import {referencePlot} from '../src/phase25/reference-history.mjs';
@@ -40,6 +42,62 @@ function chartReading(id,asOf){
  }
 }
 
+// Single observations are useful evidence even when there are too few
+// points for a chart. Never carry a boundary close to the forecast date.
+export function indexBoundary(id,asOf,hosted,press){
+ if(!['dow','nasdaq','sox'].includes(id)||!validDay(asOf))return;
+ hosted??=hostedIndexReference(id,'3y');
+ press??=publicIndexReference(id,'3y');
+ if(hosted?.unit!=='pt'||press?.unit!=='pt'||!validDay(hosted.asOf))return;
+ const p=hosted.points.findLast(r=>validDay(r.date)&&r.date<asOf);
+ if(!p||Date.parse(asOf)-Date.parse(p.date)>30*86400000||p.date>hosted.asOf||
+    !Number.isFinite(p.value)||p.value<=0||!p.source||!p.sourceUrl?.startsWith('https://')||
+    !p.kind||hosted.points.filter(r=>r.date===p.date).length!==1)return;
+ const matches=press.points.filter(r=>r.date===p.date);
+ const citations=[{url:p.sourceUrl,label:p.source+' · '+p.date}];
+ const result={basis:'1.5 보관 지수 종가 · 사후 대조',kind:p.kind,date:p.date,
+  edition:hosted.asOf,timing:'최초 공개 시각 미확인 · 기준일 종가로 대체하지 않음',citations};
+ if(matches.length){
+  const [q]=matches;
+  if(matches.length!==1||!press.source||!q.sourceUrl?.startsWith('https://')||
+     q.sourceUrl===p.sourceUrl)return;
+  citations.push({url:q.sourceUrl,label:press.source+' · '+q.date});
+  if(q.value!==p.value)return {...result,status:'마감 보도 불일치 · 수치 보류'};
+ }
+ return {...result,status:matches.length?'마감 보도 일치':'FRED 단일 관측',facts:[[p.date,p.value+' pt']]};
+}
+
+// Show both citations and the magnitude of a disagreement. Neither
+// disputed value becomes the display value or a historical close.
+function disagreement(id,asOf,reading,prior){
+ const nq=id==='nasdaq100_futures';
+ const point=nq?referencePlot(id,asOf)?.samples.find(p=>p.date===reading.date):prior;
+ const other=nq?point?.crossCheck:point?.alternate;
+ if(!point||point.date!==reading.date||point.url!==reading.url||
+    !other?.source||!other.url?.startsWith('https://')||other.url===point.url||
+    !Number.isFinite(point.value)||!Number.isFinite(other.value))return;
+ const difference=Math.abs(point.value-other.value);
+ if(!difference||nq&&(difference!==other.difference||other.unit!=='pt'))return;
+ return {date:point.date,kind:'보고 · 출처별 대조',status:'불일치 · 수치 제외',
+  basis:nq?'NQ 정규장 마감 보도 · 월물·정산가 미확인':'CNN 공포·탐욕 · 공식 종가 미확인',
+  timing:nq?'공개 시각 미확인':reading.note,
+  citations:[point,other].map(p=>({label:point.date+' · '+p.source,url:p.url})),
+  facts:[['출처 간 절대 차이',difference+(nq?' pt':'점')]]};
+}
+
+// These cover a different measurement or a reconciliation. They cannot
+// replace institutional trading, a GPU offer or an ETF daily net flow.
+function separateEvidence(id,asOf){
+ if(['institutional_buying','gpu_price','btc_etf'].includes(id)){
+  const report=reportFacts(id,asOf);
+  if(!report?.citations?.length||!report.facts?.length||!report.kind||!report.timing||
+     report.citations.some(c=>!c.label||!c.url?.startsWith('https://')))return;
+  const {basis,kind,timing,citations,facts}=report;
+  return {basis,kind,timing,citations,facts,status:'별도 자료 · 모델 제외'};
+ }
+ return indexBoundary(id,asOf);
+}
+
 // This is an offline explanation of an exclusion, never a forecast input.
 // A later headline can identify the source but cannot supply the earlier value.
 export function cutoffReference(id,asOf,fx){
@@ -55,7 +113,7 @@ export function cutoffReference(id,asOf,fx){
    ids.includes('m2')&&month===null&&validDay(day)&&day<=asOf);
   const releaseOnly=receipt?{published:receipt[2],source:receipt[3],url:receipt[4],kind:'보고 일정',
    note:'관측월·발표 당시 값 미확인'}:undefined;
-  return {status:'기준일 이전 수치 보류',reason:reading.note,releaseOnly,
+  return {status:'기준일 이전 수치 보류',reason:reading.note,releaseOnly,separate:separateEvidence(id,asOf),
    later:{date:ref.date,kind:ref.kind,source:ref.source,url:ref.url,published:reading.laterEvent?.published??null}};
  }
  const {date,kind,source,url,note,event}=reading;
@@ -69,7 +127,10 @@ export function cutoffReference(id,asOf,fx){
  if(other?.source&&other.url?.startsWith('https://')){
   metadata.alternate={source:other.source,url:other.url,date,kind,checked:other.checked??null};
  }
- if(observationHeld(reading)||published>asOf)
-  return {...metadata,status:'수치 보류',reason:reading.conflict?'출처 불일치':note};
+ if(observationHeld(reading)||published>asOf){
+  const separate=['nasdaq100_futures','cnn_fear_greed'].includes(id)?
+   disagreement(id,asOf,reading,prior):separateEvidence(id,asOf);
+  return {...metadata,status:'수치 보류',separate,reason:reading.conflict?'출처 불일치':note};
+ }
  return {...metadata,status:reading.later?'이전 관측 참고':'참고',display:reading.value};
 }
