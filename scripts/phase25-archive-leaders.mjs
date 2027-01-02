@@ -1,0 +1,68 @@
+import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {downside} from '../src/phase25/downside.mjs';
+import {priorLeader} from './phase25-leader-replay.mjs';
+
+const span=5280;
+const ids=['risk','path','trend','wave','consensus'];
+const avg=(rows,k)=>rows.length?Number((rows.reduce((s,r)=>s+r[k],0)/rows.length).toFixed(3)):null;
+function describe(rows){
+ const falls=rows.filter(r=>r.actual<r.base);
+ const {hit,worst}=downside(rows);
+ return {n:rows.length,hits:rows.filter(r=>r.correct).length,up:rows.filter(r=>r.actual>r.base).length,
+  error:avg(rows,'error'),hold:avg(rows,'holdError'),falls:falls.length,hit,worst,
+  fallError:avg(falls,'error'),fallHold:avg(falls,'holdError')};
+}
+
+// Each call receives only the history ending at the origin. The realized
+// endpoint is joined after the selection, including in the warm-up period.
+export function archiveLeaders(full,symbol,consensus){
+ const start=full.length-1-span;
+ if(start<=720||full.some((r,i)=>!(r.close>0)||!Number.isFinite(r.close)||i&&r.date<=full[i-1].date))throw Error('장기 종가 확인');
+ const index=symbol==='NDX'?'nasdaq100':'sp500';
+ const periods=horizons.map(h=>{
+  const series=ids.map(id=>({id,horizon:h,samples:[]}));
+  const selected=[],usage={},wins={},allInputs={};
+  let held=0,ties=0;
+  for(let i=start-720;i+h<full.length;i+=h){
+   const history=full.slice(0,i+1),{date:asOf,close:base}=full[i];
+   const v3=consensus(history,h);
+   if(v3.inputs.some(v=>v.date>asOf||v.published>asOf||v.previousDate>=v.date))throw Error('시점 확인 '+asOf);
+   for(const row of series){
+    if(row.id==='consensus'){
+     row.predicted=v3.predicted;
+     row.inputs=[...new Set([index,...v3.inputs.map(v=>v.id)])];
+    }else{
+     const f=forecast(history,row.id,new Map(),true,h);
+     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==h))throw Error('비교 구간 확인');
+     row.predicted=f.estimates.length===h?f.estimates.at(-1).close:null;
+     row.inputs=[index];
+    }
+    row.ready=row.predicted!=null;
+    if(row.ready&&(!Number.isFinite(row.predicted)||row.predicted<=0))throw Error('전망값 확인');
+   }
+   const leaders=i<start?[]:priorLeader(series,h,full[i-720].date,asOf);
+   if(i>=start){
+    if(!leaders.length)held++;
+    if(leaders.length>1)ties++;
+   }
+   const {date,close:actual}=full[i+h];
+   for(const {id,ready,predicted,samples,inputs} of series){
+    if(!ready)continue;
+    const s={asOf,date,base,predicted,actual,correct:Math.sign(predicted-base)===Math.sign(actual-base),
+     error:100*Math.abs(predicted-actual)/actual,holdError:100*Math.abs(base-actual)/actual};
+    samples.push(s);
+    if(i<start)continue;
+    if(id==='consensus')for(const k of inputs)allInputs[k]=(allInputs[k]??0)+1;
+    if(leaders.length!==1||leaders[0].id!==id)continue;
+    selected.push(s);
+    wins[id]=(wins[id]??0)+1;
+    for(const k of inputs)usage[k]=(usage[k]??0)+1;
+   }
+  }
+  if(selected.length+held+ties!==span/h||Object.keys(allInputs).some(k=>!trackerDefinitions.some(d=>d.id===k)))throw Error('표본·지표 확인');
+  const v3=series.find(r=>r.id==='consensus').samples.filter(s=>s.asOf>=full[start].date);
+  return {h,held,ties,wins,usage,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
+ });
+ return {from:full[start].date,asOf:full.at(-1).date,periods};
+}

@@ -40,7 +40,7 @@ export function firstRankOutcome(v){
  if(issuedRank(r)?.rank!==1||!validReceipt(v))return;
  const base=r.values[0],predicted=r.values.at(-1);
  const hold=Math.abs(base-v.close),error=Math.abs(predicted-v.close);
- return {error:100*error/v.close,hold:100*hold/v.close,lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
+ return {fall:100*(base-v.close)/base,decline:predicted<base,error:100*error/v.close,hold:100*hold/v.close,lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
 }
 
 export function firstRankSummary(list){
@@ -49,9 +49,14 @@ export function firstRankSummary(list){
   const result=firstRankOutcome(v);
   if(!result)continue;
   const r=v.record,key=JSON.stringify([r.symbol,r.horizon,r.model]);
-  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
+  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  if(result.fall>0){
+   g.falls++;g.fallHits+=Number(result.decline);
+   g.fallError+=result.error;g.fallHold+=result.hold;
+   if(!result.decline&&(!g.worst||g.worst.fall<result.fall))g.worst={from:r.date,date:v.date,fall:result.fall};
+  }
   g.up+=Number(v.close>r.values[0]);
   const roles=issuedRoles(r);
   if(roles){

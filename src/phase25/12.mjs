@@ -109,6 +109,8 @@ export function render(root,market){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.falls)el(panel,'small','실제 하락 적중 '+g.fallHits+'/'+g.falls+'건 · 오차 '+fmt(g.fallError/g.falls)+'% / 종가 유지 '+fmt(g.fallHold/g.falls)+'%');
+    if(g.worst)el(panel,'small','놓친 최대 하락 '+g.worst.from+' → '+g.worst.date+' · −'+fmt(g.worst.fall)+'%');
     if(g.roleCount){
      const audit=fold(panel,'발행 당시 직접 입력 '+g.usage.size+'/47개 · 역할 기록 '+g.roleCount+'/'+g.n+'건');
      for(const [label,n] of g.usage)el(audit,'small',label+' · '+n+'/'+g.roleCount+'건');
@@ -239,12 +241,14 @@ export function render(root,market){
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));
+   if(frozen?.rank===1&&issue.values.at(-1)>=issue.values[0]&&r.close<issue.values[0])
+    el(detail,'small','기간별 1위 상승·보합 예상 후 하락 · 기준 '+fmt(issue.values[0])+' → 최초 만기 '+fmt(r.close)+' · −'+fmt(100*(1-r.close/issue.values[0]))+'%');
    const over=overshoot(issue.values[0],issue.values.at(-1),r.close);
    if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
    if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
     ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');
-   if(['firstRankLoss','recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
+   if(['firstRankDrop','firstRankLoss','recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
     receipts.open=detail.open=true;
     requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
    }

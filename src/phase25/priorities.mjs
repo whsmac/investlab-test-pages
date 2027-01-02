@@ -1,3 +1,4 @@
+import {cdxReference} from '../analysis/cdx-reference.mjs';
 import {leaderPanel} from './period-leader-panel.mjs';
 import {periodRanks} from './period-rank.mjs';
 import {lossText} from './hold-loss.mjs';
@@ -223,10 +224,16 @@ export function priorities(host,market,symbol){
    for(const [id,label] of [['cdx_ig','투자등급 · 스프레드'],['cdx_hy','하이일드 · 중간 가격']]){
     const {from,through,n:pairs}=archiveWindow.creditStats[id];
     const {available,used}=pooledStats.evidence.creditUsage[id];
+    const ref=cdxReference[id];
+    el(credit,'small',label+' · 일반 5년물 재게시 호가 '+ref.from+' ~ '+ref.through+' · '+ref.days+'일 · 계약별 자료와 방향 일치 '+ref.same+'/'+ref.n+'쌍');
     el(credit,'p',label+' · '+from+' ~ '+through+' · 보고 호가 '+pairs+'쌍');
     el(credit,'small','전망 '+n+'건 중 방향 추정 가능 '+available+'건 · 직접 입력 '+used+'건'+
      (!used?' · 유사사례의 비교 자료 부족':''));
    }
+   el(credit,'small','일반 5년물은 세부 계약과 교체 시각 미확인 · 방향 대조용 추정 · 별도 입력 제외');
+   const citation=el(credit,'a','일반 5년물 재게시 ↗ ');
+   citation.href='https://api.github.com/repos/jason-r-becker/financial-transfer-entropy/git/blobs/62d1f477c4f16b694b0bf3f102e95cbd217c0020';
+   citation.target='_blank';citation.rel='noopener noreferrer';
    el(credit,'small','같은 계약의 연속 거래일 변화만 다음 거래일에 적용 · 3월·9월 20일 교체 가정 · 최초 공표 시각 미확인 · 사후 모의 전용');
    for(const [name,path] of [
     ['DROP 투자등급','lakshmiDRIP/DROP/tree/HEAD/Daemons/Transforms/CreditCDXMarks'],

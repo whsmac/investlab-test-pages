@@ -1371,3 +1371,42 @@ test('period winner due alert requires a frozen first place and the complete liv
  delete r.periodRank;
  assert.equal(check(history).hit,false);
 });
+
+import {archiveLeaders} from '../src/analysis/archive-leaders.mjs';
+import {cdxReference} from '../src/analysis/cdx-reference.mjs';
+test('archived leaders separate excluded windows and actual declines',()=>{
+ for(const [symbol,g] of Object.entries(archiveLeaders)){
+  assert.deepEqual(g.periods.map(v=>v.h),[20,60,120,240]);
+  for(const v of g.periods){
+   assert.equal(v.n+v.held+v.ties,5280/v.h);
+   assert.equal(Object.values(v.wins).reduce((s,n)=>s+n,0),v.n);
+   assert.equal(v.consensus.usage[symbol==='NDX'?'nasdaq100':'sp500'],v.consensus.n);
+   assert.ok(v.falls>0&&v.hit<=v.falls&&v.falls+v.up<=v.n);
+   assert.ok(v.fallError>=0&&v.fallHold>0);
+  }
+ }
+ for(const v of Object.values(cdxReference))assert.ok(v.days>v.n&&v.n>v.same&&v.same>0);
+});
+test('missed declines require original first place and matching latest settlement',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:'2026-03-02',rank:1,n:12,hits:8,points:70}};
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const check=()=>decide({symbol:'NDX',kind:'firstRankDrop',horizon:20},{indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close:receipt.close}]]])},[],new Date('2026-06-01'),[r],[receipt]);
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.equal(s.falls,1);
+ assert.equal(s.worst.fall,10);
+ assert.equal(check().focusModel,r.model);
+ receipt.status='변경';
+ assert.equal(check().hit,false);
+ receipt.status='일치';
+ receipt.close=100;
+ assert.equal(check().hit,false);
+ receipt.close=90;
+ r.values=[100,...Array(20).fill(100)];
+ assert.equal(check().hit,true);
+ r.periodRank.rank=2;
+ assert.equal(check().hit,false);
+ r.periodRank.rank=1;
+ r.values=[100,...Array(20).fill(95)];
+ assert.equal(check().hit,false);
+ assert.equal(firstRankSummary([receipt])[0].fallHits,1);
+});

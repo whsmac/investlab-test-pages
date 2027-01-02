@@ -1,3 +1,4 @@
+import {archiveLeaders} from '../analysis/archive-leaders.mjs';
 import {leaderReplay} from '../analysis/leader-replay.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -23,6 +24,24 @@ export function leaderPanel(host,symbol,rows,market){
    for(const d of trackerDefinitions)if(v.usage[d.id])el(detail,'small',d.label+' · '+v.usage[d.id]+'/'+v.n+'건 직접 입력');
    const shifted=leaderReplay.rolling[symbol].find(r=>r.h===v.h);
    if(shifted?.n)el(row,'small','20거래일 간격 별도 모의 · 기간 중복으로 합산 제외 · 방향 '+shifted.hits+'/'+shifted.n+'건 · 항상 상승 예상 시 '+shifted.up+'건 · 오차 '+shifted.error+'% / 종가 유지 '+shifted.hold+'%');
+  }
+ }
+ const long=archiveLeaders[symbol];
+ if(long?.asOf===study.asOf&&rows.at(-1).date>=long.asOf){
+  const history=fold(host,'장기 보관 자료 · 5개 후보의 하락 구간 검증');
+  el(history,'small',long.from+' ~ '+long.asOf+' · 1990년 이후 지수 이력과 1.5 저장 종가 · 사후 추정 · 실제 발행 및 순위 배점 제외');
+  el(history,'small','변동성·낙폭, 지수 경로 유사사례, 지수 추세, 파동 분석, 보관 지표를 사용한 v3 중 직전 720거래일의 만기 성과로 단독 1위를 골랐습니다. 하락 여부는 예측 후 판정합니다.');
+  for(const v of long.periods){
+   const row=el(history,'article');
+   el(row,'strong',periodLabel(v.h)+' · 하락 적중 '+v.hit+'/'+v.falls+'건');
+   el(row,'p','하락 구간 평균 절대 오차율 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
+   el(row,'small','전체 방향 '+v.hits+'/'+v.n+'건 · 항상 상승 '+v.up+'건 · 오차 '+v.error+'% / 종가 유지 '+v.hold+'% · 공동 선두·보류 제외 '+(v.held+v.ties)+'건');
+   if(v.worst)el(row,'small','놓친 최대 하락 '+v.worst.asOf+' → '+v.worst.date+' · 전망 +'+fmt(v.worst.forecast)+'% / 실제 −'+fmt(v.worst.drop)+'%');
+   const detail=fold(row,'선택 횟수와 v3의 직접 입력 '+Object.keys(v.consensus.usage).length+'/47개');
+   el(detail,'p',Object.entries(v.wins).map(([id,n])=>models[id]+' '+n+'건').join(' · '));
+   const c=v.consensus;
+   el(detail,'small','v3 산출 전체 '+c.n+'건 중 하락 적중 '+c.hit+'/'+c.falls+'건 · 선두 선정 여부와 별도 · 누적 입력 횟수');
+   for(const d of trackerDefinitions)if(c.usage[d.id])el(detail,'small',d.label+' · '+c.usage[d.id]+'/'+c.n+'건');
   }
  }
  const box=fold(host,'기간별 모의 1위 · 네 기간 전망과 47개 지표');
