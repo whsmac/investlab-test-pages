@@ -1295,6 +1295,48 @@ function retrospectiveQqqFact(data,t,identity){
 // reviewed 2027-01-02. Existing 12/31 endpoints retained, no new time series.
 const longCloseFacts=Object.freeze({
  '2026-06-30':Object.freeze({
+  A:[132.83,'https://www.quantellect.ai/us/stocks/nyse/a'],
+  ADM:[76.4,'https://finance.yahoo.com/quote/ADM/history/?p=ADM'],
+  AIG:[74.53,'https://www.quantellect.ai/us/stocks/nyse/aig'],
+  APD:[293.18,'https://ca.finance.yahoo.com/quote/APD/history/'],
+  AZO:[3195.94,'https://www.quantellect.ai/us/stocks/nyse/azo'],
+  BIIB:[216.06,'https://finance-nimbus-production.finance.yahoo.com/quote/BIIB/history/'],
+  CARR:[73.35,'https://finance-nimbus-production.finance.yahoo.com/quote/CARR/history/'],
+  CCL:[28.57,'https://www.quantellect.ai/us/stocks/nyse/ccl'],
+  CL:[91.68,'https://www.quantellect.ai/us/stocks/nyse/cl'],
+  CVNA:[65.82,'https://www.quiverquant.com/stock/CVNA/historical-prices/'],
+  DHI:[162.88,'https://www.quantellect.ai/us/stocks/nyse/dhi'],
+  DLR:[179.58,'https://ca.finance.yahoo.com/quote/DLR/history/'],
+  ED:[110.63,'https://finance.yahoo.com/quote/ED/history/'],
+  EME:[829.88,'https://finance.yahoo.com/quote/EME/history/'],
+  ETR:[114.86,'https://ca.finance.yahoo.com/quote/ETR/history/'],
+  FERG:[237.33,'https://quantellect.ai/us/stocks/nyse/ferg'],
+  FITB:[56.37,'https://finance.yahoo.com/quote/FITB/history/'],
+  FIX:[1981.95,'https://quantellect.ai/us/stocks/nyse/fix'],
+  HBAN:[17.73,'https://www.quiverquant.com/stock/HBAN/historical-prices/'],
+  HIG:[132.52,'https://quantellect.ai/us/stocks/nyse/hig'],
+  IBKR:[87.04,'https://ca.finance.yahoo.com/quote/IBKR/history/'],
+  ILMN:[175.83,'https://www.quantellect.ai/us/stocks/nasdaq/ilmn'],
+  IQV:[193.22,'https://quantellect.ai/us/stocks/nyse/iqv'],
+  IRM:[126.31,'https://finance.yahoo.com/quote/IRM/history/?p=IRM'],
+  KMB:[109.77,'https://finance.yahoo.com/quote/KMB/history/?ltr=1'],
+  MTB:[238.01,'https://quantellect.ai/us/stocks/nyse/mtb'],
+  NTAP:[154.76,'https://ca.finance.yahoo.com/quote/NTAP/history/'],
+  OXY:[48.57,'https://www.quiverquant.com/stock/OXY/historical-prices/'],
+  PEG:[81.16,'https://quantellect.ai/us/stocks/nyse/peg'],
+  PRU:[107.93,'https://www.quantellect.ai/us/stocks/nyse/pru'],
+  PSA:[318.31,'https://ca.finance.yahoo.com/quote/PSA/history/'],
+  RMD:[194.88,'https://finance.yahoo.com/quote/RMD/history/?ltr=1'],
+  SYY:[83.58,'https://quantellect.ai/us/stocks/nyse/syy'],
+  UAL:[135.99,'https://finance.yahoo.com/quote/UAL/history/?ltr=1'],
+  VEEV:[177.47,'https://quantellect.ai/us/stocks/nyse/veev'],
+  VMC:[295.01,'https://ca.finance.yahoo.com/quote/VMC/history/'],
+  WEC:[116.77,'https://ca.finance.yahoo.com/quote/WEC/history/'],
+  XYZ:[76.0,'https://quantellect.ai/us/stocks/nyse/xyz'],
+  YUM:[159.86,'https://finance-nimbus-production.finance.yahoo.com/quote/YUM/history/'],
+  P:[78.79,'https://www.investors.com/news/technology/everpure-stock-jumps-after-report-of-jana-partners/'],
+  D:[68.29,'https://www.marketwatch.com/data-news/dominion-energy-inc-stock-underperforms-tuesday-when-compared-to-competitors-898961f8-f6e0af2eaa68'],
+  F:[13.9,'https://www.stockquote.io/stocks/F/history?page=6'],
   PSX:[169.05,'https://sg.finance.yahoo.com/quote/PSX/history/'],
   WM:[222.88,'https://ca.finance.yahoo.com/quote/WM/history/'],
   RCL:[317.53,'https://ca.finance.yahoo.com/quote/RCL/history/'],
@@ -1463,6 +1505,28 @@ const longCloseFacts=Object.freeze({
   ASX:[45.12,'https://finance.yahoo.com/quote/ASX/history/' ]
  }),
  '2025-12-31':Object.freeze({
+  AME:[205.31,'https://www.macrotrends.net/stocks/charts/AME/ametek/stock-price-history'],
+  APD:[247.02,'https://www.gngresearch.com/stock/APD/chart/'],
+  BXP:[67.48,'https://www.macrotrends.net/stocks/charts/BXP/bxp/stock-price-history'],
+  CPT:[110.08,'https://www.macrotrends.net/stocks/charts/CPT/camden-property-trust/stock-price-history'],
+  D:[58.59,'https://www.macrotrends.net/stocks/charts/D/dominion-energy/stock-price-history'],
+  ED:[99.32,'https://www.macrotrends.net/stocks/charts/ED/consolidated-edison-inc/stock-price-history'],
+  EW:[85.25,'https://www.gngresearch.com/stock/EW/chart/'],
+  FITB:[46.81,'https://www.gngresearch.com/stock/FITB/chart/'],
+  HII:[340.07,'https://www.macrotrends.net/stocks/charts/HII/huntington-ingalls-industries/stock-price-history'],
+  IQV:[225.41,'https://www.gngresearch.com/stock/IQV/chart/'],
+  KR:[62.48,'https://www.macrotrends.net/stocks/charts/KR/kroger/stock-price-history'],
+  NDSN:[240.43,'https://www.macrotrends.net/stocks/charts/NDSN/nordson/stock-price-history'],
+  PEG:[80.3,'https://www.macrotrends.net/stocks/charts/PEG/public-service-enterprise-group/stock-price-history'],
+  PSA:[259.5,'https://www.macrotrends.net/stocks/charts/PSA/public-storage/stock-price-history'],
+  STT:[129.01,'https://www.gngresearch.com/stock/STT/chart/'],
+  SYY:[73.69,'https://www.macrotrends.net/stocks/charts/SYY/sysco/stock-price-history'],
+  TRGP:[184.5,'https://www.gngresearch.com/stock/TRGP/chart/'],
+  UAL:[111.82,'https://www.macrotrends.net/stocks/charts/UAL/united-airlines-holdings-inc/stock-price-history'],
+  XYZ:[65.09,'https://www.gngresearch.com/stock/XYZ/chart/'],
+  YUM:[151.28,'https://www.gngresearch.com/stock/YUM/chart/'],
+  P:[67.01,'https://www.macrotrends.net/stocks/charts/P/everpure/stock-price-history'],
+  F:[13.12,'https://finance.yahoo.com/quote/F/history/?frequency=1mo&period1=1606780800&period2=1767225600'],
   MCO:[510.85,'https://www.macrotrends.net/stocks/charts/MCO/moodys/stock-price-history'],
   O:[56.37,'https://www.macrotrends.net/stocks/charts/O/realty-income/stock-price-history'],
   PRU:[112.88,'https://www.macrotrends.net/stocks/charts/PRU/prudential-financial/stock-price-history'],
@@ -1734,6 +1798,25 @@ const longCloseFacts=Object.freeze({
   MRK:[105.26,'https://ca.finance.yahoo.com/quote/MRK/history/']
  }),
  '2023-12-29':Object.freeze({
+  APD:[273.8,'https://www.macrotrends.net/stocks/charts/APD/air-products-and-chemicals/stock-price-history'],
+  BXP:[70.17,'https://www.macrotrends.net/stocks/charts/BXP/bxp/stock-price-history'],
+  CPT:[99.29,'https://www.macrotrends.net/stocks/charts/CPT/camden-property-trust/stock-price-history'],
+  EW:[76.25,'https://www.macrotrends.net/stocks/charts/EW/edwards-lifesciences/stock-price-history'],
+  FITB:[34.49,'https://www.gngresearch.com/stock/FITB/chart/'],
+  HII:[259.64,'https://www.macrotrends.net/stocks/charts/HII/huntington-ingalls-industries/stock-price-history'],
+  IQV:[231.38,'https://www.gngresearch.com/stock/IQV/chart/'],
+  KR:[45.71,'https://www.macrotrends.net/stocks/charts/KR/kroger/stock-price-history'],
+  NDSN:[264.16,'https://www.macrotrends.net/stocks/charts/NDSN/nordson/stock-price-history'],
+  STT:[77.46,'https://www.gngresearch.com/stock/STT/chart/'],
+  SYY:[73.13,'https://www.macrotrends.net/stocks/charts/SYY/sysco/stock-price-history'],
+  TRGP:[86.87,'https://www.gngresearch.com/stock/TRGP/chart/'],
+  UAL:[41.26,'https://www.macrotrends.net/stocks/charts/UAL/united-airlines-holdings-inc/stock-price-history'],
+  VTR:[49.84,'https://www.macrotrends.net/stocks/charts/VTR/ventas/stock-price-history'],
+  XYZ:[77.35,'https://www.gngresearch.com/stock/XYZ/chart/'],
+  YUM:[130.66,'https://www.gngresearch.com/stock/YUM/chart/'],
+  P:[35.66,'https://investingdata.com/stocks/p/prices/market-cap'],
+  D:[47.0,'https://www.macrotrends.net/stocks/charts/D/dominion-energy/stock-price-history'],
+  PEG:[61.15,'https://www.kurzy.cz/akcie/public-service-enterprise-group-inc-PEG/202312'],
   MCO:[390.56,'https://www.macrotrends.net/stocks/charts/MCO/moodys/stock-price-history'],
   O:[57.42,'https://www.macrotrends.net/stocks/charts/O/realty-income/stock-price-history'],
   PRU:[103.71,'https://www.macrotrends.net/stocks/charts/PRU/prudential-financial/stock-price-history'],
@@ -2561,6 +2644,11 @@ const longListingBoundaries=Object.freeze({
  FER:['2024-05-09','https://www.sec.gov/Archives/edgar/data/1468522/000110465924059121/tm2326351d24_ex99-1.htm']
 });
 const longBasisBoundaries=Object.freeze({
+ WDC:['2025-02-21','Sandisk 분사 전후 동일 기준 미확인','https://www.sec.gov/Archives/edgar/data/106040/000162828026004207/wdc-20260102.htm'],
+ CMCSA:['2026-01-02','Versant 분사 전후 동일 기준 미확인','https://cmcsa.gcs-web.com/news-releases/news-release-details/comcast-announces-completion-separation-versant-media-group-inc'],
+ VMRK:['2026-08-17','EQR·AVB 합병 전후 동일 기준 미확인','https://investors.vivmarkresidential.com/news-events/press-releases/detail/119/vivmark-residential-reports-third-quarter-2026-results-and-provides-fourth-quarter-and-full-year-2026-guidance'],
+ ILMN:['2024-06-24','GRAIL 분사 전후 동일 기준 미확인','https://www.illumina.com/company/news-center/press-releases/press-release-details.html?newsid=7881'],
+ FLEX:['2027-01-04','Axiom 권리락·분사 예정일 전후 동일 기준 미확인','https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-947'],
  FDX:['2026-06-01','FedEx Freight 분사 전후 동일 기준 미확인','https://investors.fedex.com/news-and-events/investor-news/investor-news-details/2026/FedEx-Completes-Spin-Off-of-FedEx-Freight/default.aspx'],
  BDX:['2026-02-09','Biosciences & Diagnostic Solutions 분사 전후 동일 기준 미확인','https://www.sec.gov/Archives/edgar/data/10795/000119312526042827/d104936dex991.htm'],
  CMI:['2024-03-18','Atmus 분할 전후 동일 기준 미확인','https://investor.cummins.com/sec-filings/all-sec-filings/content/0000026172-24-000019/cmi2024q18-kex99.htm'],
@@ -2595,6 +2683,23 @@ export function supplementFilingPrices(data,trends){
   const tile={...t,...identity,...(renamed?{change:null,baselineClose:null,priceClose:null,priceSourceUrl:null,baselinePriceSourceUrl:null,priceEvidence:null}: {})};
   // Across the SKYD/WBD corporate action, do not create a continuous price-return pair.
   if(identity.formerTicker==='PSKY'&&validDay(baseline)&&baseline<identity.symbolEffective)return tile;
+  // XOM 2026-07-01 redomiciliation: SEC 10-Q confirms a 1:1 exchange,
+  // unchanged percentage ownership and continuing NYSE XOM symbol.
+  // Retain the identity boundary for all other paths; recover only the
+  // exact filed row and trusted, same-basis, exact-date primary pair.
+  if(identity.ticker==='XOM'&&originalAnnualLink(data,t)?.ticker==='XOM'&&tile.notBefore==='2026-07-01'&&validDay(baseline)&&validDay(current)&&baseline<tile.notBefore&&current>=tile.notBefore&&data.priceBasis==='unadjusted_close'&&trends?.source==='Yahoo Finance'&&validDay(trends.generatedOn)&&trends.generatedOn>=current&&trends.series instanceof Map&&trends.stale instanceof Set&&!trends.stale.has('XOM')){
+   const rows=trends.series?.get('XOM');
+   if(Array.isArray(rows)&&rows.length>=2&&rows.every((r,i)=>validDay(r.date)&&r.date<=trends.generatedOn&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date))){
+    const b=rows.find(r=>r.date===current)?.close,existing=rows.find(r=>r.date===baseline);
+    const fromAnnual=!existing&&baseline==='2023-12-29'&&current==='2026-12-31'&&Math.abs(b-163.73)<0.005;
+    const a=existing?.close??(fromAnnual?99.98:null);
+    if(a>0&&b>0){
+     const url='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
+     const group=sourceCounts.get(url)||{count:0,label:'1단계 Yahoo 종가 · XOM 1:1 전환 확인'};group.count++;sourceCounts.set(url,group);
+     return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl:fromAnnual?'https://www.macrotrends.net/stocks/charts/XOM/exxonmobil-holdings/stock-price-history':url,priceGeneratedOn:trends.generatedOn,priceCheckedOn:'2027-01-02',priceCrossCheck:{note:'1:1 지주회사 전환·동일 보유 지분 및 XOM 티커 유지 (2026-07-01, SEC 10-Q)',url:'https://www.sec.gov/Archives/edgar/data/34088/000003408826000093/xom-20260630.htm'},priceEvidence:fromAnnual?'보고/별도 시작 종가 · 1단계 Yahoo 종료가':'1단계 Yahoo 기존 종가 재사용'};
+    }
+   }
+  }
   const qqqFact=retrospectiveQqqFact(data,t,identity)||retrospectiveSharedFact(data,t,identity);
   const listing=listingMissing(identity.ticker,baseline,current);if(listing)return {...tile,...listing};
   const missingBasis=longBasisMissing(identity.ticker,baseline,current,tile);if(missingBasis)return {...tile,...missingBasis};
@@ -2630,7 +2735,7 @@ export function supplementFilingPrices(data,trends){
   if(!primary&&current==='2026-12-31'&&lateCloseFacts[ticker]){
    const fact=lateCloseFacts[ticker],i=lateCloseDates.indexOf(baseline);
    if(qqqFact){
-    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='IBKR'&&baseline==='2023-12-29'?{note:'4:1 분할 반영 종가 (2025-06-18, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1381197/000138119725000043/ikr-8k_20250331er.htm'}:ticker==='ARM'&&baseline==='2023-12-29'?{note:'미국 ADS 분기말 종가 75.15 SEC 공개 증권신고서·StatMuse 일별 값 일치 (Digrin 75.14와 0.01 차이)',url:'https://www.statmuse.com/money/ask/arm-stock-price-december-2023'}:ticker==='CVNA'&&baseline<='2025-12-31'?{note:'5:1 분할 반영 종가 (2026-05-08, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm'}:ticker==='NOW'&&baseline==='2023-12-29'?{note:'5:1 분할 반영 종가 (2025-12-18, 발행사 공시)',url:'https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx'}:ticker==='MRSH'&&baseline<='2025-12-31'?{note:'MMC → MRSH 단순 티커 변경 (2026-01-14, 발행사 공지)',url:'https://www.marsh.com/en/corp/about/news/marsh-mclennan-to-change-nyse-symbol-to-mrsh.html'}:ticker==='TEL'&&baseline==='2023-12-29'?{note:'1:1 법인 소재지 변경 (2024-09-30, 발행사 공지)',url:'https://www.te.com/en/about-te/news-center/corporate-news/2024/2024-09-30-te-connectivity-completes-change-in-place-of-incorporation-to-ireland.html'}:ticker==='BKNG'&&baseline<='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='KLAC'&&baseline<='2025-12-31'?{note:'10:1 분할 반영 종가 (2026-06-12, 발행사 공시)',url:'https://ir.kla.com/sec-filings/all-sec-filings/content/0000319201-26-000034/klac-20260930.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
+    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='P'&&baseline<='2025-12-31'?{note:'PSTG → P 티커 변경 · 동일 CUSIP (2026-04, 발행사 공시)',url:'https://www.everpuredata.com/company/newsroom/press-releases/everpure-to-change-ticker-symbol.html'}:ticker==='XYZ'&&baseline==='2023-12-29'?{note:'SQ → XYZ 티커 변경 (2025-01, 발행사 발표)',url:'https://www.nasdaq.com/press-release/block-announces-ticker-symbol-change-xyz-report-fourth-quarter-results-2025-01-09'}:ticker==='IBKR'&&baseline==='2023-12-29'?{note:'4:1 분할 반영 종가 (2025-06-18, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1381197/000138119725000043/ikr-8k_20250331er.htm'}:ticker==='ARM'&&baseline==='2023-12-29'?{note:'미국 ADS 분기말 종가 75.15 SEC 공개 증권신고서·StatMuse 일별 값 일치 (Digrin 75.14와 0.01 차이)',url:'https://www.statmuse.com/money/ask/arm-stock-price-december-2023'}:ticker==='CVNA'&&baseline<='2025-12-31'?{note:'5:1 분할 반영 종가 (2026-05-08, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm'}:ticker==='NOW'&&baseline==='2023-12-29'?{note:'5:1 분할 반영 종가 (2025-12-18, 발행사 공시)',url:'https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx'}:ticker==='MRSH'&&baseline<='2025-12-31'?{note:'MMC → MRSH 단순 티커 변경 (2026-01-14, 발행사 공지)',url:'https://www.marsh.com/en/corp/about/news/marsh-mclennan-to-change-nyse-symbol-to-mrsh.html'}:ticker==='TEL'&&baseline==='2023-12-29'?{note:'1:1 법인 소재지 변경 (2024-09-30, 발행사 공지)',url:'https://www.te.com/en/about-te/news-center/corporate-news/2024/2024-09-30-te-connectivity-completes-change-in-place-of-incorporation-to-ireland.html'}:ticker==='BKNG'&&baseline<='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='KLAC'&&baseline<='2025-12-31'?{note:'10:1 분할 반영 종가 (2026-06-12, 발행사 공시)',url:'https://ir.kla.com/sec-filings/all-sec-filings/content/0000319201-26-000034/klac-20260930.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
    }else if(i>=0&&i<3){
     // If we already have a 12/24 close, require agreement and reuse it.
     const saved=prices[ticker]?.[dates.indexOf(baseline)];

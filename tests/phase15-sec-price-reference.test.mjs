@@ -404,3 +404,37 @@ test('ARM exact ADS period-end SEC report resolves the cent conflict; late listi
  for(const [ticker,start,end] of [['SNPS',514.91,405.27],['TMUS',160.33,168.82]]){const t=three.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);}
  assert.equal(view('SPY','3y','2023-12-29').tiles.find(t=>t.ticker==='IBKR').baselineClose,20.725);
 });
+
+test('verified XOM one-to-one holding-company transition permits exact primary close reuse only',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const rows=[{date:'2025-12-31',close:120.34},{date:'2026-06-30',close:136.72},{date:'2026-07-01',close:136.28},{date:'2026-12-31',close:163.73}];
+ const p=prices({generatedOn:'2027-01-01',series:new Map([['XOM',rows]])});
+ const d=secFilingView('SPY',{now:today});
+ const view=(period,baseline,source=p,filing=d)=>supplementFilingPrices(referenceSecPrices(filing,null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}}),source);
+ for(const [period,date,start] of [['6m','2026-06-30',136.72],['1y','2025-12-31',120.34],['3y','2023-12-29',99.98]]){
+  const t=view(period,date).tiles.find(t=>t.ticker==='XOM');
+  assert.equal(t.baselineClose,start);assert.equal(t.priceClose,163.73);assert.equal(t.change,(163.73/start-1)*100);assert.match(t.priceCrossCheck.note,/1:1/);
+ }
+ for(const patch of [{source:'other'},{generatedOn:'2026-12-30'},{stale:new Set(['XOM'])},{stale:undefined},{series:new Map([['XOM',[...rows.slice(0,-1),{date:'2026-12-31',close:163.74}]]])}]){
+  assert.equal(view('3y','2023-12-29',{...p,...patch}).tiles.find(t=>t.ticker==='XOM').change,null);
+ }
+ const xomLine=view('6m','2026-06-30').tiles.find(t=>t.ticker==='XOM').line;
+ assert.equal(view('6m','2026-06-30',p,{...d,version:'other'}).tiles.find(t=>t.line===xomLine).change,null);
+ const flex=view('1m','2026-11-30',null).tiles.find(t=>t.ticker==='FLEX');
+ assert.equal(flex.baselineClose,75.27);assert.equal(flex.priceClose,85.97);
+});
+
+test('third long-period gap pass retains existing close and exact corporate-action exclusions',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=(period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView('SPY',{now:today}),null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}}));
+ const six=view('6m','2026-06-30');
+ for(const [ticker,start] of [['APD',293.18],['A',132.83],['F',13.90],['P',78.79]]){
+  const t=six.tiles.find(t=>t.ticker===ticker);assert.equal(t.baselineClose,start);assert.ok(Number.isFinite(t.change));assert.ok(t.baselinePriceSourceUrl.startsWith('https://'));
+ }
+ const one=view('1y','2025-12-31'),three=view('3y','2023-12-29');
+ for(const [v,ticker,reason] of [[one,'CMCSA',/Versant/],[three,'WDC',/Sandisk/],[three,'ILMN',/GRAIL/],[six,'VMRK',/합병/]]){
+  const t=v.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null);assert.match(t.priceUnavailableReason,reason);
+ }
+});
