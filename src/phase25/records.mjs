@@ -11,7 +11,7 @@ import {interimLow,recoveredSummary} from './interim-loss.mjs';
 import {downside} from './downside.mjs';
 import {trendAnchor} from './issue-trend.mjs';
 import {worstMiss} from './direction-balance.mjs';
-import {modelRoles,inputEvidence,freezeRoles} from './model-roles.mjs';
+import {modelRoles,inputEvidence,freezeRoles,issuedRoles} from './model-roles.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
 import {issuedValue} from './public-inputs.mjs';
 import {validStability} from './year-stability.mjs';
@@ -68,12 +68,36 @@ function receiptTimes(saved){
  }
  return times;
 }
+// Freeze one role per stable tracker id. No reconstruction from current inputs.
+// Sorting makes display order and the order of restored groups irrelevant.
+const roleIds=trackerDefinitions.map(v=>v.id).sort();
+const roleCode={'직접 입력':'D','참고':'R','보류':'H'};
+function issuedRoleCode(r){
+ const rows=issuedRoles(r);
+ if(!rows)return null;
+ const byId=new Map(rows.map(v=>[v.id,roleCode[v.role]]));
+ return roleIds.map(id=>byId.get(id)).join('');
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  for(const time of times.get(issueGroup(r))??[]){
   if(time!==r.created)differences.push({label:'발행 시각',saved:time,current:r.created});
  }
  // Older receipts have no independent copy. Never reconstruct it on restore.
+ if(receipt?.issueRoles!==undefined){
+  const prior=receipt.issueRoles,current=issuedRoleCode(r);
+  if(typeof prior!=='string'||prior.length!==roleIds.length||/[^DRH]/.test(prior))
+   differences.push({label:'최초 지표 역할 형식 확인 필요'});
+  else if(!current)differences.push({label:'발행 당시 47개 지표 역할 확인 필요'});
+  else if(prior!==current){
+   const name={D:'직접 입력',R:'참고',H:'보류'};
+   roleIds.forEach((id,i)=>{
+    if(prior[i]===current[i])return;
+    const label=trackerDefinitions.find(d=>d.id===id).label;
+    differences.push({label:'발행 지표 역할 변경 · '+label,saved:name[prior[i]],current:name[current[i]]});
+   });
+  }
+ }
  const pair=receipt?.issuePrices;
  if(pair!==undefined){
   if(!Array.isArray(pair)||pair.length!==2||!pair.every(price))differences.push({label:'발행값 형식 확인 필요'});
@@ -484,13 +508,15 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    }else if(last?.i===r.horizon&&last.date===old.date){
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
+   if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
    if(old.issuePrices)results[id].issuePrices=old.issuePrices;
    changed=true;
   }
   if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
-   results[id]={interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   const issueRoles=issuedRoleCode(r);
+   results[id]={...(issueRoles?{issueRoles}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
@@ -523,7 +549,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const interim=validInterim(r,frozen.interim)?frozen.interim:null;
   const current=interim&&interimErrors(r,points);
   const changedInterim=current&&Object.keys(current).some(k=>current[k]!==interim[k])?current:null;
-  list.push({record:r,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  list.push({record:r,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));

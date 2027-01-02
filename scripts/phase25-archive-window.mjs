@@ -14,7 +14,7 @@ import {creditArchive} from './phase25-cdx-history.mjs';
 import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
 import {chipPairs,waferHistory,dramMonths} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
-import {forwardPairs,monthlyNdx,monthlySpx} from './phase25-forward-pe.mjs';
+import {forwardPairs,monthlyNdx,monthlySpx,replayWithMonthly} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
@@ -140,7 +140,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   continue;
  }
  if(calendar){
-  report[symbol]=(rotate?shiftedCalendars:commonCalendar)(full,symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
+  report[symbol]=(rotate?shiftedCalendars:commonCalendar)(full,symbol,(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay));
   continue;
  }
  if(offsets){
@@ -148,7 +148,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   continue;
  }
  if(replays){
-  replays.set(symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
+  replays.set(symbol,(history,h)=>{
+   const chosen=atOrigin(scoped,history.at(-1).date);
+   return replayWithMonthly(history,h,chosen,monthly,replay);
+  });
   continue;
  }
  if(dailyOnly){

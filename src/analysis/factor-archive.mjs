@@ -63,9 +63,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 84,
-              "error": 3.9811,
+              "error": 3.977,
               "fallHits": 5,
-              "fallError": 4.9336,
+              "fallError": 4.9337,
               "audit": {
                 "calls": 15,
                 "flat": 0,
@@ -221,7 +221,7 @@ export const factorArchive={
             "fed_treasuries": 96,
             "bank_reserves": 96,
             "tga": 96,
-            "sp500_forward_pe": 48,
+            "sp500_forward_pe": 77,
             "cpi_headline": 55,
             "cpi_core": 55,
             "btc": 72
@@ -233,7 +233,7 @@ export const factorArchive={
             "tga": 41,
             "fed_treasuries": 41,
             "cdx_ig": 10,
-            "sp500_forward_pe": 84,
+            "sp500_forward_pe": 55,
             "nasdaq100_forward_pe": 20,
             "cpi_headline": 26,
             "cpi_core": 26,
@@ -396,9 +396,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 33,
-              "error": 6.1535,
+              "error": 6.1528,
               "fallHits": 0,
-              "fallError": 9.1783,
+              "fallError": 9.1735,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -522,7 +522,7 @@ export const factorArchive={
             "cpi_headline": 20,
             "cpi_core": 20,
             "fed_assets": 27,
-            "sp500_forward_pe": 10,
+            "sp500_forward_pe": 17,
             "btc": 16
           },
           "short": {
@@ -533,7 +533,7 @@ export const factorArchive={
             "fed_treasuries": 16,
             "nasdaq100_forward_pe": 5,
             "cdx_ig": 4,
-            "sp500_forward_pe": 35,
+            "sp500_forward_pe": 28,
             "cpi_headline": 9,
             "cpi_core": 9,
             "fed_target_range": 15,
@@ -775,7 +775,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 8.754,
+              "error": 8.7539,
               "fallHits": 0,
               "fallError": 11.4218,
               "audit": {
@@ -817,7 +817,7 @@ export const factorArchive={
             "bank_reserves": 11,
             "tga": 11,
             "btc": 4,
-            "sp500_forward_pe": 2
+            "sp500_forward_pe": 4
           },
           "short": {
             "btc": 19,
@@ -827,7 +827,7 @@ export const factorArchive={
             "fed_treasuries": 12,
             "nasdaq100_forward_pe": 6,
             "cdx_ig": 2,
-            "sp500_forward_pe": 20,
+            "sp500_forward_pe": 18,
             "cpi_headline": 5,
             "cpi_core": 5,
             "fed_target_range": 8,
@@ -1298,20 +1298,20 @@ export const factorArchive={
             },
             {
               "id": "consensus",
-              "hits": 86,
-              "error": 2.9724,
+              "hits": 85,
+              "error": 2.9723,
               "fallHits": 1,
-              "fallError": 3.7717,
+              "fallError": 3.772,
               "audit": {
-                "calls": 6,
+                "calls": 7,
                 "flat": 0,
                 "up": 90,
-                "upHits": 85,
+                "upHits": 84,
                 "none": 0,
                 "minority": 48,
                 "peak": 0.5388502602682472
               },
-              "better": 83
+              "better": 82
             },
             {
               "id": "macro",
@@ -1409,7 +1409,7 @@ export const factorArchive={
             "bank_reserves": 58,
             "tga": 58,
             "btc": 37,
-            "sp500_forward_pe": 25
+            "sp500_forward_pe": 44
           },
           "short": {
             "pce_headline": 6,
@@ -1421,7 +1421,7 @@ export const factorArchive={
             "fed_treasuries": 80,
             "nasdaq100_forward_pe": 46,
             "cdx_ig": 10,
-            "sp500_forward_pe": 108,
+            "sp500_forward_pe": 89,
             "wti": 4,
             "nasdaq100_futures": 4,
             "m2": 4,
@@ -1634,9 +1634,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 34,
-              "error": 4.7019,
+              "error": 4.7018,
               "fallHits": 0,
-              "fallError": 6.2568,
+              "fallError": 6.2571,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1710,7 +1710,7 @@ export const factorArchive={
             "bank_reserves": 16,
             "tga": 16,
             "btc": 7,
-            "sp500_forward_pe": 7
+            "sp500_forward_pe": 10
           },
           "short": {
             "btc": 40,
@@ -1720,7 +1720,7 @@ export const factorArchive={
             "fed_treasuries": 31,
             "nasdaq100_forward_pe": 14,
             "cdx_ig": 4,
-            "sp500_forward_pe": 38,
+            "sp500_forward_pe": 35,
             "cpi_headline": 10,
             "cpi_core": 10,
             "fed_target_range": 15,
@@ -1962,7 +1962,7 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 6.252,
+              "error": 6.2507,
               "fallHits": 0,
               "fallError": 7.0017,
               "audit": {
@@ -2003,7 +2003,7 @@ export const factorArchive={
             "fed_treasuries": 8,
             "bank_reserves": 8,
             "tga": 8,
-            "sp500_forward_pe": 3,
+            "sp500_forward_pe": 5,
             "btc": 3
           },
           "short": {
@@ -2014,7 +2014,7 @@ export const factorArchive={
             "fed_treasuries": 15,
             "nasdaq100_forward_pe": 9,
             "cdx_ig": 2,
-            "sp500_forward_pe": 19,
+            "sp500_forward_pe": 17,
             "cpi_headline": 2,
             "cpi_core": 2,
             "fed_target_range": 8,

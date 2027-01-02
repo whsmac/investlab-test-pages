@@ -309,16 +309,16 @@ export const shiftedStudy={
      "reference": 12
     },
     "sp500_forward_pe": {
-     "min": 2,
-     "max": 6,
+     "min": 4,
+     "max": 10,
      "active": 12,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-04-30",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-06-01",
+      "asOf": "2026-06-09"
      }
     },
     "nasdaq100_forward_pe": {
@@ -448,7 +448,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 14,
-     "error": 4.1608,
+     "error": 4.1607,
      "hold": 4.4413
     },
     {
@@ -457,7 +457,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 11,
      "up": 15,
-     "error": 6.3508,
+     "error": 6.3506,
      "hold": 6.0807
     },
     {
@@ -466,7 +466,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 12,
      "up": 13,
-     "error": 4.6092,
+     "error": 4.6087,
      "hold": 4.5414
     },
     {
@@ -475,7 +475,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 16,
-     "error": 3.7038,
+     "error": 3.7032,
      "hold": 3.7769
     },
     {
@@ -502,7 +502,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 12,
      "up": 15,
-     "error": 3.858,
+     "error": 3.8431,
      "hold": 3.7787
     },
     {
@@ -511,7 +511,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 17,
-     "error": 4.2074,
+     "error": 4.2019,
      "hold": 4.3445
     },
     {
@@ -520,7 +520,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 19,
      "up": 19,
-     "error": 4.5151,
+     "error": 4.515,
      "hold": 4.8404
     },
     {
@@ -529,7 +529,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 13,
      "up": 15,
-     "error": 2.9779,
+     "error": 2.9752,
      "hold": 3.0132
     },
     {
@@ -538,7 +538,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 13,
      "up": 12,
-     "error": 3.8047,
+     "error": 3.8048,
      "hold": 3.7701
     },
     {
@@ -547,7 +547,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 15,
-     "error": 3.1819,
+     "error": 3.1823,
      "hold": 3.1783
     }
    ]
@@ -861,16 +861,16 @@ export const shiftedStudy={
      "reference": 12
     },
     "sp500_forward_pe": {
-     "min": 1,
-     "max": 5,
+     "min": 3,
+     "max": 6,
      "active": 12,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-04-30",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-06-01",
+      "asOf": "2026-06-09"
      }
     },
     "nasdaq100_forward_pe": {
@@ -1000,7 +1000,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 18,
-     "error": 7.4688,
+     "error": 7.4676,
      "hold": 8.1201
     },
     {
@@ -1009,7 +1009,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 14,
      "up": 14,
-     "error": 8.4224,
+     "error": 8.4109,
      "hold": 8.8901
     },
     {
@@ -1018,7 +1018,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 16,
      "up": 16,
-     "error": 5.7601,
+     "error": 5.7612,
      "hold": 5.9094
     },
     {
@@ -1027,7 +1027,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 16,
      "up": 18,
-     "error": 4.7037,
+     "error": 4.7038,
      "hold": 5.3101
     },
     {
@@ -1036,7 +1036,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 12,
      "up": 13,
-     "error": 7.3639,
+     "error": 7.3648,
      "hold": 6.6919
     },
     {
@@ -1045,7 +1045,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 17,
-     "error": 7.0481,
+     "error": 7.0483,
      "hold": 7.4598
     },
     {
@@ -1054,7 +1054,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 20,
      "up": 20,
-     "error": 6.5376,
+     "error": 6.5372,
      "hold": 7.7011
     },
     {
@@ -1072,7 +1072,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 16,
      "up": 17,
-     "error": 7.2437,
+     "error": 7.2436,
      "hold": 7.2538
     },
     {
@@ -1090,7 +1090,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 12,
      "up": 13,
-     "error": 8.3016,
+     "error": 8.303,
      "hold": 8.3864
     },
     {
@@ -1099,7 +1099,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 15,
-     "error": 7.4404,
+     "error": 7.4409,
      "hold": 7.4532
     }
    ]
@@ -1413,16 +1413,16 @@ export const shiftedStudy={
      "reference": 12
     },
     "sp500_forward_pe": {
-     "min": 0,
-     "max": 3,
-     "active": 11,
+     "min": 1,
+     "max": 4,
+     "active": 12,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-04-30",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-06-01",
+      "asOf": "2026-06-09"
      }
     },
     "nasdaq100_forward_pe": {
@@ -1552,7 +1552,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 16,
-     "error": 9.745,
+     "error": 9.7431,
      "hold": 10.6569
     },
     {
@@ -1561,7 +1561,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 13,
      "up": 14,
-     "error": 8.9772,
+     "error": 8.9496,
      "hold": 8.8079
     },
     {
@@ -1570,7 +1570,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 16,
      "up": 16,
-     "error": 8.0494,
+     "error": 8.0423,
      "hold": 8.9802
     },
     {
@@ -1606,7 +1606,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 17,
-     "error": 9.6609,
+     "error": 9.6627,
      "hold": 9.9834
     },
     {
@@ -1615,7 +1615,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 18,
      "up": 18,
-     "error": 10.1648,
+     "error": 10.1663,
      "hold": 11.5582
     },
     {
@@ -1633,7 +1633,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 17,
-     "error": 10.954,
+     "error": 10.9603,
      "hold": 11.8694
     },
     {
@@ -1642,7 +1642,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 17,
-     "error": 11.6323,
+     "error": 11.6305,
      "hold": 12.0497
     },
     {
@@ -2506,16 +2506,16 @@ export const shiftedStudy={
      "reference": 12
     },
     "sp500_forward_pe": {
-     "min": 0,
-     "max": 4,
-     "active": 11,
+     "min": 2,
+     "max": 7,
+     "active": 12,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-04-30",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-06-01",
+      "asOf": "2026-06-09"
      }
     },
     "nasdaq100_forward_pe": {
@@ -2663,7 +2663,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 13,
      "up": 13,
-     "error": 3.0652,
+     "error": 3.0651,
      "hold": 3.1713
     },
     {
@@ -2672,14 +2672,14 @@ export const shiftedStudy={
      "n": 23,
      "hits": 13,
      "up": 14,
-     "error": 2.8583,
+     "error": 2.8579,
      "hold": 2.8242
     },
     {
      "offset": 80,
      "asOf": "2026-09-03",
      "n": 23,
-     "hits": 11,
+     "hits": 10,
      "up": 12,
      "error": 2.5691,
      "hold": 2.5747
@@ -2690,7 +2690,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 16,
-     "error": 2.5273,
+     "error": 2.527,
      "hold": 2.6255
     },
     {
@@ -2699,7 +2699,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 14,
-     "error": 3.0486,
+     "error": 3.0488,
      "hold": 3.0188
     },
     {
@@ -2708,7 +2708,7 @@ export const shiftedStudy={
      "n": 21,
      "hits": 16,
      "up": 17,
-     "error": 2.9274,
+     "error": 2.9275,
      "hold": 3.0822
     },
     {
@@ -2726,7 +2726,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 14,
-     "error": 2.5502,
+     "error": 2.5505,
      "hold": 2.5354
     },
     {
@@ -2744,7 +2744,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 17,
-     "error": 2.1603,
+     "error": 2.1604,
      "hold": 2.3279
     }
    ]
@@ -3058,16 +3058,16 @@ export const shiftedStudy={
      "reference": 12
     },
     "sp500_forward_pe": {
-     "min": 0,
-     "max": 4,
-     "active": 10,
+     "min": 1,
+     "max": 6,
+     "active": 12,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-03-31",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-05-01",
+      "asOf": "2026-05-11"
      }
     },
     "nasdaq100_forward_pe": {
@@ -3197,7 +3197,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 13,
      "up": 14,
-     "error": 5.7014,
+     "error": 5.7012,
      "hold": 5.8406
     },
     {
@@ -3206,7 +3206,7 @@ export const shiftedStudy={
      "n": 20,
      "hits": 12,
      "up": 12,
-     "error": 7.9784,
+     "error": 7.9782,
      "hold": 8.1225
     },
     {
@@ -3215,7 +3215,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 13,
      "up": 13,
-     "error": 4.0355,
+     "error": 4.036,
      "hold": 4.1067
     },
     {
@@ -3224,7 +3224,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 16,
      "up": 17,
-     "error": 4.2158,
+     "error": 4.2156,
      "hold": 4.614
     },
     {
@@ -3233,7 +3233,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 16,
-     "error": 5.3604,
+     "error": 5.3603,
      "hold": 5.3283
     },
     {
@@ -3242,7 +3242,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 18,
      "up": 18,
-     "error": 5.4491,
+     "error": 5.4499,
      "hold": 5.8004
     },
     {
@@ -3278,7 +3278,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 14,
      "up": 14,
-     "error": 5.2316,
+     "error": 5.2318,
      "hold": 5.1836
     },
     {
@@ -3611,15 +3611,15 @@ export const shiftedStudy={
     },
     "sp500_forward_pe": {
      "min": 0,
-     "max": 3,
-     "active": 8,
+     "max": 4,
+     "active": 11,
      "reference": 12,
      "latest": {
-      "date": "2026-02-28",
+      "date": "2026-04-30",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2026-04-01",
-      "asOf": "2026-04-13"
+      "published": "2026-06-01",
+      "asOf": "2026-06-09"
      }
     },
     "nasdaq100_forward_pe": {
@@ -3749,7 +3749,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 14,
      "up": 15,
-     "error": 7.9324,
+     "error": 7.9312,
      "hold": 8.4005
     },
     {
@@ -3758,7 +3758,7 @@ export const shiftedStudy={
      "n": 20,
      "hits": 14,
      "up": 14,
-     "error": 7.1397,
+     "error": 7.1418,
      "hold": 7.479
     },
     {
@@ -3767,7 +3767,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 18,
      "up": 18,
-     "error": 5.6153,
+     "error": 5.6155,
      "hold": 5.9263
     },
     {
@@ -3803,7 +3803,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 17,
      "up": 17,
-     "error": 7.5348,
+     "error": 7.5346,
      "hold": 7.49
     },
     {
@@ -3830,7 +3830,7 @@ export const shiftedStudy={
      "n": 23,
      "hits": 15,
      "up": 16,
-     "error": 8.1782,
+     "error": 8.178,
      "hold": 8.743
     },
     {
@@ -3839,7 +3839,7 @@ export const shiftedStudy={
      "n": 22,
      "hits": 14,
      "up": 14,
-     "error": 9.4759,
+     "error": 9.4767,
      "hold": 9.5253
     },
     {

@@ -1,3 +1,4 @@
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixedTargets} from '../src/phase25/fixed-targets.mjs';
@@ -2028,6 +2029,10 @@ test('disjoint common blocks reconcile both archives and carry only the previous
    const group=blocks.slice(4*i,4*i+4);
    assert.equal(group.reduce((a,b)=>a+b.up,0),c.scores[0].audit.up);
    for(const key of ['n','falls'])assert.equal(group.reduce((a,b)=>a+b[key],0),c[key]);
+   for(const {id} of trackerDefinitions){
+    assert.equal(group.reduce((n,b)=>n+(b.usage[id]??0),0),c.usage[id]??0);
+    assert.equal(group.reduce((n,b)=>n+(b.reference[id]??0),0),c.short[id]??0);
+   }
    for(const s of c.scores)for(const key of ['hits','fallHits'])
     assert.equal(group.reduce((a,b)=>a+b.scores.find(v=>v.id===s.id)[key],0),s[key]);
    for(const b of group){
@@ -2574,4 +2579,35 @@ test('institutional calendar match identifies missing base, pending, broken and 
  assert.match(targetEvidence(t,rows.filter((_,i)=>i!==3)),/거래일 누락/);
  assert.match(targetEvidence(t,rows),/대조 가능/);
  assert.match(targetEvidence({...t,precision:'year-end'},rows),/연말 목표/);
+});
+
+import {replayWithMonthly} from '../scripts/phase25-forward-pe.mjs';
+test('weekly PE fallback requires comparable monthly history and never mutates the readers',()=>{
+ const id='sp500_forward_pe',weekly=()=>1,monthly=()=>2,readers=new Map([[id,weekly]]);
+ const base={minimum:15,held:[{id,comparable:14}],inputs:[]};
+ const run=n=>replayWithMonthly(rows,120,readers,monthly,(_,h,r)=>r.get(id)===weekly?base:
+  {minimum:15,inputs:[{id,comparable:n}]});
+ assert.equal(run(14),base);
+ assert.equal(run(15).inputs[0].id,id);
+ assert.equal(readers.get(id),weekly);
+ base.held[0].comparable=15;
+ assert.equal(run(16),base);
+});
+test('a restored role change cannot borrow the original settlement even with unchanged prices',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=r=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ const roles=modelRoles('NDX','risk',{estimates:[1]});
+ const r={...record,directIds:['nasdaq100'],roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','보고']]))};
+ assert.equal(run(r).length,1);
+ const key=receiptArchive+'.maturity',saved=m.get(key);
+ r.roleSnapshot.groups.reverse();
+ assert.equal(run(r).length,1);
+ r.roleSnapshot.groups.find(v=>v.role==='참고').role='보류';
+ m.set(receiptArchive,JSON.stringify([r]));
+ assert.equal(run(r).length,0);
+ const v=readStoredIssues(store);
+ assert.equal(v.records.length,0);
+ assert.equal(v.conflicts[0].differences[0].saved,'참고');
+ assert.equal(v.conflicts[0].differences[0].current,'보류');
+ assert.equal(m.get(key),saved);
 });

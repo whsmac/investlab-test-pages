@@ -575,8 +575,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 23,
-                "error": 3.1192,
-                "points": 74.153,
+                "error": 3.1164,
+                "points": 74.167,
                 "fallHits": 3,
                 "fallError": 3.4019,
                 "rank": 5
@@ -640,7 +640,7 @@ export const blocksStudy={
               "fed_treasuries": 21,
               "bank_reserves": 21,
               "tga": 21,
-              "sp500_forward_pe": 12,
+              "sp500_forward_pe": 15,
               "cpi_headline": 9,
               "cpi_core": 9,
               "btc": 9
@@ -652,7 +652,7 @@ export const blocksStudy={
               "tga": 14,
               "fed_treasuries": 14,
               "cdx_ig": 10,
-              "sp500_forward_pe": 24,
+              "sp500_forward_pe": 21,
               "nasdaq100_forward_pe": 5,
               "cpi_headline": 7,
               "cpi_core": 7,
@@ -714,10 +714,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 19,
-                "error": 4.0758,
-                "points": 71.087,
+                "error": 4.0731,
+                "points": 71.097,
                 "fallHits": 0,
-                "fallError": 5.1624,
+                "fallError": 5.1627,
                 "rank": 5
               },
               {
@@ -777,10 +777,10 @@ export const blocksStudy={
               "hy_spread": 32,
               "vix": 32,
               "margin_debt": 32,
+              "sp500_forward_pe": 21,
               "nasdaq100_forward_pe": 26,
               "pce_headline": 27,
               "pce_core": 27,
-              "sp500_forward_pe": 7,
               "cpi_headline": 12,
               "cpi_core": 12
             },
@@ -792,8 +792,8 @@ export const blocksStudy={
               "cpi_core": 7,
               "fed_target_range": 14,
               "fear_greed": 32,
-              "sp500_forward_pe": 25,
               "btc": 11,
+              "sp500_forward_pe": 11,
               "fed_assets": 8,
               "bank_reserves": 8,
               "tga": 8,
@@ -834,8 +834,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 20,
-                "error": 5.1167,
-                "points": 71.864,
+                "error": 5.1165,
+                "points": 71.865,
                 "fallHits": 1,
                 "fallError": 6.0508,
                 "rank": 3
@@ -915,7 +915,7 @@ export const blocksStudy={
               "hy_spread": 35,
               "vix": 35,
               "margin_debt": 35,
-              "sp500_forward_pe": 12,
+              "sp500_forward_pe": 17,
               "nasdaq100_forward_pe": 27,
               "pce_headline": 29,
               "pce_core": 29,
@@ -929,7 +929,6 @@ export const blocksStudy={
               "fear_greed": 35,
               "cnn_fear_greed": 28,
               "nand_price": 21,
-              "sp500_forward_pe": 23,
               "cpi_headline": 6,
               "cpi_core": 6,
               "btc": 19,
@@ -937,6 +936,7 @@ export const blocksStudy={
               "bank_reserves": 15,
               "tga": 15,
               "fed_treasuries": 15,
+              "sp500_forward_pe": 18,
               "nasdaq100_forward_pe": 8,
               "fed_target_range": 19,
               "wti": 1,
@@ -1014,10 +1014,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 22,
-                "error": 3.6455,
-                "points": 73.719,
+                "error": 3.6351,
+                "points": 73.761,
                 "fallHits": 1,
-                "fallError": 4.9328,
+                "fallError": 4.9333,
                 "rank": 7
               },
               {
@@ -1059,7 +1059,7 @@ export const blocksStudy={
               "hy_spread": 35,
               "vix": 35,
               "margin_debt": 35,
-              "sp500_forward_pe": 17,
+              "sp500_forward_pe": 24,
               "nasdaq100_forward_pe": 28,
               "cpi_headline": 13,
               "cpi_core": 13,
@@ -1076,8 +1076,8 @@ export const blocksStudy={
               "institutional_buying": 30,
               "nand_price": 19,
               "dram_price": 31,
-              "sp500_forward_pe": 12,
               "btc": 9,
+              "sp500_forward_pe": 5,
               "cpi_headline": 6,
               "cpi_core": 6,
               "fed_target_range": 9,
@@ -1796,10 +1796,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 7,
-                "error": 6.0707,
-                "points": 73.632,
+                "error": 6.0712,
+                "points": 73.631,
                 "fallHits": 0,
-                "fallError": 5.7819,
+                "fallError": 5.7743,
                 "rank": 8
               },
               {
@@ -1832,12 +1832,12 @@ export const blocksStudy={
               "hy_spread": 11,
               "vix": 11,
               "margin_debt": 11,
+              "sp500_forward_pe": 5,
               "nasdaq100_forward_pe": 10,
               "pce_headline": 9,
               "pce_core": 9,
               "cpi_headline": 3,
-              "cpi_core": 3,
-              "sp500_forward_pe": 1
+              "cpi_core": 3
             },
             "reference": {
               "sofr": 10,
@@ -1847,12 +1847,12 @@ export const blocksStudy={
               "cpi_core": 2,
               "fed_target_range": 5,
               "fear_greed": 11,
-              "sp500_forward_pe": 10,
               "btc": 7,
               "fed_assets": 3,
               "bank_reserves": 2,
               "tga": 2,
               "fed_treasuries": 2,
+              "sp500_forward_pe": 6,
               "nasdaq100_forward_pe": 1,
               "cdx_hy": 7,
               "nand_price": 3
@@ -2053,10 +2053,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 8,
-                "error": 6.7488,
-                "points": 75.997,
+                "error": 6.7454,
+                "points": 76.004,
                 "fallHits": 0,
-                "fallError": 7.5472,
+                "fallError": 7.5386,
                 "rank": 6
               },
               {
@@ -2107,7 +2107,7 @@ export const blocksStudy={
               "hy_spread": 12,
               "vix": 12,
               "margin_debt": 12,
-              "sp500_forward_pe": 4,
+              "sp500_forward_pe": 7,
               "nasdaq100_forward_pe": 9,
               "cpi_headline": 6,
               "cpi_core": 6,
@@ -2130,7 +2130,7 @@ export const blocksStudy={
               "fed_treasuries": 1,
               "nasdaq100_forward_pe": 1,
               "dram_price": 10,
-              "sp500_forward_pe": 6,
+              "sp500_forward_pe": 3,
               "cpi_headline": 2,
               "cpi_core": 2,
               "fed_target_range": 2,
@@ -3104,8 +3104,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 5,
-                "error": 7.6942,
-                "points": 82.384,
+                "error": 7.6938,
+                "points": 82.385,
                 "fallHits": 0,
                 "fallError": 12.325,
                 "rank": 8
@@ -3140,7 +3140,7 @@ export const blocksStudy={
               "hy_spread": 6,
               "vix": 6,
               "margin_debt": 6,
-              "sp500_forward_pe": 2,
+              "sp500_forward_pe": 4,
               "nasdaq100_forward_pe": 4,
               "cpi_headline": 4,
               "cpi_core": 4,
@@ -3162,7 +3162,7 @@ export const blocksStudy={
               "fed_treasuries": 1,
               "nasdaq100_forward_pe": 1,
               "dram_price": 5,
-              "sp500_forward_pe": 3,
+              "sp500_forward_pe": 1,
               "fed_target_range": 2,
               "nand_price": 3,
               "srf": 3
@@ -4730,10 +4730,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 23,
-                "error": 2.4168,
-                "points": 74.627,
+                "error": 2.4169,
+                "points": 74.626,
                 "fallHits": 0,
-                "fallError": 3.1103,
+                "fallError": 3.1107,
                 "rank": 4
               },
               {
@@ -4807,7 +4807,7 @@ export const blocksStudy={
               "bank_reserves": 4,
               "tga": 4,
               "btc": 1,
-              "sp500_forward_pe": 1
+              "sp500_forward_pe": 2
             },
             "reference": {
               "pce_headline": 5,
@@ -4819,7 +4819,7 @@ export const blocksStudy={
               "fed_treasuries": 31,
               "nasdaq100_forward_pe": 21,
               "cdx_ig": 10,
-              "sp500_forward_pe": 35,
+              "sp500_forward_pe": 34,
               "wti": 4,
               "nasdaq100_futures": 4,
               "m2": 4,
@@ -4881,11 +4881,11 @@ export const blocksStudy={
               },
               {
                 "id": "consensus",
-                "hits": 22,
+                "hits": 21,
                 "error": 3.3336,
-                "points": 74.007,
+                "points": 73.097,
                 "fallHits": 0,
-                "fallError": 6.0211,
+                "fallError": 6.0217,
                 "rank": 5
               },
               {
@@ -4948,9 +4948,9 @@ export const blocksStudy={
               "pce_core": 28,
               "cpi_headline": 12,
               "cpi_core": 12,
+              "sp500_forward_pe": 11,
               "fed_assets": 9,
-              "btc": 5,
-              "sp500_forward_pe": 4
+              "btc": 5
             },
             "reference": {
               "sofr": 32,
@@ -4962,7 +4962,7 @@ export const blocksStudy={
               "fear_greed": 33,
               "btc": 28,
               "fed_assets": 24,
-              "sp500_forward_pe": 29,
+              "sp500_forward_pe": 22,
               "bank_reserves": 20,
               "tga": 20,
               "fed_treasuries": 20,
@@ -4993,8 +4993,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 20,
-                "error": 3.4373,
-                "points": 71.884,
+                "error": 3.4367,
+                "points": 71.887,
                 "fallHits": 1,
                 "fallError": 3.8123,
                 "rank": 2
@@ -5083,7 +5083,7 @@ export const blocksStudy={
               "hy_spread": 35,
               "vix": 35,
               "margin_debt": 35,
-              "sp500_forward_pe": 8,
+              "sp500_forward_pe": 12,
               "nasdaq100_forward_pe": 25,
               "pce_headline": 29,
               "pce_core": 29,
@@ -5104,7 +5104,7 @@ export const blocksStudy={
               "bank_reserves": 18,
               "tga": 18,
               "fed_treasuries": 18,
-              "sp500_forward_pe": 27,
+              "sp500_forward_pe": 23,
               "nasdaq100_forward_pe": 10,
               "pce_headline": 1,
               "pce_core": 1,
@@ -5170,10 +5170,10 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 21,
-                "error": 2.7383,
-                "points": 72.409,
+                "error": 2.7386,
+                "points": 72.408,
                 "fallHits": 0,
-                "fallError": 2.778,
+                "fallError": 2.7784,
                 "rank": 6
               },
               {
@@ -5224,7 +5224,7 @@ export const blocksStudy={
               "hy_spread": 35,
               "vix": 35,
               "margin_debt": 35,
-              "sp500_forward_pe": 12,
+              "sp500_forward_pe": 19,
               "nasdaq100_forward_pe": 24,
               "cpi_headline": 13,
               "cpi_core": 13,
@@ -5241,7 +5241,7 @@ export const blocksStudy={
               "institutional_buying": 30,
               "nand_price": 19,
               "btc": 14,
-              "sp500_forward_pe": 17,
+              "sp500_forward_pe": 10,
               "fed_assets": 11,
               "bank_reserves": 11,
               "tga": 11,
@@ -6073,8 +6073,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 9,
-                "error": 5.0265,
-                "points": 78.509,
+                "error": 5.0262,
+                "points": 78.51,
                 "fallHits": 0,
                 "fallError": 8.8417,
                 "rank": 5
@@ -6135,7 +6135,7 @@ export const blocksStudy={
               "hy_spread": 12,
               "vix": 12,
               "margin_debt": 12,
-              "sp500_forward_pe": 2,
+              "sp500_forward_pe": 3,
               "nasdaq100_forward_pe": 9,
               "pce_headline": 11,
               "pce_core": 11,
@@ -6155,7 +6155,7 @@ export const blocksStudy={
               "bank_reserves": 8,
               "tga": 8,
               "fed_treasuries": 8,
-              "sp500_forward_pe": 10,
+              "sp500_forward_pe": 9,
               "cpi_headline": 1,
               "cpi_core": 1,
               "nasdaq100_forward_pe": 3,
@@ -6232,7 +6232,7 @@ export const blocksStudy={
                 "error": 5.2715,
                 "points": 75.815,
                 "fallHits": 0,
-                "fallError": 5.3293,
+                "fallError": 5.3304,
                 "rank": 7
               },
               {
@@ -6274,7 +6274,7 @@ export const blocksStudy={
               "hy_spread": 12,
               "vix": 12,
               "margin_debt": 12,
-              "sp500_forward_pe": 4,
+              "sp500_forward_pe": 6,
               "nasdaq100_forward_pe": 9,
               "cpi_headline": 5,
               "cpi_core": 5,
@@ -6297,7 +6297,7 @@ export const blocksStudy={
               "fed_treasuries": 4,
               "nasdaq100_forward_pe": 1,
               "dram_price": 10,
-              "sp500_forward_pe": 6,
+              "sp500_forward_pe": 4,
               "cpi_headline": 3,
               "cpi_core": 3,
               "fed_target_range": 2,
@@ -7275,8 +7275,8 @@ export const blocksStudy={
               {
                 "id": "consensus",
                 "hits": 5,
-                "error": 5.7816,
-                "points": 82.345,
+                "error": 5.7765,
+                "points": 82.356,
                 "fallHits": 0,
                 "fallError": 4.9624,
                 "rank": 9
@@ -7301,7 +7301,7 @@ export const blocksStudy={
               "hy_spread": 6,
               "vix": 6,
               "margin_debt": 6,
-              "sp500_forward_pe": 2,
+              "sp500_forward_pe": 4,
               "nasdaq100_forward_pe": 5,
               "cpi_headline": 4,
               "cpi_core": 4,
@@ -7319,7 +7319,7 @@ export const blocksStudy={
               "cnn_fear_greed": 5,
               "institutional_buying": 6,
               "dram_price": 5,
-              "sp500_forward_pe": 3,
+              "sp500_forward_pe": 1,
               "fed_target_range": 2,
               "nand_price": 3,
               "srf": 3

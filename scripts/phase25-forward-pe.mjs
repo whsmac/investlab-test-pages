@@ -60,3 +60,17 @@ function monthlySeries(csv,series,label){
  }
  return day=>validDay(day)?pairs.get(day.slice(0,7)):undefined;
 }
+
+// A weekly quote may be present but lack enough same-edition comparisons.
+// Re-run the full prefix with one monthly series, never mix frequencies inside
+// the comparison pool. Selection uses coverage only, not the projected return.
+export function replayWithMonthly(history,h,chosen,monthly,run){
+ const primary=run(history,h,chosen);
+ const id='sp500_forward_pe',date=history.at(-1).date;
+ if(chosen.get(id)===monthly||!monthly(date)||
+    !primary.held.some(v=>v.id===id&&v.comparable<primary.minimum))return primary;
+ const readers=new Map(chosen);
+ readers.set(id,monthly);
+ const alternate=run(history,h,readers);
+ return alternate.inputs.some(v=>v.id===id&&v.comparable>=alternate.minimum)?alternate:primary;
+}

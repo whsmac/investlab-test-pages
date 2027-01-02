@@ -2239,7 +2239,7 @@ export const commonStudy={
       "from": "2019-04-10",
       "below": false,
       "alreadyBelow": false,
-      "relative": 9.875,
+      "relative": 9.8715,
       "direct": [
        "nasdaq100",
        "fed_assets",
@@ -2260,13 +2260,13 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe"
       ],
       "reference": [
        "sofr",
        "fear_greed",
-       "cdx_hy",
-       "sp500_forward_pe"
+       "cdx_hy"
       ]
      }
     ]
@@ -2361,7 +2361,7 @@ export const commonStudy={
       "from": "2020-01-27",
       "below": false,
       "alreadyBelow": false,
-      "relative": 18.991,
+      "relative": 18.9687,
       "direct": [
        "nasdaq100",
        "fed_assets",
@@ -2382,6 +2382,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -2394,8 +2395,7 @@ export const commonStudy={
        "ppi_core",
        "fed_target_range",
        "fear_greed",
-       "cdx_hy",
-       "sp500_forward_pe"
+       "cdx_hy"
       ]
      },
      {
@@ -3075,7 +3075,7 @@ export const commonStudy={
       "from": "2024-01-17",
       "below": false,
       "alreadyBelow": false,
-      "relative": 40.111,
+      "relative": 40.1108,
       "direct": [
        "nasdaq100",
        "fed_assets",
@@ -3096,6 +3096,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -3109,8 +3110,7 @@ export const commonStudy={
        "ppi_core",
        "fear_greed",
        "cnn_fear_greed",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      }
     ]
@@ -3207,7 +3207,7 @@ export const commonStudy={
       "from": "2024-10-31",
       "below": false,
       "alreadyBelow": false,
-      "relative": 12.7837,
+      "relative": 12.7933,
       "direct": [
        "nasdaq100",
        "fed_assets",
@@ -3228,6 +3228,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -3242,8 +3243,7 @@ export const commonStudy={
        "fear_greed",
        "cnn_fear_greed",
        "dram_price",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      },
      {
@@ -3347,7 +3347,7 @@ export const commonStudy={
       "from": "2025-07-24",
       "below": false,
       "alreadyBelow": false,
-      "relative": 10.4982,
+      "relative": 10.5499,
       "direct": [
        "nasdaq100",
        "fed_assets",
@@ -3368,6 +3368,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -3384,8 +3385,7 @@ export const commonStudy={
        "dram_price",
        "nand_price",
        "srf",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      },
      {
@@ -3653,7 +3653,7 @@ export const commonStudy={
     "up": 14,
     "falls": 10,
     "fallHits": 2,
-    "error": 4.1584,
+    "error": 4.1583,
     "hold": 4.3811,
     "direct": {
      "nasdaq100": 24,
@@ -3679,7 +3679,7 @@ export const commonStudy={
      "fed_treasuries": 9,
      "bank_reserves": 9,
      "tga": 9,
-     "sp500_forward_pe": 4,
+     "sp500_forward_pe": 6,
      "btc": 6
     },
     "reference": {
@@ -3697,7 +3697,7 @@ export const commonStudy={
      "bank_reserves": 12,
      "tga": 12,
      "fed_treasuries": 12,
-     "sp500_forward_pe": 14,
+     "sp500_forward_pe": 12,
      "btc": 12,
      "cdx_ig": 4,
      "fed_target_range": 6,
@@ -4234,7 +4234,7 @@ export const commonStudy={
       "from": "2019-04-10",
       "date": "2019-05-09",
       "hit": false,
-      "error": 0.702,
+      "error": 0.6988,
       "hold": 0.379
      },
      {
@@ -4269,7 +4269,7 @@ export const commonStudy={
       "from": "2024-01-17",
       "date": "2024-02-14",
       "hit": true,
-      "error": 5.2306,
+      "error": 5.2307,
       "hold": 6.0162
      },
      {
@@ -4302,7 +4302,7 @@ export const commonStudy={
     "up": 19,
     "falls": 5,
     "fallHits": 0,
-    "error": 7.4355,
+    "error": 7.4344,
     "hold": 8.0713,
     "direct": {
      "nasdaq100": 24,
@@ -4329,7 +4329,7 @@ export const commonStudy={
      "nasdaq100_forward_pe": 11,
      "fed_assets": 6,
      "btc": 4,
-     "sp500_forward_pe": 1
+     "sp500_forward_pe": 3
     },
     "reference": {
      "margin_debt": 4,
@@ -4344,7 +4344,7 @@ export const commonStudy={
      "bank_reserves": 12,
      "tga": 12,
      "fed_treasuries": 12,
-     "sp500_forward_pe": 16,
+     "sp500_forward_pe": 14,
      "cpi_headline": 3,
      "cpi_core": 3,
      "btc": 13,
@@ -4512,11 +4512,11 @@ export const commonStudy={
       "asOf": "2026-10-02"
      },
      "sp500_forward_pe": {
-      "date": "2020-11-30",
+      "date": "2024-08-31",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "published": "2021-01-01",
-      "asOf": "2021-01-07"
+      "published": "2024-10-01",
+      "asOf": "2024-10-31"
      }
     },
     "nearest": {
@@ -4890,7 +4890,7 @@ export const commonStudy={
       "from": "2020-01-27",
       "date": "2020-04-22",
       "hit": false,
-      "error": 4.1335,
+      "error": 4.114,
       "hold": 3.3185
      },
      {
@@ -4925,7 +4925,7 @@ export const commonStudy={
       "from": "2024-10-31",
       "date": "2025-01-30",
       "hit": true,
-      "error": 6.6208,
+      "error": 6.6128,
       "hold": 7.5213
      },
      {
@@ -4951,7 +4951,7 @@ export const commonStudy={
     "up": 17,
     "falls": 7,
     "fallHits": 0,
-    "error": 9.4461,
+    "error": 9.4442,
     "hold": 10.6094,
     "direct": {
      "nasdaq100": 24,
@@ -4977,7 +4977,8 @@ export const commonStudy={
      "fed_treasuries": 6,
      "bank_reserves": 6,
      "tga": 6,
-     "btc": 1
+     "btc": 1,
+     "sp500_forward_pe": 1
     },
     "reference": {
      "margin_debt": 1,
@@ -4993,7 +4994,7 @@ export const commonStudy={
      "bank_reserves": 15,
      "tga": 15,
      "fed_treasuries": 15,
-     "sp500_forward_pe": 17,
+     "sp500_forward_pe": 16,
      "btc": 16,
      "cdx_ig": 5,
      "sofr": 8,
@@ -5156,6 +5157,13 @@ export const commonStudy={
       "date": "2025-07-23",
       "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
       "estimated": false,
+      "asOf": "2025-07-24"
+     },
+     "sp500_forward_pe": {
+      "date": "2025-05-31",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "published": "2025-07-01",
       "asOf": "2025-07-24"
      }
     },
@@ -5564,7 +5572,7 @@ export const commonStudy={
       "from": "2025-07-24",
       "date": "2026-01-14",
       "hit": true,
-      "error": 6.675,
+      "error": 6.6313,
       "hold": 8.8199
      },
      {
@@ -8479,7 +8487,7 @@ export const commonStudy={
       "from": "2019-04-10",
       "below": false,
       "alreadyBelow": false,
-      "relative": 5.9027,
+      "relative": 5.9032,
       "direct": [
        "sp500",
        "m2",
@@ -8495,6 +8503,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe"
       ],
       "reference": [
@@ -8505,8 +8514,7 @@ export const commonStudy={
        "bank_reserves",
        "tga",
        "fed_treasuries",
-       "cdx_hy",
-       "sp500_forward_pe"
+       "cdx_hy"
       ]
      }
     ]
@@ -8973,7 +8981,7 @@ export const commonStudy={
       "from": "2023-02-01",
       "below": true,
       "alreadyBelow": true,
-      "relative": -6.6151,
+      "relative": -6.6149,
       "direct": [
        "sp500",
        "fed_assets",
@@ -8993,6 +9001,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -9006,8 +9015,7 @@ export const commonStudy={
        "fed_target_range",
        "fear_greed",
        "btc",
-       "cnn_fear_greed",
-       "sp500_forward_pe"
+       "cnn_fear_greed"
       ]
      }
     ]
@@ -9105,7 +9113,7 @@ export const commonStudy={
       "from": "2023-11-16",
       "below": false,
       "alreadyBelow": false,
-      "relative": 14.1725,
+      "relative": 14.1773,
       "direct": [
        "sp500",
        "fed_assets",
@@ -9126,6 +9134,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -9137,8 +9146,7 @@ export const commonStudy={
        "ppi_headline",
        "ppi_core",
        "fear_greed",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      },
      {
@@ -9146,7 +9154,7 @@ export const commonStudy={
       "from": "2024-01-17",
       "below": false,
       "alreadyBelow": false,
-      "relative": 19.276,
+      "relative": 19.2745,
       "direct": [
        "sp500",
        "fed_assets",
@@ -9167,6 +9175,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -9180,8 +9189,7 @@ export const commonStudy={
        "ppi_core",
        "fear_greed",
        "cnn_fear_greed",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      }
     ]
@@ -9418,7 +9426,7 @@ export const commonStudy={
       "from": "2025-07-24",
       "below": false,
       "alreadyBelow": false,
-      "relative": 6.7883,
+      "relative": 6.8179,
       "direct": [
        "sp500",
        "fed_assets",
@@ -9439,6 +9447,7 @@ export const commonStudy={
        "hy_spread",
        "vix",
        "margin_debt",
+       "sp500_forward_pe",
        "nasdaq100_forward_pe",
        "cpi_headline",
        "cpi_core",
@@ -9455,8 +9464,7 @@ export const commonStudy={
        "dram_price",
        "nand_price",
        "srf",
-       "institutional_buying",
-       "sp500_forward_pe"
+       "institutional_buying"
       ]
      },
      {
@@ -9738,7 +9746,7 @@ export const commonStudy={
     "up": 13,
     "falls": 10,
     "fallHits": 1,
-    "error": 2.9097,
+    "error": 2.9098,
     "hold": 2.9753,
     "direct": {
      "sp500": 23,
@@ -9760,12 +9768,12 @@ export const commonStudy={
      "pce_core": 11,
      "nasdaq100_futures": 13,
      "nasdaq100_forward_pe": 6,
+     "sp500_forward_pe": 4,
      "fed_assets": 4,
      "fed_treasuries": 4,
      "bank_reserves": 4,
      "tga": 4,
-     "btc": 3,
-     "sp500_forward_pe": 1
+     "btc": 3
     },
     "reference": {
      "margin_debt": 7,
@@ -9782,7 +9790,7 @@ export const commonStudy={
      "bank_reserves": 16,
      "tga": 16,
      "fed_treasuries": 16,
-     "sp500_forward_pe": 16,
+     "sp500_forward_pe": 13,
      "btc": 14,
      "cdx_ig": 4,
      "fed_target_range": 5,
@@ -9913,6 +9921,13 @@ export const commonStudy={
       "published": "2025-12-01",
       "asOf": "2025-12-15"
      },
+     "sp500_forward_pe": {
+      "date": "2025-10-31",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "published": "2025-12-01",
+      "asOf": "2025-12-15"
+     },
      "fed_assets": {
       "date": "2026-11-25",
       "source": "Federal Reserve Board H.4.1",
@@ -9946,13 +9961,6 @@ export const commonStudy={
       "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
       "estimated": false,
       "asOf": "2026-11-30"
-     },
-     "sp500_forward_pe": {
-      "date": "2025-10-31",
-      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
-      "estimated": true,
-      "published": "2025-12-01",
-      "asOf": "2025-12-15"
      }
     },
     "nearest": {
@@ -10319,7 +10327,7 @@ export const commonStudy={
       "from": "2019-04-10",
       "date": "2019-05-09",
       "hit": false,
-      "error": 0.6288,
+      "error": 0.6293,
       "hold": 0.6093
      },
      {
@@ -10340,14 +10348,14 @@ export const commonStudy={
       "from": "2023-02-01",
       "date": "2023-03-02",
       "hit": false,
-      "error": 3.4783,
+      "error": 3.4785,
       "hold": 3.4626
      },
      {
       "from": "2024-01-17",
       "date": "2024-02-14",
       "hit": true,
-      "error": 5.0359,
+      "error": 5.0371,
       "hold": 5.2276
      },
      {
@@ -10380,7 +10388,7 @@ export const commonStudy={
     "up": 15,
     "falls": 8,
     "fallHits": 0,
-    "error": 5.7678,
+    "error": 5.7677,
     "hold": 5.9129,
     "direct": {
      "sp500": 23,
@@ -10406,7 +10414,8 @@ export const commonStudy={
      "fed_treasuries": 3,
      "bank_reserves": 3,
      "tga": 3,
-     "btc": 1
+     "btc": 1,
+     "sp500_forward_pe": 1
     },
     "reference": {
      "margin_debt": 2,
@@ -10423,7 +10432,7 @@ export const commonStudy={
      "fed_treasuries": 17,
      "cpi_headline": 6,
      "cpi_core": 6,
-     "sp500_forward_pe": 16,
+     "sp500_forward_pe": 15,
      "btc": 15,
      "cdx_ig": 5,
      "ppi_headline": 9,
@@ -10586,6 +10595,13 @@ export const commonStudy={
       "date": "2023-11-15",
       "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
       "estimated": false,
+      "asOf": "2023-11-16"
+     },
+     "sp500_forward_pe": {
+      "date": "2023-09-30",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "published": "2023-11-01",
       "asOf": "2023-11-16"
      }
     },
@@ -10981,7 +10997,7 @@ export const commonStudy={
       "from": "2023-11-16",
       "date": "2024-02-14",
       "hit": true,
-      "error": 9.0991,
+      "error": 9.0953,
       "hold": 9.8464
      },
      {
@@ -11014,7 +11030,7 @@ export const commonStudy={
     "up": 16,
     "falls": 7,
     "fallHits": 0,
-    "error": 7.7907,
+    "error": 7.7896,
     "hold": 8.3443,
     "direct": {
      "sp500": 23,
@@ -11040,7 +11056,8 @@ export const commonStudy={
      "fed_treasuries": 4,
      "bank_reserves": 4,
      "tga": 4,
-     "btc": 2
+     "btc": 2,
+     "sp500_forward_pe": 1
     },
     "reference": {
      "margin_debt": 1,
@@ -11054,7 +11071,7 @@ export const commonStudy={
      "bank_reserves": 16,
      "tga": 16,
      "fed_treasuries": 16,
-     "sp500_forward_pe": 16,
+     "sp500_forward_pe": 15,
      "cpi_headline": 3,
      "cpi_core": 3,
      "btc": 14,
@@ -11220,6 +11237,13 @@ export const commonStudy={
       "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
       "estimated": false,
       "asOf": "2026-07-09"
+     },
+     "sp500_forward_pe": {
+      "date": "2025-05-31",
+      "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+      "estimated": true,
+      "published": "2025-07-01",
+      "asOf": "2025-07-24"
      }
     },
     "nearest": {
@@ -11620,7 +11644,7 @@ export const commonStudy={
       "from": "2025-07-24",
       "date": "2026-01-14",
       "hit": true,
-      "error": 6.4,
+      "error": 6.374,
       "hold": 8.1317
      },
      {
