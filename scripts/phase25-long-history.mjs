@@ -1,3 +1,4 @@
+import {worstMiss} from '../src/phase25/direction-balance.mjs';
 // Offline diagnostic. Extend only the pre-snapshot history, never the issued path.
 import {readFileSync} from 'node:fs';
 import {publishedSnapshot} from './phase25-tracker-audit.mjs';
@@ -100,6 +101,7 @@ for(const [symbol,recent] of indices){
   const sharedDates=new Set(matched.map(s=>s.asOf));
   for(const score of validation.scores){
    const issued=allModels.find(r=>r.id===score.id).samples.filter(s=>sharedDates.has(s.asOf));
+   score.worst=issued.reduce((worst,s)=>worstMiss(worst,s.asOf,s.date,s.base,s.predicted,s.actual),null);
    score.better=issued.filter(s=>Math.abs(s.predicted-s.actual)<Math.abs(s.base-s.actual)).length;
    score.tied=issued.filter(s=>Math.abs(s.predicted-s.actual)===Math.abs(s.base-s.actual)).length;
    score.upHits=issued.filter(s=>s.actual>s.base&&s.predicted>s.base).length;

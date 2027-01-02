@@ -1,4 +1,4 @@
-import {balanceLabel,holdComparison} from './direction-balance.mjs';
+import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
@@ -75,6 +75,7 @@ export function priorities(host,market,symbol){
    for(const r of v.scores){
     el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
     el(section,'small',holdComparison({...r,n:v.n}));
+    el(section,'small',worstLabel(r.worst));
    }
    if(v.scores.every(r=>r.hits===up))el(section,'small','항상 상승 예상과 적중 건수가 같아 방향 우위는 확인되지 않았습니다.');
   }
@@ -108,14 +109,16 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, FINRA는 별도 시차를 적용하고 나머지는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, 나스닥100 선물은 직전 거래일까지, FINRA는 별도 시차를 적용하고 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
+  el(info,'small','나스닥100 선물 · Yahoo NQ=F 두 재게시본의 직전 거래일 종가 방향 추정 · 공식 정산가와 월물 전환 기준 미확인 · 12월 24일 판본 차이 26포인트 감안');
   el(info,'small','FINRA 월말 고객 차변잔고 · 1.5 B235와 ndxbots·stock-index-engine 재게시 보고값 · 최초 게시일 미확인으로 다음 달 말 이후 사용 가정 · 2026년 11월은 BitsDay 12월 14일 보도 다음 날부터 · Z.1 제외');
   el(info,'small','PPI 최종수요 및 식품·에너지 제외 대안(잠정·수정값 포함) · BLS WPUFD4·WPUFD49104 보고 지수로 전년동월비 산출 · 1.5 및 ProfitsInflation 재게시 · econvitals 및 BLS 일정 재게시 기준 추정 · 발표일 충돌 3개월 및 별도 발표 취소 1개월 제외');
   el(info,'small','PCE 전체·근원과 M2 · BEA·연준 보고값 및 FRED 재게시 · 월말 기준, 발표 다음 날부터 적용 · 사후 수정 포함 가능 · PCE 발표일 추정 충돌 5개월, M2 값 불일치 34개월 제외');
   el(info,'small','전체·근원 CPI · BLS 비계절조정 보고 지수와 FRED 재게시 · 전년동월비를 계산해 직전 달 상승률과 비교 · 최초 발표판과 다를 수 있음');
+  el(info,'small','CNN 공포·탐욕 지수 · 1.5 Benzinga 보도와 whit3rabbit 재게시본의 같은 날짜 142건 중 117건이 정수 반올림 후에도 달라 입력 보류');
   el(info,'small','ON RRP · 뉴욕 연준 낙찰액과 ALFRED RRPONTSYD 재게시 보고값 748일 일치 · 2026-12-29 기준 · 잔액과 정의가 달라 입력 제외');
   el(info,'small','연준 목표범위 · 1.5 B201과 FRED DFEDTARL·DFEDTARU 재게시 보고값 · 변경 효력일 다음 날부터 상한과 하한 비교');
   el(info,'small','가상자산 공포·탐욕 · Alternative.me 보고값 · 1.5 및 ayusingh-54 재게시 · 전날까지 적용 · 최초 발표 시각 미확인');

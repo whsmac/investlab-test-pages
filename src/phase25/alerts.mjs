@@ -26,6 +26,26 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='pathError'){
+  const latest=rows?.at(-1)?.date;
+  if(!latest||latest>now.toISOString().slice(0,10)||!horizons.includes(condition.horizon)||
+     !Number.isFinite(threshold)||threshold<=0)return {hit:false,reason:'게시 종가 또는 오차 기준 확인 필요'};
+  let worst=null,count=0;
+  for(const r of issues){
+   if(r.symbol!==symbol||r.model!==condition.model||r.horizon!==condition.horizon||r.created>now.toISOString()||
+      r.date>=latest||maturityDay(r)<=latest)continue;
+   const point=evaluate(r,rows).at(-1);
+   if(point?.date!==latest||point.i>=r.horizon)continue;
+   count++;
+   const error=Math.abs(point.error);
+   if(!worst||error>worst.error)worst={error,point,date:r.date};
+  }
+  if(!worst)return {hit:false,reason:latest+' 기준 · 연속 종가가 있는 만기 전 전망 대기'};
+  const {date,error,point}=worst;
+  return {hit:error+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:date,
+   reason:latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
+    '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
+ }
  if(kind==='dueNext'){
   const latest=rows?.at(-1)?.date;
   if(!latest||latest>now.toISOString().slice(0,10))return {hit:false,reason:'게시 종가 확인 대기'};

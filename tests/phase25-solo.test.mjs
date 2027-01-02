@@ -412,3 +412,38 @@ test('FINRA only joins corroborated months, no bridge across conflicting values'
  assert.deepEqual(read('2026-12-29').signs,[-1]);
  assert.throws(()=>joinedFinra(first,second.replace('1214321','11')));
 });
+
+import {nqDirections} from '../scripts/phase25-nq-history.mjs';
+test('NQ checks both closes, defers one session and respects the B151/B160 discrepancy',()=>{
+ const dates=['2026-12-22','2026-12-23','2026-12-24','2026-12-28','2026-12-29'];
+ const prices=values=>['Date,Open,High,Low,Close,Volume',...values.map((p,i)=>dates[i]+',,,,'+p+',')].join('\n');
+ const a=prices([110,100,120,90,105]);
+ const reader=b=>nqDirections(a,b,dates,'date,Settle');
+ assert.deepEqual(reader(a)(dates[2]).signs,[-1]);
+ assert.equal(reader(a)(dates[3]),undefined);
+ assert.equal(reader(a)(dates[4]).date,dates[3]);
+ assert.deepEqual(reader(a)(dates[4]).signs,[-1]);
+ assert.equal(reader(prices([110,100,120,91,105]))(dates[4]),undefined);
+ assert.equal(reader(prices([110,100,120,90.01,105]))(dates[4]),undefined);
+ assert.throws(()=>reader(a+'\n'+dates[4]+',,,,105,'));
+ const early=['2016-12-29','2016-12-30','2017-01-03'];
+ const old='date,Settle\n2016-12-29,90\n2016-12-30,100';
+ assert.deepEqual(nqDirections('Date,Open,High,Low,Close,Volume\n2016-12-29,,,,90,\n2016-12-30,,,,100,',a,early,old)(early[2]).signs,[1]);
+});
+
+test('active-path alert selects the largest current deviation and excludes maturity and missing closes',()=>{
+ const check=(history,issues)=>decide({kind:'pathError',symbol:'NDX',model:'A',horizon:20,threshold:10},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),issues);
+ const newer={...record,date:rows[2].date,created:rows[2].date+'T22:00:00.000Z',values:[100,...Array(20).fill(85)]};
+ const active=rows.slice(0,-1);
+ assert.equal(check(active,[record,newer]).issueDate,newer.date);
+ assert.ok(check(active,[record]).hit);
+ assert.ok(!check(rows,[record]).hit);
+ assert.ok(!check(active.filter((_,i)=>i!==4),[record]).hit);
+});
+test('maximum absolute error retains the matching baseline and origin',()=>{
+ const receipt=(r,date,close)=>({record:r,date,close,checked:'2026-06-01T00:00:00.000Z',status:'일치'});
+ const earlier={...record,date:rows[0].date,created:rows[0].date+'T22:00:00.000Z'};
+ const [g]=maturitySummary([receipt(earlier,rows[20].date,80),receipt(record,rows[21].date,110)]);
+ assert.deepEqual(g.worst,{asOf:earlier.date,date:rows[20].date,error:37.5,hold:25});
+});

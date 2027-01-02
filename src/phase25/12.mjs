@@ -1,4 +1,4 @@
-import {balanceLabel,holdComparison} from './direction-balance.mjs';
+import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {priorities} from './priorities.mjs';
@@ -86,6 +86,7 @@ export function render(root,market){
     for(const g of peers){
      el(block,'p',g.model+' · 방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'%');
      el(block,'small',holdComparison(g));
+     el(block,'small',worstLabel(g.worst));
     }
    }
    const independent=maturitySummary(list,{nonOverlapping:true});
@@ -99,6 +100,7 @@ export function render(root,market){
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
     if(subset)el(line,'small','비중복 '+holdComparison(subset));
+    if(subset)el(line,'small','비중복 '+worstLabel(subset.worst));
     if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건 · 평균 절대 오차율 '+fmt(subset.downError)+'% / 종가 유지 '+fmt(subset.downHold)+'%');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }

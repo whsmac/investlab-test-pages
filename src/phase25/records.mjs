@@ -1,3 +1,4 @@
+import {worstMiss} from './direction-balance.mjs';
 import {modelRoles,inputEvidence,freezeRoles} from './model-roles.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
 import {issuedValue} from './public-inputs.mjs';
@@ -310,6 +311,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.n++;
   g.up+=Number(close>base);
   const difference=Math.abs(predicted-close)-Math.abs(base-close);
+  g.worst=worstMiss(g.worst,r.date,date,base,predicted,close);
   g.better+=Number(difference<0);
   g.tied+=Number(difference===0);
   g.upHits+=Number(close>base&&predicted>base);

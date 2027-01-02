@@ -98,6 +98,12 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "nasdaq100_futures",
+       "comparable": 30,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
+      },
+      {
        "id": "sp500",
        "comparable": 30,
        "date": "2026-12-29",
@@ -229,7 +235,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 87,
-        "error": 4.1144
+        "error": 4.1155
        }
       ]
      },
@@ -243,6 +249,7 @@ export const longHistory={
       "hy_spread": 142,
       "nasdaq100": 142,
       "sp500": 142,
+      "nasdaq100_futures": 141,
       "vix": 142,
       "sox": 142,
       "nasdaq": 142,
@@ -277,6 +284,7 @@ export const longHistory={
       "hy_spread": 221,
       "nasdaq100": 262,
       "sp500": 262,
+      "nasdaq100_futures": 188,
       "vix": 262,
       "sox": 262,
       "nasdaq": 113,
@@ -415,6 +423,12 @@ export const longHistory={
         "previousDate": "2026-12-27"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 22,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -488,6 +502,12 @@ export const longHistory={
         "id": "risk",
         "hits": 155,
         "error": 3.9822,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 22.89549843666816,
+         "hold": 22.38018106842894
+        },
         "better": 135,
         "tied": 0,
         "upHits": 140,
@@ -497,6 +517,12 @@ export const longHistory={
         "id": "path",
         "hits": 155,
         "error": 4.054,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 24.557631579153938,
+         "hold": 22.38018106842894
+        },
         "better": 135,
         "tied": 0,
         "upHits": 147,
@@ -506,6 +532,12 @@ export const longHistory={
         "id": "trend",
         "hits": 163,
         "error": 4.0045,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 21.928257108823978,
+         "hold": 22.38018106842894
+        },
         "better": 143,
         "tied": 0,
         "upHits": 151,
@@ -514,7 +546,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 155,
-        "error": 3.9819,
+        "error": 3.9824,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 23.074023987097057,
+         "hold": 22.38018106842894
+        },
         "better": 146,
         "tied": 0,
         "upHits": 147,
@@ -546,7 +584,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 8,
-        "error": 5.0071
+        "error": 5.007
        }
       ]
      }
@@ -644,6 +682,12 @@ export const longHistory={
        "comparable": 29,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 30,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -775,7 +819,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 36,
-        "error": 6.5064
+        "error": 6.5154
        }
       ]
      },
@@ -789,6 +833,7 @@ export const longHistory={
       "hy_spread": 48,
       "nasdaq100": 48,
       "sp500": 48,
+      "nasdaq100_futures": 47,
       "vix": 48,
       "sox": 48,
       "nasdaq": 48,
@@ -823,6 +868,7 @@ export const longHistory={
       "hy_spread": 81,
       "nasdaq100": 88,
       "sp500": 88,
+      "nasdaq100_futures": 62,
       "vix": 88,
       "sox": 88,
       "nasdaq": 33,
@@ -961,6 +1007,12 @@ export const longHistory={
         "previousDate": "2026-12-27"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 21,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -1034,6 +1086,12 @@ export const longHistory={
         "id": "risk",
         "hits": 65,
         "error": 6.5322,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 58.63038770610929,
+         "hold": 56.47962102318145
+        },
         "better": 55,
         "tied": 0,
         "upHits": 65,
@@ -1043,6 +1101,12 @@ export const longHistory={
         "id": "path",
         "hits": 63,
         "error": 6.6045,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 58.32673098710082,
+         "hold": 56.47962102318145
+        },
         "better": 53,
         "tied": 0,
         "upHits": 63,
@@ -1052,6 +1116,12 @@ export const longHistory={
         "id": "trend",
         "hits": 66,
         "error": 6.5939,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 57.360961280289956,
+         "hold": 56.47962102318145
+        },
         "better": 57,
         "tied": 0,
         "upHits": 65,
@@ -1060,7 +1130,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 63,
-        "error": 6.5574,
+        "error": 6.5623,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 56.68634276099176,
+         "hold": 56.47962102318145
+        },
         "better": 62,
         "tied": 0,
         "upHits": 63,
@@ -1092,7 +1168,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.799
+        "error": 10.8174
        }
       ]
      }
@@ -1184,6 +1260,12 @@ export const longHistory={
        "comparable": 22,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 23,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -1325,7 +1407,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 14,
-        "error": 9.8635
+        "error": 9.8829
        }
       ]
      },
@@ -1339,6 +1421,7 @@ export const longHistory={
       "hy_spread": 19,
       "nasdaq100": 19,
       "sp500": 19,
+      "nasdaq100_futures": 19,
       "vix": 19,
       "sox": 19,
       "nasdaq": 19,
@@ -1373,6 +1456,7 @@ export const longHistory={
       "hy_spread": 44,
       "nasdaq100": 44,
       "sp500": 44,
+      "nasdaq100_futures": 29,
       "vix": 44,
       "sox": 44,
       "nasdaq": 13,
@@ -1511,6 +1595,12 @@ export const longHistory={
         "previousDate": "2026-12-27"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 21,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -1584,6 +1674,12 @@ export const longHistory={
         "id": "risk",
         "hits": 31,
         "error": 9.6954,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 74.17148883483833,
+         "hold": 56.41886882494005
+        },
         "better": 29,
         "tied": 0,
         "upHits": 31,
@@ -1593,6 +1689,12 @@ export const longHistory={
         "id": "path",
         "hits": 30,
         "error": 9.5161,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 65.87996161643288,
+         "hold": 56.41886882494005
+        },
         "better": 29,
         "tied": 0,
         "upHits": 30,
@@ -1602,6 +1704,12 @@ export const longHistory={
         "id": "trend",
         "hits": 31,
         "error": 9.5217,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 70.25624987552384,
+         "hold": 56.41886882494005
+        },
         "better": 30,
         "tied": 0,
         "upHits": 31,
@@ -1610,7 +1718,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.8176,
+        "error": 9.8194,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 59.483168959366736,
+         "hold": 56.41886882494005
+        },
         "better": 29,
         "tied": 0,
         "upHits": 30,
@@ -1642,7 +1756,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 13.9356
+        "error": 13.9388
        }
       ]
      }
@@ -1734,6 +1848,12 @@ export const longHistory={
        "comparable": 11,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 12,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -1875,7 +1995,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 2,
-        "error": 4.653
+        "error": 4.6391
        }
       ]
      },
@@ -1889,6 +2009,7 @@ export const longHistory={
       "hy_spread": 2,
       "nasdaq100": 2,
       "sp500": 2,
+      "nasdaq100_futures": 2,
       "vix": 2,
       "sox": 2,
       "nasdaq": 2,
@@ -1923,6 +2044,7 @@ export const longHistory={
       "hy_spread": 16,
       "nasdaq100": 25,
       "sp500": 25,
+      "nasdaq100_futures": 13,
       "vix": 25,
       "sox": 19,
       "nasdaq": 3,
@@ -2062,6 +2184,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 18,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 26,
         "date": "2026-12-29",
@@ -2135,6 +2263,12 @@ export const longHistory={
         "id": "risk",
         "hits": 22,
         "error": 14.324,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 116.0604230396329,
+         "hold": 67.49719368505195
+        },
         "better": 20,
         "tied": 0,
         "upHits": 22,
@@ -2144,6 +2278,12 @@ export const longHistory={
         "id": "path",
         "hits": 22,
         "error": 16.1369,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 106.63123266618615,
+         "hold": 67.49719368505195
+        },
         "better": 19,
         "tied": 0,
         "upHits": 22,
@@ -2153,6 +2293,12 @@ export const longHistory={
         "id": "trend",
         "hits": 22,
         "error": 15.6548,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 95.99068904995303,
+         "hold": 67.49719368505195
+        },
         "better": 18,
         "tied": 0,
         "upHits": 22,
@@ -2161,7 +2307,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 22,
-        "error": 15.5637,
+        "error": 15.5987,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 89.52146678606239,
+         "hold": 67.49719368505195
+        },
         "better": 21,
         "tied": 0,
         "upHits": 22,
@@ -2193,7 +2345,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 49.2346
+        "error": 49.2234
        }
       ]
      },
@@ -2229,7 +2381,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 14.7087
+       "error": 14.7037
       },
       {
        "from": "2001-09-18",
@@ -2239,7 +2391,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.3238
+       "error": 13.3128
       },
       {
        "from": "2001-12-12",
@@ -2249,7 +2401,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.7818
+       "error": 13.7824
       }
      ]
     }
@@ -2346,6 +2498,12 @@ export const longHistory={
        "comparable": 30,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 30,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -2484,7 +2642,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 81,
-        "error": 3.0374
+        "error": 3.0379
        }
       ]
      },
@@ -2498,6 +2656,7 @@ export const longHistory={
       "hy_spread": 143,
       "nasdaq100": 143,
       "sp500": 143,
+      "nasdaq100_futures": 142,
       "vix": 143,
       "sox": 143,
       "nasdaq": 143,
@@ -2532,6 +2691,7 @@ export const longHistory={
       "hy_spread": 217,
       "nasdaq100": 259,
       "sp500": 259,
+      "nasdaq100_futures": 169,
       "vix": 259,
       "sox": 259,
       "nasdaq": 70,
@@ -2672,6 +2832,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 20,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -2745,6 +2911,12 @@ export const longHistory={
         "id": "risk",
         "hits": 160,
         "error": 3.0089,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 31.209058447746884,
+         "hold": 28.39045392984003
+        },
         "better": 150,
         "tied": 0,
         "upHits": 153,
@@ -2754,6 +2926,12 @@ export const longHistory={
         "id": "path",
         "hits": 155,
         "error": 3.0113,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 30.48291072792435,
+         "hold": 28.39045392984003
+        },
         "better": 146,
         "tied": 0,
         "upHits": 151,
@@ -2763,6 +2941,12 @@ export const longHistory={
         "id": "trend",
         "hits": 160,
         "error": 2.9856,
+        "worst": {
+         "asOf": "2020-02-25",
+         "date": "2020-03-24",
+         "error": 31.569589488017826,
+         "hold": 27.821334314419488
+        },
         "better": 149,
         "tied": 0,
         "upHits": 145,
@@ -2771,7 +2955,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 156,
-        "error": 3.0451,
+        "error": 3.0448,
+        "worst": {
+         "asOf": "2009-02-06",
+         "date": "2009-03-09",
+         "error": 29.06854634596947,
+         "hold": 28.39045392984003
+        },
         "better": 153,
         "tied": 0,
         "upHits": 151,
@@ -2803,7 +2993,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 5,
-        "error": 4.0498
+        "error": 4.0497
        }
       ]
      }
@@ -2901,6 +3091,12 @@ export const longHistory={
        "comparable": 29,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 30,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -3034,7 +3230,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 34,
-        "error": 4.8658
+        "error": 4.8675
        }
       ]
      },
@@ -3048,6 +3244,7 @@ export const longHistory={
       "hy_spread": 48,
       "nasdaq100": 48,
       "sp500": 48,
+      "nasdaq100_futures": 47,
       "vix": 48,
       "sox": 48,
       "nasdaq": 48,
@@ -3082,6 +3279,7 @@ export const longHistory={
       "hy_spread": 85,
       "nasdaq100": 87,
       "sp500": 87,
+      "nasdaq100_futures": 56,
       "vix": 87,
       "sox": 87,
       "nasdaq": 21,
@@ -3222,6 +3420,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 20,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -3295,6 +3499,12 @@ export const longHistory={
         "id": "risk",
         "hits": 60,
         "error": 5.0734,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 43.56558008824643,
+         "hold": 41.229960524787735
+        },
         "better": 54,
         "tied": 0,
         "upHits": 60,
@@ -3304,6 +3514,12 @@ export const longHistory={
         "id": "path",
         "hits": 60,
         "error": 4.9253,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 42.8143091603068,
+         "hold": 41.229960524787735
+        },
         "better": 55,
         "tied": 0,
         "upHits": 59,
@@ -3313,6 +3529,12 @@ export const longHistory={
         "id": "trend",
         "hits": 61,
         "error": 4.7916,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 43.602640059278386,
+         "hold": 41.229960524787735
+        },
         "better": 53,
         "tied": 0,
         "upHits": 61,
@@ -3321,7 +3543,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 59,
-        "error": 5.1677,
+        "error": 5.1678,
+        "worst": {
+         "asOf": "2008-08-15",
+         "date": "2008-11-10",
+         "error": 41.36543802368304,
+         "hold": 41.229960524787735
+        },
         "better": 58,
         "tied": 0,
         "upHits": 59,
@@ -3353,7 +3581,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 7.2308
+        "error": 7.2302
        }
       ]
      }
@@ -3451,6 +3679,12 @@ export const longHistory={
        "comparable": 21,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 22,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -3582,7 +3816,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 13,
-        "error": 6.7782
+        "error": 6.7774
        }
       ]
      },
@@ -3596,6 +3830,7 @@ export const longHistory={
       "hy_spread": 19,
       "nasdaq100": 19,
       "sp500": 19,
+      "nasdaq100_futures": 19,
       "vix": 19,
       "sox": 19,
       "nasdaq": 19,
@@ -3630,6 +3865,7 @@ export const longHistory={
       "hy_spread": 43,
       "nasdaq100": 43,
       "sp500": 43,
+      "nasdaq100_futures": 30,
       "vix": 43,
       "sox": 43,
       "nasdaq": 11,
@@ -3770,6 +4006,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 20,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 30,
         "date": "2026-12-29",
@@ -3843,6 +4085,12 @@ export const longHistory={
         "id": "risk",
         "hits": 30,
         "error": 7.5972,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 55.270742712777945,
+         "hold": 51.29403810817779
+        },
         "better": 28,
         "tied": 0,
         "upHits": 30,
@@ -3852,6 +4100,12 @@ export const longHistory={
         "id": "path",
         "hits": 30,
         "error": 7.7379,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 55.288524926685525,
+         "hold": 51.29403810817779
+        },
         "better": 30,
         "tied": 0,
         "upHits": 30,
@@ -3861,6 +4115,12 @@ export const longHistory={
         "id": "trend",
         "hits": 29,
         "error": 7.5764,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 55.92296491194766,
+         "hold": 51.29403810817779
+        },
         "better": 27,
         "tied": 0,
         "upHits": 29,
@@ -3869,7 +4129,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 29,
-        "error": 8.0873,
+        "error": 8.0912,
+        "worst": {
+         "asOf": "2008-05-21",
+         "date": "2008-11-10",
+         "error": 52.77716891403512,
+         "hold": 51.29403810817779
+        },
         "better": 29,
         "tied": 0,
         "upHits": 29,
@@ -3901,7 +4167,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.8539
+        "error": 10.8552
        }
       ]
      }
@@ -3993,6 +4259,12 @@ export const longHistory={
        "comparable": 11,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "nasdaq100_futures",
+       "comparable": 12,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
       },
       {
        "id": "sp500",
@@ -4134,7 +4406,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 3,
-        "error": 5.9885
+        "error": 5.9882
        }
       ]
      },
@@ -4148,6 +4420,7 @@ export const longHistory={
       "hy_spread": 3,
       "nasdaq100": 3,
       "sp500": 3,
+      "nasdaq100_futures": 3,
       "vix": 3,
       "sox": 3,
       "nasdaq": 3,
@@ -4182,6 +4455,7 @@ export const longHistory={
       "hy_spread": 17,
       "nasdaq100": 23,
       "sp500": 23,
+      "nasdaq100_futures": 12,
       "vix": 23,
       "sox": 18,
       "nasdaq": 2,
@@ -4322,6 +4596,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "nasdaq100_futures",
+        "comparable": 18,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-24"
+       },
+       {
         "id": "sp500",
         "comparable": 26,
         "date": "2026-12-29",
@@ -4395,6 +4675,12 @@ export const longHistory={
         "id": "risk",
         "hits": 19,
         "error": 10.7668,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 81.64974358580214,
+         "hold": 59.81331626244486
+        },
         "better": 18,
         "tied": 0,
         "upHits": 19,
@@ -4404,6 +4690,12 @@ export const longHistory={
         "id": "path",
         "hits": 19,
         "error": 10.3186,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 80.52514748285131,
+         "hold": 59.81331626244486
+        },
         "better": 17,
         "tied": 0,
         "upHits": 19,
@@ -4413,6 +4705,12 @@ export const longHistory={
         "id": "trend",
         "hits": 19,
         "error": 10.3344,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 75.50562398564725,
+         "hold": 59.81331626244486
+        },
         "better": 17,
         "tied": 0,
         "upHits": 19,
@@ -4421,7 +4719,13 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 19,
-        "error": 10.7555,
+        "error": 10.7592,
+        "worst": {
+         "asOf": "2007-11-28",
+         "date": "2008-11-10",
+         "error": 70.67708954813428,
+         "hold": 59.81331626244486
+        },
         "better": 19,
         "tied": 0,
         "upHits": 19,
@@ -4453,7 +4757,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 27.1296
+        "error": 27.1601
        }
       ]
      },
@@ -4489,7 +4793,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.407
+       "error": 11.4083
       },
       {
        "from": "2001-09-18",
@@ -4499,7 +4803,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 11.4823
+       "error": 11.4904
       },
       {
        "from": "2001-12-12",
@@ -4509,7 +4813,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.023
+       "error": 11.0244
       }
      ]
     }

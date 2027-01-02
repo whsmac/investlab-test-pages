@@ -12,3 +12,13 @@ export function balanceLabel(group){
 export function holdComparison(g){
  return '종가 유지보다 오차가 작은 구간 '+g.better+'/'+g.n+' · 같음 '+g.tied+' · 큼 '+(g.n-g.better-g.tied);
 }
+
+// Keep only the dates and errors. Both forecasts use the same observed close.
+export function worstMiss(current,asOf,date,base,predicted,actual){
+ const error=100*Math.abs(predicted/actual-1);
+ if(current&&current.error>=error)return current;
+ return {asOf,date,error,hold:100*Math.abs(base/actual-1)};
+}
+export function worstLabel(worst){
+ return '최대 절대 오차율 '+worst.error.toFixed(2)+'% · 같은 구간 종가 유지 '+worst.hold.toFixed(2)+'% · '+worst.asOf+' → '+worst.date;
+}
