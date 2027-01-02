@@ -1,4 +1,4 @@
-import {rankPairs,pairLabel} from './rank-pairs.mjs';
+import {rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {firstRankOutcome,rankContrast} from './period-leaders.mjs';
@@ -101,6 +101,15 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:true,dipObservation,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 당시 1위 '+r.model+' · 기준 '+r.values[0].toFixed(2)+
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
+ }
+ if(kind==='rankSplit'){
+  const end=rows?.at(-1),stamp=now.toISOString();
+  const next=end&&nextIndexSession(end.date);
+  const pair=next&&stamp>=end.date+'T17:00:00.000Z'&&horizons.includes(condition.horizon)&&
+   issuePairs(issues.filter(r=>r.symbol===symbol&&r.horizon===condition.horizon&&r.date===end.date&&r.created<=stamp))
+    .find(p=>p.lead.values[0]===end.close&&stamp<next+'T17:00:00.000Z');
+  if(!pair)return {hit:false,reason:'최신 보고 종가와 일치하는 기간별 1·2위 동시 저장 대기 · 다음 거래일 17시 UTC 이전'};
+  return {hit:pair.direction==='opposite',reason:'Yahoo Finance 보고 종가 · '+predictionLabel(pair),focusModel:pair.lead.model,issueDate:pair.lead.date};
  }
  if(kind==='rankUpset'){
   const end=rows?.at(-1),stamp=now.toISOString();

@@ -10,7 +10,7 @@ import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 const round=x=>Number(x.toFixed(3));
 const mean=(rows,key)=>rows.reduce((sum,v)=>sum+v[key],0)/rows.length;
 
-export function priorLeader(series,h,start,origin){
+export function priorRanking(series,h,start,origin){
  const ranked=[];
  for(const row of series){
   if(row.horizon!==h)continue;
@@ -23,7 +23,11 @@ export function priorLeader(series,h,start,origin){
    mape:mean(samples,'error'),holdMape:mean(samples,'holdError')};
   ranked.push({id:row.id,points:round(periodScore(stats,h)),n:samples.length});
  }
- const best=Math.max(...ranked.map(v=>v.points));
+ return ranked.sort((a,b)=>b.points-a.points);
+}
+export function priorLeader(...args){
+ const ranked=priorRanking(...args);
+ const best=ranked[0]?.points;
  return ranked.filter(v=>v.points===best);
 }
 

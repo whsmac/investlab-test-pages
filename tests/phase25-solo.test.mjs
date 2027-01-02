@@ -1538,3 +1538,35 @@ test('five candidate archive comparison keeps common origins and direct counts s
   assert.ok(Object.values(c.usage).every(n=>n>0&&n<=c.n));
  }
 });
+
+import {issuePairs,pairInputs} from '../src/phase25/rank-pairs.mjs';
+test('opposing rank alert requires a fresh simultaneous issue and matching base',()=>{
+ const a={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const b={...a,model:models.path,periodRank:{...a.periodRank,rank:2,points:69},values:[100,...Array(20).fill(90)]};
+ const hit=(stamp=a.created)=>decide({symbol:'NDX',horizon:20,kind:'rankSplit'},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(stamp),[a,b]).hit;
+ assert.equal(hit(),true);
+ assert.equal(pairInputs(issuePairs([a,b])[0]),null);
+ assert.equal(hit(a.date+'T21:59:59Z'),false);
+ assert.equal(hit(rows[2].date+'T17:00:00Z'),false);
+ b.values[20]=100;
+ assert.equal(hit(),false);
+ b.values[20]=90;
+ b.values[0]=101;
+ assert.equal(hit(),false);
+ b.values[0]=100;
+ b.periodRank.points=70;
+ assert.equal(hit(),false);
+ b.periodRank.points=69;
+ b.created=a.date+'T22:00:01.000Z';
+ assert.equal(hit(b.created),false);
+});
+test('each eligible historical pair has a shared index and one direction group',()=>{
+ for(const g of Object.values(archiveLeaders))for(const {h,pair:p} of g.periods){
+  const n=Object.values(p.directions).reduce((s,v)=>s+v.n,0);
+  assert.equal(n+p.skipped,5280/h);
+  assert.ok(Object.values(p.shared).includes(n));
+  const v=p.directions.opposite;
+  assert.equal(v.first+v.second+v.bothMissed,v.n);
+ }
+});

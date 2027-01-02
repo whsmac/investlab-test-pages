@@ -1,4 +1,5 @@
-import {rankPairs,pairSummary,pairLabel} from './rank-pairs.mjs';
+import {directionText} from './pair-direction.mjs';
+import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
 import {dipLabel} from './leader-dip.mjs';
 import {firstRankSummary,firstRankOutcome,rankContrast} from './period-leaders.mjs';
 import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
@@ -103,12 +104,48 @@ export function render(root,market){
     el(panel,'small',impact.text);
    }
   }
+  const issued=issuePairs(all);
+  if(issued.length){
+   const history=fold(calendar,'동시 저장한 기간별 1·2위 · 발행 당시 전망과 47개 지표');
+   el(history,'small','만기 전 포함 · 저장 당시의 입력 근거만 표시 · 현재 자료로 소급하지 않습니다.');
+   for(const pair of issued){
+    const r=pair.lead;
+    const item=fold(history,r.symbol+' · '+periodLabel(r.horizon)+' · '+r.date+' · '+({same:'같은 방향',opposite:'상승·하락 엇갈림',flat:'한쪽 보합'})[pair.direction]);
+    el(item,'p',predictionLabel(pair));
+    el(item,'small','Yahoo Finance 보고 종가 기준 · 저장 '+new Date(r.created).toLocaleString('ko-KR')+' · 순위 기준 '+r.periodRank.asOf);
+    item.ontoggle=()=>{
+     if(!item.open||item.dataset.loaded)return;
+     item.dataset.loaded='1';
+     const inputs=pairInputs(pair);
+     if(!inputs)return el(item,'small','두 전망의 47개 역할 기록이 모두 필요합니다.');
+     const groups=new Map();
+     for(const v of inputs){
+      const key='1위 '+v.first.role+' / 2위 '+v.second.role;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(v);
+     }
+     for(const [key,group] of groups){
+      const detail=fold(item,key+' · '+group.length+'개');
+      for(const v of group){
+       el(detail,'strong',v.label);
+       for(const [i,x] of [v.first,v.second].entries())el(detail,'small',(i+1)+'위 · '+x.reason+(x.source?' · '+x.source:''));
+      }
+     }
+    };
+    if(focus==='rankSplit'&&r.symbol===ticker.value&&r.horizon===market.horizon&&r.date===requested){
+     history.open=item.open=true;
+     requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+    }
+   }
+  }
   const pairs=rankPairs(list);
   if(pairs.length){
    const panel=fold(receipts,'발행 당시 기간별 1·2위 · 동시 저장한 실제 성과');
    el(panel,'small','같은 시각·순위 기준일·기준 종가·최초 만기 종가가 일치한 기록 · 지수와 기간별로 겹치는 구간 제외');
    for(const g of pairSummary(pairs)){
     el(panel,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.n+'건 · 중복 제외 '+g.skipped+'건');
+    const split=fold(panel,'발행 당시 방향별 실제 성과');
+    for(const text of directionText(g.directions))el(split,'small',text);
     el(panel,'p','방향 적중 1위 '+g.hit1+'건 / 2위 '+g.hit2+'건 · 2위의 오차가 더 작은 경우 '+g.secondWins+'건');
     el(panel,'small','평균 절대 오차율 1위 '+fmt(g.first/g.n)+'% / 2위 '+fmt(g.second/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
    }

@@ -5,6 +5,85 @@ export const archiveLeaders={
   "periods": [
    {
     "h": 20,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 224,
+       "first": 139,
+       "second": 139,
+       "down": 80,
+       "bothMissed": 85
+      },
+      "opposite": {
+       "n": 40,
+       "first": 20,
+       "second": 20,
+       "down": 11,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "nasdaq100": 264
+     },
+     "firstOnly": {
+      "m2": 14,
+      "us10y": 14,
+      "sp500": 15,
+      "sox": 15,
+      "hy_spread": 15,
+      "vix": 15,
+      "margin_debt": 15,
+      "pce_headline": 12,
+      "pce_core": 12,
+      "us2y": 14,
+      "usdkrw": 14,
+      "wti": 13,
+      "nasdaq100_futures": 13,
+      "dow": 5,
+      "nasdaq": 5,
+      "nasdaq100_forward_pe": 6,
+      "cpi_headline": 6,
+      "cpi_core": 6,
+      "fed_assets": 4,
+      "fed_treasuries": 4,
+      "bank_reserves": 4,
+      "tga": 4
+     },
+     "secondOnly": {
+      "us2y": 67,
+      "usdkrw": 67,
+      "sp500": 67,
+      "sox": 67,
+      "vix": 67,
+      "cpi_headline": 35,
+      "cpi_core": 35,
+      "hy_spread": 45,
+      "margin_debt": 44,
+      "m2": 36,
+      "us10y": 36,
+      "pce_headline": 35,
+      "pce_core": 35,
+      "wti": 34,
+      "nasdaq100_futures": 31,
+      "nasdaq100_forward_pe": 31,
+      "fed_assets": 20,
+      "fed_treasuries": 22,
+      "bank_reserves": 22,
+      "tga": 22,
+      "dow": 25,
+      "nasdaq": 25,
+      "sp500_forward_pe": 14,
+      "btc": 14
+     }
+    },
     "common": {
      "h": 20,
      "n": 261,
@@ -204,6 +283,84 @@ export const archiveLeaders={
    },
    {
     "h": 60,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 86,
+       "first": 64,
+       "second": 64,
+       "down": 21,
+       "bothMissed": 22
+      },
+      "opposite": {
+       "n": 1,
+       "first": 1,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 1,
+     "shared": {
+      "nasdaq100": 87
+     },
+     "firstOnly": {
+      "us2y": 8,
+      "usdkrw": 8,
+      "sp500": 8,
+      "sox": 8,
+      "vix": 8,
+      "cpi_headline": 4,
+      "cpi_core": 4,
+      "hy_spread": 5,
+      "margin_debt": 5,
+      "fed_assets": 1,
+      "fed_treasuries": 1,
+      "bank_reserves": 1,
+      "tga": 1,
+      "m2": 1,
+      "us10y": 1,
+      "wti": 1,
+      "nasdaq100_futures": 1,
+      "dow": 1,
+      "nasdaq": 1,
+      "nasdaq100_forward_pe": 1,
+      "pce_headline": 1,
+      "pce_core": 1
+     },
+     "secondOnly": {
+      "us2y": 22,
+      "usdkrw": 22,
+      "sp500": 22,
+      "sox": 22,
+      "vix": 22,
+      "cpi_headline": 10,
+      "cpi_core": 10,
+      "hy_spread": 20,
+      "margin_debt": 20,
+      "m2": 15,
+      "us10y": 15,
+      "wti": 14,
+      "nasdaq100_futures": 14,
+      "pce_headline": 13,
+      "pce_core": 13,
+      "nasdaq100_forward_pe": 7,
+      "fed_assets": 3,
+      "fed_treasuries": 4,
+      "bank_reserves": 4,
+      "tga": 4,
+      "dow": 6,
+      "nasdaq": 6,
+      "btc": 1
+     }
+    },
     "common": {
      "h": 60,
      "n": 87,
@@ -390,6 +547,84 @@ export const archiveLeaders={
    },
    {
     "h": 120,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 43,
+       "first": 30,
+       "second": 30,
+       "down": 13,
+       "bothMissed": 13
+      },
+      "opposite": {
+       "n": 1,
+       "first": 1,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "nasdaq100": 44
+     },
+     "firstOnly": {
+      "us2y": 7,
+      "usdkrw": 7,
+      "sp500": 7,
+      "sox": 7,
+      "hy_spread": 7,
+      "vix": 7,
+      "margin_debt": 7,
+      "m2": 4,
+      "us10y": 4,
+      "wti": 4,
+      "nasdaq100_futures": 4,
+      "cpi_headline": 1,
+      "cpi_core": 1,
+      "pce_headline": 4,
+      "pce_core": 4,
+      "fed_treasuries": 1,
+      "bank_reserves": 1,
+      "tga": 1,
+      "dow": 1,
+      "nasdaq": 1,
+      "nasdaq100_forward_pe": 1
+     },
+     "secondOnly": {
+      "us2y": 7,
+      "usdkrw": 7,
+      "sp500": 7,
+      "sox": 7,
+      "hy_spread": 7,
+      "vix": 7,
+      "margin_debt": 7,
+      "cpi_headline": 4,
+      "cpi_core": 4,
+      "m2": 5,
+      "us10y": 5,
+      "wti": 4,
+      "nasdaq100_futures": 4,
+      "pce_headline": 2,
+      "pce_core": 2,
+      "nasdaq100_forward_pe": 3,
+      "fed_assets": 2,
+      "fed_treasuries": 2,
+      "bank_reserves": 2,
+      "tga": 2,
+      "dow": 2,
+      "nasdaq": 2,
+      "btc": 1,
+      "sp500_forward_pe": 1
+     }
+    },
     "common": {
      "h": 120,
      "n": 43,
@@ -566,6 +801,68 @@ export const archiveLeaders={
    },
    {
     "h": 240,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 22,
+       "first": 19,
+       "second": 19,
+       "down": 3,
+       "bothMissed": 3
+      },
+      "opposite": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "nasdaq100": 22
+     },
+     "firstOnly": {
+      "us2y": 3,
+      "usdkrw": 3,
+      "sp500": 3,
+      "vix": 3,
+      "sox": 2,
+      "hy_spread": 2,
+      "margin_debt": 2,
+      "m2": 1,
+      "us10y": 1,
+      "wti": 1,
+      "nasdaq100_futures": 1,
+      "cpi_headline": 1,
+      "cpi_core": 1,
+      "pce_headline": 1,
+      "pce_core": 1
+     },
+     "secondOnly": {
+      "us2y": 5,
+      "usdkrw": 5,
+      "sp500": 5,
+      "vix": 5,
+      "cpi_headline": 2,
+      "cpi_core": 2,
+      "sox": 3,
+      "m2": 1,
+      "us10y": 1,
+      "wti": 1,
+      "nasdaq100_futures": 1,
+      "hy_spread": 1,
+      "margin_debt": 1,
+      "nasdaq100_forward_pe": 1
+     }
+    },
     "common": {
      "h": 240,
      "n": 22,
@@ -815,6 +1112,81 @@ export const archiveLeaders={
   "periods": [
    {
     "h": 20,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 217,
+       "first": 133,
+       "second": 133,
+       "down": 77,
+       "bothMissed": 84
+      },
+      "opposite": {
+       "n": 46,
+       "first": 21,
+       "second": 25,
+       "down": 16,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 1,
+     "shared": {
+      "sp500": 263
+     },
+     "firstOnly": {
+      "m2": 7,
+      "us2y": 12,
+      "us10y": 7,
+      "usdkrw": 12,
+      "nasdaq100_futures": 4,
+      "nasdaq100": 12,
+      "sox": 12,
+      "hy_spread": 12,
+      "vix": 12,
+      "margin_debt": 12,
+      "pce_headline": 4,
+      "pce_core": 4,
+      "cpi_headline": 1,
+      "cpi_core": 1,
+      "wti": 2,
+      "dow": 1,
+      "nasdaq": 1,
+      "nasdaq100_forward_pe": 1
+     },
+     "secondOnly": {
+      "us2y": 62,
+      "usdkrw": 62,
+      "nasdaq100": 63,
+      "sox": 63,
+      "vix": 63,
+      "cpi_headline": 28,
+      "cpi_core": 28,
+      "m2": 41,
+      "us10y": 43,
+      "hy_spread": 54,
+      "margin_debt": 53,
+      "wti": 37,
+      "nasdaq100_futures": 38,
+      "pce_headline": 30,
+      "pce_core": 30,
+      "dow": 18,
+      "nasdaq": 18,
+      "nasdaq100_forward_pe": 22,
+      "fed_assets": 11,
+      "fed_treasuries": 15,
+      "bank_reserves": 15,
+      "tga": 15,
+      "btc": 8,
+      "sp500_forward_pe": 6
+     }
+    },
     "common": {
      "h": 20,
      "n": 258,
@@ -1000,6 +1372,77 @@ export const archiveLeaders={
    },
    {
     "h": 60,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 86,
+       "first": 59,
+       "second": 59,
+       "down": 26,
+       "bothMissed": 27
+      },
+      "opposite": {
+       "n": 2,
+       "first": 2,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "sp500": 88
+     },
+     "firstOnly": {
+      "us2y": 3,
+      "usdkrw": 3,
+      "nasdaq100": 3,
+      "sox": 3,
+      "hy_spread": 3,
+      "vix": 3,
+      "margin_debt": 3,
+      "cpi_headline": 1,
+      "cpi_core": 1,
+      "m2": 2,
+      "us10y": 2,
+      "pce_headline": 1,
+      "pce_core": 1,
+      "nasdaq100_futures": 1
+     },
+     "secondOnly": {
+      "us2y": 6,
+      "usdkrw": 6,
+      "nasdaq100": 6,
+      "sox": 6,
+      "hy_spread": 6,
+      "vix": 6,
+      "margin_debt": 6,
+      "cpi_headline": 3,
+      "cpi_core": 3,
+      "m2": 3,
+      "us10y": 3,
+      "wti": 3,
+      "pce_headline": 3,
+      "pce_core": 3,
+      "nasdaq100_futures": 2,
+      "fed_assets": 1,
+      "fed_treasuries": 1,
+      "bank_reserves": 1,
+      "tga": 1,
+      "btc": 1,
+      "dow": 1,
+      "nasdaq": 1,
+      "sp500_forward_pe": 1,
+      "nasdaq100_forward_pe": 1
+     }
+    },
     "common": {
      "h": 60,
      "n": 87,
@@ -1182,6 +1625,84 @@ export const archiveLeaders={
    },
    {
     "h": 120,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 43,
+       "first": 29,
+       "second": 29,
+       "down": 14,
+       "bothMissed": 14
+      },
+      "opposite": {
+       "n": 1,
+       "first": 0,
+       "second": 1,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "sp500": 44
+     },
+     "firstOnly": {
+      "us2y": 7,
+      "usdkrw": 7,
+      "nasdaq100": 7,
+      "sox": 7,
+      "hy_spread": 7,
+      "vix": 7,
+      "margin_debt": 7,
+      "cpi_headline": 3,
+      "cpi_core": 3,
+      "fed_assets": 1,
+      "fed_treasuries": 1,
+      "bank_reserves": 1,
+      "tga": 1,
+      "m2": 3,
+      "us10y": 3,
+      "wti": 3,
+      "nasdaq100_futures": 3,
+      "dow": 1,
+      "nasdaq": 1,
+      "nasdaq100_forward_pe": 2,
+      "pce_headline": 2,
+      "pce_core": 2
+     },
+     "secondOnly": {
+      "us2y": 7,
+      "usdkrw": 7,
+      "nasdaq100": 7,
+      "sox": 7,
+      "hy_spread": 7,
+      "vix": 7,
+      "margin_debt": 7,
+      "cpi_headline": 4,
+      "cpi_core": 4,
+      "m2": 6,
+      "us10y": 6,
+      "wti": 6,
+      "nasdaq100_futures": 6,
+      "pce_headline": 5,
+      "pce_core": 5,
+      "fed_assets": 2,
+      "fed_treasuries": 2,
+      "bank_reserves": 2,
+      "tga": 2,
+      "dow": 2,
+      "nasdaq": 2,
+      "sp500_forward_pe": 1,
+      "nasdaq100_forward_pe": 2
+     }
+    },
     "common": {
      "h": 120,
      "n": 43,
@@ -1381,6 +1902,68 @@ export const archiveLeaders={
    },
    {
     "h": 240,
+    "pair": {
+     "directions": {
+      "same": {
+       "n": 22,
+       "first": 18,
+       "second": 18,
+       "down": 4,
+       "bothMissed": 4
+      },
+      "opposite": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      },
+      "flat": {
+       "n": 0,
+       "first": 0,
+       "second": 0,
+       "down": 0,
+       "bothMissed": 0
+      }
+     },
+     "skipped": 0,
+     "shared": {
+      "sp500": 22
+     },
+     "firstOnly": {
+      "us2y": 3,
+      "usdkrw": 3,
+      "nasdaq100": 3,
+      "sox": 3,
+      "vix": 3,
+      "m2": 1,
+      "us10y": 1,
+      "wti": 1,
+      "nasdaq100_futures": 1,
+      "hy_spread": 1,
+      "margin_debt": 1,
+      "cpi_headline": 1,
+      "cpi_core": 1,
+      "pce_headline": 1,
+      "pce_core": 1
+     },
+     "secondOnly": {
+      "us2y": 3,
+      "usdkrw": 3,
+      "nasdaq100": 3,
+      "vix": 3,
+      "sox": 2,
+      "hy_spread": 2,
+      "margin_debt": 2,
+      "m2": 1,
+      "us10y": 1,
+      "wti": 1,
+      "nasdaq100_futures": 1,
+      "nasdaq100_forward_pe": 1,
+      "pce_headline": 1,
+      "pce_core": 1
+     }
+    },
     "common": {
      "h": 240,
      "n": 21,

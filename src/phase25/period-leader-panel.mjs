@@ -1,3 +1,4 @@
+import {directionText} from './pair-direction.mjs';
 import {dailyInputs} from '../analysis/daily-inputs.mjs';
 import {dipLabel,dipLimit} from './leader-dip.mjs';
 import {archiveLeaders} from '../analysis/archive-leaders.mjs';
@@ -65,6 +66,15 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    el(row,'strong',periodLabel(v.h)+' · 하락 적중 '+v.hit+'/'+v.falls+'건');
    el(row,'p','하락 구간 평균 절대 오차율 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
    el(row,'small','전체 방향 '+v.hits+'/'+v.n+'건 · 항상 상승 '+v.up+'건 · 오차 '+v.error+'% / 종가 유지 '+v.hold+'% · 공동 선두·보류 제외 '+(v.held+v.ties)+'건');
+   const pair=v.pair;
+   const comparison=fold(row,'각 기준일의 단독 1·2위 · 방향과 직접 입력 대조');
+   el(comparison,'small','직전 720거래일의 만기 결과로 매번 선정 · 동점 또는 후보 부족 제외 '+pair.skipped+'건');
+   for(const text of directionText(pair.directions))el(comparison,'p',text);
+   const usage=fold(comparison,'지표별 사용 횟수 · 기준 지수 포함');
+   for(const {id,label} of trackerDefinitions){
+    const both=pair.shared[id]??0,a=pair.firstOnly[id]??0,b=pair.secondOnly[id]??0;
+    if(both+a+b)el(usage,'small',label+' · 공통 '+both+'건 / 1위만 '+a+'건 / 2위만 '+b+'건');
+   }
    const c5=v.common;
    const compare=fold(row,'다섯 후보 공통 만기 '+c5.n+'건 · 평균 절대 오차율 순');
    el(compare,'small','같은 기준일·만기일·종가만 대조 · 종가 유지 '+c5.hold+'% · 항상 상승 '+c5.up+'/'+c5.n+'건 · 사후 모의로 종합 순위와 별도');

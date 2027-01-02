@@ -1,10 +1,11 @@
+import {directionCounts,countDirections} from '../src/phase25/pair-direction.mjs';
 import {commonSample} from './phase25-common-sample.mjs';
 import {interimLow} from '../src/phase25/interim-loss.mjs';
 import {recoveryPath,leaderDip,dipCounts,countDip} from '../src/phase25/leader-dip.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {downside} from '../src/phase25/downside.mjs';
-import {priorLeader} from './phase25-leader-replay.mjs';
+import {priorRanking} from './phase25-leader-replay.mjs';
 
 const span=5280;
 const ids=['risk','path','trend','wave','consensus'];
@@ -27,6 +28,7 @@ export function archiveLeaders(full,symbol,consensus){
   const series=ids.map(id=>({id,horizon:h,samples:[]}));
   const recovery={n:0,relapse:0,sessions:[]};
   const dips=dipCounts(),fallUsage={},fallCases=[];
+  const pair={directions:directionCounts(),skipped:0,shared:{},firstOnly:{},secondOnly:{}};
   const selected=[],usage={},wins={},allInputs={};
   let held=0,ties=0;
   for(let i=start-720;i+h<full.length;i+=h){
@@ -46,12 +48,24 @@ export function archiveLeaders(full,symbol,consensus){
     row.ready=row.predicted!=null;
     if(row.ready&&(!Number.isFinite(row.predicted)||row.predicted<=0))throw Error('전망값 확인');
    }
-   const leaders=i<start?[]:priorLeader(series,h,full[i-720].date,asOf);
+   const ranked=i<start?[]:priorRanking(series,h,full[i-720].date,asOf);
+   const leaders=ranked.filter(v=>v.points===ranked[0].points);
    if(i>=start){
     if(!leaders.length)held++;
     if(leaders.length>1)ties++;
    }
    const {date,close:actual}=full[i+h];
+   if(i>=start){
+    if(leaders.length!==1||!ranked[1]||ranked[1].points===ranked[2]?.points)pair.skipped++;
+    else{
+     const [a,b]=ranked.slice(0,2).map(v=>series.find(r=>r.id===v.id));
+     countDirections(pair.directions,base,a.predicted,b.predicted,actual);
+     for(const id of new Set([...a.inputs,...b.inputs])){
+      const group=!a.inputs.includes(id)?pair.secondOnly:!b.inputs.includes(id)?pair.firstOnly:pair.shared;
+      group[id]=(group[id]??0)+1;
+     }
+    }
+   }
    for(const {id,ready,predicted,samples,inputs} of series){
     if(!ready)continue;
     const s={asOf,date,base,predicted,actual,correct:Math.sign(predicted-base)===Math.sign(actual-base),
@@ -99,7 +113,7 @@ export function archiveLeaders(full,symbol,consensus){
   const sorted=recovery.sessions.sort((a,b)=>a-b);
   recovery.median=sorted.length?(sorted[Math.floor(sorted.length/2)]+sorted[Math.floor((sorted.length-1)/2)])/2:null;
   delete recovery.sessions;
-  return {h,common,held,ties,wins,usage,dips,recovery,fallUsage,fallCases,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
+  return {h,pair,common,held,ties,wins,usage,dips,recovery,fallUsage,fallCases,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
  });
  return {from:full[start].date,asOf:full.at(-1).date,periods};
 }
