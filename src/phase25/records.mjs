@@ -78,9 +78,13 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
  let rules=[];
  try{
   const data=JSON.parse(localStorage.getItem(alertKey)??'[]');
-  if(Array.isArray(data))rules=data.filter(c=>['pathFloor','pathFloor2'].includes(c?.kind)&&!c.paused&&c.symbol===symbol&&
+  if(Array.isArray(data))rules=data.filter(c=>['pathFloor','pathFloor2','reboundDrop'].includes(c?.kind)&&!c.paused&&c.symbol===symbol&&
    Number.isFinite(c.threshold)&&c.threshold>0);
  }catch{ /* Damaged alert settings must not prevent recording a forecast. */ }
+ for(const r of fresh){
+  const limits=[...new Set(rules.filter(c=>c.kind==='reboundDrop'&&c.horizon===r.horizon&&c.model===r.model).map(c=>c.threshold))];
+  if(limits.length)r.reboundThresholds=limits;
+ }
  for(const h of horizons){
   const batch=fresh.filter(r=>r.horizon===h&&lineup.includes(r.model));
   if(batch.length===3&&new Set(batch.map(r=>r.model)).size===3)

@@ -1,5 +1,5 @@
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
-import {trendLabel,fallingOutcomes,reboundText} from './issue-trend.mjs';
+import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
@@ -232,6 +232,11 @@ export function render(root,market){
    const review=fold(area,'발행 전 20거래일 하락 · 실제 만기 '+falling.n+'건');
    el(review,'p','만기까지 하락한 '+falling.down+'건 중 하락 적중 '+falling.captured+'건');
    el(review,'p',reboundText(falling.rebound));
+   const cohorts=reboundCohorts(records,firstReceipts,r=>evaluate(r,market.indices.get(r.symbol)??[]));
+   for(const g of cohorts){
+    el(review,'p','발행 당시 추가 하락 '+g.threshold+'% 기준 · '+g.n+'건 중 만기 전 도달 '+g.hit+'건 · 도달 후 만기 하락 '+g.down+'건 · 미도달 후 만기 하락 '+g.miss+'건');
+   }
+   if(cohorts.length)el(review,'small','기준별로 비중복 발행을 골라 보고 종가로 재현했습니다. 실제 알람 확인 이력과 별도입니다.');
    el(review,'p','상승 전망 '+falling.upForecasts+'건 중 실제 하락 '+falling.missed+'건');
    el(review,'small','발행 당시 기준 종가 보존·최초 만기 종가 일치 · 앞선 발행부터 겹치는 구간 제외');
   }
@@ -261,6 +266,10 @@ export function render(root,market){
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
    }
    if(r.trend20)el(box,'small',trendLabel(r));
+   if(Array.isArray(r.reboundThresholds)&&results.length)for(const limit of new Set(r.reboundThresholds)){
+    const trace=reboundTrace(r,results,limit);
+    if(trace)el(box,'small','발행 당시 추가 하락 '+limit+'% · 만기 전 보고 종가 재현 · '+(trace.first?trace.first+' 첫 도달 · 총 '+trace.count+'거래일':'관측 구간 미도달'));
+   }
    const roles=issuedRoles(r);
    if(roles){
     const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');

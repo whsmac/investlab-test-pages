@@ -51,3 +51,32 @@ export function fallingOutcomes(records,receipts){
  }
  return {n,down,captured,upForecasts,missed,rebound:reboundStats(samples)};
 }
+
+// A replay from reported closes is not evidence of an alert being seen.
+export function reboundTrace(r,points,threshold){
+ const trend=issueTrend(r);
+ if(!trend?.falling||!trend.up||!Number.isFinite(threshold)||threshold<=0)return null;
+ const hits=points.filter(p=>p.i>0&&p.i<r.horizon&&100*(1-p.close/r.values[0])+4*Number.EPSILON*Math.max(100,threshold)>=threshold);
+ return {first:hits[0]?.date,count:hits.length};
+}
+export function reboundCohorts(records,receipts,pointsFor){
+ const groups=new Map();
+ for(const r of [...records].sort((a,b)=>a.date.localeCompare(b.date))){
+  if(!Array.isArray(r.reboundThresholds)||receipts.get(r)?.status!=='일치')continue;
+  const points=pointsFor(r),receipt=receipts.get(r);
+  if(points.length!==r.horizon||points.at(-1).date!==receipt.date||points.at(-1).close!==receipt.close)continue;
+  for(const threshold of new Set(r.reboundThresholds)){
+   const trace=reboundTrace(r,points,threshold);
+   if(!trace)continue;
+   const row=groups.get(threshold)??{threshold,n:0,hit:0,down:0,miss:0};
+   if(row.through&&r.date<row.through)continue;
+   row.through=receipt.date;
+   row.n++;
+   const down=receipt.close<r.values[0];
+   if(trace.count){row.hit++;if(down)row.down++;}
+   else if(down)row.miss++;
+   groups.set(threshold,row);
+  }
+ }
+ return [...groups.values()].sort((a,b)=>a.threshold-b.threshold);
+}

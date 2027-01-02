@@ -52,6 +52,21 @@ export const riskContext={
    "firstSession": "2026-06-29",
    "netPct": 23.73
   },
+  "annual": {
+   "through": "2026-11-24",
+   "archive": "https://github.com/nigelcc-bit/useless-data/blob/ff191dbb937cf500a7ca33fda2e5fb316cf1f628/studies/11-2026-retail-vs-funds-ai-selloff/data/raw/cftc_tff_futures_es_nq_2014_now.csv",
+   "extra": "https://github.com/closeofbusiness/market-plumbing/blob/2f314da0f76df97af7bb7517f186411afc14ceb1/data/selloff_positioning/raw_tff.csv",
+   "checked": "2026-12-03",
+   "n": 46,
+   "same": 22,
+   "last": {
+    "from": "2026-11-17",
+    "to": "2026-11-24",
+    "change": 1,
+    "index": -1
+   },
+   "netPct": 27.29
+  },
   "periods": {
    "20": {
     "cases": 24,
@@ -434,6 +449,21 @@ export const riskContext={
    "date": "2026-06-23",
    "firstSession": "2026-06-29",
    "netPct": 50.13
+  },
+  "annual": {
+   "through": "2026-11-24",
+   "archive": "https://github.com/nigelcc-bit/useless-data/blob/ff191dbb937cf500a7ca33fda2e5fb316cf1f628/studies/11-2026-retail-vs-funds-ai-selloff/data/raw/cftc_tff_futures_es_nq_2014_now.csv",
+   "extra": "https://github.com/closeofbusiness/market-plumbing/blob/2f314da0f76df97af7bb7517f186411afc14ceb1/data/selloff_positioning/raw_tff.csv",
+   "checked": "2026-12-03",
+   "n": 46,
+   "same": 24,
+   "last": {
+    "from": "2026-11-17",
+    "to": "2026-11-24",
+    "change": 1,
+    "index": -1
+   },
+   "netPct": 42.09
   },
   "periods": {
    "20": {

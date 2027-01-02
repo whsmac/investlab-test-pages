@@ -616,13 +616,14 @@ test('changing current alerts cannot rewrite a prior issue or count a maturity c
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
  t.after(()=>old?Object.defineProperty(globalThis,'localStorage',old):delete globalThis.localStorage);
  const rule={kind:'pathFloor',symbol:'NDX',horizon:20,threshold:3};
- store.set(conditionsKey,JSON.stringify([rule,rule,{...rule,paused:true,threshold:1},{...rule,horizon:60,threshold:5}]));
+ store.set(conditionsKey,JSON.stringify([rule,rule,{...rule,kind:'reboundDrop',model:models[candidates[0]]},{...rule,paused:true,threshold:1},{...rule,horizon:60,threshold:5}]));
  const issue=()=>recordBatch('NDX',rows.slice(0,2),new Date(record.created),candidates.map(model=>({model,actual:[rows[1]],estimates:rows.slice(2)})));
  issue();
  store.set(conditionsKey,'[]');
  issue();
  const peers=JSON.parse(store.get(issueKey));
  assert.ok(peers.length===3&&peers.every(r=>r.floorThresholds.join()==='3'));
+ assert.deepEqual(peers.map(r=>r.reboundThresholds),[[3],undefined,undefined]);
  const trace=floorTrace(issuedSpread(peers,peers[0]),[{i:1,close:97,date:rows[2].date},{i:20,close:95,date:rows[21].date}],3);
  assert.deepEqual(trace,{threshold:3,count:1,first:rows[2].date});
 });
@@ -847,4 +848,30 @@ test('additional decline uses the frozen issue close only before maturity',()=>{
  assert.equal(check(r,rows.slice(0,3)),false);
  assert.equal(check(r,prices),false);
  assert.equal(check(r,prices.filter((v,i)=>i!==2).slice(0,4)),false);
+});
+
+import {reboundTrace,reboundCohorts} from '../src/phase25/issue-trend.mjs';
+test('saved rebound thresholds replay only pre-maturity closes on distinct matched issues',()=>{
+ const r={...record,trend20:{date:'2026-02-02',close:120},reboundThresholds:[5,5,8]};
+ const points=rows.slice(2).map((v,i)=>({...v,i:i+1,close:i===19?90:i===0?95:100}));
+ const receipt={status:'일치',date:points.at(-1).date,close:90};
+ const copy={...r};
+ const receipts=new Map([[r,receipt],[copy,receipt]]);
+ assert.deepEqual(reboundTrace(r,points,5),{first:points[0].date,count:1});
+ const check=()=>reboundCohorts([r,copy],receipts,()=>points);
+ assert.deepEqual(check().map(g=>[g.threshold,g.n,g.hit,g.down,g.miss]),[[5,1,1,1,0],[8,1,0,0,1]]);
+ receipt.status='게시값 변경';
+ assert.deepEqual(check(),[]);
+});
+test('older archive windows and CFTC reference dates stay separated',()=>{
+ for(const symbol of ['NDX','SPX']){
+  const annual=riskContext[symbol].annual;
+  assert.equal(annual.n,46);
+  assert.ok(annual.through<annual.checked&&annual.checked<riskContext[symbol].asOf);
+  for(const {older,previous} of Object.values(archiveWindow[symbol])){
+   assert.equal(older.through,previous.from);
+   assert.equal(older.slots*older.h,2160);
+   assert.ok(older.n<=older.slots&&older.regime.n<=older.n);
+  }
+ }
 });

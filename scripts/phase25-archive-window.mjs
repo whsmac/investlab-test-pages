@@ -59,13 +59,18 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    return {...result,up:matched.filter(s=>s.actual>s.base).length,declines};
   };
   // Older intervals end at the first origin of the recent window.
-  const earlier={id:'extended',horizon:h,samples:[]};
-  for(let offset=2880;offset>720;offset-=h){
-   const history=full.slice(0,-offset),base=history.at(-1),end=full.at(h-offset-1);
-   const r=replayConsensus(history,h,readers);
-   if(r.predicted===null)continue;
-   if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>study.from)throw Error('과거 평가 시점 확인');
-   earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,ids:r.inputs.map(v=>v.id)});
+  function historical(start,stop){
+   const earlier={id:'extended',horizon:h,samples:[]};
+   for(let offset=start;offset>stop;offset-=h){
+    const history=full.slice(0,-offset),base=history.at(-1),end=full.at(h-offset-1);
+    const r=replayConsensus(history,h,readers);
+    if(r.predicted===null)continue;
+    if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>full.at(-stop-1).date)throw Error('과거 평가 시점 확인');
+    earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,ids:r.inputs.map(v=>v.id)});
+   }
+   return {regime:regime(earlier),breadth:breadthSummary(earlier.samples),from:full.at(-start-1).date,through:full.at(-stop-1).date,slots:(start-stop)/h,
+    ...commonSample([earlier],['extended'],h),
+    declines:commonSample([{...earlier,samples:earlier.samples.filter(v=>v.actual<v.base)}],['extended'],h)};
   }
   // Stratify by the known 20-session index return, before evaluating outcomes.
   const priorClose=new Map(full.slice(20).map((r,i)=>[r.date,full[i].close]));
@@ -77,10 +82,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     down:samples.filter(s=>s.actual<s.base).length,
     captured:samples.filter(s=>s.actual<s.base&&s.predicted<s.base).length};
   };
-  const previous={regime:regime(earlier),breadth:breadthSummary(earlier.samples),from:full.at(-2881).date,through:study.from,slots:2160/h,
-   ...commonSample([earlier],['extended'],h),
-   declines:commonSample([{...earlier,samples:earlier.samples.filter(v=>v.actual<v.base)}],['extended'],h)};
-  report[symbol][h]={previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  const previous=historical(2880,720),older=historical(5040,2880);
+  report[symbol][h]={older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

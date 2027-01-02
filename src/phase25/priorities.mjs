@@ -58,7 +58,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -85,25 +85,28 @@ export function priorities(host,market,symbol){
    }else el(card,'small','하락 표본이 없어 하락 예측력 판단 보류');
    el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
   }
-  const past=panel(section,'archive-before','이전 2,160거래일 · '+periodLabel(h)+' · '+previous.n+'/'+previous.slots+'건');
-  el(past,'small',previous.from+' ~ '+previous.through+' · 최근 구간과 만기 수익률 중복 없음 · 같은 지표·지수 이력 보강 기준의 사후 추정');
-  for(const [label,v] of [['전체',previous],['실제 하락',previous.declines]]){
-   if(!v.n){el(past,'p',label+' 표본 없음');continue;}
-   const score=v.scores[0];
-   el(past,'strong',label+' · 방향 적중 '+score.hits+'/'+v.n+'건');
-   el(past,'p','평균 절대 오차율 '+fmt(score.error)+'% · 종가 유지 '+fmt(v.hold)+'%');
+  for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older]]){
+   const past=panel(section,key,title+' 2,160거래일 · '+periodLabel(h)+' · '+block.n+'/'+block.slots+'건');
+   el(past,'small',block.from+' ~ '+block.through+' · 최근 구간과 만기 수익률 중복 없음 · 같은 지표·지수 이력 보강 기준의 사후 추정');
+   for(const [label,v] of [['전체',block],['실제 하락',block.declines]]){
+    if(!v.n){el(past,'p',label+' 표본 없음');continue;}
+    const score=v.scores[0];
+    el(past,'strong',label+' · 방향 적중 '+score.hits+'/'+v.n+'건');
+    el(past,'p','평균 절대 오차율 '+fmt(score.error)+'% · 종가 유지 '+fmt(v.hold)+'%');
+   }
+   if(block.breadth)el(past,'p',breadthText(block.breadth));
+   el(past,'small','기존 장기 대조와 평가일이 겹치므로 합산하지 않습니다.');
   }
-  if(previous.breadth)el(past,'p',breadthText(previous.breadth));
   const falling=panel(section,'archive-falling','전망 전 20거래일 하락 · '+periodLabel(h));
   el(falling,'small','전망 기준일 종가가 20거래일 전보다 낮은 구간만 골라 이후 만기와 비교한 사후 모의입니다.');
-  for(const [name,{regime:r}] of [['이전 2,160거래일',previous],['최근 720거래일',long]]){
+  for(const [name,{regime:r}] of [['추가 과거 2,160거래일',older],['이전 2,160거래일',previous],['최근 720거래일',long]]){
    if(!r.n){el(falling,'p',name+' · 해당 표본 없음');continue;}
    el(falling,'strong',name+' · '+r.n+'건');
    el(falling,'p',reboundText(r.rebound));
    el(falling,'p',r.down?'실제 하락 '+r.down+'건 중 하락 적중 '+r.captured+'건':'실제 하락 없음');
    el(falling,'small','전체 방향 적중 '+r.scores[0].hits+'/'+r.n+' · 오차 '+fmt(r.scores[0].error)+'% · 종가 유지 '+fmt(r.hold)+'%');
   }
-  el(past,'small','기존 장기 대조와 평가일이 겹치므로 합산하지 않습니다.');
+
   el(section,'small','연준 H.4.1 총자산 · 2011~2013년 1.5 보관판과 ALFRED 재게시판의 금액이 다른 경우 발표일과 주간 방향이 일치한 구간만 방향 추정에 사용했습니다.');
   el(section,'small','각 비교 안에서 만기 구간 중복 제외 · 비교 간 합산 금지 · 최초 발표판 미확인 및 수정치 포함 가능 · 출처와 시차는 v3 장기 대조 참조');
  }
@@ -274,9 +277,16 @@ export function priorities(host,market,symbol){
     link.href='https://www.cftc.gov/files/dea/history/fut_fin_xls_2026.zip';
     link.target='_blank';link.rel='noopener noreferrer';
     for(const v of positions)el(report,'p',v.from+' → '+v.to+' · '+root+' 순포지션 '+['감소','보합','증가'][v.change+1]+' · '+symbol+' '+['하락','보합','상승'][v.index+1]);
-    const {june}=riskContext[symbol];
+    const {june,annual}=riskContext[symbol];
+    el(report,'p','2026-01-06 ~ '+annual.through+' · 연속 47주 · '+root+' 순포지션과 '+symbol+' 주간 방향 일치 '+annual.same+'/'+annual.n+'건');
+    el(report,'p',annual.through+' · 자산운용사 순포지션 ÷ 미결제약정 '+annual.netPct+'% · 전주 대비 순계약 '+['감소','보합','증가'][annual.last.change+1]);
+    el(report,'small','CFTC gpe5-46if 선물 전용 보고 · 2026-11-30 및 '+annual.checked+' 보관 · 보고값 기반 계산 · 이후 주간 공백 및 최초 발표 시각 미확인 · 사후 참고');
+    const extraLink=el(report,'a','12월 보관 자료 ↗');
+    extraLink.href=annual.extra;extraLink.target='_blank';extraLink.rel='noopener noreferrer';
+    const archiveLink=el(report,'a','11월 보관 자료 ↗');
+    archiveLink.href=annual.archive;archiveLink.target='_blank';archiveLink.rel='noopener noreferrer';
     el(report,'p',june.date+' · '+root+' 자산운용사 순포지션 ÷ 미결제약정 '+june.netPct+'% · 보고값 기반 계산');
-    el(report,'small','CFTC TFF 재게시 6월 27일·7월 3일 보관판 일치 · 최초 보관 후 첫 지수 거래일 '+june.firstSession+' · 중간 주차 미확보로 주간 변화 제외');
+    el(report,'small','CFTC TFF 재게시 6월 27일·7월 3일 보관판 일치 · 최초 보관 후 첫 지수 거래일 '+june.firstSession+' · 이후 보관판으로 중간 주차 대조');
     const source=el(report,'a','6월 보관 자료 ↗');
     source.href='https://github.com/dadismad/la-gazzetta-di-kyiv/blob/74046d3b54b9b650a6f96b900832a5b5fd322fed/data/cftc_financial_positions.json';
     source.target='_blank';source.rel='noopener noreferrer';

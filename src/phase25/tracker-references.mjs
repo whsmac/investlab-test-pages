@@ -1,3 +1,4 @@
+import {riskContext} from './risk-context.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
 import {rateContext} from './rate-context.mjs';
 import {gpuMonthCitations} from './gpu-months.mjs';
@@ -551,6 +552,12 @@ function referenceComparisons(id,asOf){
  if(id==='institutional_buying'){
   const source=cftcArchive.source;
   const current=cftcCurrentUrl;
+  const es=riskContext.SPX.annual,nq=riskContext.NDX.annual;
+  if(asOf>es.checked&&asOf>nq.checked)reports.push({
+   source:source+' · 공개 보고 보관판',url:es.extra,
+   comparisonSource:'CFTC gpe5-46if · 11월 17일 두 보관판 일치',comparisonUrl:es.archive,
+   detail:es.through+' 기준 · '+es.checked+' 보관 · 연초부터 '+(es.n+1)+'주 · 자산운용사 순포지션/미결제약정 보고값 기반 계산 ES '+es.netPct+'% · NQ '+nq.netPct+'% · 최초 공개 시각 미확인 · 직접 입력 제외'
+  });
   if(asOf>='2026-06-29')reports.push({
    source:source+' · 연간 파일 보관본',
    url:cftcWeeklyUrl,

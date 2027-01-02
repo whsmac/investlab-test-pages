@@ -1,4 +1,4 @@
-import {issueTrend,trendLabel} from './issue-trend.mjs';
+import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
@@ -113,16 +113,18 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     const trend=issueTrend(r);
     if(!trend?.falling||!trend.up)continue;
    }
-   const point=evaluate(r,rows).at(-1);
+   const points=evaluate(r,rows),point=points.at(-1);
    if(point?.date!==latest||point.i>=r.horizon)continue;
    count++;
    const error=rebound?100*(1-point.close/r.values[0]):Math.abs(point.error);
-   if(!worst||error>worst.error)worst={error,point,date:r.date,base:r.values[0]};
+   if(!worst||error>worst.error)worst={error,point,date:r.date,base:r.values[0],
+    trace:rebound?reboundTrace(r,points,threshold):null};
   }
   if(!worst)return {hit:false,reason:latest+(rebound?' 기준 · 만기 전 반등 전망과 연속 종가 대기':' 기준 · 연속 종가가 있는 만기 전 전망 대기')};
   const {date,error,point}=worst;
   return {hit:error+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:date,
-   reason:rebound?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 반등 전망 '+count+'건 중 최대 추가 하락 '+Math.max(0,error).toFixed(3)+'% · '+date+' 기준 종가 '+worst.base.toFixed(2)+' 대비 · '+point.i+'거래일째 · 만기 성과 제외':
+   reason:rebound?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 반등 전망 '+count+'건 중 최대 추가 하락 '+Math.max(0,error).toFixed(3)+'% · '+date+' 기준 종가 '+worst.base.toFixed(2)+' 대비 · '+point.i+'거래일째'+
+     (worst.trace.first?' · 현재 조건 재현 첫 도달 '+worst.trace.first+' · 총 '+worst.trace.count+'거래일':'')+' · 만기 성과 제외':
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
  }
