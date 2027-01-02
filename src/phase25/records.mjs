@@ -8,6 +8,7 @@ import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {models,forecast,horizons,researchIds,candidates} from '../analysis/phase25-market-forecast.mjs';
+export const alertKey='investlab.25.marketConditions';
 export const archiveKey='investlab.25.issued.v1';
 const price=v=>Number.isFinite(v)&&v>0;
 function reviewStart(model){
@@ -73,10 +74,20 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
  // Preserve the displayed lineup only for a complete new issue at one instant.
  const lineup=candidates.map(id=>models[id]);
  const fresh=records.slice(previous);
+ let rules=[];
+ try{
+  const data=JSON.parse(localStorage.getItem(alertKey)??'[]');
+  if(Array.isArray(data))rules=data.filter(c=>c?.kind==='pathFloor'&&!c.paused&&c.symbol===symbol&&
+   Number.isFinite(c.threshold)&&c.threshold>0);
+ }catch{ /* Damaged alert settings must not prevent recording a forecast. */ }
  for(const h of horizons){
   const batch=fresh.filter(r=>r.horizon===h&&lineup.includes(r.model));
   if(batch.length===3&&new Set(batch.map(r=>r.model)).size===3)
-   for(const r of batch)r.lineup=lineup;
+   for(const r of batch){
+    r.lineup=lineup;
+    const thresholds=[...new Set(rules.filter(c=>c.horizon===h).map(c=>c.threshold))];
+    if(thresholds.length)r.floorThresholds=thresholds;
+   }
  }
  if(records.length!==previous)localStorage.setItem(archiveKey,JSON.stringify(records));
  return statuses;

@@ -491,7 +491,13 @@ test('shifted cohorts compare all candidates separately and reference counts sta
    }
   }
   for(const period of Object.values(riskContext[symbol].periods)){
-   assert.equal(Object.keys(period.signals).length,7);
+   assert.equal(Object.keys(period.signals).length,9);
+   for(const id of ['on_rrp','srf']){
+    const signal=period.signals[id];
+    assert.equal(signal.previous,'2026-12-24');
+    assert.equal(signal.date,'2026-12-28');
+    assert.match(signal.source,/대안/);
+   }
    for(const v of Object.values(period.signals))assert.ok(v.matched<=v.linked&&v.linked<=period.cases&&v.previous<v.date&&v.date<riskContext[symbol].asOf);
   }
  }
@@ -585,4 +591,52 @@ test('pre-maturity floor uses synchronized daily paths, never endpoints or broke
  assert.equal(check(rows.slice(0,4)).hit,false);
  assert.equal(check([...rows.slice(0,2),rows[3]]).hit,false);
  assert.equal(check(rows).hit,false);
+});
+
+import {firstCrossing,crossingStats} from '../src/phase25/floor-study.mjs';
+import {alertKey as conditionsKey} from '../src/phase25/records.mjs';
+import {floorTrace} from '../src/phase25/issued-spread.mjs';
+test('warning study excludes maturity, counts first breach once and separates recoveries',()=>{
+ const paths=[[100,100,102,150],[100,100,101,150],[100,100,100,150]];
+ const run=closes=>firstCrossing(paths,closes,3);
+ const events=[run([100,97,94,90]),run([100,99,100,80]),run([100,99,95,100])];
+ assert.deepEqual(crossingStats(events).floor,{hits:1,falseAlarms:1,median:2});
+ for(const study of Object.values(longHistory))for(const {consensus:c} of Object.values(study.periods)){
+  assert.equal(c.warning.total,c.validation.n);
+  assert.equal(c.warning.down,c.range.down);
+  for(const v of [c.warning.floor,c.warning.base]){
+   assert.ok(v.hits<=c.warning.down&&v.falseAlarms<=c.warning.total-c.warning.down);
+   assert.ok(v.median>0&&v.median<c.validation.h);
+  }
+ }
+});
+test('changing current alerts cannot rewrite a prior issue or count a maturity crossing',t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const store=new Map();
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
+ t.after(()=>old?Object.defineProperty(globalThis,'localStorage',old):delete globalThis.localStorage);
+ const rule={kind:'pathFloor',symbol:'NDX',horizon:20,threshold:3};
+ store.set(conditionsKey,JSON.stringify([rule,rule,{...rule,paused:true,threshold:1},{...rule,horizon:60,threshold:5}]));
+ const issue=()=>recordBatch('NDX',rows.slice(0,2),new Date(record.created),candidates.map(model=>({model,actual:[rows[1]],estimates:rows.slice(2)})));
+ issue();
+ store.set(conditionsKey,'[]');
+ issue();
+ const peers=JSON.parse(store.get(issueKey));
+ assert.ok(peers.length===3&&peers.every(r=>r.floorThresholds.join()==='3'));
+ const trace=floorTrace(issuedSpread(peers,peers[0]),[{i:1,close:97,date:rows[2].date},{i:20,close:95,date:rows[21].date}],3);
+ assert.deepEqual(trace,{threshold:3,count:1,first:rows[2].date});
+});
+
+import {issuedWarnings} from '../src/phase25/issued-spread.mjs';
+test('issued warning cohorts require matching issue settings and complete closes',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map(model=>({...record,model,lineup,floorThresholds:[3,3]}));
+ const ranges=settledRanges(peers.map(r=>({record:r,status:'일치',date:rows.at(-1).date,close:100})));
+ const summarize=history=>issuedWarnings([...ranges,...ranges],new Map([['NDX',history]]));
+ assert.equal(summarize(rows)[0].total,1);
+ assert.equal(summarize(rows)[0].floor.falseAlarms,1);
+ assert.equal(summarize(rows)[0].base.falseAlarms,0);
+ assert.deepEqual(summarize(rows.slice(0,-1)),[]);
+ peers[1].floorThresholds=[5];
+ assert.deepEqual(summarize(rows),[]);
 });

@@ -1,4 +1,5 @@
-import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor} from './issued-spread.mjs';
+import {warningText} from './floor-study.mjs';
+import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
@@ -75,6 +76,15 @@ export function render(root,market){
    el(panel,'small','최초 확인 종가와 현재 보고값이 일치한 발행분 · 지수·기간별 첫 만기부터 겹치는 구간 제외 · 경계값 포함');
    for(const g of rangeSummary(ranges)){
     el(panel,'p',g.symbol+' · '+periodLabel(g.horizon)+' · 범위 내 '+g.inside+'/'+g.total+'건 · 하단 미만 '+g.below+'건 · 상단 초과 '+g.above+'건');
+   }
+   const warnings=issuedWarnings(ranges,market.indices);
+   if(warnings.length){
+    const check=fold(panel,'발행 당시 조건별 하락 포착 · 보고 종가 재현');
+    el(check,'small','기간·조건별 비중복 발행분 · 기준 종가 대비 만기 하락 여부와 비교 · 현재 보고 경로로 재현하며 실제 알림 수신 이력은 포함하지 않습니다.');
+    for(const g of warnings){
+     el(check,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.threshold+'% 이탈 · '+g.total+'건');
+     for(const line of warningText(g))el(check,'p',line);
+    }
    }
    const log=fold(panel,'전체 동시 발행 내역 · 중복 기간 포함');
    for(const v of ranges.reverse())el(log,'p',v.record.symbol+' · '+periodLabel(v.record.horizon)+' · '+v.record.date+' 전망 '+fmt(v.low)+' ~ '+fmt(v.high)+' → '+v.date+' 보고 '+fmt(v.close)+' · '+v.position);
@@ -238,6 +248,13 @@ export function render(root,market){
     const gap=point?.date===history.at(-1)?.date&&interimFloor(spread,point);
     if(gap)el(comparison,'p',point.date+' 경로 하단 추정 '+fmt(gap.floor)+' · 보고 종가 '+fmt(point.close)+
      (gap.shortfall>0?' · 하단 이탈 '+fmt(gap.shortfall)+'%':' · 하단 이상'));
+    if(results.length){
+     for(const threshold of savedThresholds(spread.peers)){
+      const trace=floorTrace(spread,results,threshold);
+      if(trace)el(comparison,'p','발행 당시 하단 이탈 기준 '+threshold+'% · '+results.at(-1).date+'까지의 보고 종가로 만기 전 구간 재현 · '+
+       (trace.first?'첫 이탈 '+trace.first+' · 누적 '+trace.count+'거래일':'이탈 없음'));
+     }
+    }
     const outcome=spreadOutcome(spread,firstReceipts);
     el(comparison,'p',outcome?outcome.date+' 최초 확인 종가 '+fmt(outcome.close)+' · '+outcome.position:
      '세 모델의 동일 만기·종가 대조 대기');

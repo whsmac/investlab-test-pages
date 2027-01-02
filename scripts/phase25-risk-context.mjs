@@ -1,3 +1,4 @@
+import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
 // Personal study only. Compare the signal at each pattern endpoint without
 // reading a later outcome or changing the set of analogues.
 import {readFileSync} from 'node:fs';
@@ -23,6 +24,17 @@ for(const [symbol,rows] of indices){
  if(asOf!=='2026-12-29')throw Error('보관 기준일 확인');
  readers.set('nasdaq100_futures',nqDirections(csv('nq-247/market-data'),csv('nq-247/free-ai'),
   rows.map(r=>r.date),csv('nq-247/openbb')));
+ const previous=new Map(rows.map((r,i)=>[r.date,rows[i-1]?.date]));
+ for(const id of ['on_rrp','srf']){
+  const series=PUBLIC_SCALAR_HISTORY[id];
+  const reports=new Map(series.rows.filter(r=>!r.estimated&&r.date<asOf).map(r=>[r.date,r.value]));
+  readers.set(id,day=>{
+   const date=previous.get(day),previousDate=previous.get(date);
+   if(!reports.has(date)||!reports.has(previousDate))return;
+   return {previousDate,date,signs:[Math.sign(reports.get(date)-reports.get(previousDate))],
+    source:series.source+' · '+series.basis+' · 보고 · 대안',url:series.url,notice:series.notice};
+  });
+ }
  context[symbol]={asOf,periods:{}};
  for(const h of horizons){
   const {actual,cases}=forecast(rows,'risk',items,true,h);
@@ -33,7 +45,7 @@ for(const [symbol,rows] of indices){
    if(!current)continue;
    const past=cases.map(c=>read(c.end)).filter(Boolean);
    const sign=current.signs[0];
-   period.signals[id]={source:current.source,previous:current.previousDate,date:current.date,sign,
+   period.signals[id]={source:current.source,url:current.url,notice:current.notice,previous:current.previousDate,date:current.date,sign,
     linked:past.length,matched:past.filter(p=>p.signs[0]===sign).length};
   }
  }

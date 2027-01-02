@@ -1,3 +1,4 @@
+import {firstCrossing,crossingStats} from '../src/phase25/floor-study.mjs';
 import {worstMiss} from '../src/phase25/direction-balance.mjs';
 // Offline diagnostic. Extend only the pre-snapshot history, never the issued path.
 import {forecast,candidates} from '../src/analysis/phase25-market-forecast.mjs';
@@ -12,6 +13,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  const start=rows.length-1-2880;
  study[symbol]={from:rows[start].date,asOf:rows.at(-1).date,periods:{}};
  for(const h of [20,60,120,240]){
+  const paths=new Map();
   const participation=new Map();
   const v3={id:'consensus',horizon:h,samples:[]};
   const recentInputs=new Map();
@@ -37,6 +39,11 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     const f=forecast(dates,id,new Map(),true,h);
     if(f.estimates.length!==h)continue;
     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date))throw Error('비교기간 중복');
+    if(set===comparison){
+     const day=full[i].date;
+     if(!paths.has(day))paths.set(day,{predictions:[],closes:full.slice(i,i+h+1).map(r=>r.close)});
+     paths.get(day).predictions.push([full[i].close,...f.estimates.map(v=>v.close)]);
+    }
     samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted:f.estimates.at(-1).close});
    }
   }
@@ -85,6 +92,11 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     if(below)range.downBelow++;
    }
   }
+  const threshold=3;
+  consensus.warning={threshold,...crossingStats(matched.map(s=>{
+   const {predictions,closes}=paths.get(s.asOf);
+   return firstCrossing(predictions,closes,threshold);
+  }))};
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};

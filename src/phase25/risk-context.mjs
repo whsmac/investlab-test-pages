@@ -62,6 +62,26 @@ export const riskContext={
       "sign": -1,
       "linked": 24,
       "matched": 8
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 14,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 14,
+      "matched": 2
      }
     }
    },
@@ -124,6 +144,26 @@ export const riskContext={
       "sign": -1,
       "linked": 11,
       "matched": 6
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 6,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 6,
+      "matched": 1
      }
     }
    },
@@ -186,6 +226,26 @@ export const riskContext={
       "sign": -1,
       "linked": 6,
       "matched": 3
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 3,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 3,
+      "matched": 1
      }
     }
    },
@@ -248,6 +308,26 @@ export const riskContext={
       "sign": -1,
       "linked": 3,
       "matched": 2
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 2,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 2,
+      "matched": 1
      }
     }
    }
@@ -315,6 +395,26 @@ export const riskContext={
       "sign": -1,
       "linked": 23,
       "matched": 9
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 14,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 14,
+      "matched": 4
      }
     }
    },
@@ -377,6 +477,26 @@ export const riskContext={
       "sign": -1,
       "linked": 12,
       "matched": 6
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 7,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 7,
+      "matched": 2
      }
     }
    },
@@ -439,6 +559,26 @@ export const riskContext={
       "sign": -1,
       "linked": 6,
       "matched": 3
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 3,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 3,
+      "matched": 0
      }
     }
    },
@@ -501,6 +641,26 @@ export const riskContext={
       "sign": -1,
       "linked": 3,
       "matched": 1
+     },
+     "on_rrp": {
+      "source": "Federal Reserve Bank of New York via FRED · RRPONTSYD · 국채 담보 역레포 낙찰액 · 잔액 대안 · 보고 · 대안",
+      "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 1,
+      "matched": 0
+     },
+     "srf": {
+      "source": "Federal Reserve Bank of New York · Overnight Repo · 모든 담보 overnight repo 낙찰 합계 · 시험 포함 · 보고 · 대안",
+      "url": "https://www.newyorkfed.org/markets/desk-operations/repo",
+      "notice": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": 0,
+      "linked": 1,
+      "matched": 0
      }
     }
    }

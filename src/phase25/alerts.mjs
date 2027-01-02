@@ -1,4 +1,4 @@
-import {issuedSpread,spreadLabel,settledRanges,interimFloor} from './issued-spread.mjs';
+import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {approachingMaturity,evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
@@ -7,7 +7,7 @@ import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 import {creditConditionSample} from './credit.mjs';
 export const creditKinds={cdx_ig:'CDX IG 거래 중앙값',cdx_hy:'CDX HY 환산 추정'};
-export const alertKey='investlab.25.marketConditions';
+export {alertKey} from './records.mjs';
 export function decide(condition,market,items,now=new Date(),issues=[],settlements=[]){
  if(condition.paused)return {hit:false,reason:'조건 확인을 일시정지했습니다.'};
  const {symbol,kind,threshold,word}=condition;
@@ -43,15 +43,16 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   for(const batch of batches.values()){
    const record=batch[0],spread=issuedSpread(batch,record);
    if(!spread)continue;
-   const point=evaluate(record,rows).at(-1);
+   const points=evaluate(record,rows),point=points.at(-1);
    if(point?.date!==end.date)continue;
    const gap=interimFloor(spread,point);
-   if(gap&&(!worst||gap.shortfall>worst.shortfall))worst={...gap,record};
+   if(gap&&(!worst||gap.shortfall>worst.shortfall))worst={...gap,record,trace:floorTrace(spread,points,threshold)};
   }
   if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
   return {hit:worst.shortfall>=threshold,issueDate:worst.record.date,focusModel:worst.record.model,
    reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
-    ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'};
+    ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
+    (worst.trace.first?' · 현재 조건으로 재현한 첫 이탈 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
  }
  if(kind==='rangeExit'){
   const end=rows?.at(-1);

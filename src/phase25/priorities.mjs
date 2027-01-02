@@ -1,3 +1,4 @@
+import {warningText} from './floor-study.mjs';
 import {depthStudy} from './history-depth.mjs';
 import {riskContext} from './risk-context.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
@@ -98,6 +99,12 @@ export function priorities(host,market,symbol){
    const panel=fold(section,'세 모델 전망 범위 · '+periodLabel(extra.h)+' 사후 모의');
    el(panel,'small','v3와 세 후보의 공통 평가일 · 실제 발행 성과에서 제외 · 최저·최고 전망값은 신뢰구간을 의미하지 않습니다.');
    el(panel,'p','만기 종가가 범위 내 '+range.inside+'건 · 하단 미만 '+range.below+'건 · 상단 초과 '+range.above+'건');
+   const warning=extra.consensus.warning;
+   if(warning){
+    el(panel,'strong','만기 전 '+warning.threshold+'% 이탈 · 사후 모의 '+warning.total+'건');
+    el(panel,'small','첫 거래일부터 만기 전날까지 첫 이탈만 집계 · 만기 종가가 기준 종가보다 낮으면 하락 · 비교용 기준으로 알림 설정과 별개');
+    for(const line of warningText(warning))el(panel,'p',line);
+   }
    if(range.down)el(panel,'p','실제로 하락한 '+range.down+'건 중 세 모델이 모두 실제 종가보다 높게 예상한 경우 '+range.downBelow+'건');
   }
   const indexOnly=extra.consensus.indexOnly;
@@ -175,9 +182,14 @@ export function priorities(host,market,symbol){
    if(id==='risk'&&riskContext[symbol]?.asOf===day&&studyCase?.cases===result.matches&&studyCase.from===result.actual[0].date){
     const context=fold(roles,'유사사례의 지표 방향 · 사후 참고');
     el(context,'small','기준일과 각 사례 종료일의 직전 거래일 선물 방향 또는 월별 변화 방향 비교 · PPI·PCE는 전년동월비 변화 · 최초 발표판 미확인 · 전망 가중 제외');
+    if(studyCase.signals.srf)el(context,'small',studyCase.signals.srf.notice+' · 역레포 잔액과 정규 SRF 사용액은 확인되지 않아 낙찰액을 참고용으로만 표시합니다.');
     for(const [key,v] of Object.entries(studyCase.signals)){
      const label=trackerDefinitions.find(d=>d.id===key).label;
      el(context,'p',label+' · '+['하락','보합','상승'][v.sign+1]+' · 비교 가능 '+v.linked+'/'+studyCase.cases+'건 · 같은 방향 '+v.matched+'건');
+     if(v.url){
+      const link=el(context,'a','낙찰 자료 ↗');
+      link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
      el(context,'small',v.previous+' → '+v.date+' · '+v.source+' · 방향 추정');
     }
    }

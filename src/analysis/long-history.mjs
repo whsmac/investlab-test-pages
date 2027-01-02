@@ -610,6 +610,21 @@ export const longHistory={
       "above": 119,
       "down": 90,
       "downBelow": 85
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 262,
+      "down": 90,
+      "floor": {
+       "hits": 68,
+       "falseAlarms": 30,
+       "median": 14
+      },
+      "base": {
+       "hits": 67,
+       "falseAlarms": 29,
+       "median": 14
+      }
      }
     }
    },
@@ -1217,6 +1232,21 @@ export const longHistory={
       "above": 40,
       "down": 22,
       "downBelow": 22
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 88,
+      "down": 22,
+      "floor": {
+       "hits": 21,
+       "falseAlarms": 32,
+       "median": 41
+      },
+      "base": {
+       "hits": 21,
+       "falseAlarms": 27,
+       "median": 40
+      }
      }
     }
    },
@@ -1828,6 +1858,21 @@ export const longHistory={
       "above": 21,
       "down": 13,
       "downBelow": 13
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 44,
+      "down": 13,
+      "floor": {
+       "hits": 13,
+       "falseAlarms": 21,
+       "median": 96
+      },
+      "base": {
+       "hits": 13,
+       "falseAlarms": 19,
+       "median": 95
+      }
      },
      "shifted": [
       {
@@ -2532,6 +2577,21 @@ export const longHistory={
       "above": 14,
       "down": 3,
       "downBelow": 3
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 25,
+      "down": 3,
+      "floor": {
+       "hits": 3,
+       "falseAlarms": 15,
+       "median": 216
+      },
+      "base": {
+       "hits": 3,
+       "falseAlarms": 15,
+       "median": 215
+      }
      },
      "indexOnly": {
       "h": 240,
@@ -3263,6 +3323,21 @@ export const longHistory={
       "above": 123,
       "down": 91,
       "downBelow": 91
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 259,
+      "down": 91,
+      "floor": {
+       "hits": 61,
+       "falseAlarms": 24,
+       "median": 13
+      },
+      "base": {
+       "hits": 57,
+       "falseAlarms": 23,
+       "median": 13
+      }
      }
     }
    },
@@ -3874,6 +3949,21 @@ export const longHistory={
       "above": 41,
       "down": 25,
       "downBelow": 25
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 87,
+      "down": 25,
+      "floor": {
+       "hits": 23,
+       "falseAlarms": 20,
+       "median": 36
+      },
+      "base": {
+       "hits": 22,
+       "falseAlarms": 18,
+       "median": 35
+      }
      }
     }
    },
@@ -4483,6 +4573,21 @@ export const longHistory={
       "above": 21,
       "down": 13,
       "downBelow": 13
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 43,
+      "down": 13,
+      "floor": {
+       "hits": 13,
+       "falseAlarms": 15,
+       "median": 97
+      },
+      "base": {
+       "hits": 12,
+       "falseAlarms": 13,
+       "median": 95
+      }
      },
      "shifted": [
       {
@@ -5188,6 +5293,21 @@ export const longHistory={
       "above": 11,
       "down": 4,
       "downBelow": 4
+     },
+     "warning": {
+      "threshold": 3,
+      "total": 23,
+      "down": 4,
+      "floor": {
+       "hits": 4,
+       "falseAlarms": 13,
+       "median": 218.5
+      },
+      "base": {
+       "hits": 4,
+       "falseAlarms": 11,
+       "median": 215
+      }
      },
      "indexOnly": {
       "h": 240,

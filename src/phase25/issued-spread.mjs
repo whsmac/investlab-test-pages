@@ -1,4 +1,5 @@
-import {lateIssue} from './records.mjs';
+import {firstCrossing,crossingStats} from './floor-study.mjs';
+import {lateIssue,evaluate} from './records.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 
 // Input is the first-issue archive returned by readIssues. Old records have
@@ -51,7 +52,7 @@ export function settledRanges(settlements){
   if(!result)continue;
   const low=spread.peers[0].values.at(-1),high=spread.peers[2].values.at(-1);
   const side=result.close<low?-1:result.close>high?1:0;
-  ranges.push({record,...result,side,low,high});
+  ranges.push({record,peers:spread.peers,...result,side,low,high});
  }
  return ranges.sort((a,b)=>a.date.localeCompare(b.date));
 }
@@ -75,4 +76,46 @@ export function interimFloor(spread,point){
  if(!spread||!point||point.i<1||point.i>=spread.peers[0].horizon||!(point.close>0))return null;
  const floor=Math.min(...spread.peers.map(r=>r.values[point.i]));
  return {floor,shortfall:100*(floor-point.close)/floor};
+}
+
+// This is a reconstruction from published closes, not a log of notifications.
+export function floorTrace(spread,points,threshold){
+ if(!spread||!(threshold>0&&Number.isFinite(threshold)))return null;
+ let first=null,count=0;
+ for(const point of points){
+  const gap=interimFloor(spread,point);
+  if(!gap||gap.shortfall<threshold)continue;
+  first??=point.date;
+  count++;
+ }
+ return {threshold,first,count};
+}
+
+export function savedThresholds(peers){
+ const saved=peers[0]?.floorThresholds;
+ if(!Array.isArray(saved)||peers.length!==3||!peers.every(r=>
+  Array.isArray(r.floorThresholds)&&r.floorThresholds.length===saved.length&&
+  saved.every((v,i)=>v===r.floorThresholds[i])))return [];
+ return [...new Set(saved.filter(v=>Number.isFinite(v)&&v>0))];
+}
+
+// Derived from archived predictions and the current reported path. Only
+// immutable settings known at issuance are comparable within each group.
+export function issuedWarnings(ranges,indices){
+ const groups=new Map();
+ for(const {record:r,peers,date,close} of ranges){
+  const thresholds=savedThresholds(peers);
+  if(!thresholds.length)continue;
+  const points=evaluate(r,indices.get(r.symbol)??[]);
+  if(points.length!==r.horizon||points.at(-1).date!==date||points.at(-1).close!==close)continue;
+  for(const threshold of thresholds){
+   const key=[r.symbol,r.horizon,threshold].join('/');
+   if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,threshold,events:[]});
+   const group=groups.get(key);
+   if(group.through&&r.date<group.through)continue;
+   group.events.push(firstCrossing(peers.map(p=>p.values),[r.values[0],...points.map(p=>p.close)],threshold));
+   group.through=date;
+  }
+ }
+ return [...groups.values()].map(({events,...g})=>({...g,...crossingStats(events)}));
 }
