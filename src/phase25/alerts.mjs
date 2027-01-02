@@ -1,4 +1,4 @@
-import {savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
@@ -136,7 +136,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    focusModel:pair.lead.model,issueDate:pair.lead.date};
   return {hit:pair.second<pair.first,reason:pairLabel(pair),focusModel:pair.lead.model,issueDate:pair.lead.date};
  }
- if(kind==='firstRankLoss'||kind==='firstRankDrop'){
+ if(kind==='windowLoss'||kind==='firstRankLoss'||kind==='firstRankDrop'){
   const drop=kind==='firstRankDrop';
   const end=rows?.at(-1),stamp=now.toISOString();
   const ranked=[];
@@ -144,6 +144,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    const r=v.record;
    if(r.symbol!==symbol||r.horizon!==condition.horizon||r.created>stamp||v.checked>stamp||
       v.status!=='일치'||v.date!==end.date||v.close!==end.close)continue;
+   if(kind==='windowLoss'&&!bothBetter(savedWindow(r)))continue;
    const result=firstRankOutcome(v);
    if(result&&(drop?result.fall>0&&!result.decline:result.lost))ranked.push({r,...result});
   }
@@ -156,7 +157,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   if(!ranked.length)return {hit:false,reason:'최신 만기의 기간별 1위 초과 오차 미확인 · 최초 종가 일치 필요'};
   const worst=ranked.sort((a,b)=>b.excess-a.excess)[0];
   const {r,excess}=worst;
-  const contrast=rankContrast(worst);
+  const contrast=kind==='windowLoss'?marginText(savedWindow(r)):rankContrast(worst);
   return {hit:true,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 · 전체 후보 중 기간별 1위 '+ranked.length+'건 초과 · '+r.model+
    ' 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 초과 오차 '+excess.toFixed(3)+'%p'+(contrast?' · '+contrast:'')};
  }

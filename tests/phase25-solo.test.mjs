@@ -1696,3 +1696,36 @@ test('only frozen top-three disagreement triggers an alert and a separate maturi
  const [g]=firstRankSummary([receipt,receipt]);
  assert.deepEqual([g.n,g.windows,g.split,g.splitLoss],[1,1,1,1]);
 });
+
+import {rrpOverlap} from '../scripts/phase25-rrp-overlap.mjs';
+import {rrpReview} from '../src/analysis/rrp-review.mjs';
+import {bothBetter,holdMargins} from '../src/phase25/rank-window.mjs';
+
+test('weekly balance checks keep unmatched days and breaks out of comparisons',()=>{
+ const days=['2026-01-07','2026-01-14','2026-01-21','2026-01-28'];
+ const awards=days.map((date,i)=>({date,value:i+1,estimated:false,sourceUrl:'https://fred.stlouisfed.org/series/RRPONTSYD'}));
+ const csv=['series_id,date,value',...days.map((day,i)=>'WLRRAOL,'+day+','+(i===1?3:i+1))].join('\n');
+ const r=rrpOverlap(csv,[awards[0],awards[1],awards[3]]);
+ assert.deepEqual([r.matched,r.equal,r.pairs,r.same],[3,2,1,1]);
+ assert.throws(()=>rrpOverlap(csv.replace('2026-01-14','2026-01-15'),awards));
+ assert.deepEqual(rrpReview.differences,[{date:'2024-10-16',delta:43}]);
+});
+
+test('two archived advantages must both be positive and frozen before a maturity alert',()=>{
+ const group=error=>({hold:2,scores:[{id:'trend',error}]});
+ const r={...record,model:models.trend,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const w={symbol:r.symbol,h:r.horizon,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:1,b:4,n:100,m:101};
+ r.rankWindow=w;
+ const v={record:r,close:100,date:rows.at(-1).date,checked:'2026-04-30T00:00:00.000Z',status:'일치'};
+ const check=()=>decide({symbol:'NDX',horizon:20,kind:'windowLoss'},{indices:new Map([['NDX',rows]])},[],new Date('2026-05-01'),[],[v]).hit;
+ assert.equal(check(),false);
+ w.margins=holdMargins(group(1),group(2),'trend');
+ assert.equal(check(),false);
+ w.margins=holdMargins(group(1),group(1.99),'trend');
+ assert.equal(bothBetter(w),true);
+ assert.equal(check(),true);
+ const [g]=firstRankSummary([v,v]);
+ assert.deepEqual([g.compared,g.bothBetter,g.bothReversed],[1,1,1]);
+ v.status='게시값 변경';
+ assert.equal(check(),false);
+});

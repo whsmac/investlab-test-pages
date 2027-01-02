@@ -1,4 +1,4 @@
-import {savedWindow,splitTop} from './rank-window.mjs';
+import {bothBetter,holdEvidence,savedWindow,splitTop} from './rank-window.mjs';
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
@@ -69,6 +69,13 @@ export function firstRankSummary(list){
   const window=savedWindow(r);
   if(window){
    g.windows++;
+   if(holdEvidence(window)){
+    g.compared=(g.compared??0)+1;
+    if(bothBetter(window)){
+     g.bothBetter=(g.bothBetter??0)+1;
+     g.bothReversed=(g.bothReversed??0)+Number(result.lost);
+    }
+   }
    if(splitTop(window)){
     g.split++;
     g.splitLoss+=Number(result.lost);

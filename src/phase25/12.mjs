@@ -1,4 +1,4 @@
-import {savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
 import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
@@ -73,6 +73,7 @@ export function render(root,market){
      const w=savedWindow(r);
      if(!w)continue;
      el(item,'small',r.model+' · '+windowText(w));
+     if(marginText(w))el(item,'small',marginText(w));
      if(focus==='windowSplit'&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested&&splitTop(w)){
       schedule.open=true;
       requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
@@ -188,6 +189,7 @@ export function render(root,market){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.compared)el(panel,'small','발행 당시 두 모의 구간 모두 종가 유지보다 오차가 작았던 '+(g.bothBetter??0)+'/'+g.compared+'건 · 그중 실제 만기 오차가 더 컸던 경우 '+(g.bothReversed??0)+'건');
     if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
     if(g.priorBetter)el(panel,'small','발행 당시 모의 평균 오차가 종가 유지보다 작았던 '+g.priorBetter+'건 중 실제 오차가 더 컸던 경우 '+g.reversed+'건 · 당시 오차 미기록분 제외');
     if(g.dips.n)el(panel,'small','최초 만기 확인 때 저장한 중간 최저 종가 기준 · '+dipLabel(g.dips)+' · 알람 수신 이력과 별도');
@@ -326,6 +328,7 @@ export function render(root,market){
    if(frozen)el(detail,'small',rankLabel(frozen));
    const window=savedWindow(issue);
    if(window)el(detail,'small','발행 당시 '+windowText(window));
+   if(marginText(window))el(detail,'small',marginText(window));
    if(caseLabel(issue))el(detail,'small',caseLabel(issue));
    const contrast=rankContrast(firstRankOutcome(r));
    if(contrast)el(detail,'small',contrast);
@@ -336,7 +339,7 @@ export function render(root,market){
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
    if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
     ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');
-   if(['firstRankDrop','firstRankLoss','recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
+   if(['firstRankDrop','windowLoss','firstRankLoss','recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
     receipts.open=detail.open=true;
     requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
    }

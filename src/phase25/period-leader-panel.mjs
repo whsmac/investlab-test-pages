@@ -1,4 +1,5 @@
-import {rankWindow,windowRank,windowText} from './rank-window.mjs';
+import {rrpReview} from '../analysis/rrp-review.mjs';
+import {holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
 import {shiftedArchive} from '../analysis/shifted-archive.mjs';
 import {balanceLabel} from './direction-balance.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
@@ -54,9 +55,14 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     if(other?.n){
      const check=fold(nine,'평가 시작일을 '+v.h/2+'거래일 앞당긴 순위 · '+other.n+'건');
      el(check,'small',alt.from+' → '+alt.asOf+' · 각 만기까지 같은 길이로 이동 · 기존 평가와 겹쳐 합산 제외 · 종가 유지 오차 '+other.hold+'%');
+     const compare=other.scores.map(s=>({id:s.id,margins:holdMargins(c,other,s.id)}));
+     const stable=compare.filter(bothBetter);
+     el(check,'strong','두 구간 모두 종가 유지보다 평균 오차가 작은 후보 '+stable.length+'/'+compare.length+'개');
+     el(check,'small',stable.map(v=>models[v.id]).join(' · '));
      for(const s of other.scores){
       const a=windowRank(c,s.id),b=windowRank(other,s.id);
       el(check,'strong',models[s.id]+' · 기준 '+a+'위 / 앞당긴 구간 '+b+'위');
+      el(check,'small',marginText(compare.find(v=>v.id===s.id)));
       el(check,'p','오차 '+s.error+'% · 방향 적중 '+s.hits+'/'+other.n+'건 · 하락 적중 '+s.fallHits+'/'+other.falls+'건');
      }
      const inputs=fold(check,'두 평가 구간에서 v3가 사용한 47개 지표 대조');
@@ -189,13 +195,24 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    el(row,'strong',periodLabel(v.h)+' · '+models[v.id]+' · '+(v.ready?fmt(v.result.estimates.at(-1).close):'보류'));
    el(row,'small','모의 방향 적중 '+v.hits+'/'+v.n+'건'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
    const w=rankWindow(symbol,v.h,v.id,v.day);
-   if(w)el(row,'small',windowText(w));
+   if(w){el(row,'small',windowText(w));el(row,'small',marginText(w));}
    if(!v.ready)el(row,'p',v.result.coverage?.hold??'현재 전망 또는 입력 근거 부족');
    const audit=fold(row,['직접 입력','참고','보류'].map(role=>role+' '+v.roles.filter(r=>r.role===role).length+'개').join(' · '));
    audit.ontoggle=()=>{
     if(!audit.open||audit.querySelector('p'))return;
     for(const role of ['직접 입력','참고','보류'])for(const r of v.roles.filter(r=>r.role===role)){
      el(audit,'p',r.label+' · '+role+' · '+r.reason);
+     if(r.id==='on_rrp'&&role!=='직접 입력'){
+      const x=rrpReview;
+      const note=fold(audit,'수요일 역레포 잔액과 낙찰액 대조 · 사후 참고');
+      el(note,'small',x.from+' ~ '+x.through+' · 연준 H.4.1 기타 역레포 수요일 잔액 '+x.n+'건과 1.5 국채 담보 낙찰액 · 보고값 · USD 백만');
+      el(note,'p','같은 날 금액 일치 '+x.equal+'/'+x.matched+'건 · 연속 주간 방향 일치 '+x.same+'/'+x.pairs+'건');
+      for(const d of x.differences)el(note,'small',d.date+' 잔액 − 낙찰액 '+d.delta+'백만 달러 · 차이 원인 미확인');
+      el(note,'small','주간 기타 역레포와 일간 ON RRP의 범위·주기가 달라 직접 입력 제외');
+      for(const id of ['WLRRAOL','RRPONTSYD']){
+       const a=el(note,'a','FRED '+id+' ↗ ');a.href='https://fred.stlouisfed.org/series/'+id;a.target='_blank';a.rel='noopener noreferrer';
+      }
+     }
      if(r.id==='gpu_price'&&role!=='직접 입력'&&v.day>=GPU_OFFER_RECEIPT.retrievedAt.slice(0,10)){
       const note=fold(audit,'1.5 사후 참고 · GPUDojo H100 PCIe 80GB');
       const {first,last,dates,ebay,newegg}=GPU_OFFER_RECEIPT;
