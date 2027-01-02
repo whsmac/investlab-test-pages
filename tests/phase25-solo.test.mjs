@@ -2060,3 +2060,42 @@ test('a saved common rank mismatch alerts before maturity and settles once',()=>
  const [s]=firstRankSummary([receipt,receipt]);
  assert.deepEqual([s.blockN,s.blockSplit,s.blockLoss],[1,1,1]);
 });
+
+import {weightStudy} from '../src/analysis/weight-study.mjs';
+import {downsideWeight} from '../src/phase25/case-balance.mjs';
+import {weightLabel,weightWarning} from '../src/phase25/weighted-cases.mjs';
+
+test('weighted downside keeps case order, ignores intermediate returns and rejects invalid weights',()=>{
+ const cases=[1,-1,0].map(n=>({futurePathPct:[-1,n]}));
+ assert.equal(downsideWeight(cases,2,[1,2,1]),5000);
+ for(const weights of [[1,0,1],[2,1],[1,Infinity,1]])assert.equal(downsideWeight(cases,2,weights),undefined);
+});
+
+test('v3 weighted diagnostics reconcile the independent archive and 1.5 origin counts',()=>{
+ assert.equal(weightStudy.asOf,archiveWindow.asOf);
+ for(const symbol of ['NDX','SPX'])for(const p of weightStudy[symbol]){
+  const periods=archiveWindow[symbol][p.h].periods;
+  for(const [v,other] of [[p.public,periods[0]],[p.archive,periods[2]]]){
+   assert.equal(v.n,other.n);
+   assert.ok(v.alerts<=v.rises&&v.rises<=v.n&&v.falls<=v.riseFalls&&v.losses<=v.alerts);
+   assert.ok(v.hits+v.falls<=v.alerts);
+   for(const [id,n] of Object.entries(other.frequency))assert.equal(v.usage[id],n);
+   for(const [id,n] of Object.entries(v.alertUsage))assert.ok(n<=v.usage[id]&&n<=v.alerts);
+   for(const [id,n] of Object.entries(v.reference))assert.ok(n+(v.usage[id]??0)<=v.n);
+  }
+ }
+});
+
+test('original v3 downside share alerts only on rises and is settled once',()=>{
+ const r={...record,model:models.consensus,caseBalance:{n:23,down:9,up:14},downsideWeight:4038};
+ const hit=v=>decide({symbol:'NDX',kind:'weightRise',horizon:20},{indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[v]).hit;
+ assert.match(weightLabel(r),/39.13%.*40.38%/);
+ assert.equal(hit(r),true);
+ assert.equal(weightWarning({...r,values:[100,90]}),false);
+ for(const downsideWeight of [undefined,3913,-1,10001,3.7])assert.equal(hit({...r,downsideWeight}),false);
+ const legacy={...r,downsideWeight:undefined};
+ for(const pair of [[legacy,r],[r,legacy]])assert.equal(hit(restoredIssues(JSON.stringify(pair)).records[0]),false);
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=maturitySummary([receipt,receipt],{nonOverlapping:true});
+ assert.deepEqual([s.riseWeighted,s.heavier,s.heavierFalls,s.heavierLoss],[1,1,1,1]);
+});

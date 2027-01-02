@@ -1,3 +1,4 @@
+import {weightStudy} from '../analysis/weight-study.mjs';
 import {blockReview} from './block-rank.mjs';
 import {startStudy} from '../analysis/start-study.mjs';
 import {collateral} from '../analysis/srf-collateral.mjs';
@@ -171,6 +172,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
  for(const primary of dailyInputs[symbol]??[]){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
   showBlocks(host,symbol,primary.h);
+  showWeights(host,symbol,primary.h);
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
   const extra=primary.extended;
@@ -428,6 +430,34 @@ function showBlocks(host,symbol,h){
    for(const {id,label} of trackerDefinitions){
     const n=b.usage[id]??0,ref=b.reference[id]??0;
     el(roles,'p',label+' · 직접 입력 '+n+'건 · 참고 '+ref+'건 · 보류 '+(b.n-n-ref)+'건');
+   }
+  };
+ }
+}
+
+function showWeights(host,symbol,h){
+ const p=weightStudy[symbol]?.find(v=>v.h===h);
+ if(!p||weightStudy.asOf!==study.asOf)return;
+ const panel=fold(host,periodLabel(h)+' · v3 상승 전망에서 하락 사례의 비중이 커졌을 때');
+ el(panel,'small',weightStudy.from+' ~ '+weightStudy.asOf+' · 1.5 저장 종가로 만기 대조 · 비중복 모의 추정 · 유사사례 하락 비중을 방향 가중 전후 소수 둘째 자리까지 비교 · 미래 하락 확률과 구분');
+ el(panel,'small','같은 기간이라도 보관 자료의 지수 이력과 비교 사례가 달라 두 결과를 합산하지 않음');
+ for(const [name,v] of [['발행용 공개 입력',p.public],['보관 지표와 장기 지수',p.archive]]){
+  const ids=trackerDefinitions.filter(d=>v.usage[d.id]);
+  el(panel,'strong',name+' · 산출 '+v.n+'건');
+  if(!v.n){el(panel,'small','유사사례 또는 직접 입력 부족으로 산출 보류');continue}
+  el(panel,'p','상승 전망 중 실제 하락 '+v.riseFalls+'/'+v.rises+'건');
+  if(v.alerts){
+   el(panel,'p','하락 비중 증가 시 실제 하락 '+v.falls+'/'+v.alerts+'건 · 방향 적중 '+v.hits+'건 (항상 상승 예상과 동일)');
+   el(panel,'small','평균 절대 오차율 '+v.error+'% / 종가 유지 '+v.hold+'% · 종가 유지보다 오차가 큰 경우 '+v.losses+'건');
+  }else el(panel,'small','하락 비중이 증가한 상승 전망 없음');
+  const detail=fold(panel,'전체 산출 중 누적 직접 입력 '+ids.length+'/47개');
+  detail.ontoggle=()=>{
+   if(!detail.open||detail.querySelector('p'))return;
+   el(detail,'small','기준 지수 포함 · 증가 시 입력은 하락 비중이 커진 상승 전망에서 사용한 횟수');
+   el(detail,'small',v===p.public?'참고는 산식 외 대조 · 보류는 발행 시점 자료 또는 비교 이력 부족':'참고는 비교 이력 부족 · 보류는 사용 가능한 관측 쌍 없음');
+   for(const {id,label} of trackerDefinitions){
+    const direct=v.usage[id]??0,ref=v.reference[id]??0;
+    el(detail,'p',label+' · 직접 입력 '+direct+'건 · 참고 '+ref+'건 · 보류 '+(v.n-direct-ref)+'건'+(v.alerts?' · 증가 시 입력 '+(v.alertUsage[id]??0)+'/'+v.alerts+'건':''));
    }
   };
  }

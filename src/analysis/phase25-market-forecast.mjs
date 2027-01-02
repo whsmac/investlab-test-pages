@@ -1,4 +1,4 @@
-import {caseBalance} from '../phase25/case-balance.mjs';
+import {caseBalance,downsideWeight} from '../phase25/case-balance.mjs';
 import {publicBreaks} from '../phase25/public-breaks.mjs';
 import {markIndexGaps,previousSessions} from '../phase25/index-sessions.mjs';
 import {reportedClose,reportedMarketClose,forecastFx,marketPublicationDay,publicInputIssues} from '../phase25/public-inputs.mjs';
@@ -240,7 +240,7 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false,
       key,ids,closes:factors.map((factor,i)=>latest.close*(1+path[i]*factor/coverage.adjustment.factors[i]/100))
     }));
   }
-  return {actual, estimates, ...(path.length&&horizons.includes(horizon)?{caseBalance:caseBalance(result.matches,horizon)}:{}), matches:result.matchCount,coverage,model,...(includeCases?{cases:result.matches}:{})};
+  return {actual, estimates, ...(path.length&&horizons.includes(horizon)?{caseBalance:caseBalance(result.matches,horizon),...(model==='consensus'?{downsideWeight:downsideWeight(result.matches,horizon,coverage.weights)}:{})}:{}), matches:result.matchCount,coverage,model,...(includeCases?{cases:result.matches}:{})};
 }
 
 export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {

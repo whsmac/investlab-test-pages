@@ -1,3 +1,4 @@
+import {weightAudit} from './phase25-weight-audit.mjs';
 import {startMonths} from './phase25-start-months.mjs';
 import {extendIndices} from './phase25-early-index.mjs';
 import {factorStudy} from './phase25-factor-archive.mjs';
@@ -107,6 +108,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
+ if(process.argv[4]==="--weights"){
+  report[symbol]=horizons.map(h=>({h,public:weightAudit(recent,symbol,h,items),archive:weightAudit(full,symbol,h,items,(rows,term)=>replay(rows,term,atOrigin(scoped,rows.at(-1).date)))}));
+  continue;
+ }
  if(offsets){
   report[symbol]=Object.fromEntries(horizons.map(h=>[h,startMonths(full,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)))]));
   continue;
@@ -257,7 +262,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
-if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
+if(process.argv[4]==='--weights')console.log('export const weightStudy='+JSON.stringify({asOf:study.asOf,from:study.from,NDX:report.NDX,SPX:report.SPX},null,1)+';');
+else if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(replays){
  const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior,blocks);
  if(!blocks)data.early=early;
