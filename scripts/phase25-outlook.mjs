@@ -32,10 +32,13 @@ export function priorInterval(symbol,rows,h,run){
  const history=rows.slice(0,-h),base=history.at(-1);
  const v=run(history,h);
  if(v.predicted==null)return null;
- const {pct}=archiveOutlook(symbol,base,h,v);
+ const {pct,roles}=archiveOutlook(symbol,base,h,v);
  const actual=rows.at(-1).close;
  if(!(actual>0&&Number.isFinite(actual)))throw Error('만기 종가 확인');
- return {from:base.date,through:rows.at(-1).date,pct,actual:+(100*(actual/base.close-1)).toFixed(4),
+ const ids=role=>roles.filter(v=>v.role===role).map(v=>v.id);
+ const evidence=roles.filter(x=>x.date).map(({id,source,previous,date,published,estimated,comparable})=>
+  [id,source,previous,date,published??null,estimated,comparable]);
+ return {evidence,minimum:v.minimum,direct:ids('직접 입력'),reference:ids('참고'),n:v.cases,from:base.date,through:rows.at(-1).date,pct,actual:+(100*(actual/base.close-1)).toFixed(4),
   hit:Math.sign(v.predicted-base.close)===Math.sign(actual-base.close),
   error:+(100*Math.abs(v.predicted/actual-1)).toFixed(4),hold:+(100*Math.abs(base.close/actual-1)).toFixed(4)};
 }

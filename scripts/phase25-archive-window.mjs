@@ -118,10 +118,13 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(outlook){
   const run=(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date));
-  report[symbol]=horizons.map(h=>({
-   ...archiveOutlook(symbol,full.at(-1),h,run(full,h)),
-   prior:priorInterval(symbol,full,h,run)
-  }));
+  report[symbol]=horizons.map(h=>{
+   const trail=[];
+   for(let end=full.length-720+h;end<=full.length;end+=h){
+    trail.push(priorInterval(symbol,full.slice(0,end),h,run));
+   }
+   return {...archiveOutlook(symbol,full.at(-1),h,run(full,h)),prior:trail.pop(),trail};
+  });
   continue;
  }
  if(fixed){
@@ -283,7 +286,31 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
-if(outlook)console.log('export const outlookStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
+if(outlook){
+ // Repeated term evidence is identical for many observations across both indices.
+ const sources=new Map();
+ for(const s of ['NDX','SPX'])for(const p of report[s])for(const t of [...p.trail,p.prior]){
+  if(!t)continue;
+  for(const e of t.evidence){
+   if(!sources.has(e[1]))sources.set(e[1],sources.size);
+   e[1]=sources.get(e[1]);
+  }
+ }
+ const out={asOf:study.asOf,sources:[...sources.keys()],NDX:report.NDX,SPX:report.SPX};
+ // Keep the current 47 roles readable and write one compact row per simulated term.
+ const terms=[];
+ for(const symbol of ['NDX','SPX'])for(const p of out[symbol]){
+  terms.push('['+[...p.trail,p.prior].map(t=>JSON.stringify(t)).join(',\n')+']');
+  delete p.trail;
+  delete p.prior;
+ }
+ console.log('export const outlookStudy='+JSON.stringify(out,null,1)+';');
+ console.log('const terms=[\n'+terms.join(',\n')+'\n];');
+ console.log(`for(const [i,p] of [...outlookStudy.NDX,...outlookStudy.SPX].entries()){
+ p.prior=terms[i].at(-1);
+ p.trail=terms[i].slice(0,-1);
+}`);
+}
 else if(fixed)console.log('export const fixedStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(process.argv[4]==='--weights')console.log('export const weightStudy='+JSON.stringify({asOf:study.asOf,from:study.from,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');

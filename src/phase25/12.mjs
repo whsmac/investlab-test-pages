@@ -19,7 +19,7 @@ import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {jointRise,issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
-import {inputChanges,changeLabel} from './input-changes.mjs';
+import {inputChanges,changeLabel,comparisonWait} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -541,7 +541,7 @@ export function render(root,market){
        if(item.role==='직접 입력')el(pair,'small',item.source);
       }
      }
-    }
+    }else if(r.previousIssue!==undefined)el(audit,'small',comparisonWait(r));
     for(const role of ['직접 입력','참고','보류']){
      const group=roles.filter(v=>v.role===role);
      const section=fold(audit,role+' '+group.length+'개');

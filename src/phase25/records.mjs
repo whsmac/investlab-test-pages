@@ -49,6 +49,9 @@ function validIssue(r){
 export function readIssues(raw){
  let data;
  try{data=JSON.parse(raw??'[]');}catch{return {records:[],rejected:1};}
+ return resolveIssues(data);
+}
+function resolveIssues(data){
  if(!Array.isArray(data))return {records:[],rejected:1};
  const eligible=data.filter(r=>validIssue(r)&&['NDX','SPX'].includes(r.symbol)&&
   typeof r.model==='string'&&r.model.trim()&&
@@ -68,6 +71,8 @@ export function readIssues(raw){
    key=>JSON.stringify(r[key])!==JSON.stringify(entry.record[key]))){
    entry.record={...entry.record,directIds:undefined,roleSnapshot:undefined,inputs:undefined,evidence:undefined,inputConflict:true};
   }
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.previousIssue)!==JSON.stringify(entry.record.previousIssue))
+   entry.record={...entry.record,previousIssue:null,previousConflict:true};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.comparisons)!==JSON.stringify(entry.record.comparisons))
    entry.record={...entry.record,comparisons:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.blockRank)!==JSON.stringify(entry.record.blockRank))
@@ -101,9 +106,11 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
 // Save one index refresh atomically. A storage failure must not leave a
 // partial set of candidates when their common performance is compared.
 export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pairedSeconds=false){
- const records=JSON.parse(localStorage.getItem(archiveKey)??'[]');
+ const raw=localStorage.getItem(archiveKey)??'[]';
+ const records=JSON.parse(raw);
  if(!Array.isArray(records))throw Error('발행 기록 형식 확인 필요');
  const previous=records.length;
+ const originals=resolveIssues(records).records;
  const statuses=projections.map(result=>{
   // In comparison mode the winners arrive first. If the winner was already
   // issued or failed validation, do not create an orphan runner-up.
@@ -124,6 +131,10 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pai
    Number.isFinite(c.threshold)&&c.threshold>0);
  }catch{ /* Damaged alert settings must not prevent recording a forecast. */ }
  for(const r of fresh){
+  if(r.roleSnapshot&&!lateIssue(r)){
+   const prior=previousIssue(originals,r);
+   r.previousIssue=prior?{date:prior.date,created:prior.created}:null;
+  }
   const limits=[...new Set(rules.filter(c=>c.kind==='reboundDrop'&&c.horizon===r.horizon&&c.model===r.model).map(c=>c.threshold))];
   if(limits.length)r.reboundThresholds=limits;
  }
@@ -182,6 +193,18 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
  records.push({symbol,model,periodRank,comparisons,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
+// Pin the comparison to the preceding issue known at save time. Restoring
+// an older archive must not silently move the baseline of an existing alert.
+export function previousIssue(records,current){
+ const pinned=current.previousIssue;
+ if(pinned===null||current.previousConflict)return;
+ const prior=records.filter(r=>r.symbol===current.symbol&&r.model===current.model&&
+  r.horizon===current.horizon&&r.date<current.date&&!lateIssue(r)&&
+  (pinned===undefined||r.date===pinned.date&&r.created===pinned.created))
+  .sort((a,b)=>b.date.localeCompare(a.date))[0];
+ if(prior&&prior.created<current.created)return prior;
+}
+
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;
  return horizons.includes(record.horizon)&&!!date&&record.created>=date+'T17:00:00.000Z';

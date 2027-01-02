@@ -2208,3 +2208,47 @@ test('prior term replay cannot see the outcome, and a missing forecast is not fi
  assert.deepEqual([out.pct,out.actual,out.hit,out.error],[-1,-10,true,10]);
  assert.equal(priorInterval('SPX',input,20,()=>({predicted:null})),null);
 });
+
+test('replayed inputs and realized intervals cover the same 720 sessions without overlap',()=>{
+ for(const symbol of ['NDX','SPX'])for(const p of outlookStudy[symbol]){
+  const dates=[...p.trail,p.prior];
+  assert.equal(dates.length*p.h,720);
+  assert.equal(p.prior.through,outlookStudy.asOf);
+  for(const [i,t] of dates.entries()){
+   if(i)assert.equal(t.from,dates[i-1].through);
+   assert.ok(t.from<t.through&&t.n>0);
+   const ids=[...t.direct,...t.reference];
+   assert.equal(new Set(ids).size,ids.length);
+   assert.ok(ids.every(id=>p.roles.some(r=>r.id===id)));
+   for(const [id,source,a,b,release,estimated,count] of t.evidence){
+    assert.ok(ids.includes(id)&&outlookStudy.sources[source]&&a<b&&b<=t.from);
+    assert.ok(!release||release<=t.from);
+    assert.equal(typeof estimated,'boolean');
+    assert.ok(count>=0&&count<=t.n);
+   }
+   assert.ok(t.direct.includes(symbol==='NDX'?'nasdaq100':'sp500'));
+   assert.ok(Math.abs(t.error-Math.abs(t.pct-t.actual)/(1+t.actual/100))<0.0003);
+  }
+ }
+});
+
+test('restored history cannot move the input alert baseline or invent one for a first issue',()=>{
+ const make=(i,key)=>{
+  const roles=modelRoles('NDX','risk',{estimates:[1]}).map(v=>({...v,role:v.id===key?'직접 입력':'참고'}));
+  return {...record,model:models.consensus,date:rows[i].date,created:rows[i].date+'T22:00:00.000Z',
+   directIds:[key],roleSnapshot:freezeRoles(roles,new Map([[key,'보고']]))};
+ };
+ const first=make(0,'us10y'),inserted=make(1,'wti');
+ const last={...make(2,'wti'),previousIssue:{date:first.date,created:first.created}};
+ const hit=issues=>decide({kind:'inputChange',symbol:'NDX',model:last.model,horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,3)]])},[],new Date('2026-06-01'),issues);
+ assert.ok(hit([first,inserted,last]).hit);
+ assert.ok(!hit([inserted,last]).hit);
+ const other={...last,previousIssue:null};
+ assert.ok(!hit([first,other]).hit);
+ for(const pair of [[last,other],[other,last]]){
+  const issues=restoredIssues(JSON.stringify([first,...pair])).records;
+  assert.equal(issues.length,2);
+  assert.match(hit(issues).reason,/충돌/);
+ }
+});

@@ -1,3 +1,4 @@
+import {blockReview} from './block-rank.mjs';
 import {outlookStudy} from '../analysis/outlook-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -21,6 +22,7 @@ export function showOutlook(host,symbol,day,gaps){
    el(check,'small',prev.from+' → '+prev.through+' · 장기 모의에 포함된 만기 한 건 · 실제 발행 제외');
    el(check,'p','추정 '+prev.pct+'% / 보고 종가 변동 '+prev.actual+'% · 절대 오차율 '+prev.error+'% / 종가 유지 '+prev.hold+'%');
   }
+  showTrail(line,symbol,p);
   const groups=['직접 입력','참고','보류'];
   const detail=fold(line,groups.map(k=>k+' '+p.roles.filter(v=>v.role===k).length+'개').join(' · '));
   detail.ontoggle=()=>{
@@ -29,6 +31,10 @@ export function showOutlook(host,symbol,day,gaps){
    for(const role of groups)for(const x of p.roles.filter(r=>r.role===role)){
     const why=role==='보류'&&gaps[x.id]?gaps[x.id]:x.reason;
     el(detail,'p',labels.get(x.id)+' · '+role+' · '+why);
+    const observed=[...p.trail,p.prior].filter(Boolean);
+    const direct=observed.filter(r=>r.direct.includes(x.id)).length;
+    const reference=observed.filter(r=>r.reference.includes(x.id)).length;
+    el(detail,'small','최근 720거래일 모의 · 직접 '+direct+'건 / 참고 '+reference+'건 / 보류 '+(observed.length-direct-reference)+'건');
     if(x.date)el(detail,'small',x.source+' · '+(x.estimated?'추정':'보고')+' · 관측 '+x.previous+' → '+x.date+
      (x.published?' · 적용 가능일 '+x.published:'')+' · 비교 '+x.comparable+'/'+p.n+'건');
     if(x.id==='hbm_price'){
@@ -38,4 +44,41 @@ export function showOutlook(host,symbol,day,gaps){
    }
   };
  }
+}
+
+function showTrail(line,symbol,p){
+ const all=[...p.trail,p.prior].filter(Boolean);
+ if(!all.length)return;
+ const n=all.length,mean=k=>(all.reduce((s,r)=>s+r[k],0)/n).toFixed(2);
+ const panel=fold(line,'최근 720거래일 모의 · 비중복 '+n+'건 · 방향 적중 '+all.filter(r=>r.hit).length+'건');
+ el(panel,'p','항상 상승 적중 '+all.filter(r=>r.actual>0).length+'건 · 평균 절대 오차율 '+mean('error')+'% / 종가 유지 '+mean('hold')+'%');
+ const block=blockReview(symbol,p.h).blocks.at(-1);
+ const row=block?.scores.find(r=>r.id==='consensus');
+ if(row&&block.through===outlookStudy.asOf&&block.from===all[0].from)
+  el(panel,'small','9개 모델 공통 만기 '+block.n+'건 기준 v3 '+row.rank+'위 · 오차 '+row.error+'% · 공통 표본으로만 순위 산정');
+ const names=ids=>ids.map(id=>labels.get(id)).join(' · ')||'없음';
+ const current=p.roles.filter(x=>x.role==='직접 입력').map(x=>x.id);
+ const history=new Set(all.flatMap(t=>t.direct));
+ el(panel,'small','기간 중 한 번 이상 직접 입력 '+history.size+'개 · 현재 '+current.length+'개 · 현재 빠진 과거 입력은 '+names([...history].filter(id=>!current.includes(id))));
+ el(panel,'small','당시 관측·적용일 기준 추정입니다. 정정 전 원본이 모두 확인되지는 않았습니다. 직전 사례도 포함하며 실제 발행과 합산하지 않습니다.');
+ panel.ontoggle=()=>{
+  if(!panel.open||panel.querySelector('details'))return;
+  for(const t of [...all].reverse()){
+   const d=fold(panel,t.from+' → '+t.through+' · '+(t.hit?'적중':'미적중'));
+   el(d,'p','추정 '+t.pct+'% / 보고 종가 변동 '+t.actual+'% · 오차 '+t.error+'% / 종가 유지 '+t.hold+'%');
+   d.ontoggle=()=>{
+    if(!d.open||d.querySelector('details'))return;
+    const refs=fold(d,'관측 쌍과 출처 · 최소 비교 '+t.minimum+'건');
+    el(refs,'small','기준 종가는 Yahoo Finance 1.5 보고값입니다. 참고는 비교 이력이 부족한 관측 쌍이며 보류는 적용할 관측 쌍이 없습니다.');
+    for(const [id,source,previous,date,published,estimated,count] of t.evidence){
+     el(refs,'p',labels.get(id)+' · '+(t.direct.includes(id)?'직접 입력':'참고')+' · 비교 '+count+'/'+t.n+'건');
+     el(refs,'small',outlookStudy.sources[source]+' · '+(estimated?'추정':'보고')+' · '+previous+' → '+date+
+      (published?' · 적용 가능일 '+published:''));
+    }
+   };
+   const held=trackerDefinitions.map(r=>r.id).filter(id=>!t.direct.includes(id)&&!t.reference.includes(id));
+   for(const [name,ids] of [['직접 입력',t.direct],['참고',t.reference],['보류',held]])
+    el(d,'small',name+' '+ids.length+'개 · '+names(ids));
+  }
+ };
 }

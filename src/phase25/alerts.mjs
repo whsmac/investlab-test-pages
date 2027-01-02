@@ -13,7 +13,7 @@ import {overshoot} from './hold-loss.mjs';
 import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {jointRise,issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
-import {inputChanges,changeLabel} from './input-changes.mjs';
+import {inputChanges,changeLabel,comparisonWait} from './input-changes.mjs';
 import {closedBy,maturitySummary,issueBlock,approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
@@ -245,7 +245,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    return {hit:!!(trend?.falling&&trend.up),issueDate:current.date,reason:trendLabel(current)};
   }
   const changes=inputChanges(issues,current);
-  if(!changes)return {hit:false,reason:'최신 종가와 일치하는 사전 발행 및 직전 발행의 지표 기록 대기'};
+  if(!changes)return {hit:false,issueDate:current.date,reason:comparisonWait(current)};
   return {hit:kind==='groupLoss'?changes.lost.length>0:changes.added.length+changes.removed.length>0,issueDate:current.date,reason:changeLabel(changes)};
  }
  if(kind==='pathError'||kind==='reboundDrop'||kind==='bullDrop'){
