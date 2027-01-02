@@ -1,3 +1,4 @@
+import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
 import {readFileSync} from 'node:fs';
@@ -13,6 +14,8 @@ import {study} from '../src/analysis/forecast-study.mjs';
 
 const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[3]);
 const readers=historicalReaders(process.argv[3],items,extended);
+const cnn=archivedCnn(process.argv[3]);
+readers.set('cnn_fear_greed',day=>cnn.pairs.get(day));
 readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-dates.csv','utf8')));
 const directions=JSON.parse(readFileSync(process.argv[3]+'/walcl-directions-257.json','utf8'));
 if(!directions.length)throw Error('WALCL 대조 자료 누락');
@@ -90,8 +93,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     down:samples.filter(s=>s.actual<s.base).length,
     captured:samples.filter(s=>s.actual<s.base&&s.predicted<s.base).length};
   };
-  const previous=historical(2880,720),older=historical(5040,2880);
-  report[symbol][h]={older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  const previous=historical(2880,720),older=historical(5040,2880),early=historical(7200,5040);
+  report[symbol][h]={early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

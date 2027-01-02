@@ -1,4 +1,4 @@
-import {changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
+import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
 import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
@@ -75,7 +75,17 @@ export function render(root,market){
   }
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
-  const changed=changedVerdicts(list,new Date());
+  const checkedAt=new Date();
+  const paired=pairedVerdicts(list,checkedAt);
+  if(paired.length){
+   const comparison=fold(receipts,'종가 정정 전후 · 동일 발행분 성과 비교');
+   el(comparison,'small','최초 확인 → 현재 보고 · 재대조가 가능한 실제 만기만 포함 · 같은 기준일은 최초 발행 1건');
+   for(const {before:a,after:b} of paired){
+    el(comparison,'p',a.symbol+' · '+a.model+' · '+periodLabel(a.horizon)+' · '+a.n+'건 중 종가 정정 '+a.changes+'건');
+    el(comparison,'small','방향 적중 '+a.hits+' → '+b.hits+'건 · 평균 절대 오차율 '+a.error.toFixed(3)+'% → '+b.error.toFixed(3)+'% · 종가 유지 '+a.hold.toFixed(3)+'% → '+b.hold.toFixed(3)+'%');
+   }
+  }
+  const changed=changedVerdicts(list,checkedAt);
   if(changed.length){
    const panel=fold(receipts,'만기 종가 정정으로 판정이 달라진 전망 '+changed.length+'건');
    el(panel,'small','최초 확인과 현재 게시값 비교 · 원래 종가와 성과는 그대로 보관합니다.');

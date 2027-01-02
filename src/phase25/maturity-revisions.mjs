@@ -1,4 +1,4 @@
-import {maturityDay,lateIssue} from './records.mjs';
+import {maturitySummary,maturityDay,lateIssue} from './records.mjs';
 
 // Always compare with the first receipt, including after multiple corrections.
 export function revisionImpact(receipt,revision){
@@ -12,7 +12,8 @@ export function revisionImpact(receipt,revision){
  const before=metrics(receipt.close),after=metrics(revision.close);
  const hit=v=>v.hit?'적중':'불일치';
  const order=v=>['작음','같음','큼'][v.versusHold+1];
- return {changed:before.hit!==after.hit||before.versusHold!==after.versusHold,
+ return {directionChanged:before.hit!==after.hit,orderChanged:before.versusHold!==after.versusHold,
+  changed:before.hit!==after.hit||before.versusHold!==after.versusHold,
   text:'방향 '+hit(before)+' → '+hit(after)+' · 종가 유지 대비 오차 '+order(before)+' → '+order(after)+
    ' · 절대 오차율 '+before.error.toFixed(3)+'% → '+after.error.toFixed(3)+'%'};
 }
@@ -27,4 +28,21 @@ export function changedVerdicts(list,now){
   if(impact.changed)changes.push({receipt:v,revision,impact});
  }
  return changes.sort((a,b)=>b.revision.checked.localeCompare(a.revision.checked)||b.receipt.date.localeCompare(a.receipt.date));
+}
+
+// Re-score the same actual issues only. A missing current close is not a correction.
+export function pairedVerdicts(list,now){
+ const first=[],current=[],cutoff=now.toISOString();
+ for(const v of list){
+  if(v.checked>cutoff||v.date>cutoff.slice(0,10))continue;
+  const last=v.revisions?.at(-1);
+  if(last&&last.checked>cutoff)continue;
+  if(v.status==='일치')current.push(v);
+  else if(v.status==='게시값 변경'&&last&&last.close!==v.close)
+   current.push({...v,close:last.close});
+  else continue;
+  first.push(v);
+ }
+ const after=maturitySummary(current);
+ return maturitySummary(first).map((before,i)=>({before,after:after[i]})).filter(v=>v.before.changes);
 }

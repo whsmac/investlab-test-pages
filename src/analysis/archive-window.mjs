@@ -3,6 +3,67 @@ export const archiveWindow={
  "from": "2024-02-14",
  "NDX": {
   "20": {
+   "early": {
+    "regime": {
+     "h": 20,
+     "n": 48,
+     "hold": 8.609,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 26,
+       "error": 8.8296
+      }
+     ],
+     "rebound": {
+      "n": 47,
+      "hits": 25,
+      "better": 24,
+      "error": 8.94247773385811,
+      "hold": 8.713832427506023
+     },
+     "down": 23,
+     "captured": 1
+    },
+    "breadth": {
+     "n": 108,
+     "inputs": [
+      5,
+      6,
+      10
+     ],
+     "groups": [
+      3,
+      3,
+      5
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 108,
+    "h": 20,
+    "n": 108,
+    "hold": 7.1859,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 57,
+      "error": 7.3264
+     }
+    ],
+    "declines": {
+     "h": 20,
+     "n": 49,
+     "hold": 8.0552,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 7,
+       "error": 9.0224
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 20,
@@ -173,6 +234,7 @@ export const archiveWindow={
       "sox": 30,
       "hy_spread": 30,
       "vix": 30,
+      "cnn_fear_greed": 19,
       "fear_greed": 30,
       "margin_debt": 30,
       "ppi_headline": 27,
@@ -188,9 +250,9 @@ export const archiveWindow={
      "breadth": {
       "n": 30,
       "inputs": [
-       21,
+       22,
        26,
-       29
+       30
       ],
       "groups": [
        5,
@@ -255,7 +317,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3464
+      "error": 3.3472
      }
     ],
     "up": 21,
@@ -272,7 +334,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4498
+       "error": 4.453
       }
      ]
     }
@@ -285,7 +347,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3464
+      "error": 3.3472
      },
      {
       "id": "extended",
@@ -302,7 +364,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4498
+       "error": 4.453
       },
       {
        "id": "extended",
@@ -360,6 +422,67 @@ export const archiveWindow={
    }
   },
   "60": {
+   "early": {
+    "regime": {
+     "h": 60,
+     "n": 19,
+     "hold": 15.7147,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 10,
+       "error": 17.9872
+      }
+     ],
+     "rebound": {
+      "n": 19,
+      "hits": 10,
+      "better": 10,
+      "error": 17.98722398627164,
+      "hold": 15.714717844106307
+     },
+     "down": 9,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 36,
+     "inputs": [
+      5,
+      6,
+      9
+     ],
+     "groups": [
+      3,
+      3,
+      4
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 36,
+    "h": 60,
+    "n": 36,
+    "hold": 13.3815,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 22,
+      "error": 14.3492
+     }
+    ],
+    "declines": {
+     "h": 60,
+     "n": 13,
+     "hold": 19.4968,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 25.0181
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 60,
@@ -710,6 +833,67 @@ export const archiveWindow={
    }
   },
   "120": {
+   "early": {
+    "regime": {
+     "h": 120,
+     "n": 12,
+     "hold": 25.5483,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 7,
+       "error": 29.3675
+      }
+     ],
+     "rebound": {
+      "n": 12,
+      "hits": 7,
+      "better": 6,
+      "error": 29.367488741888792,
+      "hold": 25.548323764128835
+     },
+     "down": 5,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 18,
+     "inputs": [
+      5,
+      6,
+      9
+     ],
+     "groups": [
+      3,
+      3,
+      4
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 18,
+    "h": 120,
+    "n": 18,
+    "hold": 24.0048,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 12,
+      "error": 25.7288
+     }
+    ],
+    "declines": {
+     "h": 120,
+     "n": 6,
+     "hold": 40.872,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 54.3683
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 120,
@@ -954,6 +1138,59 @@ export const archiveWindow={
    }
   },
   "240": {
+   "early": {
+    "regime": {
+     "h": 240,
+     "n": 4,
+     "hold": 12.7807,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 4,
+       "error": 12.4531
+      }
+     ],
+     "rebound": {
+      "n": 4,
+      "hits": 4,
+      "better": 3,
+      "error": 12.453080412807175,
+      "hold": 12.780658741909235
+     },
+     "down": 0,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 4,
+     "inputs": [
+      5,
+      5,
+      5
+     ],
+     "groups": [
+      3,
+      3,
+      3
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 9,
+    "h": 240,
+    "n": 4,
+    "hold": 12.7807,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 4,
+      "error": 12.4531
+     }
+    ],
+    "declines": {
+     "h": 240,
+     "n": 0
+    }
+   },
    "older": {
     "regime": {
      "h": 240,
@@ -1179,6 +1416,67 @@ export const archiveWindow={
  },
  "SPX": {
   "20": {
+   "early": {
+    "regime": {
+     "h": 20,
+     "n": 46,
+     "hold": 4.5466,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 26,
+       "error": 4.6188
+      }
+     ],
+     "rebound": {
+      "n": 46,
+      "hits": 26,
+      "better": 24,
+      "error": 4.618780664078958,
+      "hold": 4.546559083195594
+     },
+     "down": 20,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 108,
+     "inputs": [
+      5,
+      6,
+      10
+     ],
+     "groups": [
+      3,
+      3,
+      5
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 108,
+    "h": 20,
+    "n": 108,
+    "hold": 3.6378,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 61,
+      "error": 3.6461
+     }
+    ],
+    "declines": {
+     "h": 20,
+     "n": 46,
+     "hold": 4.1475,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 11,
+       "error": 4.5813
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 20,
@@ -1349,6 +1647,7 @@ export const archiveWindow={
       "sox": 30,
       "hy_spread": 30,
       "vix": 30,
+      "cnn_fear_greed": 16,
       "fear_greed": 30,
       "margin_debt": 30,
       "ppi_headline": 27,
@@ -1364,9 +1663,9 @@ export const archiveWindow={
      "breadth": {
       "n": 30,
       "inputs": [
-       21,
+       22,
        26,
-       29
+       30
       ],
       "groups": [
        5,
@@ -1431,7 +1730,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6574
+      "error": 2.6584
      }
     ],
     "up": 18,
@@ -1448,7 +1747,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0513
+       "error": 3.0551
       }
      ]
     }
@@ -1461,7 +1760,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6574
+      "error": 2.6584
      },
      {
       "id": "extended",
@@ -1478,7 +1777,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0513
+       "error": 3.0551
       },
       {
        "id": "extended",
@@ -1536,6 +1835,67 @@ export const archiveWindow={
    }
   },
   "60": {
+   "early": {
+    "regime": {
+     "h": 60,
+     "n": 19,
+     "hold": 7.1483,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 12,
+       "error": 7.3717
+      }
+     ],
+     "rebound": {
+      "n": 19,
+      "hits": 12,
+      "better": 11,
+      "error": 7.371691167833343,
+      "hold": 7.148316025776697
+     },
+     "down": 7,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 36,
+     "inputs": [
+      5,
+      6,
+      10
+     ],
+     "groups": [
+      3,
+      3,
+      5
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 36,
+    "h": 60,
+    "n": 36,
+    "hold": 6.6113,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 22,
+      "error": 6.7447
+     }
+    ],
+    "declines": {
+     "h": 60,
+     "n": 15,
+     "hold": 7.5256,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 9.279
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 60,
@@ -1886,6 +2246,67 @@ export const archiveWindow={
    }
   },
   "120": {
+   "early": {
+    "regime": {
+     "h": 120,
+     "n": 9,
+     "hold": 11.7512,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 6,
+       "error": 12.8456
+      }
+     ],
+     "rebound": {
+      "n": 9,
+      "hits": 6,
+      "better": 6,
+      "error": 12.845558665822946,
+      "hold": 11.75117418935573
+     },
+     "down": 3,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 18,
+     "inputs": [
+      5,
+      6,
+      10
+     ],
+     "groups": [
+      3,
+      3,
+      5
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 18,
+    "h": 120,
+    "n": 18,
+    "hold": 10.5536,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 8,
+      "error": 11.6843
+     }
+    ],
+    "declines": {
+     "h": 120,
+     "n": 9,
+     "hold": 10.124,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 15.4055
+      }
+     ]
+    }
+   },
    "older": {
     "regime": {
      "h": 120,
@@ -2130,6 +2551,59 @@ export const archiveWindow={
    }
   },
   "240": {
+   "early": {
+    "regime": {
+     "h": 240,
+     "n": 2,
+     "hold": 8.3848,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 2,
+       "error": 3.8614
+      }
+     ],
+     "rebound": {
+      "n": 2,
+      "hits": 2,
+      "better": 2,
+      "error": 3.8613786203646474,
+      "hold": 8.384830077198714
+     },
+     "down": 0,
+     "captured": 0
+    },
+    "breadth": {
+     "n": 3,
+     "inputs": [
+      5,
+      5,
+      5
+     ],
+     "groups": [
+      3,
+      3,
+      3
+     ]
+    },
+    "from": "1998-05-14",
+    "through": "2006-12-13",
+    "slots": 9,
+    "h": 240,
+    "n": 3,
+    "hold": 7.1668,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 3,
+      "error": 2.8927
+     }
+    ],
+    "declines": {
+     "h": 240,
+     "n": 0
+    }
+   },
    "older": {
     "regime": {
      "h": 240,

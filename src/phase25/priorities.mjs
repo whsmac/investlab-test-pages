@@ -1,4 +1,4 @@
-import {esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
+import {cnnReposts,esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
 import {reboundText} from './issue-trend.mjs';
 import {breadthText} from './input-breadth.mjs';
 import {archiveWindow} from '../analysis/archive-window.mjs';
@@ -59,7 +59,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous,older}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older,early}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -74,6 +74,13 @@ export function priorities(host,market,symbol){
    const note=el(section,'small','기관 수급은 CFTC NQ 209742 자산운용사 순계약의 주간 증감 방향입니다. 2023-07-11~2026-11-24 보고값에 ES와 나스닥 통합 계약의 공통 갱신 다음 날을 적용한 사후 추정입니다. 통합 계약 수치는 제외했고 NQ 최초 공표 시각 미확인으로 실제 발행에는 쓰지 않습니다. ');
    for(const [label,url] of [['ES 갱신 기록',esUpdatesUrl],['통합 계약 갱신 기록',nqTimingUrl]]){
     const link=el(note,'a',label+' ↗ ');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
+  if(periods.some(p=>p.frequency.cnn_fear_greed)){
+   const note=el(section,'small','CNN 주식 공포·탐욕 · 2021-02-01~2026-06-02 재게시 보고값 3종이 일치하는 연속 거래일만 다음 거래일에 방향 추정으로 반영했습니다. 최초 게시 시각 미확인 · 실제 발행 제외. ');
+   for(const [name,url] of cnnReposts){
+    const link=el(note,'a',name+' ↗ ');
     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
    }
   }
@@ -98,7 +105,7 @@ export function priorities(host,market,symbol){
    }else el(card,'small','하락 표본이 없어 하락 예측력 판단 보류');
    el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
   }
-  for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older]]){
+  for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older],['archive-early','초기',early]]){
    const past=panel(section,key,title+' 2,160거래일 · '+periodLabel(h)+' · '+block.n+'/'+block.slots+'건');
    el(past,'small',block.from+' ~ '+block.through+' · 최근 구간과 만기 수익률 중복 없음 · 같은 지표·지수 이력 보강 기준의 사후 추정');
    for(const [label,v] of [['전체',block],['실제 하락',block.declines]]){
@@ -245,7 +252,7 @@ export function priorities(host,market,symbol){
   el(info,'small','PPI 최종수요 및 식품·에너지 제외 대안(잠정·수정값 포함) · BLS WPUFD4·WPUFD49104 보고 지수로 전년동월비 산출 · 1.5 및 ProfitsInflation 재게시 · econvitals 및 BLS 일정 재게시 기준 추정 · 발표일 충돌 3개월 및 별도 발표 취소 1개월 제외');
   el(info,'small','PCE 전체·근원과 M2 · BEA·연준 보고값 및 FRED 재게시 · 월말 기준, 발표 다음 날부터 적용 · 사후 수정 포함 가능 · PCE 발표일 추정 충돌 5개월, M2 값 불일치 34개월 제외');
   el(info,'small','전체·근원 CPI · BLS 비계절조정 보고 지수와 FRED 재게시 · 전년동월비를 계산해 직전 달 상승률과 비교 · 최초 발표판과 다를 수 있음');
-  el(info,'small','CNN 공포·탐욕 지수 · 1.5 Benzinga 보도와 whit3rabbit 재게시본의 같은 날짜 142건 중 117건이 정수 반올림 후에도 달라 입력 보류');
+  el(info,'small','CNN 공포·탐욕 지수 · 1.5 Benzinga 보도와 whit3rabbit 재게시본의 같은 날짜 142건 중 117건이 정수 반올림 후에도 달라 2026-06-03 이후 입력 보류');
   el(info,'small','ON RRP · 뉴욕 연준 낙찰액과 ALFRED RRPONTSYD 재게시 보고값 748일 일치 · 2026-12-29 기준 · 잔액과 정의가 달라 입력 제외');
   el(info,'small','연준 목표범위 · 1.5 B201과 FRED DFEDTARL·DFEDTARU 재게시 보고값 · 변경 효력일 다음 날부터 상한과 하한 비교');
   el(info,'small','가상자산 공포·탐욕 · Alternative.me 보고값 · 1.5 및 ayusingh-54 재게시 · 전날까지 적용 · 최초 발표 시각 미확인');

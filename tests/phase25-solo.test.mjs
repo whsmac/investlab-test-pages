@@ -951,3 +951,33 @@ test('revision alert compares with original maturity and clears on reversion',()
  assert.match(check(95).reason,/방향 적중 → 불일치/);
  assert.equal(check(104).hit,false);
 });
+
+import {agreedCnn} from '../scripts/phase25-cnn-directions.mjs';
+import {pairedVerdicts} from '../src/phase25/maturity-revisions.mjs';
+test('CNN replay requires three matching editions and adjacent sessions before the report conflict',()=>{
+ const days=['2026-05-21','2026-05-22','2026-05-26','2026-05-27','2026-06-01','2026-06-02'];
+ const csv='date,v\n'+days.map((d,i)=>d+','+i).join('\n');
+ const ohlc=days.map((d,i)=>d.replaceAll('-','')+'T,,,,'+i).join('\n');
+ const timed='date,t,v\n'+days.map((d,i)=>d+',,'+(i===2?8:i)).join('\n');
+ const {pairs}=agreedCnn(csv,ohlc,timed);
+ assert.deepEqual([...pairs.keys()],['2026-05-26']);
+ assert.equal(pairs.get('2026-05-26').previousDate,'2026-05-21');
+ assert.throws(()=>agreedCnn(csv+'\n2026-05-22,9',ohlc,timed));
+ for(const symbol of ['NDX','SPX'])for(const {early,older,periods} of Object.values(archiveWindow[symbol])){
+  assert.equal(early.through,older.from);
+  assert.ok(early.n<=early.slots);
+  assert.ok(!periods[0].frequency.cnn_fear_greed);
+ }
+});
+test('paired maturity summary includes error-only revisions and excludes pending or future checks',()=>{
+ const now=new Date('2026-06-01');
+ const v={record,date:rows.at(-1).date,checked:'2026-05-01T00:00:00.000Z',close:104,
+  status:'게시값 변경',revisions:[{close:103,checked:now.toISOString()}]};
+ const [{before,after}]=pairedVerdicts([v,v],now);
+ assert.equal(before.n,1);
+ assert.equal(before.hits,after.hits);
+ assert.ok(before.error<after.error);
+ assert.equal(v.close,104);
+ assert.deepEqual(pairedVerdicts([v],new Date('2026-05-31')),[]);
+ assert.deepEqual(pairedVerdicts([{...v,status:'재대조 보류'}],now),[]);
+});

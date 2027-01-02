@@ -139,8 +139,10 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   const changes=changedVerdicts(scoped,now);
   if(!changes.length&&scoped.some(v=>v.status==='재대조 보류'))return {hit:false,reason:'재대조 보류 중인 만기 기록이 있습니다. 화면 12에서 연속 종가를 확인하세요.'};
   if(!changes.length)return {hit:false,reason:'최초 만기 종가 대비 현재 방향 적중 또는 종가 유지 대비 오차 판정 변경 없음 · 만기 일치 여부는 12에서 확인'};
+  const direction=changes.filter(v=>v.impact.directionChanged).length;
+  const order=changes.filter(v=>v.impact.orderChanged).length;
   const {receipt,revision,impact}=changes[0];
-  return {hit:true,issueDate:receipt.record.date,reason:'판정 변경 '+changes.length+'건 · 최근 확인 '+receipt.date+' 만기 Yahoo Finance 보고 종가 '+receipt.close.toFixed(2)+' → '+revision.close.toFixed(2)+' · '+impact.text+' · 최초 기록 유지'};
+  return {hit:true,issueDate:receipt.record.date,reason:'판정 변경 '+changes.length+'건 (방향 '+direction+'건 · 오차 우열 '+order+'건, 중복 가능) · 최근 확인 '+receipt.date+' 만기 Yahoo Finance 보고 종가 '+receipt.close.toFixed(2)+' → '+revision.close.toFixed(2)+' · '+impact.text+' · 최초 기록 유지'};
  }
  if(kind==='dueNext'){
   const latest=rows?.at(-1)?.date;

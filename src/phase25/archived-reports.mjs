@@ -52,3 +52,9 @@ export function priorReview(id,asOf){
 export const esUpdatesUrl='https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/a78b7dc56ce1027629892a6e6852f479ce2571c0';
 export const tffSampleUrl='https://api.github.com/repos/y0ngha/siglens/git/blobs/fe7713faeee5512bd23a9b00fc6f01d4e2d2f1a8';
 export const nqTimingUrl='https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/c9a0782c11cade5a0e229b0c35e28c2e46084b35';
+
+export const cnnReposts=[
+ ['whit3rabbit','https://api.github.com/repos/whit3rabbit/fear-greed-data/git/blobs/3aebd0610186d9fcb79e92cf5430a8fdf64958ae'],
+ ['hkusastock','https://api.github.com/repos/hkusastock/seed_kings_fng/git/blobs/d2f68a35843ea11f17e174bba57f38d339f0023d'],
+ ['edwardchin811227','https://api.github.com/repos/edwardchin811227/cnnfear-and-greed-index/git/blobs/7446c12e92d2fe19c93e6683c7948e59440f64d7']
+];
