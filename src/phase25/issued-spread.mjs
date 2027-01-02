@@ -1,3 +1,4 @@
+import {leaderResult} from './period-rank.mjs';
 import {jointLoss} from './hold-loss.mjs';
 import {confirmationCost,firstCrossing,crossingStats} from './floor-study.mjs';
 import {lateIssue,evaluate,maturityDay} from './records.mjs';
@@ -75,6 +76,11 @@ export function rangeSummary(ranges){
   const group=groups.get(key);
   if(group.through&&r.date<group.through)continue;
   const {up,missed,change}=jointRise(range);
+  const leader=range.peers&&leaderResult(range);
+  if(leader){
+   group.leaders=(group.leaders??0)+1;
+   group.leaderLosses=(group.leaderLosses??0)+Number(leader.lost);
+  }
   if(range.comparison?.lost)group.jointLosses++;
   if(up)group.allUp++;
   if(missed){

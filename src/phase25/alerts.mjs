@@ -1,3 +1,4 @@
+import {leaderResult,rankLabel} from './period-rank.mjs';
 import {overshoot} from './hold-loss.mjs';
 import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
@@ -71,11 +72,19 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
  }
- if(kind==='rangeExit'||kind==='jointRise'||kind==='jointLoss'){
+ if(kind==='leaderLoss'||kind==='rangeExit'||kind==='jointRise'||kind==='jointLoss'){
   const end=rows?.at(-1);
   const v=end&&end.date<=now.toISOString().slice(0,10)&&settledRanges(settlements.filter(v=>v.record.created<=now.toISOString()&&(!v.checked||v.checked<=now.toISOString()))).find(s=>
    s.record.symbol===symbol&&s.record.horizon===condition.horizon&&s.date===end.date&&s.close===end.close);
   if(!v)return {hit:false,reason:'최근 거래일 만기의 세 모델 동시 발행 및 최초 보고 종가 일치 확인 대기'};
+  if(kind==='leaderLoss'){
+   const leader=leaderResult(v);
+   if(!leader)return {hit:false,reason:'발행 당시 같은 기준일의 기간별 순위와 단독 선두 확인 대기'};
+   const {r,s,lost,excess}=leader;
+   return {hit:lost,issueDate:r.date,focusModel:r.model,reason:r.date+' 동시 발행 세 후보 중 '+r.model+' · '+rankLabel(s)+
+    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+v.date+' Yahoo Finance 보고 종가 '+v.close.toFixed(2)+
+    ' · 종가 유지 대비 오차 차이 '+excess.toFixed(3)+'%p'};
+  }
   if(kind==='jointLoss'){
    return {hit:v.comparison.lost,issueDate:v.record.date,focusModel:v.record.model,
     reason:v.record.date+' 동시 발행 → '+v.date+' Yahoo Finance 보고 종가 '+v.close.toFixed(2)+

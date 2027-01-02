@@ -1,3 +1,4 @@
+import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
 import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
@@ -100,11 +101,13 @@ export function render(root,market){
   const ranges=settledRanges(list);
   if(ranges.length){
    const panel=fold(receipts,'세 모델 동시 발행 · 만기 종가와 전망 범위 비교');
-   if(focus==='jointRise'||focus==='jointLoss'){
+   if(['jointRise','jointLoss','leaderLoss'].includes(focus)){
     receipts.open=panel.open=true;
     const batch=ranges.find(v=>v.record.symbol===ticker.value&&v.record.horizon===market.horizon&&v.record.date===requested);
-    if(batch&&(focus==='jointLoss'?batch.comparison.lost:jointRise(batch).missed)){
+    const leader=batch&&focus==='leaderLoss'&&leaderResult(batch);
+    if(batch&&(focus==='leaderLoss'?leader?.lost:focus==='jointLoss'?batch.comparison.lost:jointRise(batch).missed)){
      el(panel,'strong','알람 대상 · '+ticker.value+' · '+periodLabel(market.horizon)+' · '+requested+' 기준 '+fmt(batch.record.values[0]));
+     if(leader)el(panel,'p',leader.r.model+' · '+rankLabel(leader.s)+' · 종가 유지 대비 초과 오차 '+leader.excess.toFixed(3)+'%p');
      if(focus==='jointLoss')el(panel,'p','종가 유지 오차 '+fmt(batch.comparison.hold)+'% · 최소 초과 오차 '+batch.comparison.excess.toFixed(3)+'%p');
      for(const peer of batch.peers)el(panel,'p',peer.model+' · 만기 전망 '+fmt(peer.values.at(-1))+
       (focus==='jointLoss'?' · 오차 '+fmt(100*Math.abs(peer.values.at(-1)/batch.close-1))+'%':''));
@@ -116,6 +119,7 @@ export function render(root,market){
    el(panel,'small','최초 확인 종가와 현재 보고값이 일치한 발행분 · 지수·기간별 첫 만기부터 겹치는 구간 제외 · 경계값 포함');
    for(const g of rangeSummary(ranges)){
     el(panel,'p',g.symbol+' · '+periodLabel(g.horizon)+' · 범위 내 '+g.inside+'/'+g.total+'건 · 하단 미만 '+g.below+'건 · 상단 초과 '+g.above+'건');
+    if(g.leaders)el(panel,'small','세 후보 중 발행 당시 기간별 단독 선두가 종가 유지보다 오차가 큰 구간 '+g.leaderLosses+'/'+g.leaders+'건 · 순위 미확인 및 공동 선두 제외');
     el(panel,'small','세 모델 모두 종가 유지보다 오차가 큰 구간 '+g.jointLosses+'/'+g.total+'건');
     el(panel,'small','세 모델 모두 상승 전망 '+g.allUp+'건 중 실제 하락 '+g.missed+'건'+
      (g.largest?' · 최대 하락 '+g.largest.from+' → '+g.largest.date+' · '+g.largest.change.toFixed(2)+'%':''));
@@ -215,6 +219,8 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   const frozen=issuedRank(issue);
+   if(frozen)el(detail,'small',rankLabel(frozen));
    const over=overshoot(issue.values[0],issue.values.at(-1),r.close);
    if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
@@ -332,6 +338,8 @@ export function render(root,market){
    for(const v of results)actual[v.i]=v.close;
    const chart=el(grid,'div');chart.className='validation-chart';
    const box=el(grid,'div');box.className='validation-results';
+   const frozen=issuedRank(r);
+   if(frozen)el(box,'small',rankLabel(frozen));
    plot(chart,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date),[],{reference:base?.close===r.values[0]?0:-1,
     legendLabels:base?[r.date+' 실제 보고 '+fmt(base.close)]:[],
     readingNote:i=>{

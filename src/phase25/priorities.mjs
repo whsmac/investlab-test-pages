@@ -1,3 +1,4 @@
+import {periodRanks} from './period-rank.mjs';
 import {lossText} from './hold-loss.mjs';
 import {recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
@@ -53,6 +54,17 @@ export function priorities(host,market,symbol){
  const box=panel(host,'all','전체 모델안 순위 · '+symbol+' 기간별 사후 모의와 실제 기록');
  el(box,'p',study.from+' ~ '+study.asOf+' · 1.5 저장본 · Yahoo Finance 보고 종가 · 추정 오차');
  el(box,'small','두 지수와 네 기간을 같은 비중으로 평가한 검토 순위입니다. 상위 세 후보를 표시하며 실제 발행 성과에 모의 결과를 합산하지 않습니다.');
+ const links=new Map();
+ const term=panel(box,'term-order',symbol+' · '+periodLabel(market.horizon)+' 모의 순위');
+ el(term,'small','선택한 지수와 기간의 점수 순입니다. 현재 산출 가능하고 평가 표본이 있는 후보만 순위를 매깁니다. 동점은 공동 순위이며 화면 08은 종합 상위 세 후보를 유지합니다.');
+ for(const row of periodRanks(symbol,market.horizon)){
+  const item=el(term,'article');
+  el(item,'strong',(row.rank?row.rank+'위':'보류')+' · '+models[row.id]);
+  if(row.rank)links.set(row.id,el(item,'button',candidates.includes(row.id)?'종합 상위 · 발행 기록으로':'후보 전망 계산·저장으로'));
+  if(row.n)el(item,'p',row.points.toFixed(3)+'점 · 방향 적중 '+row.hits+'/'+row.n+'건 · 오차 '+row.error+'% / 종가 유지 '+row.hold+'%');
+  if(!row.rank)el(item,'small',!row.n?'같은 만기 평가 표본 없음':'현재 전망 산출 보류');
+  else if(row.n<5)el(item,'small','표본 5건 미만 · 우열 판단 보류');
+ }
  if(history.asOf===study.asOf){
   const h=market.horizon;
   const changes=panel(box,'changes','20거래일 전과 순위 비교 · '+symbol+' '+periodLabel(h));
@@ -102,10 +114,12 @@ export function priorities(host,market,symbol){
   el(repo,'p',ops.from+' ~ '+ops.through+' · '+ops.accepted+'일 · 연속 '+ops.pairs+'쌍');
   el(repo,'small','평가 기준일 '+720/h+'건 중 방향 추정 가능 '+coverage.srf+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency.srf??0)+'건');
   if(srfNearest)el(repo,'small','보류 중 최소 기준에 가장 가까운 날 '+srfNearest.asOf+' · 비교 '+srfNearest.comparable+'건 / 필요 '+srfNearest.minimum+'건');
-  el(repo,'small','뉴욕 연준 익일물 보고액 재게시 · 두 회차와 담보별 합계 확인 · 타 자료 합계 및 횟수 일치 '+ops.verified+'일, 불일치 '+ops.conflict+'일 제외 · 추가 보류 '+ops.incomplete+'일');
+  el(repo,'small','1.5 익일물 낙찰 보고 합계와 거래 기록 대조로 '+ops.reused+'일 보강 · 단일 회차 '+ops.single+'일 · 시험 공지일과 회차 전환 경계 제외 · 정규 사용액 방향 추정');
+  el(repo,'small','뉴욕 연준 익일물 보고액 재게시 · 타 자료 합계 및 횟수 일치 '+ops.verified+'일, 불일치 '+ops.conflict+'일 제외 · 추가 보류 '+ops.incomplete+'일');
   el(repo,'small','2026-08-28 보관판으로 누락 회차 복원 '+ops.restored+'일 · 2026-02-18과 10-20은 시험 거래 구분 보류');
   el(repo,'small','2025-10-08 · 11-05 · 2026-05-27 시험 거래 제외 · 다음 거래일에만 방향 적용 · 최초 공개판과 정규 거래 분류의 완전성 미확인으로 실제 발행 제외');
   for(const [name,url] of [
+   ['1.5 낙찰 합계 원출처','https://www.newyorkfed.org/markets/desk-operations/repo'],
    ['2025년 10월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251002'],
    ['2025년 11월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251031'],
    ['2026년 5월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_260506'],
@@ -503,6 +517,14 @@ export function priorities(host,market,symbol){
   }
   for(const {h,hits,up,n,error,hold,ready,points} of stats[symbol]){
    const line=el(detail,'article');
+   if(h===market.horizon&&links.has(id)){
+    links.get(id).onclick=()=>{
+     detail.open=true;
+     line.tabIndex=-1;
+     line.focus({preventScroll:true});
+     line.scrollIntoView({block:'center'});
+    };
+   }
    el(line,'strong',periodLabel(h)+' · '+fmt(points)+'점');
    el(line,'p',n?'방향 '+hits+'/'+n+' ('+fmt(100*hits/n)+'%) · 평균 오차 '+fmt(error)+'% / 종가 유지 '+fmt(hold)+'% · 차이 '+fmt(error-hold)+'%p':'평가 0건 · 과거 기준일의 비교 가능 표본 부족');
    el(line,'small','모의 보류 '+(720/h-n)+'건 · 연구 기준일 '+(ready?'산출 가능':'사례 또는 지표 이력 부족'));

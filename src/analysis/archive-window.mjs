@@ -49,15 +49,17 @@ export const archiveWindow={
  },
  "srfStats": {
   "restored": 25,
-  "accepted": 303,
+  "accepted": 445,
   "incomplete": 1,
   "conflict": 1,
-  "verified": 136,
+  "verified": 278,
   "exercise": 3,
-  "from": "2025-09-25",
+  "from": "2025-03-06",
   "through": "2026-12-29",
   "earlier": 44,
-  "pairs": 294
+  "reused": 142,
+  "single": 72,
+  "pairs": 434
  },
  "NDX": {
   "20": {
@@ -67,15 +69,15 @@ export const archiveWindow={
     "minimum": 11
    },
    "srfNearest": {
-    "asOf": "2026-11-30",
-    "comparable": 5,
-    "minimum": 11
+    "asOf": "2026-10-02",
+    "comparable": 7,
+    "minimum": 10
    },
    "monthlyUses": 5,
    "coverage": {
     "dram_price": 32,
     "nand_price": 19,
-    "srf": 15
+    "srf": 21
    },
    "pooledStats": {
     "evidence": {
@@ -593,14 +595,14 @@ export const archiveWindow={
    },
    "srfNearest": {
     "asOf": "2026-10-02",
-    "comparable": 1,
+    "comparable": 3,
     "minimum": 10
    },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
     "nand_price": 6,
-    "srf": 5
+    "srf": 7
    },
    "pooledStats": {
     "evidence": {
@@ -1108,14 +1110,14 @@ export const archiveWindow={
    },
    "srfNearest": {
     "asOf": "2026-07-09",
-    "comparable": 0,
+    "comparable": 1,
     "minimum": 10
    },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
     "nand_price": 3,
-    "srf": 2
+    "srf": 3
    },
    "pooledStats": {
     "evidence": {
@@ -1894,14 +1896,14 @@ export const archiveWindow={
    },
    "srfNearest": {
     "asOf": "2026-10-30",
-    "comparable": 5,
+    "comparable": 7,
     "minimum": 11
    },
    "monthlyUses": 1,
    "coverage": {
     "dram_price": 32,
     "nand_price": 19,
-    "srf": 15
+    "srf": 21
    },
    "pooledStats": {
     "evidence": {
@@ -2419,14 +2421,14 @@ export const archiveWindow={
    },
    "srfNearest": {
     "asOf": "2026-10-02",
-    "comparable": 2,
+    "comparable": 3,
     "minimum": 10
    },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
     "nand_price": 6,
-    "srf": 5
+    "srf": 7
    },
    "pooledStats": {
     "evidence": {
@@ -2934,14 +2936,14 @@ export const archiveWindow={
    },
    "srfNearest": {
     "asOf": "2026-07-09",
-    "comparable": 0,
+    "comparable": 1,
     "minimum": 10
    },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
     "nand_price": 3,
-    "srf": 2
+    "srf": 3
    },
    "pooledStats": {
     "evidence": {

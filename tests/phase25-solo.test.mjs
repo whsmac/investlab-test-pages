@@ -1266,3 +1266,49 @@ test('correct direction but worse than holding uses the frozen close and exclude
  assert.deepEqual(scenario(110,100),[0,false]);
  assert.deepEqual(scenario(110,102,103),[1,false]);
 });
+
+import {freezeRank,periodRanks} from '../src/phase25/period-rank.mjs';
+test('horizon ranking requires a usable sample and never backfills earlier issues',()=>{
+ const source={asOf:'2026-03-02',ranking:[80,80,71,99,100].map((points,i)=>({
+  id:String(i),stats:{NDX:[{h:20,points,ready:i!==3,n:i===4?0:7,hits:5}]}
+ }))};
+ assert.deepEqual(periodRanks('NDX',20,source).map(r=>r.rank),[1,1,3,null,null]);
+ assert.equal(freezeRank('NDX',20,'0','2026-02-27',source),undefined);
+ assert.equal(freezeRank('NDX',20,'2',record.date,source).rank,3);
+});
+test('period leader alert requires original, consistent ranks and an unchanged receipt',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,periodRank:{
+  asOf:'2026-03-02',symbol:'NDX',horizon:20,rank:i+1,n:12,hits:8,points:70-i
+ }}));
+ const receipts=peers.map(r=>({record:r,date:rows.at(-1).date,status:'일치',close:100,checked:'2026-04-30T00:00:00.000Z'}));
+ const check=()=>decide({symbol:'NDX',kind:'leaderLoss',horizon:20},
+  {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),peers,receipts);
+ assert.equal(check().hit,true);
+ assert.equal(rangeSummary(settledRanges(receipts))[0].leaderLosses,1);
+ receipts[0].status='변경';
+ assert.equal(check().hit,false);
+ receipts[0].status='일치';
+ peers[1].periodRank.asOf='2026-03-01';
+ assert.equal(check().hit,false);
+ peers[1].periodRank=peers[0].periodRank;
+ assert.equal(check().hit,false);
+ const legacy={...peers[0],periodRank:undefined};
+ assert.equal(restoredIssues(JSON.stringify([peers[0],legacy])).records[0].periodRank,undefined);
+ peers[1].periodRank=undefined;
+ assert.equal(check().hit,false);
+});
+test('stored overnight awards require matching amounts, operation counts and no exercise notice',()=>{
+ const days=['2025-06-24','2025-06-25','2025-06-26','2025-06-27','2025-06-30'];
+ const url='https://www.newyorkfed.org/markets/desk-operations/repo';
+ const stored={url,unit:'USD 백만',basis:'모든 담보 overnight repo 낙찰 합계 · 시험 포함',
+  rows:days.map((date,i)=>({date,value:i<2?1:2,sourceUrl:url,estimated:false}))};
+ const ops=days.flatMap((operationDate,i)=>Array(i<2?1:2).fill({operationDate,term:'Overnight',operationType:'Repo',totalAmtAccepted:1e6}));
+ const run=()=>srfHistory({metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'},observations:[]},
+  ops,days,days.at(-1),[],null,stored);
+ assert.equal(run().stats.pairs,2);
+ assert.equal(run().read(days[3]),undefined);
+ stored.rows[1].estimated=true;
+ stored.rows[2].value=3;
+ assert.equal(run().stats.pairs,0);
+});

@@ -6,7 +6,7 @@ const special=new Set(EXERCISE_NOTICES.filter(v=>v.operationType==='Repo').map(v
 
 // Reposted NY Fed operations. The provider's non-exercise classification
 // remains an estimate. Never infer it from the aggregate amount alone.
-export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null){
+export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null,stored=null){
  if(feed.metric_id!=='srf_accepted'||feed.unit!=='USD bn'||feed.source?.source_id!=='nyfed_markets'||!validDay(asOf))
   throw Error('SRF 출처·단위 확인');
  const totals=new Map(),values=new Map(),pairs=new Map();
@@ -82,9 +82,33 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null){
   stats.earlier++;stats.verified++;stats.accepted++;
   if(notice)stats.exercise++;
  }
+ // The 1.5 total includes exercises. Only estimate earlier days
+ // when overnight records agree with the total and no notice applies.
+ if(stored){
+  if(stored.unit!=='USD 백만'||stored.url!=='https://www.newyorkfed.org/markets/desk-operations/repo'||
+     stored.basis!=='모든 담보 overnight repo 낙찰 합계 · 시험 포함')throw Error('1.5 익일물 정의 확인');
+  stats.reused=0;stats.single=0;
+  let last='';
+  for(const row of stored.rows){
+   const d=row.date;
+   if(!validDay(d)||d<=last)throw Error('1.5 익일물 날짜 확인');
+   last=d;
+   if(d<'2025-03-06'||d>=stats.from||d>asOf||seen.has(d)||special.has(d)||row.estimated!==false||
+      row.sourceUrl!==stored.url||!Number.isFinite(row.value)||row.value<0)continue;
+   const check=totals.get(d);
+   // Skip the temporary extra operations in March/April and any
+   // unexpected count. Do not join the one- and two-round regimes.
+   const single=d<'2025-06-26';
+   if(check?.n!==(single?1:2)||check.sum!==row.value*1e6)continue;
+   if(single)stats.single++;
+   values.set(d,check.sum);
+   stats.reused++;stats.verified++;stats.accepted++;
+  }
+ }
  stats.from=[...values.keys()].sort()[0];
  for(let i=2;i<sessions.length;i++){
   const [previousDate,date,published]=sessions.slice(i-2,i+1);
+  if(previousDate<'2025-06-26'&&date>='2025-06-26')continue;
   if(published>asOf||!values.has(date)||!values.has(previousDate))continue;
   pairs.set(published,{previousDate,date,published,estimated:true,source:'뉴욕 연준 재게시 · 시험 제외 SRF 방향 추정',
    signs:[Math.sign(values.get(date)-values.get(previousDate))]});

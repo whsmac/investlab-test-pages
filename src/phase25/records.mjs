@@ -1,3 +1,4 @@
+import {freezeRank} from './period-rank.mjs';
 import {holdLoss,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredSummary} from './interim-loss.mjs';
 import {downside} from './downside.mjs';
@@ -54,6 +55,10 @@ export function readIssues(raw){
   if(!entry||r.created<entry.record.created)first.set(key,{record:r,conflict:false});
   else if(r.created===entry.record.created&&
    (r.values.length!==entry.record.values.length||r.values.some((v,i)=>v!==entry.record.values[i])))entry.conflict=true;
+  else if(r.created===entry.record.created&&JSON.stringify(r.periodRank)!==JSON.stringify(entry.record.periodRank)){
+   // Keep an unambiguous forecast even if restored copies disagree on its rank.
+   entry.record={...entry.record,periodRank:undefined};
+  }
  }
  const records=[...first.values()].filter(v=>!v.conflict).map(v=>v.record);
  const duplicates=eligible.length-records.length;
@@ -139,7 +144,8 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const roles=horizons.includes(horizon)?modelRoles(symbol,result.model,result):undefined;
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
- records.push({symbol,model,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ const periodRank=freezeRank(symbol,horizon,result.model,base.date);
+ records.push({symbol,model,periodRank,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;

@@ -1,3 +1,4 @@
+import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
 import {srfHistory} from './phase25-srf-history.mjs';
 import {holdLoss} from '../src/phase25/hold-loss.mjs';
 import {creditArchive} from './phase25-cdx-history.mjs';
@@ -76,7 +77,7 @@ function replay(history,h,chosen){
 }
 const ny=name=>JSON.parse(readFileSync(process.argv[3]+'/ny270/'+name+'.json','utf8'));
 const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>r.date),study.asOf,ny('rounds'),
- JSON.parse(readFileSync(process.argv[3]+'/ny271/90.json','utf8')));
+ JSON.parse(readFileSync(process.argv[3]+'/ny271/90.json','utf8')),PUBLIC_SCALAR_HISTORY.srf);
 if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF 대조 누락');
 readers.set('srf',srf.read);
 const report={asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
