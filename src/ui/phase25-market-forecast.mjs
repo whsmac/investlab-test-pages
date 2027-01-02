@@ -7,7 +7,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {record} from '../phase25/records.mjs';
+import {record,readIssues,archiveKey} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -342,8 +342,9 @@ function marketAlerts(market){
   const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
   if(!conditions.length)return;
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
-  const hits=conditions.filter(c=>decide(c,market,news).hit);
-  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · 14 뉴스·기관 전망 →';
+  const issues=readIssues(localStorage.getItem(archiveKey)).records;
+  const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues).hit);
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',regime:'국면 전환',event:'중요 이벤트',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
  }catch{console.warn('시장 알림 조건 확인 불가');}
 }
 async function refresh(){
@@ -377,7 +378,7 @@ async function refresh(){
         $('#tradeAlert').hidden=false;
         const hit=reached.find(r=>r.model===focusModel)??reached[0];
         $('#tradeAlert').href='./phase25.html?'+new URLSearchParams({model:hit.model,symbol:hit.symbol})+'#10';
-        $('#tradeAlert').textContent=[...new Set(reached.map(r=>r.symbol))].join(' · ')+' 조건 도달 '+reached.length+'건 · 10 전략 확인 →';
+        $('#tradeAlert').textContent='행동 요청 · '+[...new Set(reached.map(r=>r.symbol))].join(' · ')+' 조건 도달 '+reached.length+'건 · 10 전략 확인 →';
       }
     }
   } catch { console.warn("알림 조건 확인 불가"); }

@@ -1,3 +1,6 @@
+import {readIssues,archiveKey} from './records.mjs';
+import {candidates,models,horizons} from '../analysis/phase25-market-forecast.mjs';
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
 import {sourceNotes} from './source-notes.mjs';
 import {releaseSessions} from './release-calendar.mjs';
@@ -39,12 +42,13 @@ export function render(root,market){
     el(row,'p','기준일 '+r.date+' · 목표일 '+r.target);
     if(!comparable(base,r))el(row,'p','비교 불가 · 목표일·시점 구분 또는 지수 다름');
     else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
-    if(r.published){
+    if(r.published&&r.kind!=='target'){
      const citation=fold(row,'공개 기사 · 최신 여부 미확인');
      el(citation,'p','공개 기사 '+r.published+' · 기관 공개 요약 보관판 · 원 보고서와 최신 여부 미확인');
      const link=el(citation,'a','발행기관 공개 기사 →');
      link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
     }else{
+     if(r.published)el(row,'small','공개일 '+r.published+' · 사용자 기록 · 추정');
      const text=fold(row,'사용자 자료 원문 · '+r.title);
      el(text,'p',r.body);
      if(r===focus&&r===base){text.open=true;requestAnimationFrame(()=>row.scrollIntoView());}
@@ -127,15 +131,18 @@ export function render(root,market){
  el(root,'h2','알림 조건·판정 근거');
  el(root,'small','제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 게시 종가를 확인합니다. 외부 발송 없음');
  const list=el(root,'div'),form=el(root,'form');
- const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',event:'선택한 뉴스 기준일의 단어',...creditKinds});
+ const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
+ const candidate=select(form,'사전 전망 모델',Object.fromEntries(candidates.map(id=>[models[id],models[id]])));
+ const term=select(form,'전망 기간',Object.fromEntries(horizons.map(h=>[h,periodLabel(h)])));
  threshold.min=.001;
  const unitLabel=threshold.parentElement.firstChild;
  kind.onchange=()=>{
   const credit=Object.hasOwn(creditKinds,kind.value);
+  for(const field of [candidate,term])field.parentElement.hidden=field.disabled=kind.value!=='forecast';
   symbol.disabled=credit||kind.value==='event';
-  threshold.disabled=kind.value==='event';word.disabled=!threshold.disabled;
-  unitLabel.textContent=credit?'스프레드 기준(bp 이상) ':'변동폭(%) ';
+  threshold.disabled=['event','release'].includes(kind.value);word.disabled=kind.value!=='event';
+  unitLabel.textContent=credit?'스프레드 기준(bp 이상) ':kind.value==='regime'?'돌파·이탈 당일 평균선 이격률(%) ':kind.value==='forecast'?'예상 등락률 절댓값(%) ':'변동폭(%) ';
   threshold.value='';
  };
  kind.onchange();el(form,'button','조건 추가');
@@ -150,13 +157,26 @@ export function render(root,market){
  const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
  function refresh(){
   list.replaceChildren();
+  const issues=readIssues(localStorage.getItem(archiveKey)).records;
   conditions.forEach((condition,i)=>{
-   const row=el(list,'article'),{hit,reason}=decide(condition,market,items);
-   const name=condition.kind==='event'?'이벤트':(condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
+   const row=el(list,'article'),{hit,reason}=decide(condition,market,items,new Date(),issues);
+   const name=condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(condition.kind==='forecast'?condition.model+' '+periodLabel(condition.horizon)+' 예상 변동 ':condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
    const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
    el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
+   if(hit&&condition.kind!=='event'){
+    const action=el(row,'a',condition.kind==='forecast'?'발행 근거 확인 →':'시장 경로 확인 →');
+    action.href=condition.kind==='forecast'?'#12':'market-forecast.html';
+    action.onclick=()=>{
+     sessionStorage.setItem('phase25.index',condition.symbol);
+     if(condition.kind==='forecast'){
+      const id=candidates.find(id=>models[id]===condition.model);
+      if(id)sessionStorage.setItem('phase25.candidate',id);
+      sessionStorage.setItem('phase25.horizon',condition.horizon);
+     }
+    };
+   }
    if(condition.kind==='event'&&hit){
     for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){
      const match=fold(row,item.source+' · '+item.date+' · '+item.title);
@@ -170,6 +190,10 @@ export function render(root,market){
    el(row,'button',condition.paused?'재개':'일시정지').onclick=()=>{condition.paused=!condition.paused;save();};
    el(row,'button','수정').onclick=()=>{
     editing=condition;kind.value=condition.kind;kind.onchange();symbol.value=condition.symbol;
+    if(condition.kind==='forecast'){
+     if(![...candidate.options].some(o=>o.value===condition.model))candidate.add(new Option(condition.model,condition.model));
+     candidate.value=condition.model;term.value=condition.horizon;
+    }
     word.value=condition.word;threshold.value=condition.threshold||'';
     if(condition.kind==='event'){day.value=condition.date;day.onchange();}
     submit.textContent='조건 수정 저장';cancel.hidden=false;kind.focus();
@@ -182,6 +206,7 @@ export function render(root,market){
   e.preventDefault();
   if(kind.value==='event'&&(!word.value.trim()||!day.value))return;
   const next={kind:kind.value,symbol:symbol.value,word:word.disabled?'':word.value.trim(),date:day.value,threshold:+threshold.value};
+  if(kind.value==='forecast')Object.assign(next,{model:candidate.value,horizon:+term.value});
   if(editing)Object.assign(editing,next);else conditions.push(next);
   resetEdit();save();
  };refresh();

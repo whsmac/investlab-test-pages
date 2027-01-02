@@ -51,3 +51,12 @@ export function markIndexGaps(indices){
 export function previousSessions(rows){
  return new Map(rows.slice(1).flatMap((r,i)=>r.breakBefore?[]:[[r.date,rows[i].date]]));
 }
+
+export function nextIndexSession(day){
+ if(!isKnownIndexSession(day))return null;
+ for(let offset=1;offset<=7;offset++){
+  const date=new Date(Date.parse(day)+offset*86400000).toISOString().slice(0,10);
+  if(isKnownIndexSession(date))return date;
+ }
+ return null;
+}

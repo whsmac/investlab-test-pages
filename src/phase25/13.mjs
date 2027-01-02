@@ -61,6 +61,7 @@ export function render(root,market,shareClient=null){
  el(meta,'small','자료 기준일은 한국 시간으로 확인합니다.');
  const extra=el(meta,'fieldset');
  const index=select(extra,'대상 지수',indices),level=input(extra,'목표 지수','number'),target=input(extra,'목표일','date');
+ const published=input(extra,'기관 전망 공개일 (선택)','date');published.required=false;
  const precision=select(extra,'목표 시점 구분',{day:'특정 날짜','year-end':'연말'});
  const year=input(extra,'목표 연도','number',researchDay().slice(0,4));year.step=1;year.min=1900;year.max=9999;
  precision.onchange=()=>{
@@ -108,7 +109,7 @@ export function render(root,market,shareClient=null){
    let entries;
    if(bundle){
     ({entries,mode}=readBundle(text));
-   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.disabled?year.value+'년 말':target.value,precision:precision.value,url:url.value}];
+   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.disabled?year.value+'년 말':target.value,precision:precision.value,published:published.value,url:url.value}];
    const incoming=[...new Map(entries.map(validate).map(r=>[identity(r),r])).values()];
    if(!incoming.length)throw Error('자료가 없습니다.');
    if(key!==libraryKey())throw Error('계정 변경 · 다시 시도하세요.');

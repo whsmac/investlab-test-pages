@@ -1,3 +1,8 @@
+import {minimumComparisons} from './tracker-model.mjs';
+import {library} from './library.mjs';
+import {publishedOutlooks} from './outlooks.mjs';
+import {fixedTargets} from './fixed-targets.mjs';
+import {modelRoles} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {models,basis,forecast,candidates} from '../analysis/phase25-market-forecast.mjs';
@@ -37,8 +42,36 @@ export function priorities(host,market,symbol){
  for(const [i,{id,score,stats}] of study.ranking.entries()){
   const detail=panel(box,id,(i+1)+'위 · '+models[id]+'　'+(id==='institution'?'평가 보류':score.toFixed(2)+'점 · '+(i<3?'검증 중':'후보')));
   el(detail,'p',basis[id]);
+  const roles=panel(detail,id+'-inputs','47개 지표 사용 내역 · '+periodLabel(market.horizon));
+  function showRoles(){
+   if(!roles.open||roles.querySelector('article'))return;
+   const result=id==='institution'?null:forecast(rows,id,market.items,false,market.horizon);
+   const entries=modelRoles(symbol,id,result);
+   el(roles,'small',day+' 기준 · 1.5 저장 자료 · 보고 종가 기반 추정 · 세부 출처는 11에서 확인');
+   if(['macro','combined','indicator','brother'].includes(id))el(roles,'small','47개 외 보조 입력 · 금 가격 변화율 · Yahoo Finance 보고'+(result.estimates.length?'':' · 전망 보류'));
+   if(id==='consensus')el(roles,'small','비중복 사례 '+result.matches+'건 · 지표당 최소 '+minimumComparisons(result.matches)+'건 · 독립 비교 축 2개 이상 필요');
+   for(const role of ['직접 입력','참고','보류']){
+    const group=entries.filter(v=>v.role===role);
+    const section=el(roles,'article');
+    el(section,'strong',role+' '+group.length+'개');
+    for(const reason of new Set(group.map(v=>v.reason))){
+     el(section,'p',group.filter(v=>v.reason===reason).map(v=>v.label).join(' · '));
+     el(section,'small',reason);
+    }
+   }
+  }
+  roles.ontoggle=showRoles;
+  showRoles();
   if(id==='institution'){
-   el(detail,'p','평가 보류 · 저장된 기관 전망은 연말 목표로, 네 고정 만기와 일치하는 발표 당시 이력이 없습니다.');
+   const targets=[...publishedOutlooks,...library().filter(r=>r.kind==='target')];
+   el(detail,'small','개인 보관본 사후 대조 · 공개일 다음 거래일 종가 기준 · 연말 목표와 공개일 미상 제외 · 개인 자료는 공통 순위에 미반영');
+   for(const {h} of stats[symbol]){
+    const checks=fixedTargets(targets,rows,symbol,h);
+    const mean=key=>fmt(checks.reduce((n,r)=>n+r[key],0)/checks.length);
+    const box=fold(detail,periodLabel(h)+' · '+(checks.length?'방향 '+checks.filter(r=>r.correct).length+'/'+checks.length+' · 오차 '+mean('error')+'% / 종가 유지 '+mean('hold')+'%':'평가 보류'));
+    if(!checks.length)el(box,'p','공개일과 정확한 목표일 및 만기 종가가 일치하는 자료 없음');
+    for(const r of checks)el(box,'p',r.date+' → '+r.target+' · 기관 중앙값 추정 '+fmt(r.estimate)+' · Yahoo Finance 보고 종가 '+fmt(r.end));
+   }
    continue;
   }
   for(const {h,hits,n,error,hold,ready,points} of stats[symbol]){
@@ -46,6 +79,8 @@ export function priorities(host,market,symbol){
    el(line,'strong',periodLabel(h)+' · '+fmt(points)+'점');
    el(line,'p',n?'방향 '+hits+'/'+n+' ('+fmt(100*hits/n)+'%) · 평균 오차 '+fmt(error)+'% / 종가 유지 '+fmt(hold)+'% · 차이 '+fmt(error-hold)+'%p':'평가 0건 · 과거 기준일의 비교 가능 표본 부족');
    el(line,'small','모의 보류 '+(720/h-n)+'건 · 연구 기준일 '+(ready?'산출 가능':'사례 또는 지표 이력 부족'));
+   const annual=h===240&&study.annual[symbol][id];
+   if(annual)el(line,'p','20거래일 간격 추가 검토 · 구간 중복으로 배점 제외 · '+(annual.n?'방향 '+annual.hits+'/'+annual.n+' · 오차 '+fmt(annual.error)+'% / 종가 유지 '+fmt(annual.hold)+'%':'표본 부족'));
    const actual=el(line,'p');
    function scoreIssued(){
     const result=issuedBins(records,rows,{symbol,model:models[id],horizon:h,compareHold:true}).find(([k])=>k===h)?.[1];

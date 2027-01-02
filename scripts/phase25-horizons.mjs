@@ -4,13 +4,13 @@ import {researchIds,forecast,horizons,models} from '../src/analysis/phase25-mark
 import {consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
 import {pathToFileURL} from 'node:url';
 
-export function verifyHorizons(rows,items){
+export function verifyHorizons(rows,items,rolling=false){
  const results=[];
  const candidates=researchIds.filter(id=>id!=="institution");
- for(const horizon of horizons){
+ for(const horizon of rolling?[240]:horizons){
   // Same trailing 720 sessions, non-overlapping outcomes within each horizon.
   const series=candidates.map(model=>({id:model,model:models[model],horizon,ready:forecast(rows,model,items,false,horizon).estimates.length===horizon,samples:[],held:[]}));
-  for(let i=rows.length-721;i>=0&&i+horizon<rows.length;i+=horizon){
+  for(let i=rows.length-721;i>=0&&i+horizon<rows.length;i+=rolling?20:horizon){
    const history=rows.slice(0,i+1),base=rows[i],end=rows[i+horizon];
    const clean=rows.slice(i+1,i+1+horizon).every((v,j)=>consecutiveIndexCloses(rows[i+j],v,7));
    const through=new Map([...items].map(([id,item])=>[id,{...item,rows:(item.rows??[]).filter(r=>r.date<=base.date)}]));
@@ -38,5 +38,6 @@ export function verifyHorizons(rows,items){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {indices,items}=await publishedSnapshot(process.argv[2],new Date(),new Map());
  console.log(JSON.stringify({scope:'1.5 저장본 사후 모의 · 실제 발행 성과 제외',source:'Yahoo Finance 보고 종가 · 트래커 저장본',
+  rolling:Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,verifyHorizons(rows,items,true)])),
   from:indices.get("NDX").at(-721).date,asOf:indices.get("NDX").at(-1).date,results:Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,verifyHorizons(rows,items)]))},null,2));
 }

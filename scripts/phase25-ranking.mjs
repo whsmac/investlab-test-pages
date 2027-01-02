@@ -3,7 +3,7 @@ import {commonSample} from './phase25-common-sample.mjs';
 import {readFileSync} from 'node:fs';
 import {researchIds,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedOutlooks} from '../src/phase25/outlooks.mjs';
-const {results,from,asOf}=JSON.parse(readFileSync(process.argv[2]));
+const {results,from,asOf,rolling}=JSON.parse(readFileSync(process.argv[2]));
 if(publishedOutlooks.some(r=>r.modelEligible||r.precision!=='year-end'))throw Error('기관 전망 만기 재검토 필요');
 const round=x=>Math.round(x*1000)/1000;
 const ranking=researchIds.map(id=>{
@@ -29,5 +29,8 @@ const ranking=researchIds.map(id=>{
 }).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
 const shown=ranking.slice(0,3).map(r=>r.id);
 const common=Object.fromEntries(['NDX','SPX'].map(symbol=>[symbol,horizons.map(h=>commonSample(results[symbol],shown,h))]));
+// Overlapping annual outcomes are descriptive and do not increase ranking weights.
+const annual=Object.fromEntries(Object.entries(rolling).map(([symbol,rows])=>[symbol,
+ Object.fromEntries(rows.map(r=>[r.id,{n:r.samples.length,hits:r.hits,error:r.mape===null?null:round(r.mape),hold:r.holdMape===null?null:round(r.holdMape)}]))]));
 console.log('// Frozen offline study. Regenerate with scripts/phase25-ranking.mjs after review.');
-console.log('export const study='+JSON.stringify({from,asOf,ranking,common},null,1)+';');
+console.log('export const study='+JSON.stringify({from,asOf,ranking,common,annual},null,1)+';');

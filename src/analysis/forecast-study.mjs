@@ -415,17 +415,17 @@ export const study={
   },
   {
    "id": "combined",
-   "score": 34.88,
+   "score": 34.352,
    "stats": {
     "NDX": [
      {
       "h": 20,
-      "n": 4,
+      "n": 5,
       "hits": 3,
-      "error": 3.551,
-      "hold": 3.924,
+      "error": 4.013,
+      "hold": 3.38,
       "ready": true,
-      "points": 57.808
+      "points": 57.274
      },
      {
       "h": 60,
@@ -458,21 +458,21 @@ export const study={
     "SPX": [
      {
       "h": 20,
-      "n": 6,
-      "hits": 3,
-      "error": 2.505,
-      "hold": 1.439,
+      "n": 8,
+      "hits": 4,
+      "error": 1.918,
+      "hold": 1.394,
       "ready": true,
-      "points": 46.395
+      "points": 52.693
      },
      {
       "h": 60,
       "n": 2,
       "hits": 1,
-      "error": 5.441,
+      "error": 5.436,
       "hold": 3.387,
       "ready": true,
-      "points": 35.86
+      "points": 35.869
      },
      {
       "h": 120,
@@ -489,34 +489,34 @@ export const study={
       "hits": 0,
       "error": null,
       "hold": null,
-      "ready": true,
-      "points": 25
+      "ready": false,
+      "points": 15
      }
     ]
    }
   },
   {
    "id": "macro",
-   "score": 28.65,
+   "score": 27.544,
    "stats": {
     "NDX": [
      {
       "h": 20,
       "n": 3,
       "hits": 2,
-      "error": 4.01,
+      "error": 4.282,
       "hold": 3.689,
       "ready": true,
-      "points": 46.468
+      "points": 45.804
      },
      {
       "h": 60,
       "n": 1,
       "hits": 0,
-      "error": 13.243,
+      "error": 11.053,
       "hold": 10.996,
       "ready": true,
-      "points": 28.637
+      "points": 29.235
      },
      {
       "h": 120,
@@ -524,8 +524,8 @@ export const study={
       "hits": 0,
       "error": null,
       "hold": null,
-      "ready": false,
-      "points": 15
+      "ready": true,
+      "points": 25
      },
      {
       "h": 240,
@@ -540,21 +540,21 @@ export const study={
     "SPX": [
      {
       "h": 20,
-      "n": 4,
-      "hits": 3,
-      "error": 1.726,
-      "hold": 1.914,
+      "n": 2,
+      "hits": 0,
+      "error": 3.973,
+      "hold": 2.543,
       "ready": true,
-      "points": 57.846
+      "points": 28.459
      },
      {
       "h": 60,
       "n": 1,
       "hits": 0,
-      "error": 9.751,
+      "error": 8.011,
       "hold": 4.454,
       "ready": true,
-      "points": 26.25
+      "points": 26.855
      },
      {
       "h": 120,
@@ -562,8 +562,8 @@ export const study={
       "hits": 0,
       "error": null,
       "hold": null,
-      "ready": false,
-      "points": 15
+      "ready": true,
+      "points": 25
      },
      {
       "h": 240,
@@ -1005,5 +1005,119 @@ export const study={
     ]
    }
   ]
+ },
+ "annual": {
+  "NDX": {
+   "wave": {
+    "n": 19,
+    "hits": 19,
+    "error": 6.477,
+    "hold": 15.523
+   },
+   "path": {
+    "n": 21,
+    "hits": 21,
+    "error": 7.045,
+    "hold": 16.72
+   },
+   "indicator": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "trend": {
+    "n": 18,
+    "hits": 18,
+    "error": 9.551,
+    "hold": 17.006
+   },
+   "macro": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "combined": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "brother": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "consensus": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "risk": {
+    "n": 20,
+    "hits": 20,
+    "error": 6.66,
+    "hold": 16.14
+   }
+  },
+  "SPX": {
+   "wave": {
+    "n": 19,
+    "hits": 18,
+    "error": 5.453,
+    "hold": 13.325
+   },
+   "path": {
+    "n": 22,
+    "hits": 22,
+    "error": 5.79,
+    "hold": 13.582
+   },
+   "indicator": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "trend": {
+    "n": 20,
+    "hits": 20,
+    "error": 4.339,
+    "hold": 13.889
+   },
+   "macro": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "combined": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "brother": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "consensus": {
+    "n": 0,
+    "hits": 0,
+    "error": null,
+    "hold": null
+   },
+   "risk": {
+    "n": 22,
+    "hits": 22,
+    "error": 6.01,
+    "hold": 12.696
+   }
+  }
  }
 };

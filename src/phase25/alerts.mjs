@@ -1,7 +1,11 @@
+import {releaseSessions} from './release-calendar.mjs';
+import {reportingCalendar} from './receipt-calendar.mjs';
+import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
+import {horizons} from '../analysis/forecast-periods.mjs';
 import {creditConditionSample} from './credit.mjs';
 export const creditKinds={cdx_ig:'CDX IG 거래 중앙값',cdx_hy:'CDX HY 환산 추정'};
 export const alertKey='investlab.25.marketConditions';
-export function decide(condition,market,items,now=new Date()){
+export function decide(condition,market,items,now=new Date(),issues=[]){
  if(condition.paused)return {hit:false,reason:'조건 확인을 일시정지했습니다.'};
  const {symbol,kind,threshold,word}=condition;
  if(Object.hasOwn(creditKinds,kind)){
@@ -21,6 +25,17 @@ export function decide(condition,market,items,now=new Date()){
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='release'){
+  const day=releaseSessions(rows??[],1,reportingCalendar)[0];
+  const events=day?.events.filter(e=>['cpi_headline','ppi_headline','pce_headline','fed_target_range'].includes(e.ids[0]))??[];
+  const labels={cpi_headline:'CPI',ppi_headline:'PPI',pce_headline:'PCE',fed_target_range:'FOMC'};
+  return {hit:events.length>0,reason:events.length?events.map(e=>e.date+' · '+labels[e.ids[0]]+' · '+e.source+' 발표 · '+day.date+' 종가 대응').join(' / '):
+   (rows?.at(-1)?.date??'지수 확인 대기')+' · 저장된 주요 발표 일치 없음 · 향후 일정 미확인'};
+ }
+ if(kind==='regime'||kind==='forecast'){
+  if(!Number.isFinite(threshold)||threshold<=0)return {hit:false,reason:'변동폭 기준 필요'};
+  return kind==='regime'?regime(rows,threshold):prediction(condition,rows,issues,now);
+ }
  if(!['drop','turn'].includes(kind)||!Number.isFinite(threshold)||threshold<=0)
   return {hit:false,reason:'지수 조건 확인 필요'};
  if(!rows||rows.length<(kind==='turn'?3:2))return {hit:false,reason:'지수 확인 대기'};
@@ -37,4 +52,24 @@ export function decide(condition,market,items,now=new Date()){
  const reversal=canCompare&&(latest.close-prev.close)*(prev.close-prior.close)<0;
  const hit=reached&&(kind==='drop'?change<0:reversal);
  return {hit,reason:latest.date+' · Yahoo Finance 보고 · '+symbol+' '+display+'% · '+(!canCompare?'방향 전환 확인 대기':reversal?'방향 전환':'방향 전환 없음')};
+}
+
+function regime(rows,threshold){
+ const series=rows?.slice(-21)??[];
+ if(series.length!==21||!series.slice(1).every((r,i)=>consecutiveIndexCloses(series[i],r,7)))return {hit:false,reason:'연속 21거래일 보고 종가 대기'};
+ const gap=i=>100*(series[i+19].close/(series.slice(i,i+20).reduce((a,r)=>a+r.close,0)/20)-1);
+ const prev=gap(0),now=gap(1);
+ const crossed=(prev<=0&&now>0)||(prev>=0&&now<0);
+ return {hit:crossed&&Math.abs(now)>=threshold,reason:series.at(-1).date+' · Yahoo Finance 보고 · 20거래일 이동평균 대비 '+prev.toFixed(2)+'% → '+now.toFixed(2)+'%'};
+}
+
+function prediction(condition,rows,issues,now){
+ const {symbol,model,horizon,threshold}=condition;
+ const base=rows?.at(-1);
+ const next=nextIndexSession(base?.date);
+ if(!next||now.toISOString()>=next+'T17:00:00.000Z')return {hit:false,reason:'사전 판정 기한 경과 또는 거래일 미확인 · 다음 기준 종가 대기'};
+ const issue=issues.find(r=>r.symbol===symbol&&r.model===model&&r.horizon===horizon&&r.date===base?.date&&r.values[0]===base.close&&r.values.length===horizon+1&&r.created<=now.toISOString());
+ if(!issue||!horizons.includes(horizon))return {hit:false,reason:'같은 기준일의 사전 저장 전망 대기'};
+ const change=100*(issue.values.at(-1)-base.close)/base.close;
+ return {hit:Math.abs(change)>=threshold,reason:base.date+' · 최초 저장 전망 추정 '+change.toFixed(2)+'% · 발행 '+issue.created};
 }

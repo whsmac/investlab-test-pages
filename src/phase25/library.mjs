@@ -54,6 +54,10 @@ export function validate(raw){
    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('공개 HTTPS 원문 주소만 허용합니다.');
    entry.url=url.href;
   }
+  if(raw.published){
+   if(!validDay(raw.published)||raw.published<date||raw.published>=end||raw.published>researchDay())throw Error('기관 전망 공개일을 확인하세요.');
+   entry.published=raw.published;
+  }
   Object.assign(entry,{index,target,level});
  }
  return entry;

@@ -7,7 +7,7 @@ export const similarity=distance=>100/(1+distance/10);
 
 // Market prices only. Align each endpoint strictly before the index close.
 // No backfilling missing values from later observations.
-export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti'],combined:['us10y','gold'],brother:['us10y','gold','wti','usdkrw']};
+export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti','gold'],combined:['us10y','gold','nasdaq100','sp500'],brother:['us10y','gold','wti','usdkrw']};
 export function factorVector(items,id){
  if(!factors[id])return;
  const series=factors[id].map(key=>{
@@ -27,6 +27,8 @@ export function factorVector(items,id){
  }
  return (start,end,change)=>{
   const signals=series.map(rows=>Math.log(prior(rows,end)/prior(rows,start)));
+  // Relative leadership, not two extra copies of the market return.
+  if(id==='combined')signals.splice(2,2,signals[2]-signals[3]);
   if(id==='brother')return signals.map(x=>Math.sign(x)*.04);
   if(id!=='indicator')signals.push(change);
   return signals.map(x=>x/Math.sqrt(signals.length));

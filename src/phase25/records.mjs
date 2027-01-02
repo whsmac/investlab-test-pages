@@ -1,4 +1,5 @@
-import {consecutiveIndexCloses} from './index-sessions.mjs';
+import {modelRoles} from './model-roles.mjs';
+import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
 import {issuedValue} from './public-inputs.mjs';
 import {validStability} from './year-stability.mjs';
 import {dramAvailableAt} from './dram-confirmation.mjs';
@@ -69,11 +70,13 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
   return {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly,...(display?{display}:{})};
  });
  const warnings=result.model==='consensus'?[...new Set(Object.values(inputIssues))]:[];
- records.push({symbol,model,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ const directIds=horizons.includes(horizon)?modelRoles(symbol,result.model,result).filter(v=>v.role==='직접 입력').map(v=>v.id):undefined;
+ records.push({symbol,model,directIds,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function lateIssue(record,next){
- return horizons.includes(record.horizon)&&!!next&&record.created>=next.date+'T17:00:00.000Z';
+ const date=nextIndexSession(record.date)??next?.date;
+ return horizons.includes(record.horizon)&&!!date&&record.created>=date+'T17:00:00.000Z';
 }
 
 export function evaluate(record,rows){
@@ -161,4 +164,28 @@ export function issuedBins(archive,history,{symbol,model,peer=null,horizon=10,tr
   bins.set(v.i,b);
  }
  return [...bins].sort(([a],[b])=>a-b);
+}
+
+// Retain the first reported maturity even after price corrections.
+export function settleIssues(store,records,indices,now=new Date()){
+ const key=archiveKey+'.maturity';
+ const results=JSON.parse(store.getItem(key)??'{}');
+ if(!results||Array.isArray(results)||typeof results!=='object')throw Error('만기 기록 형식 확인 필요');
+ const list=[];
+ let changed=false;
+ for(const r of records){
+  if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
+  const id=JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
+  const last=evaluate(r,indices.get(r.symbol)??[]).at(-1);
+  if(!results[id]&&last?.i===r.horizon&&last.date<=now.toISOString().slice(0,10)){
+   results[id]={date:last.date,close:last.close,checked:now.toISOString()};
+   changed=true;
+  }
+  const frozen=results[id];
+  if(!frozen||!validDay(frozen.date)||!price(frozen.close)||!Number.isFinite(Date.parse(frozen.checked)))continue;
+  list.push({record:r,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+   status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
+ }
+ if(changed)store.setItem(key,JSON.stringify(results));
+ return list;
 }

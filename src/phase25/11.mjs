@@ -1,3 +1,4 @@
+import {modelRoles} from './model-roles.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from './public-news.mjs';
 import {publicValue} from './public-inputs.mjs';
@@ -289,7 +290,8 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  const routes=coverage??{used:[],excluded:trackerDefinitions.map(({id,label})=>({id,label,reason:'지수 종가만 사용 · 트래커 참고'}))};
+  const roles=modelRoles(ticker.value,market.model,selected);
+  const routes=coverage??{used:[],excluded:roles,roles};
   disposeRoutes=inputRoutePanel(area,routes,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut,routeView);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');

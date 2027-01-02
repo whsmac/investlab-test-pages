@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixedTargets} from '../src/phase25/fixed-targets.mjs';
+import {modelRoles} from '../src/phase25/model-roles.mjs';
+import {settleIssues} from '../src/phase25/records.mjs';
+import {decide} from '../src/phase25/alerts.mjs';
+import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
+
+const rows=[{date:'2026-03-02',close:100}];
+while(rows.length<22)rows.push({date:nextIndexSession(rows.at(-1).date),close:100});
+const record={symbol:'NDX',model:'A',horizon:20,date:rows[1].date,created:rows[1].date+'T22:00:00.000Z',values:[100,...Array(20).fill(110)]};
+test('first observed close survives a later revised series, late issues are excluded',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const settle=(history,r=record)=>settleIssues(store,[r],new Map([['NDX',history]]),new Date('2026-06-01'));
+ assert.equal(settle(rows.slice(0,-1)).length,0);
+ assert.equal(settle(rows,{...record,created:rows[2].date+'T18:00:00.000Z'}).length,0);
+ assert.equal(settle(rows)[0].close,100);
+ const updated=settle([...rows.slice(0,-1),{...rows.at(-1),close:112}])[0];
+ assert.equal(updated.close,100);
+ assert.equal(updated.status,'게시값 변경');
+});
+test('institutional estimates require dated publications and exact observed horizons',()=>{
+ const t={index:'NDX',source:'A',level:105,date:rows[0].date,published:rows[0].date,target:rows.at(-1).date};
+ const matches=fixedTargets([t,t,{...t,source:'B',level:115},{...t,precision:'year-end',source:'C',level:150}],rows,'NDX',20);
+ assert.equal(matches[0].estimate,110);
+ assert.deepEqual(fixedTargets([t],rows,'NDX',60),[]);
+ assert.deepEqual(fixedTargets([{...t,published:null}],rows,'NDX',20),[]);
+});
+test('crossovers require contiguous sessions, issued alerts expire at next evaluation cutoff',()=>{
+ const c={symbol:'NDX',kind:'forecast',model:'A',horizon:20,threshold:5};
+ const market={indices:new Map([['NDX',rows.slice(0,2)]])};
+ assert.ok(decide(c,market,[],new Date(record.created),[record]).hit);
+ assert.ok(!decide(c,market,[],new Date(rows[2].date+'T17:00:00Z'),[record]).hit);
+ const series=[...rows.slice(0,20),{...rows[20],close:110}];
+ market.indices.set('NDX',series);
+ assert.ok(decide({...c,kind:'regime'},market,[]).hit);
+ series.at(-1).breakBefore=true;
+ assert.ok(!decide({...c,kind:'regime'},market,[]).hit);
+});
+test('input status depends on actual availability and model family',()=>{
+ const roles=modelRoles('NDX','combined',{estimates:[{}]});
+ assert.equal(roles.length,47);
+ assert.deepEqual(roles.filter(v=>v.role==='직접 입력').map(r=>r.id).sort(),['nasdaq100','sp500','us10y']);
+ assert.ok(!modelRoles('SPX','consensus',{estimates:[]}).some(v=>v.role==='직접 입력'));
+});
+test('important releases only trigger on their matching session',()=>{
+ const history=['2026-12-09','2026-12-10'].map(date=>({date,close:100}));
+ const check=()=>decide({kind:'release',symbol:'NDX'},{indices:new Map([['NDX',history]])},[]);
+ assert.match(check().reason,/CPI/);
+ history.push({date:'2026-12-11',close:101});
+ assert.equal(check().hit,false);
+});

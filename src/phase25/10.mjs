@@ -106,7 +106,7 @@ export async function render(root,market){
   function renderRule(parent,rule,i){
    const row=el(parent,'article');
    const hit=checkTrade(rule,data,last),valid=hit!==null;
-   const badge=el(row,'b',(i+1)+'단계 · '+(rule.paused?'일시정지':valid?(hit?'조건 도달 · '+last.date:'대기'):'시세·분할 확인 필요'));
+   const badge=el(row,'b',(i+1)+'단계 · '+(rule.paused?'일시정지':valid?(hit?'행동 요청 · 조건 도달 · '+last.date:'대기'):'시세·분할 확인 필요'));
    if(hit)badge.setAttribute('role','alert');
    el(row,'p',rule.date+' · '+types[rule.type]+' '+rule.limit+(rule.type==='drop'?'% 이상':rule.above?' 이상':' 이하')+' → '+(rule.buy?'현금 매수 ':'보유분 매도 ')+rule.pct+'%');
    el(row,'button',rule.paused?'재개':'일시정지').onclick=()=>{rule.paused=!rule.paused;persist();};

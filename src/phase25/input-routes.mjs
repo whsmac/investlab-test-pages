@@ -951,7 +951,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
   const baseIndex=route.id===({NDX:'nasdaq100',SPX:'sp500'})[symbol];
   const status=[role==='미사용'?(baseIndex?'예측 대상 지수':'가중치 제외'):role];
-  if(!input&&reference)status.push('참고');
+  if(!input&&reference&&role!=='직접 입력')status.push('참고');
   const caveats=valueCaveats(row,asOf);
   if(caveats){
    status.push(caveats);
@@ -959,7 +959,7 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   }
   const {summary}=routeConflict(reference);
   statusLine.textContent=status.join(' · ');
-  if(input)statusLine.className='route-used';
+  if(input||role==='직접 입력')statusLine.className='route-used';
   if(date||kind)el(card,'span',[date,kind].filter(Boolean).join(' · '));
   // CPI gaps prevent a monthly delta, but the published observations
   // remain valid on either side of a gap. Keep the hold visible.
@@ -1130,6 +1130,19 @@ function caseDirectionList(parent,input,item){
 
 export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model,market,cases,previous,shortcut,state={}){
  const rows=inputRoutes(coverage,issued,{...market,cases,previous},asOf);
+ for(const r of coverage.roles??[]){
+  const entry=rows.find(v=>v.route.id===r.id);
+  if(entry&&r.role==='직접 입력'){
+   entry.role=r.role;
+   entry.reason=r.reason;
+   const series=market.items?.get(r.id)?.rows;
+   const base=r.id===({NDX:'nasdaq100',SPX:'sp500'})[symbol];
+   const observation=series?.findLast(v=>base?v.date===asOf:v.date<asOf);
+   if(observation&&!observation.estimated&&Number.isFinite(observation.value)){
+    entry.modelObservation={...observation,source:observation.source||'Yahoo Finance'};
+   }
+  }
+ }
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
 
  // Retain the same snapshot for the cards, selection and CSV. Build the
@@ -1761,11 +1774,12 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   for(const {url,label,timing} of receipts){
    check[2]=[check[2],label,timing,'참고 링크 '+(urls.indexOf(url)+1)+'번'].filter(Boolean).join(' · ');
   }
-  const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):'';
-  data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
-   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
+  const observed=row.modelObservation;
+  const value=v&&!v.currentOnly&&v.fields?.every(Number.isFinite)?v.fields.join(' / '):observed?.value??'';
+  data.push([symbol,asOf,model,r.id,r.label,role,v?.source??observed?.source??window?.source,v?.date??observed?.date??window?.effective,
+   v?(v.estimated?'추정':'보고'):window||observed?'보고':'',sessions.join(' / '),v||!ref?[comparisonText(row,basis),pair?.source,pair?.detail].filter(Boolean).join(' · '):[basis,useNote].filter(Boolean).join(' · '),
    r.modeLabel,r.source,r.scope,urls.join(' '),check[0],check[1],check[2],
-   value,value?v.unit:'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
+   value,value?v?.unit??market?.items?.get(r.id)?.unit??'지수 포인트':'',ref?.display,ref?.date,ref?.kind,ref?.source,ref?.url,
    referenceText([ref&&!v?comparisonText(row,ref.note):ref?.note,referenceAvailability(r.id,ref,asOf).label,context,separateReference(r.id,evidence,asOf)].filter(Boolean).join(' · '),comparisons,urls),...(withCases?caseFields(row):[])]);
  }
  return publicCsv(data);

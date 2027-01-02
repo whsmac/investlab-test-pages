@@ -1,3 +1,4 @@
+import {trackerDefinitions} from './tracker-model.mjs';
 import {priorities} from './priorities.mjs';
 import {periodHeaders,priorityLabel} from './selection.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -9,7 +10,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -22,6 +23,18 @@ export function render(root,market){
  const matrix=el(root,'div');matrix.className='candidate-grid';
  el(root,'small','실제 발행분 · 만기 방향 적중 건수 / 검증 건수와 평균 절대 오차율 · 사후 모의 제외');
  const area=el(root,'section');
+ const receipts=fold(root,'실제 발행 · 최초 확인한 만기 종가');
+ try{
+  const list=settleIssues(localStorage,all,market.indices);
+  el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
+  if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
+  for(const r of list){
+   const issue=r.record;
+   const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   el(detail,'p','기준일 '+issue.date+' · 발행 '+issue.created+' · 최초 확인 '+r.checked);
+   el(detail,'p','추정 '+fmt(r.predicted)+' · 보고 '+fmt(r.close)+' · 절대 오차 '+fmt(100*Math.abs(r.predicted/r.close-1))+'%');
+  }
+ }catch{el(receipts,'p','기기 용량과 만기 보관 기록을 확인하세요. 기존 전망은 유지됩니다.');}
  const ranking=el(root,'div');
  let archive=[],model;
  function draw(){
@@ -85,6 +98,10 @@ export function render(root,market){
      return v?v.date+' · 방향 '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%':undefined;
     }});
    el(fold(chart,r.date+' · 출처와 전망 저장 시각'),'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
+   if(Array.isArray(r.directIds)){
+    const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
+    el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
+   }
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
