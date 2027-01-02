@@ -2117,6 +2117,8 @@ test('fixed windows respect the v3 input floor and reconcile disjoint long matur
   for(const key of ['n','hits','up','falls','fallHits'])assert.equal(ref[key],p.extended[key]+p.restored[key]);
   for(const g of [p.fixed,p.common,p.extended,p.restored]){
    assert.ok(g.partialLoss<=g.partial&&g.partial<=g.n);
+   assert.ok(g.joint.short<=g.partial&&g.joint.thin<=g.partial);
+   assert.ok(g.joint.all<=g.joint.complete&&g.joint.complete<=g.joint.cases);
    assert.equal(g.credit.length,g.direct.cdx_ig??0);
    for(const x of g.credit)assert.ok(x.id==='cdx_ig'&&x.previousDate<x.date&&x.date<x.origin&&x.comparable>=x.minimum);
    for(const [id,n] of Object.entries(g.direct))assert.ok(n+(g.ref[id]??0)<=g.n);
@@ -2250,5 +2252,42 @@ test('restored history cannot move the input alert baseline or invent one for a 
   const issues=restoredIssues(JSON.stringify([first,...pair])).records;
   assert.equal(issues.length,2);
   assert.match(hit(issues).reason,/충돌/);
+ }
+});
+
+import {jointCoverage} from '../src/phase25/joint-coverage.mjs';
+import {scoreDirections as compareVotes} from '../src/phase25/tracker-model.mjs';
+
+test('distinct joint coverage survives equal marginal counts, flat observations and missing editions',()=>{
+ const matches=Array.from({length:20},(_,i)=>({end:String(i)}));
+ const read=offset=>d=>({source:d==='now'||(Number(d)+offset)%20<12?'same':'other',estimated:false,signs:[0]});
+ const ids=['us10y','sp500'];
+ const run=k=>compareVotes(new Map(),matches,'now',true,new Map([[ids[0],read(0)],[ids[1],read(k)]]));
+ const together=run(0),apart=run(8);
+ assert.deepEqual(apart.weights,together.weights);
+ assert.deepEqual(apart.used.map(v=>v.comparable),[12,12]);
+ const make=result=>({...record,model:models.consensus,caseBalance:{n:20,down:8,up:12},
+  inputs:ids,evidence:ids.map(id=>({id})),comparisons:[12,12],caseMasks:result.caseMasks});
+ const issue=make(apart),other=make(together);
+ const alert=r=>decide({symbol:'NDX',kind:'jointShort',horizon:20},{indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(record.created),[r]).hit;
+ assert.equal(inputDepth(issue).joint.complete,4);
+ assert.equal(inputDepth(other).joint.complete,12);
+ assert.ok(alert(issue)&&!alert(other));
+ for(const caseMasks of [undefined,[],[4095,4095+2**20],[4095,-1],[4095,3]])assert.ok(!alert({...issue,caseMasks}));
+ for(const pair of [[issue,other],[other,issue]]){
+  const [r]=restoredIssues(JSON.stringify(pair)).records;
+  assert.ok(!alert(r)&&inputDepth(r).partial.length===2);
+ }
+ const receipt={record:issue,date:rows.at(-1).date,checked:rows.at(-1).date+'T23:00:00Z',close:102};
+ const [g]=maturitySummary([receipt,receipt],{nonOverlapping:true});
+ assert.deepEqual([g.n,g.jointN,g.jointShort,g.thinCases],[1,1,1,1]);
+ assert.equal(jointCoverage(ids,[30,30],[2**30-1,2**30-1],30).all,30);
+});
+
+test('archive joint counts only use eligible groups at each origin',()=>{
+ for(const symbol of ['SPX','NDX'])for(const p of outlookStudy[symbol])for(const t of [p,...p.trail,p.prior]){
+  const j=t.joint;
+  assert.ok(j.n===t.n&&j.groups>=2&&j.all<=j.complete&&j.complete+j.thin<=j.n);
+  assert.ok(j.min>=0&&j.min<=j.groups);
  }
 });

@@ -73,6 +73,8 @@ function resolveIssues(data){
   }
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.previousIssue)!==JSON.stringify(entry.record.previousIssue))
    entry.record={...entry.record,previousIssue:null,previousConflict:true};
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.caseMasks)!==JSON.stringify(entry.record.caseMasks))
+   entry.record={...entry.record,caseMasks:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.comparisons)!==JSON.stringify(entry.record.comparisons))
    entry.record={...entry.record,comparisons:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.blockRank)!==JSON.stringify(entry.record.blockRank))
@@ -191,7 +193,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
  const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
- records.push({symbol,model,periodRank,comparisons,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 // Pin the comparison to the preceding issue known at save time. Restoring
 // an older archive must not silently move the baseline of an existing alert.
@@ -463,6 +465,11 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   const depth=inputDepth(r);
   if(depth){
    g.depthN=(g.depthN??0)+1;
+   if(depth.joint){
+    g.jointN=(g.jointN??0)+1;
+    g.jointShort=(g.jointShort??0)+Number(depth.joint.complete<depth.minimum);
+    g.thinCases=(g.thinCases??0)+Number(depth.joint.thin>0);
+   }
    if(depth.partial.length){
     g.depthPartial=(g.depthPartial??0)+1;
     g.depthLoss=(g.depthLoss??0)+Number(difference>0);

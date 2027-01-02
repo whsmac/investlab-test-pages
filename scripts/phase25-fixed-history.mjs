@@ -1,3 +1,4 @@
+import {jointCoverage} from '../src/phase25/joint-coverage.mjs';
 import {minimumCases} from '../src/analysis/forecast-periods.mjs';
 
 // Keep the current 1.5 history length constant as the forecast origin moves.
@@ -5,7 +6,7 @@ import {minimumCases} from '../src/analysis/forecast-periods.mjs';
 export function fixedHistory(full,symbol,h,width,replay,span=5760){
  const first=full.length-1-span;
  if(first<width-1||width<1||span%h)throw Error('이동 이력 범위 확인');
- const group=()=>({n:0,hits:0,up:0,falls:0,fallHits:0,error:0,hold:0,direct:{},ref:{},credit:[],partial:0,partialLoss:0});
+ const group=()=>({n:0,hits:0,up:0,falls:0,fallHits:0,error:0,hold:0,direct:{},ref:{},credit:[],partial:0,partialLoss:0,joint:{short:0,thin:0,cases:0,complete:0,all:0}});
  const fixed=group(),restored=group(),common=group(),extended=group();
  let caseShort=0,inputShort=0,unresolved=0;
  const index=symbol==='NDX'?'nasdaq100':'sp500';
@@ -17,6 +18,13 @@ export function fixedHistory(full,symbol,h,width,replay,span=5760){
   if(![actual,base].every(v=>Number.isFinite(v)&&v>0)||full[i+h].date<=date)throw Error('만기 종가 확인');
   function add(g,v){
    if(!Number.isFinite(v.predicted)||v.predicted<=0||v.inputs.some(x=>x.date>date||x.published>date||x.previousDate>=x.date||x.comparable<v.minimum))throw Error('입력 시점 확인');
+   const joint=jointCoverage(v.inputs.map(x=>x.id),v.inputs.map(x=>x.comparable),v.caseMasks,v.cases);
+   if(!joint||joint.groups!==v.groups)throw Error('동시 비교 기록 확인 '+date);
+   g.joint.short+=Number(joint.complete<v.minimum);
+   g.joint.thin+=Number(joint.thin>0);
+   g.joint.cases+=joint.n;
+   g.joint.complete+=joint.complete;
+   g.joint.all+=joint.all;
    const used=new Set([index,...v.inputs.map(x=>x.id)]);
    for(const x of v.inputs)if(x.id==="cdx_ig"||x.id==="cdx_hy")g.credit.push({id:x.id,origin:date,date:x.date,previousDate:x.previousDate,comparable:x.comparable,minimum:v.minimum});
    for(const id of used)g.direct[id]=(g.direct[id]??0)+1;

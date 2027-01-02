@@ -1,4 +1,4 @@
-import {depthText,inputDepth} from './input-depth.mjs';
+import {depthText,inputDepth,jointShort} from './input-depth.mjs';
 import {weightLabel,weightWarning} from './weighted-cases.mjs';
 import {blockText,blockWarning} from './block-rank.mjs';
 import {startText,startWarning} from './start-risk.mjs';
@@ -114,7 +114,7 @@ export function render(root,market){
       if(depthText(r))el(detail,'small',depthText(r));
       if(weightLabel(r))el(detail,'small',weightLabel(r));
      }
-     if((focus==='partialCases'&&evidence.some(r=>inputDepth(r)?.partial.length)||focus==='noFallCase'||focus==='weightRise'&&evidence.some(weightWarning))&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
+     if((focus==='jointShort'&&evidence.some(jointShort)||focus==='partialCases'&&evidence.some(r=>inputDepth(r)?.partial.length)||focus==='noFallCase'||focus==='weightRise'&&evidence.some(weightWarning))&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
       schedule.open=detail.open=true;
       requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
      }
@@ -355,6 +355,7 @@ export function render(root,market){
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
     if(subset)el(line,'small','비중복 '+holdComparison(subset));
     if(subset)el(line,'small','비중복 '+worstLabel(subset.worst));
+    if(subset?.jointN)el(line,'small','비중복 실제 만기 중 동시 비교 기록 '+subset.jointN+'건 · 모든 지표군을 비교한 사례가 최소 건수 미만인 발행 '+subset.jointShort+'건 · 2개 군 미만인 사례가 포함된 발행 '+subset.thinCases+'건');
     if(subset?.depthN)el(line,'small','비중복 · 일부 사례에만 입력된 지표가 있는 v3 발행 '+(subset.depthPartial??0)+'/'+subset.depthN+'건 · 그중 종가 유지보다 오차가 큰 경우 '+(subset.depthLoss??0)+'건');
     if(subset?.riseWeighted)el(line,'small','비중복 · v3 상승 전망 중 실제 하락 '+(subset.riseFalls??0)+'/'+subset.riseWeighted+'건'+(subset.heavier?' · 하락 비중 증가 시 실제 하락 '+(subset.heavierFalls??0)+'/'+subset.heavier+'건 · 증가 시 종가 유지보다 오차가 큰 경우 '+(subset.heavierLoss??0)+'건':' · 하락 비중 증가 사례 없음'));
     if(subset?.warned)el(line,'small','비중복 · v3 상승·보합 전망과 모든 시작점의 하락 오차 열세 '+subset.warned+'건 · 실제 하락 '+(subset.warnedFalls??0)+'건 · 그중 종가 유지보다 오차가 큰 경우 '+(subset.warnedLoss??0)+'건');

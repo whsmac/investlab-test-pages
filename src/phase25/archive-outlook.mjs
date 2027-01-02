@@ -1,3 +1,4 @@
+import {jointText} from './joint-coverage.mjs';
 import {blockReview} from './block-rank.mjs';
 import {outlookStudy} from '../analysis/outlook-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -16,6 +17,7 @@ export function showOutlook(host,symbol,day,gaps){
   const line=el(panel,'article');
   el(line,'strong',periodLabel(p.h)+' · '+pct);
   el(line,'small','비중복 사례 '+p.n+'건 · 지표별 최소 비교 '+p.minimum+'건 · 방향 가중 '+p.groups+'개 지표군');
+  if(p.joint)el(line,'small',jointText(p.joint));
   const prev=p.prior;
   if(prev){
    const check=fold(line,'직전 같은 기간 모의 · '+(prev.hit?'방향 적중':'방향 미적중'));
@@ -52,6 +54,8 @@ function showTrail(line,symbol,p){
  const n=all.length,mean=k=>(all.reduce((s,r)=>s+r[k],0)/n).toFixed(2);
  const panel=fold(line,'최근 720거래일 모의 · 비중복 '+n+'건 · 방향 적중 '+all.filter(r=>r.hit).length+'건');
  el(panel,'p','항상 상승 적중 '+all.filter(r=>r.actual>0).length+'건 · 평균 절대 오차율 '+mean('error')+'% / 종가 유지 '+mean('hold')+'%');
+ const short=all.filter(t=>t.joint&&t.joint.complete<t.minimum);
+ el(panel,'small','모든 지표군에서 하나 이상 비교한 사례가 지표별 최소 건수보다 적었던 전망 '+short.length+'/'+n+'건 · 입력 범위 점검용이며 산출 조건은 그대로입니다.');
  const block=blockReview(symbol,p.h).blocks.at(-1);
  const row=block?.scores.find(r=>r.id==='consensus');
  if(row&&block.through===outlookStudy.asOf&&block.from===all[0].from)
@@ -66,6 +70,7 @@ function showTrail(line,symbol,p){
   for(const t of [...all].reverse()){
    const d=fold(panel,t.from+' → '+t.through+' · '+(t.hit?'적중':'미적중'));
    el(d,'p','추정 '+t.pct+'% / 보고 종가 변동 '+t.actual+'% · 오차 '+t.error+'% / 종가 유지 '+t.hold+'%');
+   if(t.joint)el(d,'small',jointText(t.joint)+' · 지표별 최소 '+t.minimum+'건');
    d.ontoggle=()=>{
     if(!d.open||d.querySelector('details'))return;
     const refs=fold(d,'관측 쌍과 출처 · 최소 비교 '+t.minimum+'건');

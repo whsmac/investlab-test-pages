@@ -494,7 +494,9 @@ function showHistoryDepth(host,symbol,h,count){
   el(panel,'strong',title+' '+g.n+'건');
   el(panel,'p','방향 적중 '+g.hits+'건 / 항상 상승 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% / 종가 유지 '+g.hold+'%');
   el(panel,'small','일부 사례에만 입력된 지표가 있는 전망 '+g.partial+'건 · 그중 종가 유지보다 오차가 큰 경우 '+g.partialLoss+'건');
+  el(panel,'small','전체 지표군 동시 비교가 지표별 최소 건수 미만인 전망 '+g.joint.short+'/'+g.n+'건 · 2개 군 미만인 사례가 포함된 전망 '+g.joint.thin+'건');
   const detail=fold(panel,'누적 직접 입력 '+Object.keys(g.direct).length+'/47개');
+  el(detail,'small','전망마다 선택한 사례 합계 '+g.joint.cases+'건 중 모든 지표군을 비교한 사례 '+g.joint.complete+'건 · 방향 입력 전부 비교 '+g.joint.all+'건 · 같은 사례가 다른 전망에서 다시 선택될 수 있습니다.');
   detail.ontoggle=()=>{
    if(!detail.open||detail.querySelector('p'))return;
    el(detail,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 사용 가능한 관측 쌍 없음');

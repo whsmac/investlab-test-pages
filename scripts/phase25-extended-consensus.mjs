@@ -118,7 +118,7 @@ export function replayConsensus(history,h,readers,explain=false){
  const {actual,cases}=forecast(history,'consensus',new Map(),true,h);
  const base=history.at(-1);
  if(cases.some(c=>c.outcomeEnd>=actual[0].date||c.futurePathPct.length!==h))throw Error('비교기간 중복');
- const {groups,used,weights}=scoreDirections(new Map(),cases,base.date,true,readers);
+ const {groups,used,weights,caseMasks}=scoreDirections(new Map(),cases,base.date,true,readers);
  const ready=cases.length>=minimumCases[h]&&groups>=2&&used.length>=2;
  const outcomes=cases.map(c=>c.futurePathPct.at(-1));
  const predicted=ready?base.close*(1+weightedMedian(outcomes,weights)*agreement(outcomes,weights)/100):null;
@@ -134,7 +134,7 @@ export function replayConsensus(history,h,readers,explain=false){
    reason:!pair?(id.startsWith('cpi_')&&base.date==='2026-12-29'?'2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가':'기준일 관측 쌍 없음'):'비교 이력 부족'});
  }
  const downWeight=ready?weights.reduce((sum,w,i)=>sum+(outcomes[i]<0?w:0),0)/weights.reduce((a,b)=>a+b,0):null;
- return {predicted,downWeight,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
+ return {predicted,downWeight,...(explain?{held,caseMasks}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
   inputs:used.map(({id,comparable,date,previousDate,published,source,estimated})=>({id,comparable,date,previousDate,published,source,estimated}))};
 }
 

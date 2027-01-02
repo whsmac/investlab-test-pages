@@ -172,7 +172,7 @@ export function weigh(items,matches,date,balanced=false){
 // Separate retrospective comparison only. The production weigh() entry point
 // never accepts personal readers or changes the eligibility of archived items.
 export function scoreDirections(items,matches,date,balanced,comparisons){
- const used=[],excluded=[],scores=matches.map(()=>[]);
+ const used=[],excluded=[],caseMasks=[],scores=matches.map(()=>[]);
  for(const def of trackerDefinitions){
   const item=items.get(def.id);
   const comparison=comparisons.get(def.id);
@@ -231,6 +231,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
   used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
     comparable,...(missing&&{windows:missing,directions,caseDirections}),...current,
     ...(sessionOffsets.length&&{sessionOffsets}),...(shortHistory.ends.length&&{shortHistory})});
+  if(balanced&&matches.length<=30)caseMasks.push(past.reduce((mask,p,i)=>p?mask|(1<<i):mask,0));
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);
@@ -245,7 +246,7 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
  // they never increase the weight of the remaining signals.
  const weights=scores.map(row=>1+.5*row.reduce((sum,{value,group})=>
   sum+value/(balanced?sizes.get(group):1),0)/Math.max(1,balanced?sizes.size:used.length));
- return {used,excluded,weights,groups:sizes.size,balanced};
+ return {used,excluded,weights,groups:sizes.size,balanced,...(balanced&&matches.length<=30?{caseMasks}:{})};
 }
 export function weightedMedian(values,weights){
  return weightedQuantile(values,weights,.5);

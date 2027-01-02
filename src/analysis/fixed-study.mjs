@@ -281,7 +281,14 @@ export const fixedStudy={
      }
     ],
     "partial": 274,
-    "partialLoss": 128
+    "partialLoss": 128,
+    "joint": {
+     "short": 2,
+     "thin": 0,
+     "cases": 6563,
+     "complete": 5996,
+     "all": 3723
+    }
    },
    "common": {
     "n": 286,
@@ -555,7 +562,14 @@ export const fixedStudy={
      }
     ],
     "partial": 274,
-    "partialLoss": 128
+    "partialLoss": 128,
+    "joint": {
+     "short": 2,
+     "thin": 0,
+     "cases": 6563,
+     "complete": 5996,
+     "all": 3723
+    }
    },
    "extended": {
     "n": 286,
@@ -625,7 +639,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 286,
-    "partialLoss": 126
+    "partialLoss": 126,
+    "joint": {
+     "short": 17,
+     "thin": 0,
+     "cases": 8580,
+     "complete": 5751,
+     "all": 3263
+    }
    },
    "restored": {
     "n": 2,
@@ -671,7 +692,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 2,
-    "partialLoss": 1
+    "partialLoss": 1,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 46,
+     "complete": 31,
+     "all": 21
+    }
    },
    "latest": [
     {
@@ -786,7 +814,14 @@ export const fixedStudy={
      }
     ],
     "partial": 55,
-    "partialLoss": 24
+    "partialLoss": 24,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 1068,
+     "complete": 1043,
+     "all": 966
+    }
    },
    "common": {
     "n": 95,
@@ -871,7 +906,14 @@ export const fixedStudy={
      }
     ],
     "partial": 55,
-    "partialLoss": 24
+    "partialLoss": 24,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 1068,
+     "complete": 1043,
+     "all": 966
+    }
    },
    "extended": {
     "n": 95,
@@ -941,7 +983,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 95,
-    "partialLoss": 29
+    "partialLoss": 29,
+    "joint": {
+     "short": 9,
+     "thin": 0,
+     "cases": 2850,
+     "complete": 1709,
+     "all": 1015
+    }
    },
    "restored": {
     "n": 1,
@@ -983,7 +1032,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 1,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 30,
+     "complete": 18,
+     "all": 6
+    }
    },
    "latest": []
   },
@@ -1008,7 +1064,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "common": {
     "n": 0,
@@ -1022,7 +1085,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "extended": {
     "n": 0,
@@ -1036,7 +1106,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "restored": {
     "n": 48,
@@ -1106,7 +1183,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 48,
-    "partialLoss": 17
+    "partialLoss": 17,
+    "joint": {
+     "short": 4,
+     "thin": 0,
+     "cases": 1343,
+     "complete": 744,
+     "all": 501
+    }
    },
    "latest": []
   },
@@ -1131,7 +1215,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "common": {
     "n": 0,
@@ -1145,7 +1236,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "extended": {
     "n": 0,
@@ -1159,7 +1257,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "restored": {
     "n": 24,
@@ -1230,7 +1335,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 21,
-    "partialLoss": 3
+    "partialLoss": 3,
+    "joint": {
+     "short": 3,
+     "thin": 0,
+     "cases": 434,
+     "complete": 277,
+     "all": 191
+    }
    },
    "latest": []
   }
@@ -1516,7 +1628,14 @@ export const fixedStudy={
      }
     ],
     "partial": 279,
-    "partialLoss": 143
+    "partialLoss": 143,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 6561,
+     "complete": 6005,
+     "all": 3713
+    }
    },
    "common": {
     "n": 285,
@@ -1789,7 +1908,14 @@ export const fixedStudy={
      }
     ],
     "partial": 279,
-    "partialLoss": 143
+    "partialLoss": 143,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 6561,
+     "complete": 6005,
+     "all": 3713
+    }
    },
    "extended": {
     "n": 285,
@@ -1859,7 +1985,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 285,
-    "partialLoss": 116
+    "partialLoss": 116,
+    "joint": {
+     "short": 28,
+     "thin": 0,
+     "cases": 8550,
+     "complete": 5378,
+     "all": 3143
+    }
    },
    "restored": {
     "n": 2,
@@ -1896,7 +2029,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 2,
-    "partialLoss": 1
+    "partialLoss": 1,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 25,
+     "complete": 21,
+     "all": 15
+    }
    },
    "latest": [
     {
@@ -2013,7 +2153,14 @@ export const fixedStudy={
      }
     ],
     "partial": 60,
-    "partialLoss": 25
+    "partialLoss": 25,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 1064,
+     "complete": 1035,
+     "all": 964
+    }
    },
    "common": {
     "n": 95,
@@ -2100,7 +2247,14 @@ export const fixedStudy={
      }
     ],
     "partial": 60,
-    "partialLoss": 25
+    "partialLoss": 25,
+    "joint": {
+     "short": 1,
+     "thin": 0,
+     "cases": 1064,
+     "complete": 1035,
+     "all": 964
+    }
    },
    "extended": {
     "n": 95,
@@ -2170,7 +2324,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 95,
-    "partialLoss": 35
+    "partialLoss": 35,
+    "joint": {
+     "short": 13,
+     "thin": 0,
+     "cases": 2850,
+     "complete": 1616,
+     "all": 1019
+    }
    },
    "restored": {
     "n": 1,
@@ -2211,7 +2372,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 1,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 30,
+     "complete": 17,
+     "all": 6
+    }
    },
    "latest": []
   },
@@ -2236,7 +2404,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "common": {
     "n": 0,
@@ -2250,7 +2425,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "extended": {
     "n": 0,
@@ -2264,7 +2446,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "restored": {
     "n": 48,
@@ -2333,7 +2522,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 48,
-    "partialLoss": 16
+    "partialLoss": 16,
+    "joint": {
+     "short": 8,
+     "thin": 0,
+     "cases": 1347,
+     "complete": 724,
+     "all": 496
+    }
    },
    "latest": []
   },
@@ -2358,7 +2554,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "common": {
     "n": 0,
@@ -2372,7 +2575,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "extended": {
     "n": 0,
@@ -2386,7 +2596,14 @@ export const fixedStudy={
     "ref": {},
     "credit": [],
     "partial": 0,
-    "partialLoss": 0
+    "partialLoss": 0,
+    "joint": {
+     "short": 0,
+     "thin": 0,
+     "cases": 0,
+     "complete": 0,
+     "all": 0
+    }
    },
    "restored": {
     "n": 24,
@@ -2457,7 +2674,14 @@ export const fixedStudy={
     },
     "credit": [],
     "partial": 22,
-    "partialLoss": 4
+    "partialLoss": 4,
+    "joint": {
+     "short": 4,
+     "thin": 0,
+     "cases": 436,
+     "complete": 266,
+     "all": 193
+    }
    },
    "latest": []
   }

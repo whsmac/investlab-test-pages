@@ -1,3 +1,4 @@
+import {jointCoverage,jointText} from './joint-coverage.mjs';
 import {proposal,models,minimumCases,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {validBalance} from './case-balance.mjs';
@@ -24,10 +25,16 @@ export function inputDepth(r){
   if(!v||v.id!==r.inputs[i]||!labels.has(v.id)||!Number.isSafeInteger(count)||count<minimum||count>n)return;
   if(count<n)partial.push(labels.get(v.id)+' '+count+'/'+n+'건');
  }
- return {n,minimum,partial};
+ return {n,minimum,partial,joint:jointCoverage(r.inputs,r.comparisons,r.caseMasks,n)};
 }
 export function depthText(r){
  const d=inputDepth(r);
  if(!d)return '';
- return '방향 가중 최소 '+d.minimum+'건 · '+(d.partial.length?'일부 사례에만 입력된 지표 '+d.partial.join(' · ')+' · 누락 사례는 중립 처리':'모든 지표가 '+d.n+'건 전부 비교 가능');
+ return '방향 가중 최소 '+d.minimum+'건 · '+(d.joint?jointText(d.joint)+' · ':'')+(d.partial.length?'일부 사례에만 입력된 지표 '+d.partial.join(' · ')+' · 누락 사례는 중립 처리':'모든 지표가 '+d.n+'건 전부 비교 가능');
+}
+
+// Diagnostic only. Do not disqualify a forecast or change any weights.
+export function jointShort(r){
+ const d=inputDepth(r);
+ return !!d?.joint&&d.joint.complete<d.minimum;
 }

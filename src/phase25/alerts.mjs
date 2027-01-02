@@ -1,4 +1,4 @@
-import {inputDepth,depthText} from './input-depth.mjs';
+import {inputDepth,depthText,jointShort} from './input-depth.mjs';
 import {weightWarning,weightLabel} from './weighted-cases.mjs';
 import {blockWarning,blockText} from './block-rank.mjs';
 import {startWarning,startText} from './start-risk.mjs';
@@ -108,12 +108,14 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
  }
- if(kind==='behindBoth'||kind==='partialCases'||kind==='blockSplit'||kind==='weightRise'){
+ if(kind==='jointShort'||kind==='behindBoth'||kind==='partialCases'||kind==='blockSplit'||kind==='weightRise'){
   const end=rows?.at(-1),stamp=now.toISOString(),next=end&&nextIndexSession(end.date);
   const issue=next&&closedBy(end.date,stamp)&&stamp<next+'T17:00:00.000Z'&&issues.find(r=>r.symbol===symbol&&
-   r.horizon===condition.horizon&&r.date===end.date&&r.created<=stamp&&!lateIssue(r)&&r.values[0]===end.close&&(kind==='behindBoth'?behindBoth(r):kind==='partialCases'?inputDepth(r)?.partial.length:kind==='weightRise'?weightWarning(r):blockWarning(r)));
+   r.horizon===condition.horizon&&r.date===end.date&&r.created<=stamp&&!lateIssue(r)&&r.values[0]===end.close&&(kind==='jointShort'?jointShort(r):kind==='behindBoth'?behindBoth(r):kind==='partialCases'?inputDepth(r)?.partial.length:kind==='weightRise'?weightWarning(r):blockWarning(r)));
   if(kind==='behindBoth')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · '+benchmarkText(issue)}:
    {hit:false,reason:'최근 발행 당시 1위의 방향 적중과 오차가 모두 기준보다 부진한 경우 없음 또는 비교 자료 부족'};
+  if(kind==='jointShort')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · '+depthText(issue)+' · 지표군 동시 비교 점검용'}:
+   {hit:false,reason:'최신 v3 발행에서 전체 지표군 동시 비교 건수 부족이 확인되지 않았거나 발행 당시 기록이 없습니다.'};
   if(kind==='partialCases')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · '+depthText(issue)}:
    {hit:false,reason:'최신 종가와 일치하는 v3 발행에서 일부 사례에만 입력된 지표 확인 대기'};
   if(kind==='weightRise')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+weightLabel(issue)}:
