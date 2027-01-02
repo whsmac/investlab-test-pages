@@ -265,3 +265,37 @@ test('B130 historical QQQ uses exact report date and separate PLTR portfolio sou
  assert.equal(audit.groups.QQQ.previousFilings[0].periods['1d'].filingQuoteWithinCent,1);
  assert.equal(audit.acceptance,false);
 });
+
+test('existing company Yahoo history supplies long comparison only when exact overlap and endpoint agree',async()=>{
+ const {projectPublishedWatchYahoo,WATCH_YAHOO_REVIEW_URL}=await import('../src/market/phase15-watchlist-published-yahoo.mjs');
+ const today=new Date('2027-01-02T00:00:00Z'),f=secFilingView('SPY',{now:today});
+ const recent=[{date:'2025-12-31',close:90},{date:'2026-12-31',close:120}];
+ const primary={source:'Yahoo Finance',series:new Map([['GOOGL',recent]]),stale:new Set(),generatedOn:'2027-01-01'};
+ const rows=['MSFT','GOOGL','AMZN','META','TSLA'].flatMap(t=>(t==='GOOGL'?[{date:'2023-12-29',close:60},...recent]:[recent[1]]).map(r=>({ticker:t,trading_date:r.date,close_price:r.close,currency:'USD',price_basis:'unadjusted_close'})));
+ const w=projectPublishedWatchYahoo({mode:'REVIEW_ONLY',source:'Yahoo Finance',database_insert_authorized:false,writes_performed:0,published_at:'2027-01-01T00:00:00Z',row_count:rows.length,observations:rows},{today});
+ const view=(period,watchPrices=w,trends=primary)=>referenceSecPrices(f,trends,period,{now:today,watchPrices});
+ const long=view('3y'),g=long.tiles.find(x=>x.ticker==='GOOGL');
+ assert.equal(g.priceSourceUrl,WATCH_YAHOO_REVIEW_URL);assert.equal(g.baselineClose,60);assert.equal(g.priceClose,120);assert.equal(g.change,100);assert.equal(long.baseline,'2023-12-29');
+ assert.notEqual(view('1y').tiles.find(x=>x.ticker==='GOOGL').priceSourceUrl,WATCH_YAHOO_REVIEW_URL);
+ assert.equal(view('3y',{...w,source:'other'}).priceCount,0);
+ assert.equal(view('3y',{...w,stale:new Set(['GOOGL'])}).priceCount,0);
+ const conflicting={...primary,series:new Map([['GOOGL',[{...recent[0],close:91},recent[1]]]])};
+ assert.equal(view('3y',w,conflicting).priceCount,0);
+});
+
+test('exact long-date cross-fund reuse and listing exclusions; wrong edition, date or security cannot unlock comparisons',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline)=>referenceSecPrices(secFilingView(id,{now:today}),null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}});
+ const june=view('SOXX','6m','2026-06-30'),r=supplementFilingPrices(june);
+ assert.equal(r.priceCount,28); // two mapped primary-only listings absent in this fixture
+ const asml=r.tiles.find(t=>t.ticker==='ASML');assert.equal(asml.baselineClose,1989.44);assert.equal(asml.priceClose,1354.29);assert.match(asml.baselinePriceSourceUrl,/yahoo/);
+ assert.equal(r.tiles.find(t=>t.ticker==='SKHY').change,null);assert.match(r.tiles.find(t=>t.ticker==='SKHY').priceUnavailableReason,/2026-07-10/);
+ const bad={...june,tiles:june.tiles.map(t=>t.securityId==='ISIN:USN070592100'?{...t,value:t.value+1}:t)};
+ assert.equal(supplementFilingPrices(bad).tiles.find(t=>t.securityId==='ISIN:USN070592100').change,null);
+ assert.equal(supplementFilingPrices({...june,baseline:'2026-06-29'}).priceCount,0);
+ const dia=supplementFilingPrices(view('DIA','6m','2026-06-30'));assert.equal(dia.tiles.find(x=>x.ticker==='GS').baselineClose,1011.37);
+ const spy=supplementFilingPrices(view('SPY','1y','2025-12-31'));assert.equal(spy.tiles.find(x=>x.ticker==='MU').baselineClose,285.41);
+ const qqq=supplementFilingPrices(view('QQQ','1y','2025-12-31'));assert.match(qqq.tiles.find(x=>x.ticker==='SPCX').priceUnavailableReason,/2026-06-12/);
+ assert.equal(qqq.tiles.find(x=>x.ticker==='MU').baselineClose,285.41);
+});

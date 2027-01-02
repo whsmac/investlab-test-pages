@@ -26,7 +26,7 @@ export function projectPublishedWatchYahoo(report,{today=new Date()}={}){
   rows.sort((a,b)=>a.date.localeCompare(b.date));
   if(Date.parse(day)-Date.parse(rows.at(-1).date)>7*DAY)stale.add(ticker);
  }
- return {series,stale,publishedAt:report.published_at,publicationByTicker:new Map([...series.keys()].map(t=>[t,report.published_at]))};
+ return {series,stale,source:report.source,sourceUrl:WATCH_YAHOO_REVIEW_URL,publishedAt:report.published_at,publicationByTicker:new Map([...series.keys()].map(t=>[t,report.published_at]))};
 }
 export async function loadPublishedWatchYahoo({origin,today=new Date(),fetcher=fetch}={}){
  // This Phase-1.5 adapter uses the pre-existing public reader's fixed address

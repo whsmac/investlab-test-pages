@@ -276,9 +276,9 @@ export function renderEtfSections(roots,state,period){
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
   const archive=state.etfArchive;
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
-  const filing=!data.tiles.length?supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices}),state.trends):null;
+  const filing=!data.tiles.length?supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices,watchPrices:state.watchYahooPrices}),state.trends):null;
   if(filing?.tiles.length){
-   const saved=Object.entries(STORED_FILING_COMPARISONS).filter(([date,bases])=>date<filing.priceDate&&bases[period]&&(period!=='6m'||id==='QQQ')).map(([date,bases])=>supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices,storedComparison:{date,baseline:bases[period]}}),state.trends));
+   const saved=Object.entries(STORED_FILING_COMPARISONS).filter(([date,bases])=>date<filing.priceDate&&bases[period]&&(period!=='6m'||id==='QQQ')).map(([date,bases])=>supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices,watchPrices:state.watchYahooPrices,storedComparison:{date,baseline:bases[period]}}),state.trends));
    // The primary display always remains the latest. Only a better covered, exact
    // historical comparison can be selected; ties prefer the more recent archive.
    const alternate=saved.filter(v=>v.priceCount>filing.priceCount).sort((a,b)=>b.priceCount-a.priceCount||b.priceDate.localeCompare(a.priceDate))[0]??null;

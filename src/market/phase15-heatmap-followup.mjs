@@ -1290,6 +1290,82 @@ function retrospectiveQqqFact(data,t,identity){
  if(data.baseline==='2026-06-30'&&data.priceDate==='2026-12-31'&&latest)return [fact[0],...latest];
  return null;
 }
+// Exact regular-session USD Close (not Adj Close) on the specified dates,
+// reviewed 2027-01-02. Existing 12/31 endpoints retained, no new time series.
+const longCloseFacts=Object.freeze({
+ '2026-06-30':Object.freeze({
+  GS:[1011.37,'https://finance.yahoo.com/quote/GS/history/?p=GS'],
+  V:[343.09,'https://finance.yahoo.com/quote/V/history/'],
+  UNH:[415.63,'https://ca.finance.yahoo.com/quote/UNH/history/'],
+  TRV:[330.12,'https://finance.yahoo.com/quote/TRV/history/'],
+  HD:[352.68,'https://finance.yahoo.com/quote/HD/history/'],
+  AXP:[338.25,'https://finance.yahoo.com/quote/AXP/history/?p=AXP'],
+  MCD:[270.31,'https://finance.yahoo.com/quote/MCD/history/'],
+  IBM:[281.21,'https://finance.yahoo.com/quote/IBM/history/'],
+  CRM:[156.66,'https://finance.yahoo.com/quote/CRM/history/'],
+  MMM:[161.91,'https://finance.yahoo.com/quote/MMM/history/?p=MMM'],
+  BA:[216.47,'https://finance.yahoo.com/quote/BA/history/'],
+  PG:[146.64,'https://finance.yahoo.com/quote/PG/history/?p=PG'],
+  MRK:[128.50,'https://finance.yahoo.com/quote/MRK/history/'],
+  DIS:[96.25,'https://finance.yahoo.com/quote/DIS/history/'],
+  KO:[81.27,'https://finance.yahoo.com/quote/KO/history/'],
+  NKE:[41.05,'https://finance.yahoo.com/quote/NKE/history/?d=1202'],
+  TSM:[477.57,'https://finance.yahoo.com/quote/TSM/history/'],
+  NXPI:[281.03,'https://ca.finance.yahoo.com/quote/NXPI/history/'],
+  ALAB:[483.02,'https://ca.finance.yahoo.com/quote/ALAB/history/'],
+  TER:[483.84,'https://finance.yahoo.com/quote/TER/history/'],
+  ENTG:[179.86,'https://finance.yahoo.com/quote/ENTG/history/'],
+  MTSI:[380.37,'https://ca.finance.yahoo.com/quote/MTSI/history/'],
+  UMC:[27.21,'https://finance-nimbus-production.finance.yahoo.com/quote/UMC/history/'],
+  STM:[74.89,'https://finance-nimbus-production.finance.yahoo.com/quote/STM/history/'],
+  NVMI:[542.94,'https://ca.finance.yahoo.com/quote/NVMI/history/'],
+  CBRS:[221,'https://www.stockquote.io/stocks/CBRS/history?page=6'],
+  CRDO:[271.95,'https://finance.yahoo.com/quote/CRDO/history/'],
+  ON:[94.54,'https://finance.yahoo.com/quote/ON/history/'],
+  TSEM:[260.64,'https://ca.finance.yahoo.com/quote/TSEM/history/'],
+  ASX:[45.12,'https://finance.yahoo.com/quote/ASX/history/' ]
+ }),
+ '2025-12-31':Object.freeze({
+  MU:[285.41,'https://ca.finance.yahoo.com/quote/MU/history/'],
+  AMD:[214.16,'https://finance-nimbus-production.finance.yahoo.com/quote/AMD/history/'],
+  GOOG:[313.8,'https://ca.finance.yahoo.com/quote/GOOG/history/'],
+  INTC:[36.9,'https://finance-nimbus-production.finance.yahoo.com/quote/INTC/history/'],
+  CSCO:[77.03,'https://finance.yahoo.com/quote/CSCO/history/?period1=635178600&period2=1769087392'],
+  LRCX:[171.18,'https://ca.finance.yahoo.com/quote/LRCX/history/'],
+  AMAT:[256.99,'https://ca.finance.yahoo.com/quote/AMAT/history/'],
+  PANW:[184.2,'https://finance-nimbus-production.finance.yahoo.com/quote/PANW/history/'],
+  SNDK:[29.67,'https://finance.yahoo.com/quote/SNDK/history/?period1=1739491200&period2=1791821657'],
+  KLAC:[121.51,'https://ca.finance.yahoo.com/quote/KLAC/history/'],
+  MRVL:[84.98,'https://finance-nimbus-production.finance.yahoo.com/quote/MRVL/history/'],
+  AMGN:[327.31,'https://ca.finance.yahoo.com/quote/AMGN/history/'],
+  STX:[275.39,'https://ca.finance.yahoo.com/quote/STX/history/'],
+  NFLX:[93.76,'https://ca.finance.yahoo.com/quote/NFLX/history/'],
+  TXN:[173.49,'https://ca.finance.yahoo.com/quote/TXN/history/'],
+  V:[350.71,'https://ca.finance.yahoo.com/quote/V/history/'],
+  UNH:[330.11,'https://ca.finance.yahoo.com/quote/UNH/history/'],
+  MCD:[305.63,'https://ca.finance.yahoo.com/quote/MCD/history/'],
+  CRM:[264.91,'https://ca.finance.yahoo.com/quote/CRM/history/'],
+  PG:[143.31,'https://ca.finance.yahoo.com/quote/PG/history/'],
+  MRK:[105.26,'https://ca.finance.yahoo.com/quote/MRK/history/']
+ })
+});
+// The filing's independently verified share class is required. A ticker
+// alone (or a foreign-currency/bare name match) may never unlock old prices.
+function retrospectiveSharedFact(data,t,identity){
+ if(data.priceDate!=='2026-12-31'||t.category!=='equity'||!['2026-06-30','2025-12-31'].includes(data.baseline))return null;
+ if(t.notBefore&&data.baseline<t.notBefore||identity.symbolEffective&&data.baseline<identity.symbolEffective)return null;
+ const ticker=identity.ticker;
+ const annual=spyIdentity(data,t)||diaIdentity(data,t);
+ const f=SEC_NPORT_FILINGS.find(f=>['QQQ','SOXX'].includes(f.etf)&&f.accession===data.version&&f.date===data.date&&f.sourceUrl===data.sourceUrl&&f.acceptedAt===data.acceptedAt);
+ const nport=f?.rows.some(r=>r.line===t.line&&r.securityId===t.securityId&&r.name===t.name&&r.value===t.value&&r.weight===t.weight&&r.category==='equity');
+ if(!(annual?.ticker===ticker||nport&&(crossIdentity(data,t)?.ticker===ticker||identities.get(t.securityId)?.ticker===ticker||qqqJuneCloseFacts[ticker]?.[0]===t.securityId)))return null;
+ // For the June pair, prefer the already verified QQQ starting price.
+ // Annual-report mapping anchors the same listed class, NPORT requires ID.
+ const sameAsml=ticker==='ASML'&&t.securityId==='ISIN:USN070592100'&&qqqJuneCloseFacts[ticker]?.[0]==='CUSIP:N07059210'&&crossIdentity(data,t)?.ticker===ticker;
+ if(data.baseline==='2026-06-30'&&qqqJune30CloseFacts[ticker]&&(annual?.ticker===ticker||qqqJuneCloseFacts[ticker]?.[0]===t.securityId||sameAsml))return [t.securityId,...qqqJune30CloseFacts[ticker]];
+ const fact=longCloseFacts[data.baseline]?.[ticker];
+ return fact?[t.securityId,...fact]:null;
+}
 // 2027-01-02 review, Stock Analysis regular-session Close (split adjusted, not Adj. Close).
 // 496 12/29 closes independently match the stored same-security close; old
 // observations remain in their original tables. Three differences are documented below. 12/24 is reused when already
@@ -1805,6 +1881,10 @@ const lateCloseCrossCheck=Object.freeze({
  WELL:{old:263.15,confirmed:263.08,url:'https://ca.finance.yahoo.com/quote/WELL/history/'},
  VMC:{old:287.73,confirmed:287.69,url:'https://www.morningstar.com/stocks/xnys/vmc/historical-data'}
 });
+function listingMissing(ticker,baseline,current){
+ const listing=ticker==='SPCX'?['2026-06-12','https://finance.yahoo.com/quote/SPCX/history/']:ticker==='SKHY'?['2026-07-10','https://news.skhynix.com/en/skhynix-lists-adrs-on-nasdaq/']:null;
+ return listing&&validDay(baseline)&&validDay(current)&&baseline<listing[0]&&current>=listing[0]?{priceUnavailableReason:listing[0]+' 첫 거래 · 기간 시작 전 종가 없음',priceUnavailableSourceUrl:listing[1]}:null;
+}
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -1819,7 +1899,8 @@ export function supplementFilingPrices(data,trends){
   const tile={...t,...identity,...(renamed?{change:null,baselineClose:null,priceClose:null,priceSourceUrl:null,baselinePriceSourceUrl:null,priceEvidence:null}: {})};
   // Across the SKYD/WBD corporate action, do not create a continuous price-return pair.
   if(identity.formerTicker==='PSKY'&&validDay(baseline)&&baseline<identity.symbolEffective)return tile;
-  const qqqFact=retrospectiveQqqFact(data,t,identity);
+  const qqqFact=retrospectiveQqqFact(data,t,identity)||retrospectiveSharedFact(data,t,identity);
+  const listing=listingMissing(identity.ticker,baseline,current);if(listing)return {...tile,...listing};
   if(!validDay(current)||!validDay(baseline)||baseline>=current||baseline<data.date&&!qqqFact)return tile;
   const sourceRows=trends?.series?.get(identity.ticker);
   // Existing price feed wins; an incomplete primary series does not silently splice.

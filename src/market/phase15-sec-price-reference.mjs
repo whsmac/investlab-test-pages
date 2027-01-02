@@ -1,6 +1,7 @@
 // Exact NPORT security identifiers and filing-specific annual-report equity rows.
 // No general name matching; no new Yahoo collection. Reuse the validated Phase 1 market trends reader.
 import {periodView,validDay} from './phase15-model.mjs';
+import {WATCH_YAHOO_REVIEW_URL} from './phase15-watchlist-published-yahoo.mjs';
 import {NPORT_SHARE_FACTS} from './phase15-sec-nport-shares.mjs';
 import {SEC_NPORT_FILINGS} from './phase15-sec-nport-data.mjs';
 import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
@@ -89,9 +90,9 @@ const DIA_PRIOR_QUOTE_DATE='2026-10-30';
 // Previously verified period endpoints only; not a generic substitute for the current day.
 export const STORED_FILING_COMPARISONS=Object.freeze({
  '2026-12-29':Object.freeze({'1d':'2026-12-28','1w':'2026-12-22','1m':'2026-11-27','6m':'2026-06-29'}),
- '2026-12-31':Object.freeze({'1d':'2026-12-30','1w':'2026-12-24','1m':'2026-11-30','6m':'2026-06-30'})
+ '2026-12-31':Object.freeze({'1d':'2026-12-30','1w':'2026-12-24','1m':'2026-11-30','6m':'2026-06-30','1y':'2025-12-31','3y':'2023-12-29'})
 });
-export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,priceAtFilingDate=false,storedComparison=null}={}){
+export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,watchPrices=null,priceAtFilingDate=false,storedComparison=null}={}){
  // Historical reference is descriptive hindsight, never a PIT backtest or daily breadth.
  const historical=priceAtFilingDate===true;
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
@@ -175,12 +176,23 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  let extraChanges=extra.filter(x=>!used.has(x.ticker)&&x.rows.some(r=>r.date===current)).map(x=>calculated(x,PORTFOLIO_PRICE_URL)).filter(x=>comparable(x)&&sameSplitWindow(x.rows,x.v.baseline,current));
  if(primaryChanges.length)extraChanges=extraChanges.filter(x=>x.v.baseline===primaryChanges[0].v.baseline);
  else if(extraChanges.some(x=>x.v.baseline!==extraChanges[0].v.baseline))return result;
- const changes=[...primaryChanges,...extraChanges];
- if(!changes.length)return stored?{...result,priceDate:current,baseline:savedBaseline,priceBasis:'unadjusted_close',storedComparison:true}:result;
+ // The already published company history is a complete alternative, never a
+ // stitched extension. Require exact overlap with the primary price feed.
+ const verifiedWatch=!historical&&primaryOk&&watchPrices?.source==='Yahoo Finance'&&watchPrices.sourceUrl===WATCH_YAHOO_REVIEW_URL&&watchPrices.series instanceof Map&&watchPrices.stale instanceof Set&&watchPrices.publicationByTicker instanceof Map;
+ const expected=primaryChanges[0]?.v.baseline??extraChanges[0]?.v.baseline??STORED_FILING_COMPARISONS[current]?.[period];
+ const watchChanges=verifiedWatch&&validDay(expected)?mapped.filter(r=>['AMZN','GOOGL','META','MSFT','TSLA'].includes(r.ticker)&&!used.has(r.ticker)&&!extraChanges.some(x=>x.ticker===r.ticker)).map(r=>{
+  const rows=watchPrices.series.get(r.ticker),p=trends.series.get(r.ticker),published=watchPrices.publicationByTicker.get(r.ticker),pubDay=typeof published==='string'?published.slice(0,10):null;
+  if(!good(rows)||!good(p)||trends.stale.has(r.ticker)||watchPrices.stale.has(r.ticker)||!validDay(pubDay)||pubDay<current||pubDay>today||!Number.isFinite(Date.parse(published)))return null;
+  const overlap=new Map(rows.map(x=>[x.date,x.close]));
+  if(!p.some(x=>x.date===current&&overlap.has(current))||p.some(x=>overlap.has(x.date)&&Math.abs(x.close-overlap.get(x.date))>=.005))return null;
+  return {...calculated({ticker:r.ticker,notBefore:r.notBefore,rows},WATCH_YAHOO_REVIEW_URL),generatedOn:pubDay};
+ }).filter(x=>x&&comparable(x)&&x.v.baseline===expected):[];
+ const changes=[...primaryChanges,...extraChanges,...watchChanges];
+ if(!changes.length){const verifiedEndpoint=stored?savedBaseline:!historical&&primary.length&&STORED_FILING_COMPARISONS[current]?.[period];return validDay(verifiedEndpoint)?{...result,priceDate:current,baseline:verifiedEndpoint,priceBasis:'unadjusted_close',...(stored?{storedComparison:true}:{})}:result;}
  const primaryGeneratedOn=validDay(trends?.generatedOn)&&trends.generatedOn>=current&&trends.generatedOn<=today?trends.generatedOn:null;
  const byTicker=new Map(changes.map(x=>[x.ticker,x]));
- for(const tile of tiles){const x=byTicker.get(tile.ticker);if(x){tile.change=x.v.change.value;tile.baselineClose=x.rows.find(r=>r.date===x.v.baseline).close;tile.priceClose=x.v.latest.value;tile.priceSourceUrl=x.url;tile.priceGeneratedOn=x.url===PRICE_URL?primaryGeneratedOn:null;}}
+ for(const tile of tiles){const x=byTicker.get(tile.ticker);if(x){tile.change=x.v.change.value;tile.baselineClose=x.rows.find(r=>r.date===x.v.baseline).close;tile.priceClose=x.v.latest.value;tile.priceSourceUrl=x.url;tile.priceGeneratedOn=x.url===PRICE_URL?primaryGeneratedOn:x.generatedOn??null;}}
  const observed=tiles.filter(r=>Number.isFinite(r.change));
- const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===PRICE_URL?'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)':'1단계 공개 포트폴리오 Yahoo 종가 (비교구간 분할계수 1·배당 제외)'})).filter(x=>x.count);
+ const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL,WATCH_YAHOO_REVIEW_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===WATCH_YAHOO_REVIEW_URL?'1단계 공개 기업 이력 Yahoo 종가 (분할 반영·배당 제외)':url===PRICE_URL?'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)':'1단계 공개 포트폴리오 Yahoo 종가 (비교구간 분할계수 1·배당 제외)'})).filter(x=>x.count);
  return {...result,...(stored?{storedComparison:true}:{}),priceCount:observed.length,priceDirections:{up:observed.filter(r=>r.change>0).length,down:observed.filter(r=>r.change<0).length,flat:observed.filter(r=>r.change===0).length,missing:tiles.length-observed.length},knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,priceSources,priceGeneratedOn:priceSources.length===1?priceSources[0].generatedOn:null,priceBasis:'unadjusted_close'};
 }
