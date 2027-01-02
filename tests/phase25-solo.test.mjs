@@ -3152,3 +3152,57 @@ test('daily close snapshots isolate data revisions, local damage and unrecorded 
  assert.equal(run(changed)[0].pathEdits,null);
  assert.equal(m.get(key),JSON.stringify(data));
 });
+
+test('new issue identity is fixed before maturity without rewriting older issues',()=>{
+ const previous=globalThis.localStorage;
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ globalThis.localStorage=store;
+ try{
+  recordBatch('NDX',rows.slice(0,2),new Date(record.created),[{model:'trend',actual:[rows[1]],estimates:rows.slice(2)}]);
+  const [issued]=readStoredIssues(store).records;
+  assert.ok(Number.isInteger(issued.identityCheck));
+  assert.equal(store.getItem(issueKey+'.maturity'),undefined);
+  for(const patch of [{created:new Date(Date.parse(issued.created)+1000).toISOString()},{symbol:'SPX'},{model:'다른 후보'}]){
+   const copy={...issued,...patch};
+   store.setItem(issueKey,JSON.stringify([copy]));
+   const state=readStoredIssues(store);
+   assert.equal(state.records.length,0);
+   assert.ok(state.conflicts[0].differences.some(x=>x.label==='발행 시각·지수·모델·기간 저장값 불일치'));
+   assert.equal(settleIssues(store,[copy],new Map([[copy.symbol,rows]]),new Date('2026-06-01')).length,0);
+   assert.equal(store.getItem(issueKey+'.maturity'),undefined);
+  }
+  delete issued.identityCheck;
+  store.setItem(issueKey,JSON.stringify([issued]));
+  assert.equal(readStoredIssues(store).records.length,1);
+ }finally{globalThis.localStorage=previous}
+});
+test('reported used module observations appear only after archive date with different windows marked',()=>{
+ assert.equal(sxmCitations('2026-12-04').length,1);
+ const [,entry]=sxmCitations('2026-12-05');
+ assert.match(entry.detail,/180일 판매 14건.*17,025.*16건.*21,275.*등락 산출 제외/);
+});
+
+import {splitNine} from '../src/analysis/split-nine.mjs';
+test('earlier and later nine-candidate samples keep distinct outcome windows and 47 role counts',async()=>{
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ for(const symbol of ['NDX','SPX']){
+  assert.deepEqual(splitNine[symbol].map(v=>v.h),[20,60,120,240]);
+  for(const {h,periods:[a,b]} of splitNine[symbol]){
+   assert.equal(a.asOf,b.from);
+   assert.equal(b.asOf,'2026-12-29');
+   for(const c of [a,b]){
+    assert.equal(c.scheduled*h,2400);
+    assert.ok(c.n<=c.scheduled&&c.n===c.falls+c.up);
+    if(!c.n)continue;
+    assert.ok(c.first>=c.from&&c.last<=c.asOf);
+    assert.equal(new Set(c.scores.map(v=>v.id)).size,9);
+    for(const [i,x] of c.scores.entries()){
+     assert.ok(x.available>=c.n&&x.hits<=c.n&&x.fallHits<=c.falls);
+     if(i)assert.ok(c.scores[i-1].error<=x.error);
+    }
+    for(const {id} of trackerDefinitions)assert.ok((c.direct[id]??0)+(c.reference[id]??0)<=c.n);
+    assert.equal(c.direct[symbol==='NDX'?'nasdaq100':'sp500'],c.n);
+   }
+  }
+ }
+});

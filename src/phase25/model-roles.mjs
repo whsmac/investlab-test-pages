@@ -57,6 +57,8 @@ export function modelRoles(symbol,id,result){
    if(sample&&sample.cases===result.matches)return {id:key,label,role:'참고',
     reason:replay.asOf+' · '+(key==='btc_etf'?'미국 현물 ETF 일별 순유입 보고값(Farside·Bitbo 재게시)':key==='vix'?'Cboe 보고 종가(datasets/finance-vix)':'ICE BofA OAS 보고값(FRED 재게시)')+' · 과거 '+sample.cases+'건 중 '+sample.linked+'건 연결 · 구간 양 끝 직전 거래일 기준 해당 지표 방향 일치 '+sample.matched+'건 · 전망 가중 제외'};
   }
+  if(key==='gpu_price'&&id==='consensus'&&result?.actual?.at(-1)?.date>='2026-12-05')
+   return {id:key,label,role:'보류',reason:'CCIR 재인용 · 중고 H100 SXM 2026-11-23 기준 180일 중앙값 17,025달러 보고 · 10월 90일 집계와 기간 불일치'};
   if(key==='gpu_price'&&id==='consensus'&&result?.actual?.at(-1)?.date>'2026-07-22')
    return {id:key,label,role:'보류',reason:'2026-07-22 CCIR 재인용 · H100 중고 판매 중앙값 11,500달러 보고 · 세부 규격과 집계 기간이 같은 연속 관측 부족'};
   if(key==='sox_forward_pe'&&result?.actual?.at(-1)?.date>'2026-11-03')

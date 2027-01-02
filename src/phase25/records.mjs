@@ -181,6 +181,9 @@ function receiptDifferences(r,receipt,times){
      receipt?.windowCheck!==undefined&&receipt.windowCheck!==windowCheck)
    differences.push({label:'발행 당시 유사사례 기간 불일치'});
  }
+ // Check identity before the first maturity receipt exists, too.
+ if(r.identityCheck!==undefined&&r.identityCheck!==pathCheck([receiptId(r)]))
+  differences.push({label:'발행 시각·지수·모델·기간 저장값 불일치'});
  const pair=receipt?.issuePrices;
  if(pair!==undefined){
   if(!Array.isArray(pair)||pair.length!==2||!pair.every(price))differences.push({label:'발행값 형식 확인 필요'});
@@ -316,6 +319,7 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pai
    Number.isFinite(c.threshold)&&c.threshold>0);
  }catch{ /* Damaged alert settings must not prevent recording a forecast. */ }
  for(const r of fresh){
+  if(horizons.includes(r.horizon))r.identityCheck=pathCheck([receiptId(r)]);
   if(r.roleSnapshot&&!lateIssue(r)){
    const prior=previousIssue(originals,r);
    r.previousIssue=prior?{date:prior.date,created:prior.created}:null;

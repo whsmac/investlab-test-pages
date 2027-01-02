@@ -5,7 +5,7 @@ import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs'
 import {study} from '../analysis/forecast-study.mjs';
 import {behindBoth,periodRanks,issuedRank,rankBaseline} from './period-rank.mjs';
 import {modelRoles,inputEvidence,issuedRoles} from './model-roles.mjs';
-import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
+import {readStoredIssues,recordBatch,validReceipt} from './records.mjs';
 
 // All eligible models, independently for each horizon. Never substitute the
 // overall top three or another candidate when a winner is currently held.
@@ -30,7 +30,7 @@ export function saveLeaders(symbol,rows,items,inputIssues,preview,now=new Date()
   const ranks=periodRanks(symbol,v.h);
   if(ranks.filter(s=>s.rank===2).length!==1||!ready.some(w=>w.h===v.h&&w.rank===1))throw Error('단독 1·2위 확인 필요');
  }
- const read=()=>readIssues(localStorage.getItem(archiveKey)).records;
+ const read=()=>readStoredIssues(localStorage).records;
  const before=read();
  const statuses=recordBatch(symbol,rows,now,ready.map(v=>v.result),inputIssues,items,includeSecond);
  const after=read();

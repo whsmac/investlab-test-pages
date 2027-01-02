@@ -1,3 +1,4 @@
+import {splitNine} from '../analysis/split-nine.mjs';
 import {pairedDepth} from '../analysis/paired-depth.mjs';
 import {sparseStudy} from '../analysis/sparse-audit.mjs';
 import {annualDepth} from '../analysis/annual-depth.mjs';
@@ -830,6 +831,43 @@ function showWeights(host,symbol,h){
  }
 }
 
+function showSplitNine(host,symbol,h){
+ const {periods}=splitNine[symbol].find(x=>x.h===h);
+ const [before,after]=periods;
+ if(after.asOf!==study.asOf)return;
+ const panel=fold(host,'9개 후보 · 앞뒤 2,400거래일 순위 대조');
+ el(panel,'small','기간마다 9개 후보가 모두 산출된 만기로 비교 · 평균 절대 오차율이 낮은 순, 같으면 방향 적중 수 순 · 사후 모의이며 실제 발행 및 기본 순위와 분리');
+ const place=(c,v)=>1+c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits);
+ if(before.n&&after.n){
+  const leaders=before.scores.filter(v=>place(before,v)===1);
+  for(const v of leaders){
+   const next=after.scores.find(x=>x.id===v.id);
+   el(panel,'strong',models[v.id]+' · 전반 1위 → 후반 '+place(after,next)+'위');
+  }
+ }
+ for(const c of periods){
+  const box=fold(panel,c.from+' ~ '+c.asOf+' · 공통 만기 '+c.n+'/'+c.scheduled+'건');
+  if(!c.n){el(box,'small','공통 만기 부족으로 순위 보류');continue}
+  el(box,'p','항상 상승 '+c.up+'건 적중 · 종가 유지 오차 '+c.hold+'% · 하락 '+c.falls+'건');
+  const better=matchedLeaders(c).superior.map(v=>models[v.id]);
+  el(box,'small','두 기준 동시 개선 · '+(better.join(' · ')||'없음'));
+  for(const x of c.scores){
+   const line=fold(box,place(c,x)+'위 '+models[x.id]+' · 오차 '+x.error+'% · 적중 '+x.hits+'/'+c.n+'건');
+   el(line,'small','하락 적중 '+x.fallHits+'/'+c.falls+'건 · 두 기준 동시 개선 '+(x.hits>c.up&&x.error<c.hold?'충족':'미충족'));
+   if(x.id!=='consensus'){
+    el(line,'small','직접 입력 · '+x.inputs.map(id=>trackerDefinitions.find(v=>v.id===id)?.label??(id==='gold'?'금 선물(보조)':id)).join(' · '));
+    continue;
+   }
+   el(line,'small','v3 · 기준 지수 포함 · 참고는 동일 출처 비교 부족, 보류는 해당 시점 관측 쌍 부족');
+   for(const {id,label} of trackerDefinitions){
+    const n=c.direct[id]??0,r=c.reference[id]??0;
+    el(line,'p',label+' · 직접 '+n+'건 · 참고 '+r+'건 · 보류 '+(c.n-n-r)+'건'+
+     (!n&&!r?' · '+archiveRequirement(id):id==='cnn_fear_greed'?' · CNN 재게시 방향 추정':''));
+   }
+  }
+ }
+}
+
 function showPairedDepth(box,symbol,h){
  const p=pairedDepth[symbol].find(v=>v.h===h);
  const panel=fold(box,'같은 만기 '+p.fixed.n+'건 · 저장 이력 길이별 대조');
@@ -894,6 +932,7 @@ function showWidth(panel,symbol,h,baseWidth){
  el(box,'small','사례 수 부족 '+w.caseShort+'건 · 비교 지표 또는 독립 지표군 부족 '+w.inputShort+'건 · 전체 이력으로 추가 산출 '+w.restored.n+'건 · 남은 보류 '+w.unresolved+'건');
  if(w.common.n)el(box,'p','같은 만기 '+w.common.n+'건의 오차율 · 고정 길이 '+w.common.error+'% / 전체 이력 '+w.extended.error+'%');
  showOffsetStudy(box,symbol,h);
+ showSplitNine(box,symbol,h);
  showPairedDepth(box,symbol,h);
  const roles=fold(box,'고정 길이에서 누적 직접 입력 '+Object.keys(g.direct).length+'/47종');
  el(roles,'small','각 전망의 기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 해당 시점 관측 쌍 부족 · 다른 모의 및 실제 발행과 합산 제외');

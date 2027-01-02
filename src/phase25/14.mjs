@@ -187,6 +187,8 @@ export function render(root,market){
   }
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){
+   const identity=conflicts.filter(r=>r.differences.some(d=>d.label==='발행 시각·지수·모델·기간 저장값 불일치'));
+   if(identity.length)el(list,'small','발행 정보 확인 필요 '+identity.length+'건 · 최초 발행 시각과 대상 확인 전 성과·알람 제외');
    const snapshots=conflicts.filter(r=>r.differences.some(d=>d.label==='최초 중간 종가 저장값 불일치'));
    if(snapshots.length)el(list,'small','최초 중간 종가 저장값 확인 필요 '+snapshots.length+'건 · 발행 기반 알람과 성과 제외');
    const edits=conflicts.filter(r=>r.differences.some(d=>d.label==='만기 정정 이력 불일치'));

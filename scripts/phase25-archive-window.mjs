@@ -103,13 +103,14 @@ const fixed=process.argv[4]==='--fixed';
 const outlook=process.argv[4]==='--outlook';
 const rotate=process.argv[4]==='--shifted-calendars';
 const consecutive=process.argv[4]==="--consecutive";
-const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
+const split=process.argv[4]==='--split-nine';
+const factorData=(consecutive||split)?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
 const reuse=process.argv[4]==="--case-reuse";
 const shift=Number(process.argv[5]??0);
 const annual=process.argv[4]==='--annual-depth';
 const sparse=process.argv[4]==='--sparse-audit';
 const paired=process.argv[4]==='--paired-depth';
-const scaled=sparse||paired||annual||process.argv[4]==='--history-width';
+const scaled=split||sparse||paired||annual||process.argv[4]==='--history-width';
 const pastCnn=scaled?earlyCnn(process.argv[3],[...extended.SPX.keys()]):null;
 if(pastCnn)readers.set('cnn_fear_greed',day=>pastCnn.pairs.get(day)??cnn.pairs.get(day));
 if(scaled||consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
@@ -149,6 +150,19 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(scaled){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  if(split){
+   report[symbol]=horizons.map(h=>{
+    const periods=[2400,0].map(offset=>{
+     const history=full.slice(0,full.length-offset);
+     const {from,asOf,scheduled,nine}=commonCalendar(history,symbol,run,2400,h,factorData);
+     const {prior,...sample}=nine;
+     return {from,asOf,scheduled,...sample};
+    });
+    if(periods[0].asOf!==periods[1].from)throw Error('분리 기간 확인');
+    return {h,periods};
+   });
+   continue;
+  }
   if(sparse){
    report[symbol]=sparseAudit(full,recent.length,run,scoped);
    continue;
@@ -389,6 +403,7 @@ if(outlook){
  p.trail=terms[i].slice(0,-1);
 }`);
 }
+else if(split)console.log('export const splitNine='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(sparse||paired)console.log('export const '+(sparse?'sparseStudy':'pairedDepth')+'='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(annual)console.log('export const annualDepth='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(scaled)console.log('export const widthStudy='+JSON.stringify({cnn:{matched:pastCnn.matched,conflicts:pastCnn.conflicts,pairs:pastCnn.pairs.size},NDX:report.NDX,SPX:report.SPX},null,1)+';');

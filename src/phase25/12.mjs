@@ -483,6 +483,7 @@ export function render(root,market){
     }
    }
    el(detail,'p','기준일 '+issue.date+' · 발행 '+issue.created+' · 최초 확인 '+r.checked);
+   if(issue.identityCheck!==undefined)el(detail,'small','발행 시각·지수·모델·기간 저장값 일치');
    el(detail,'small',r.maturityCheck===undefined?'기존 기록 · 최초 만기 검사값 없음':'최초 만기일·보고 종가·확인 시각 저장값 일치');
    el(detail,'p','추정 '+fmt(r.predicted)+' · 보고 '+fmt(r.close)+' · 절대 오차 '+fmt(100*Math.abs(r.predicted/r.close-1))+'%');
   }
