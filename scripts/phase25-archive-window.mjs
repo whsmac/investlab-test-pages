@@ -1,6 +1,6 @@
 import {chipPairs} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
-import {forwardPairs} from './phase25-forward-pe.mjs';
+import {forwardPairs,monthlyNdx} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
@@ -20,6 +20,7 @@ const readers=historicalReaders(process.argv[3],items,extended);
 const pe=forwardPairs(readFileSync(process.argv[3]+'/pe264/sp500_forward_eps_full.csv','utf8'),histories.get('SPX').rows);
 if(!pe.pairs.size)throw Error('선행 배수 연결 확인');
 readers.set('sp500_forward_pe',day=>pe.pairs.get(day));
+readers.set('nasdaq100_forward_pe',monthlyNdx(readFileSync(process.argv[3]+'/pe266/trend.csv','utf8')));
 const cnn=archivedCnn(process.argv[3]);
 readers.set('cnn_fear_greed',day=>cnn.pairs.get(day));
 readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-dates.csv','utf8')));
@@ -57,15 +58,15 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const f=forecast(short,'consensus',data,true,h);
    const same=replayConsensus(short,h,scoped),long=replayConsensus(full.slice(0,-offset),h,scoped);
    if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
-   function add(group,predicted,ids){
+   function add(group,predicted,ids,downWeight){
     if(predicted==null)return;
     if(!Number.isFinite(predicted)||predicted<=0||!ids.length||new Set(ids).size!==ids.length)throw Error('전망 및 입력 확인');
-    group.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted,ids});
+    group.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted,downWeight,ids});
    }
    add(groups[0],f.estimates.at(h-1)?.close,modelRoles(symbol,'consensus',f).filter(v=>v.role==='직접 입력').map(v=>v.id));
    for(const [group,r] of [[groups[1],same],[groups[2],long]]){
     if(r.inputs.some(v=>v.date>base.date||v.published>base.date||v.previousDate>=v.date))throw Error('기준일 이후 입력 '+base.date);
-    add(group,r.predicted,r.inputs.map(v=>v.id));
+    add(group,r.predicted,r.inputs.map(v=>v.id),r.downWeight);
    }
   }
   const expected=study.ranking.find(r=>r.id==='consensus').stats[symbol].find(v=>v.h===h);
@@ -94,7 +95,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     const r=replayConsensus(history,h,readers);
     if(r.predicted===null)continue;
     if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>full.at(-stop-1).date)throw Error('과거 평가 시점 확인');
-    earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,ids:r.inputs.map(v=>v.id)});
+    earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,downWeight:r.downWeight,ids:r.inputs.map(v=>v.id)});
    }
    pooled.samples.push(...earlier.samples);
    return {regime:regime(earlier),breadth:breadthSummary(earlier.samples),from:full.at(-start-1).date,through:full.at(-stop-1).date,slots:(start-stop)/h,
@@ -114,7 +115,12 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   const previous=historical(2880,720),older=historical(5040,2880),early=historical(7200,5040);
   pooled.samples.sort((a,b)=>a.asOf.localeCompare(b.asOf));
   if(pooled.samples.some((v,i)=>i&&v.asOf<pooled.samples[i-1].date))throw Error('만기 구간 중복');
-  const pooledStats={risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,
+  const falls=pooled.samples.filter(s=>s.actual<s.base);
+  if(pooled.samples.some(s=>!Number.isFinite(s.downWeight)||s.downWeight<0||s.downWeight>1))throw Error('하락 가중치 확인');
+  const evidence={ndxPE:pooled.samples.filter(s=>s.ids.includes('nasdaq100_forward_pe')).length,
+   none:falls.filter(s=>s.downWeight===0).length,minority:falls.filter(s=>s.downWeight>0&&s.downWeight<.5).length,
+   max:falls.length?Math.max(...falls.map(s=>s.downWeight)):null};
+  const pooledStats={evidence,risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,
    up:pooled.samples.filter(s=>s.actual>s.base).length,
    declines:commonSample([{...pooled,samples:pooled.samples.filter(s=>s.actual<s.base)}],['extended'],h)};
   report[symbol][h]={coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};

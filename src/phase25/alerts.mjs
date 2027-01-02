@@ -1,6 +1,6 @@
 import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
-import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
+import {jointRise,issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {maturitySummary,issueBlock,approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
@@ -70,11 +70,17 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
  }
- if(kind==='rangeExit'){
+ if(kind==='rangeExit'||kind==='jointRise'){
   const end=rows?.at(-1);
-  const v=end&&end.date<=now.toISOString().slice(0,10)&&settledRanges(settlements).find(s=>
+  const v=end&&end.date<=now.toISOString().slice(0,10)&&settledRanges(settlements.filter(v=>v.record.created<=now.toISOString()&&(!v.checked||v.checked<=now.toISOString()))).find(s=>
    s.record.symbol===symbol&&s.record.horizon===condition.horizon&&s.date===end.date&&s.close===end.close);
   if(!v)return {hit:false,reason:'최근 거래일 만기의 세 모델 동시 발행 및 최초 보고 종가 일치 확인 대기'};
+  if(kind==='jointRise'){
+   const {up,missed,change}=jointRise(v);
+   return {hit:missed,issueDate:v.record.date,focusModel:v.record.model,
+    reason:v.record.date+' 기준 종가 '+v.record.values[0].toFixed(2)+' · '+(up?'세 모델 모두 상승 예상':'상승 전망 불일치 또는 보합·하락')+
+     ' · 최저 전망 '+v.low.toFixed(2)+' · '+v.date+' Yahoo Finance 보고 종가 '+v.close.toFixed(2)+' ('+change.toFixed(2)+'%) · 최근 만기 기준, 비중복 집계와 구분'};
+  }
   return {hit:v.side!==0,issueDate:v.record.date,focusModel:v.record.model,
    reason:v.record.date+' 추정 '+v.low.toFixed(2)+' ~ '+v.high.toFixed(2)+' · '+v.date+
     ' Yahoo Finance 보고 종가 '+v.close.toFixed(2)+' · '+v.position};

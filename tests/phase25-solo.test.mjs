@@ -1028,3 +1028,43 @@ test('missed downside uses independent original receipts, not corrected or futur
  assert.equal(check({...receipt,checked:'2026-07-01T00:00:00.000Z'}).hit,false);
  assert.equal(check({...receipt,record:{...record,values:[100,...Array(20).fill(95)]}}).hit,false);
 });
+
+import {monthlyNdx} from '../scripts/phase25-forward-pe.mjs';
+test('monthly NDX estimates skip a complete month, gaps and expired observations',()=>{
+ const input=['date,nasdaq100_forward_pe,source',...[11,12,2,3].map((m,i)=>
+  (m>10?'2025-':'2026-0')+m+'-01,'+(21+i)+',trendonify_nasdaq100_forward_pe_monthly')].join('\n');
+ const read=monthlyNdx(input);
+ assert.equal(read('2026-01-31'),undefined);
+ assert.equal(read('2026-02-01').date,'2025-12-31');
+ assert.equal(read('2026-02-28').previousDate,'2025-11-30');
+ assert.equal(read('2026-03-01'),undefined);
+ assert.equal(read('2026-04-01'),undefined);
+ assert.deepEqual(read('2026-05-31').signs,[1]);
+ assert.equal(read('2026-06-01'),undefined);
+ assert.throws(()=>monthlyNdx(input.replace('21,','0,')));
+ for(const s of ['NDX','SPX'])for(const {pooledStats:g} of Object.values(archiveWindow[s])){
+  assert.ok(g.evidence.none+g.evidence.minority<=g.declines.n);
+  assert.ok(g.evidence.max<=1&&g.evidence.ndxPE<=g.n);
+ }
+});
+test('three bullish issues need matching first maturities and an actual decline',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,values:[100,...Array(20).fill(105+i)]}));
+ const history=rows.map((v,i)=>i===21?{...v,close:91}:v);
+ const receipts=peers.map(r=>({record:r,date:history.at(-1).date,status:'일치',close:91,checked:'2026-04-30T00:00:00.000Z'}));
+ const check=list=>decide({symbol:'NDX',kind:'jointRise',horizon:20},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),peers,list);
+ assert.equal(check(receipts).hit,true);
+ assert.equal(check(receipts.slice(1)).hit,false);
+ assert.equal(check(receipts.map(v=>({...v,checked:'2026-07-01T00:00:00.000Z'}))).hit,false);
+ const ranges=settledRanges(receipts);
+ const [g]=rangeSummary([...ranges,...ranges]);
+ assert.equal(g.allUp,1);
+ assert.equal(g.missed,1);
+ assert.equal(g.largest.change,-9);
+ peers[0].values[20]=100;
+ assert.equal(check(receipts).hit,false);
+ peers[0].values[20]=110;
+ receipts[1].status='게시값 변경';
+ assert.equal(check(receipts).hit,false);
+});

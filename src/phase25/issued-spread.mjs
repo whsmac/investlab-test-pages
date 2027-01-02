@@ -57,13 +57,26 @@ export function settledRanges(settlements){
  return ranges.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
+// Strict unanimity. A flat endpoint does not count as a rise.
+export function jointRise({record,low,close}){
+ const base=record.values[0];
+ return {up:low>base,missed:low>base&&close<base,change:100*(close-base)/base};
+}
+
 export function rangeSummary(ranges){
  const groups=new Map();
- for(const {record:r,side,date} of ranges){
+ for(const range of ranges){
+  const {record:r,side,date}=range;
   const key=r.symbol+'-'+r.horizon;
-  if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,total:0,below:0,inside:0,above:0});
+  if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,total:0,below:0,inside:0,above:0,allUp:0,missed:0});
   const group=groups.get(key);
   if(group.through&&r.date<group.through)continue;
+  const {up,missed,change}=jointRise(range);
+  if(up)group.allUp++;
+  if(missed){
+   group.missed++;
+   if(!group.largest||change<group.largest.change)group.largest={from:r.date,date,change};
+  }
   group.total++;
   group[side<0?'below':side>0?'above':'inside']++;
   group.through=date;

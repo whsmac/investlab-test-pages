@@ -35,3 +35,26 @@ export function forwardPairs(csv,rows){
  }
  return {editions,pairs};
 }
+
+// Month labels are not publication dates. Retrospective only: skip the
+// entire following calendar month, then expire at the next month boundary.
+export function monthlyNdx(csv){
+ const lines=csv.trim().split(/\r?\n/);
+ if(lines.shift()!=='date,nasdaq100_forward_pe,source')throw Error('NDX 선행 배수 열 확인');
+ const pairs=new Map();
+ let previous;
+ for(const line of lines){
+  const fields=line.split(','),[month,raw,source]=fields;
+  if(fields.length!==3||!validDay(month)||!month.endsWith('-01')||month<=previous?.month||
+    source!=='trendonify_nasdaq100_forward_pe_monthly'||!Number.isFinite(+raw)||+raw<=0)
+   throw Error('NDX 월별 배수·판본 확인');
+  const shift=n=>new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7)-1+n,1)).toISOString().slice(0,10);
+  const end=start=>new Date(Date.parse(start)-86400000).toISOString().slice(0,10);
+  const date=end(shift(1)),published=shift(2);
+  if(previous?.month===shift(-1))pairs.set(published.slice(0,7),{date,previousDate:previous.date,published,
+   estimated:true,source:'Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정',
+   signs:[Math.sign(+raw-previous.value)]});
+  previous={month,date,value:+raw};
+ }
+ return day=>validDay(day)?pairs.get(day.slice(0,7)):undefined;
+}

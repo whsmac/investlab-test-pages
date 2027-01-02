@@ -22,6 +22,12 @@ export const archiveWindow={
     "nand_price": 5
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 140,
+     "none": 0,
+     "minority": 120,
+     "max": 0.6681614349775786
+    },
     "risk": {
      "predictedDown": 48,
      "flatMiss": 0,
@@ -41,7 +47,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 207,
-      "error": 5.0576
+      "error": 5.0575
      }
     ],
     "slots": 360,
@@ -54,7 +60,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 15,
-       "error": 6.5757
+       "error": 6.5718
       }
      ]
     }
@@ -129,14 +135,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 24,
-       "error": 4.3309
+       "error": 4.3302
       }
      ],
      "rebound": {
       "n": 37,
       "hits": 24,
       "better": 23,
-      "error": 4.330883584516647,
+      "error": 4.330154138686488,
       "hold": 4.444333959534093
      },
      "down": 13,
@@ -147,12 +153,12 @@ export const archiveWindow={
      "inputs": [
       6,
       13,
-      21
+      22
      ],
      "groups": [
       3,
       6,
-      6
+      7
      ]
     },
     "from": "2006-12-13",
@@ -165,7 +171,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 61,
-      "error": 4.0674
+      "error": 4.0677
      }
     ],
     "declines": {
@@ -176,7 +182,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 3,
-       "error": 5.5436
+       "error": 5.5424
       }
      ]
     }
@@ -190,14 +196,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 20,
-       "error": 5.4606
+       "error": 5.4594
       }
      ],
      "rebound": {
       "n": 39,
       "hits": 20,
       "better": 20,
-      "error": 5.460597777173367,
+      "error": 5.459411109784643,
       "hold": 5.42713473508746
      },
      "down": 19,
@@ -207,13 +213,13 @@ export const archiveWindow={
      "n": 108,
      "inputs": [
       8,
-      20,
-      23
+      21,
+      24
      ],
      "groups": [
       4,
-      6,
-      6
+      7,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -226,7 +232,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 66,
-      "error": 4.2594
+      "error": 4.2535
      }
     ],
     "declines": {
@@ -237,7 +243,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 4,
-       "error": 4.9185
+       "error": 4.9064
       }
      ]
     }
@@ -293,6 +299,7 @@ export const archiveWindow={
       "cnn_fear_greed": 19,
       "fear_greed": 30,
       "margin_debt": 30,
+      "nasdaq100_forward_pe": 24,
       "ppi_headline": 27,
       "ppi_core": 27,
       "pce_headline": 23,
@@ -307,13 +314,13 @@ export const archiveWindow={
      "breadth": {
       "n": 30,
       "inputs": [
-       22,
-       26,
-       30
+       23,
+       27,
+       31
       ],
       "groups": [
-       5,
        6,
+       7,
        7
       ]
      }
@@ -341,6 +348,7 @@ export const archiveWindow={
       "hy_spread": 36,
       "vix": 36,
       "margin_debt": 36,
+      "nasdaq100_forward_pe": 29,
       "cpi_headline": 13,
       "cpi_core": 13,
       "pce_headline": 29,
@@ -349,14 +357,14 @@ export const archiveWindow={
      "breadth": {
       "n": 36,
       "inputs": [
-       12,
-       21,
-       23
+       13,
+       22,
+       24
       ],
       "groups": [
-       5,
        6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -374,7 +382,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3473
+      "error": 3.3714
      }
     ],
     "up": 21,
@@ -391,7 +399,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4532
+       "error": 4.443
       }
      ]
     }
@@ -404,12 +412,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3473
+      "error": 3.3714
      },
      {
       "id": "extended",
       "hits": 19,
-      "error": 3.3583
+      "error": 3.3802
      }
     ],
     "up": 21,
@@ -421,12 +429,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4532
+       "error": 4.443
       },
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.2172
+       "error": 4.2179
       }
      ]
     }
@@ -439,7 +447,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 3.6165
+      "error": 3.6322
      }
     ],
     "up": 25,
@@ -463,14 +471,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 8,
-       "error": 3.3935
+       "error": 3.4115
       }
      ],
      "rebound": {
       "n": 11,
       "hits": 8,
       "better": 6,
-      "error": 3.393545178937278,
+      "error": 3.411455455398581,
       "hold": 3.3342116848640178
      },
      "down": 3,
@@ -484,6 +492,12 @@ export const archiveWindow={
     "nand_price": 2
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 42,
+     "none": 0,
+     "minority": 34,
+     "max": 0.48415374241402576
+    },
     "risk": {
      "predictedDown": 4,
      "flatMiss": 0,
@@ -503,7 +517,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 82,
-      "error": 8.9337
+      "error": 8.928
      }
     ],
     "slots": 120,
@@ -516,7 +530,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 16.2104
+       "error": 16.1997
       }
      ]
     }
@@ -591,14 +605,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 12,
-       "error": 5.3849
+       "error": 5.3854
       }
      ],
      "rebound": {
       "n": 14,
       "hits": 12,
       "better": 12,
-      "error": 5.384900548103606,
+      "error": 5.385360297490629,
       "hold": 7.167818901699162
      },
      "down": 2,
@@ -614,7 +628,7 @@ export const archiveWindow={
      "groups": [
       3,
       5,
-      6
+      7
      ]
     },
     "from": "2006-12-13",
@@ -627,7 +641,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 26,
-      "error": 6.9151
+      "error": 6.912
      }
     ],
     "declines": {
@@ -652,14 +666,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 8,
-       "error": 7.374
+       "error": 7.2964
       }
      ],
      "rebound": {
       "n": 13,
       "hits": 8,
       "better": 8,
-      "error": 7.374005021086317,
+      "error": 7.296371289886187,
       "hold": 7.903855855676061
      },
      "down": 5,
@@ -668,14 +682,14 @@ export const archiveWindow={
     "breadth": {
      "n": 36,
      "inputs": [
-      13,
-      18.5,
-      23
+      14,
+      19.5,
+      24
      ],
      "groups": [
-      5,
       6,
-      6
+      7,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -688,7 +702,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 26,
-      "error": 6.2766
+      "error": 6.2474
      }
     ],
     "declines": {
@@ -699,7 +713,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 10.0534
+       "error": 9.9959
       }
      ]
     }
@@ -751,6 +765,7 @@ export const archiveWindow={
       "vix": 3,
       "fear_greed": 3,
       "margin_debt": 3,
+      "nasdaq100_forward_pe": 2,
       "nasdaq100_futures": 2,
       "ppi_headline": 1,
       "ppi_core": 1,
@@ -760,13 +775,13 @@ export const archiveWindow={
      "breadth": {
       "n": 3,
       "inputs": [
-       20,
        21,
+       22,
        24
       ],
       "groups": [
-       5,
-       5,
+       6,
+       6,
        6
       ]
      }
@@ -794,6 +809,7 @@ export const archiveWindow={
       "hy_spread": 12,
       "vix": 12,
       "margin_debt": 12,
+      "nasdaq100_forward_pe": 9,
       "cpi_headline": 6,
       "cpi_core": 6,
       "pce_headline": 10,
@@ -803,13 +819,13 @@ export const archiveWindow={
       "n": 12,
       "inputs": [
        14,
-       21,
-       23
+       22,
+       24
       ],
       "groups": [
        6,
-       6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -827,7 +843,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 1,
-      "error": 8.784
+      "error": 8.7274
      }
     ],
     "up": 1,
@@ -844,7 +860,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 0,
-       "error": 6.0565
+       "error": 5.8928
       }
      ]
     }
@@ -857,12 +873,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 1,
-      "error": 8.784
+      "error": 8.7274
      },
      {
       "id": "extended",
       "hits": 1,
-      "error": 9.9618
+      "error": 9.963
      }
     ],
     "up": 1,
@@ -874,12 +890,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 0,
-       "error": 6.0565
+       "error": 5.8928
       },
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.7325
+       "error": 7.7404
       }
      ]
     }
@@ -892,7 +908,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 6.7141
+      "error": 6.7546
      }
     ],
     "up": 8,
@@ -904,7 +920,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.5404
+       "error": 7.5647
       }
      ]
     },
@@ -937,6 +953,12 @@ export const archiveWindow={
     "nand_price": 1
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 16,
+     "none": 0,
+     "minority": 18,
+     "max": 0.3476340694006309
+    },
     "risk": {
      "predictedDown": 1,
      "flatMiss": 0,
@@ -956,7 +978,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 41,
-      "error": 14.618
+      "error": 14.6091
      }
     ],
     "slots": 60,
@@ -969,7 +991,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 27.4773
+       "error": 27.4512
       }
      ]
     }
@@ -1105,14 +1127,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 5,
-       "error": 10.5487
+       "error": 10.4799
       }
      ],
      "rebound": {
       "n": 8,
       "hits": 5,
       "better": 5,
-      "error": 10.548680649078346,
+      "error": 10.47993012492659,
       "hold": 10.534423708731648
      },
      "down": 3,
@@ -1122,13 +1144,13 @@ export const archiveWindow={
      "n": 18,
      "inputs": [
       14,
-      16,
-      22
+      17,
+      23
      ],
      "groups": [
-      5,
       6,
-      6
+      7,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -1141,7 +1163,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 12,
-      "error": 10.1297
+      "error": 10.0898
      }
     ],
     "declines": {
@@ -1152,7 +1174,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 11.3561
+       "error": 11.2779
       }
      ]
     }
@@ -1193,6 +1215,7 @@ export const archiveWindow={
       "hy_spread": 6,
       "vix": 6,
       "margin_debt": 6,
+      "nasdaq100_forward_pe": 4,
       "cpi_headline": 4,
       "cpi_core": 4,
       "pce_headline": 4,
@@ -1202,13 +1225,13 @@ export const archiveWindow={
       "n": 6,
       "inputs": [
        14,
-       21,
-       23
+       22,
+       24
       ],
       "groups": [
        6,
-       6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -1239,7 +1262,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 7.6619
+      "error": 7.6925
      }
     ],
     "up": 5,
@@ -1284,6 +1307,12 @@ export const archiveWindow={
     "nand_price": 0
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 4,
+     "none": 0,
+     "minority": 3,
+     "max": 0.2950626959247649
+    },
     "risk": {
      "predictedDown": 0,
      "flatMiss": 0,
@@ -1303,7 +1332,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 22,
-      "error": 15.4852
+      "error": 15.4615
      }
     ],
     "slots": 30,
@@ -1462,12 +1491,12 @@ export const archiveWindow={
      "inputs": [
       14,
       14,
-      22
+      23
      ],
      "groups": [
       6,
       6,
-      6
+      7
      ]
     },
     "from": "2015-07-16",
@@ -1480,7 +1509,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 7,
-      "error": 16.5243
+      "error": 16.5275
      }
     ],
     "declines": {
@@ -1525,6 +1554,7 @@ export const archiveWindow={
       "hy_spread": 3,
       "vix": 3,
       "margin_debt": 3,
+      "nasdaq100_forward_pe": 3,
       "cpi_headline": 3,
       "cpi_core": 3,
       "fed_treasuries": 2,
@@ -1539,14 +1569,14 @@ export const archiveWindow={
      "breadth": {
       "n": 3,
       "inputs": [
-       14,
-       20,
-       21
+       15,
+       21,
+       22
       ],
       "groups": [
-       6,
-       6,
-       6
+       7,
+       7,
+       7
       ]
      }
     }
@@ -1577,7 +1607,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 3,
-      "error": 7.2752
+      "error": 7.0681
      }
     ],
     "up": 3,
@@ -1604,8 +1634,14 @@ export const archiveWindow={
     "nand_price": 5
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 89,
+     "none": 0,
+     "minority": 120,
+     "max": 0.6117581808097616
+    },
     "risk": {
-     "predictedDown": 44,
+     "predictedDown": 43,
      "flatMiss": 0,
      "riseMiss": 120,
      "hit": 17,
@@ -1622,8 +1658,8 @@ export const archiveWindow={
     "scores": [
      {
       "id": "extended",
-      "hits": 211,
-      "error": 3.331
+      "hits": 212,
+      "error": 3.3309
      }
     ],
     "slots": 360,
@@ -1636,7 +1672,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 17,
-       "error": 4.2933
+       "error": 4.2932
       }
      ]
     }
@@ -1729,12 +1765,12 @@ export const archiveWindow={
      "inputs": [
       6,
       9.5,
-      16
+      17
      ],
      "groups": [
       3,
       5,
-      6
+      7
      ]
     },
     "from": "2006-12-13",
@@ -1772,14 +1808,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 18,
-       "error": 4.2694
+       "error": 4.2685
       }
      ],
      "rebound": {
       "n": 36,
       "hits": 18,
       "better": 18,
-      "error": 4.269436033522705,
+      "error": 4.268460960445763,
       "hold": 4.217780920556545
      },
      "down": 18,
@@ -1790,12 +1826,12 @@ export const archiveWindow={
      "inputs": [
       6,
       16,
-      23
+      24
      ],
      "groups": [
       3,
-      6,
-      6
+      7,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -1807,8 +1843,8 @@ export const archiveWindow={
     "scores": [
      {
       "id": "extended",
-      "hits": 66,
-      "error": 3.0809
+      "hits": 67,
+      "error": 3.0813
      }
     ],
     "declines": {
@@ -1819,7 +1855,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.0835
+       "error": 4.0843
       }
      ]
     }
@@ -1875,6 +1911,7 @@ export const archiveWindow={
       "cnn_fear_greed": 16,
       "fear_greed": 30,
       "margin_debt": 30,
+      "nasdaq100_forward_pe": 24,
       "ppi_headline": 27,
       "ppi_core": 27,
       "pce_headline": 24,
@@ -1888,14 +1925,14 @@ export const archiveWindow={
      "breadth": {
       "n": 30,
       "inputs": [
-       22,
-       26,
-       30
+       23,
+       27,
+       31
       ],
       "groups": [
-       5,
        6,
-       6
+       7,
+       7
       ]
      }
     },
@@ -1922,6 +1959,7 @@ export const archiveWindow={
       "hy_spread": 36,
       "vix": 36,
       "margin_debt": 36,
+      "nasdaq100_forward_pe": 24,
       "cpi_headline": 14,
       "cpi_core": 14,
       "pce_headline": 29,
@@ -1930,14 +1968,14 @@ export const archiveWindow={
      "breadth": {
       "n": 36,
       "inputs": [
-       12,
+       13,
        21,
-       23
+       24
       ],
       "groups": [
        5,
-       6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -1955,7 +1993,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6584
+      "error": 2.6629
      }
     ],
     "up": 18,
@@ -1972,7 +2010,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0551
+       "error": 3.046
       }
      ]
     }
@@ -1985,12 +2023,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6584
+      "error": 2.6629
      },
      {
       "id": "extended",
       "hits": 18,
-      "error": 2.6918
+      "error": 2.689
      }
     ],
     "up": 18,
@@ -2002,12 +2040,12 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0551
+       "error": 3.046
       },
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.9308
+       "error": 2.9278
       }
      ]
     }
@@ -2020,7 +2058,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 2.7214
+      "error": 2.7188
      }
     ],
     "up": 23,
@@ -2032,7 +2070,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.7807
+       "error": 2.7776
       }
      ]
     },
@@ -2044,14 +2082,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 8,
-       "error": 2.9716
+       "error": 2.9699
       }
      ],
      "rebound": {
       "n": 13,
       "hits": 8,
       "better": 8,
-      "error": 2.971624347326648,
+      "error": 2.969933087536929,
       "hold": 3.075281157324448
      },
      "down": 5,
@@ -2065,6 +2103,12 @@ export const archiveWindow={
     "nand_price": 2
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 31,
+     "none": 0,
+     "minority": 39,
+     "max": 0.5720876585928489
+    },
     "risk": {
      "predictedDown": 4,
      "flatMiss": 0,
@@ -2084,7 +2128,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 78,
-      "error": 5.6958
+      "error": 5.6994
      }
     ],
     "slots": 120,
@@ -2097,7 +2141,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 8.0968
+       "error": 8.1028
       }
      ]
     }
@@ -2233,14 +2277,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 11,
-       "error": 4.0923
+       "error": 4.0959
       }
      ],
      "rebound": {
       "n": 14,
       "hits": 11,
       "better": 10,
-      "error": 4.092298771386182,
+      "error": 4.095896081535506,
       "hold": 4.586336137215379
      },
      "down": 3,
@@ -2249,14 +2293,14 @@ export const archiveWindow={
     "breadth": {
      "n": 36,
      "inputs": [
-      10,
+      11,
       16,
-      23
+      24
      ],
      "groups": [
-      5,
       6,
-      6
+      7,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -2269,7 +2313,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 27,
-      "error": 4.7329
+      "error": 4.7412
      }
     ],
     "declines": {
@@ -2280,7 +2324,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 6.64
+       "error": 6.664
       }
      ]
     }
@@ -2333,6 +2377,7 @@ export const archiveWindow={
       "vix": 4,
       "fear_greed": 4,
       "margin_debt": 4,
+      "nasdaq100_forward_pe": 2,
       "ppi_headline": 1,
       "ppi_core": 1,
       "pce_headline": 1,
@@ -2342,12 +2387,12 @@ export const archiveWindow={
       "n": 4,
       "inputs": [
        20,
-       21,
+       22,
        24
       ],
       "groups": [
        5,
-       5,
+       6,
        6
       ]
      }
@@ -2375,6 +2420,7 @@ export const archiveWindow={
       "hy_spread": 12,
       "vix": 12,
       "margin_debt": 12,
+      "nasdaq100_forward_pe": 9,
       "cpi_headline": 5,
       "cpi_core": 5,
       "pce_headline": 10,
@@ -2384,13 +2430,13 @@ export const archiveWindow={
       "n": 12,
       "inputs": [
        13,
-       20,
-       23
+       21,
+       24
       ],
       "groups": [
        5,
-       6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -2408,7 +2454,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 2,
-      "error": 5.0276
+      "error": 5.1236
      }
     ],
     "up": 3,
@@ -2438,12 +2484,12 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 2,
-      "error": 5.0276
+      "error": 5.1236
      },
      {
       "id": "extended",
       "hits": 3,
-      "error": 4.2132
+      "error": 4.2059
      }
     ],
     "up": 3,
@@ -2473,7 +2519,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 5.2619
+      "error": 5.273
      }
     ],
     "up": 8,
@@ -2485,7 +2531,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 5.3283
+       "error": 5.3346
       }
      ]
     },
@@ -2497,14 +2543,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 3,
-       "error": 6.7376
+       "error": 6.7528
       }
      ],
      "rebound": {
       "n": 4,
       "hits": 3,
       "better": 3,
-      "error": 6.737610697057239,
+      "error": 6.752848154504734,
       "hold": 7.557215964998207
      },
      "down": 1,
@@ -2518,6 +2564,12 @@ export const archiveWindow={
     "nand_price": 1
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 14,
+     "none": 1,
+     "minority": 21,
+     "max": 0.39705882352941174
+    },
     "risk": {
      "predictedDown": 2,
      "flatMiss": 0,
@@ -2537,7 +2589,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 36,
-      "error": 9.2728
+      "error": 9.2962
      }
     ],
     "slots": 60,
@@ -2550,7 +2602,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 12.9995
+       "error": 12.9888
       }
      ]
     }
@@ -2686,14 +2738,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 6,
-       "error": 6.0445
+       "error": 6.0169
       }
      ],
      "rebound": {
       "n": 9,
       "hits": 6,
       "better": 6,
-      "error": 6.044469493321266,
+      "error": 6.016889465174039,
       "hold": 6.222871791381483
      },
      "down": 3,
@@ -2702,14 +2754,14 @@ export const archiveWindow={
     "breadth": {
      "n": 18,
      "inputs": [
-      12,
-      15,
-      22
+      13,
+      15.5,
+      23
      ],
      "groups": [
-      5,
       6,
-      6
+      6,
+      7
      ]
     },
     "from": "2015-07-16",
@@ -2722,7 +2774,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 12,
-      "error": 7.181
+      "error": 7.1733
      }
     ],
     "declines": {
@@ -2733,7 +2785,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.3771
+       "error": 7.3381
       }
      ]
     }
@@ -2773,6 +2825,7 @@ export const archiveWindow={
       "hy_spread": 6,
       "vix": 6,
       "margin_debt": 6,
+      "nasdaq100_forward_pe": 5,
       "cpi_headline": 4,
       "cpi_core": 4,
       "pce_headline": 4,
@@ -2782,14 +2835,14 @@ export const archiveWindow={
      "breadth": {
       "n": 6,
       "inputs": [
-       20,
-       20.5,
-       23
+       21,
+       21,
+       24
       ],
       "groups": [
        6,
-       6,
-       6
+       7,
+       7
       ]
      }
     }
@@ -2820,7 +2873,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 5.5139
+      "error": 5.7714
      }
     ],
     "up": 5,
@@ -2844,14 +2897,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 10.2492
+       "error": 11.6217
       }
      ],
      "rebound": {
       "n": 1,
       "hits": 1,
       "better": 1,
-      "error": 10.249176617582545,
+      "error": 11.62169289306858,
       "hold": 14.357528006822717
      },
      "down": 0,
@@ -2865,6 +2918,12 @@ export const archiveWindow={
     "nand_price": 0
    },
    "pooledStats": {
+    "evidence": {
+     "ndxPE": 7,
+     "none": 0,
+     "minority": 4,
+     "max": 0.19642857142857142
+    },
     "risk": {
      "predictedDown": 0,
      "flatMiss": 0,
@@ -2884,7 +2943,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 20,
-      "error": 10.643
+      "error": 10.6788
      }
     ],
     "slots": 30,
@@ -2897,7 +2956,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 27.1796
+       "error": 27.429
       }
      ]
     }
@@ -3025,14 +3084,14 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 2,
-       "error": 13.3843
+       "error": 13.6337
       }
      ],
      "rebound": {
       "n": 4,
       "hits": 2,
       "better": 2,
-      "error": 13.384269190202934,
+      "error": 13.633685242484107,
       "hold": 12.4828728334414
      },
      "down": 2,
@@ -3042,13 +3101,13 @@ export const archiveWindow={
      "n": 9,
      "inputs": [
       13,
-      14,
-      16
+      15,
+      17
      ],
      "groups": [
       6,
       6,
-      6
+      7
      ]
     },
     "from": "2015-07-16",
@@ -3061,7 +3120,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 6,
-      "error": 11.2473
+      "error": 11.3501
      }
     ],
     "declines": {
@@ -3072,7 +3131,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 12.6804
+       "error": 13.013
       }
      ]
     }
@@ -3112,6 +3171,7 @@ export const archiveWindow={
       "hy_spread": 3,
       "vix": 3,
       "margin_debt": 3,
+      "nasdaq100_forward_pe": 3,
       "cpi_headline": 3,
       "cpi_core": 3,
       "pce_headline": 1,
@@ -3120,14 +3180,14 @@ export const archiveWindow={
      "breadth": {
       "n": 3,
       "inputs": [
-       16,
-       20,
-       20
+       17,
+       21,
+       21
       ],
       "groups": [
-       6,
-       6,
-       6
+       7,
+       7,
+       7
       ]
      }
     }
@@ -3158,7 +3218,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 3,
-      "error": 8.7836
+      "error": 8.7617
      }
     ],
     "up": 3,

@@ -92,6 +92,12 @@ export function priorities(host,market,symbol){
    const link=el(chips,'a',name+' ↗ ');
    link.href='https://api.github.com/repos/'+path;link.target='_blank';link.rel='noopener noreferrer';
   }
+  if(pooledStats.evidence.ndxPE||periods.some(p=>p.frequency.nasdaq100_forward_pe)){
+   const note=el(section,'small','나스닥100 선행 P/E · Trendonify 월별 추정치(2005년 1월~2026년 4월) · 최초 발표일 미확인으로 관측월 다음 한 달을 제외한 뒤 한 달간만 방향을 사용했습니다. 사후 모의 전용. ');
+   const link=el(note,'a','월별 자료 출처 ↗');
+   link.href='https://api.github.com/repos/Haruki-Shibuya/LETF_simulation/git/blobs/93d50f788f9506e3ec8e03283b92a50235c3c8dc';
+   link.target='_blank';link.rel='noopener noreferrer';
+  }
   if(periods.some(p=>p.frequency.sp500_forward_pe)){
    const note=el(section,'small','S&P 500 선행 P/E · FactSet Earnings Insight 재게시 추정치 · 직전 거래일 종가를 대조한 연속 금요일 판본의 방향만 다음 거래일부터 사용했습니다. 원문과 최초 게시 시각 미확인 · 실제 발행 제외. ');
    const link=el(note,'a','InversionRacional 재게시 자료 ↗');
@@ -134,6 +140,9 @@ export function priorities(host,market,symbol){
    el(span,'p','평균 절대 오차율 '+fmt(scores[0].error)+'% · 종가 유지 '+fmt(hold)+'%');
    el(span,'p',declines.n?'하락 적중 '+declines.scores[0].hits+'/'+declines.n+'건 · 하락 시 오차 '+fmt(declines.scores[0].error)+'% · 종가 유지 '+fmt(declines.hold)+'%':'하락 표본 없음');
    el(span,'p','하락 예상 '+pooledStats.risk.predictedDown+'/'+n+'건 · '+missedText(pooledStats.risk));
+   const {ndxPE,none,minority,max}=pooledStats.evidence;
+   el(span,'small','나스닥100 선행 P/E 방향을 사용한 모의 전망 '+ndxPE+'/'+n+'건');
+   if(declines.n)el(span,'small','실제 하락 '+declines.n+'건 중 과거 하락 사례가 없었던 전망 '+none+'건 · 하락 사례 가중치가 0% 초과 50% 미만인 전망 '+minority+'건 · 최대 비중 '+(100*max).toFixed(1)+'% · 가중 중앙값 산출 기준');
    if(declines.n<5)el(span,'small','하락 표본 5건 미만 · 하락 예측력 판단 보류');
   }
   for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older],['archive-early','초기',early]]){

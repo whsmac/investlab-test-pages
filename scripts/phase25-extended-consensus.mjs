@@ -130,7 +130,8 @@ export function replayConsensus(history,h,readers,explain=false){
   held.push({id,comparable,published:pair?.published,previousDate:pair?.previousDate,date:pair?.date,
    reason:!pair?(id.startsWith('cpi_')&&base.date==='2026-12-29'?'2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가':'기준일 관측 쌍 없음'):'비교 이력 부족'});
  }
- return {predicted,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
+ const downWeight=ready?weights.reduce((sum,w,i)=>sum+(outcomes[i]<0?w:0),0)/weights.reduce((a,b)=>a+b,0):null;
+ return {predicted,downWeight,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
   inputs:used.map(({id,comparable,date,previousDate,published})=>({id,comparable,date,previousDate,published}))};
 }
 
