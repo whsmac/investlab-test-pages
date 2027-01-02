@@ -1,3 +1,4 @@
+import {unclosedMonth} from '../src/phase25/observation-status.mjs';
 import {hostedIndexReference,publicIndexReference} from '../src/market/phase15-index-public-history.mjs';
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -144,11 +145,19 @@ export function cutoffReference(id,asOf,fx){
  }
  const {date,kind,source,url,note,event}=reading;
  const day=date?.length===7?date+'-01':date?.slice(0,10);
- if(!validDay(day)||day>asOf||!source||!kind||!url?.startsWith('https://'))
+ if(!validDay(day)||day>asOf||unclosedMonth(date,asOf)||!source||!kind||!url?.startsWith('https://'))
   throw Error(id+' '+asOf+' 참고 근거 확인 필요');
  const prior=reading.later&&ref.cutoff?.date===date&&ref.cutoff.url===url?ref.cutoff:null;
  const published=event?.published??prior?.published??null;
  const metadata={date,kind,source,url,timing:note,published};
+ // These receipts were matched to the selected day by observationSplit.
+ // Ingestion is neither a release time nor proof of pre-close availability.
+ if(reading.receipt){
+  const {collectedAt,late,url}=reading.receipt;
+  metadata.collection={collectedAt,afterClose:late,url};
+ }
+ const checked=id==='margin_debt'?ref.finraReview:reading.creditChecked;
+ if(validDay(checked))metadata.checked=checked;
  const other=reading.other;
  if(other?.source&&other.url?.startsWith('https://')){
   metadata.alternate={source:other.source,url:other.url,date,kind,checked:other.checked??null};

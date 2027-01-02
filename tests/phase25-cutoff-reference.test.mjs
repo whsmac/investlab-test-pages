@@ -79,3 +79,33 @@ test('월간 판본의 관측월과 최초 발표일을 구분하고 이후 판�
  }
  assert.equal(cutoffReference('m2',day).archive.edition,null);
 });
+
+test('FINRA 관측월에는 이전 월말만 사후 참고로 남기며 조회일을 발표일로 쓰지 않는다',()=>{
+ for(const day of ['2026-11-01','2026-11-16','2026-11-30']){
+  const record=cutoffReference('margin_debt',day);
+  assert.equal(record.date,'2026-10-31');
+  assert.equal(record.display,'1,448,360 USD 백만');
+  assert.equal(record.checked,'2026-12-29');
+  assert.equal(record.published,null);
+  assert.match(record.timing,/게시일 미확인.*사후 참고/);
+ }
+ const next=cutoffReference('margin_debt','2026-12-01');
+ assert.equal(next.date,'2026-11');
+ assert.equal(next.published,null);
+ assert.equal(next.checked,'2026-12-29');
+});
+
+test('앞선 관측과 최근 관측 모두 1.5 수집 시각과 뉴욕 종가를 구분한다',()=>{
+ for(const id of ['on_rrp','srf','sofr']){
+  const before=cutoffReference(id,'2026-12-28');
+  const current=cutoffReference(id,'2026-12-29');
+  for(const r of [before,current]){
+   assert.equal(r.collection.afterClose,true);
+   assert.ok(r.collection.url.includes(r.date));
+   assert.equal(r.published,id==="sofr"&&r===before?"2026-12-28":null);
+  }
+  assert.notEqual(before.collection.collectedAt,current.collection.collectedAt);
+ }
+ assert.equal(cutoffReference('sofr','2026-12-28').date,'2026-12-24');
+ assert.equal(cutoffReference('cdx_ig','2026-12-28').checked,'2026-12-29');
+});

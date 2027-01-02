@@ -1,6 +1,6 @@
 import {dramSessionAt} from './chip-references.mjs';
 import {balanceBreakdown} from './balance-comparison.mjs';
-import {isBoardBalance} from './observation-status.mjs';
+import {isBoardBalance,unclosedMonth} from './observation-status.mjs';
 import {earlierGpuOffer,priorReview} from './archived-reports.mjs';
 import {operationBasis} from './rate-editions.mjs';
 import {caseShares} from './case-review.mjs';
@@ -127,7 +127,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
 export function referenceTiming(reference,asOf){
  if(!reference||!asOf)return '';
  const date=reference.date;
- if(/^\d{4}-\d{2}$/.test(date)&&date>asOf.slice(0,7))return '기준일 이후';
+ if(unclosedMonth(date,asOf))return date===asOf.slice(0,7)?
+  '해당 월 집계 · 기준 종가 전 공개 미확인':'기준일 이후';
  if(/^\d{4}-\d{2}-\d{2}/.test(date)&&date.slice(0,10)>asOf)return '기준일 이후';
  return reference.lateRelease?'기준 종가 이후 발표':'';
 }
@@ -428,6 +429,7 @@ function saveRouteCsv(csv,name){
 // Recover only public, reported chart observations. A later headline keeps
 // its own timestamp and never supplies a value or delta for this selection.
 const archivedUnits=new Map([
+ ['margin_debt','USD 백만'],
  ['on_rrp','USD 백만'],['srf','USD 백만'],['sofr','%'],['us2y','%'],
  ['fed_assets','USD 백만'],['fed_treasuries','USD 백만'],['bank_reserves','USD 백만'],['tga','USD 백만'],
  ['dow','pt'],['nasdaq','pt'],['sox','pt'],['cdx_ig','bp'],['cdx_hy','가격 포인트'],
@@ -449,7 +451,8 @@ function archivedReading(id,asOf){
  const plot=referencePlot(id,asOf);
  if(!plot?.kind?.startsWith('보고')||!plot.lines[unit])return;
  // UTC day-end is later than the US equity close on the same date.
- const eligible=p=>validDay(p.date)&&p.date<=asOf&&(!['btc','sofr'].includes(id)||p.date<asOf)&&
+ const eligible=p=>validDay(p.date)&&p.date<=asOf&&
+  (id!=='margin_debt'||p.date.slice(0,7)<asOf.slice(0,7))&&(!['btc','sofr'].includes(id)||p.date<asOf)&&
   samplePublication(p,asOf).status!=='later'&&!p.estimated&&Number.isFinite(p.value)&&
   p.source&&p.url?.startsWith('https://');
  const i=plot.samples.findLastIndex(eligible);
@@ -464,6 +467,11 @@ function archivedReading(id,asOf){
   return {date:p.date,value:'',kind:'보고',source:p.source,url:p.url,other:q,
    conflict:p.value+' pt / '+q.value+' pt',note:'세션 마감 보도 불일치 · 모델 제외',
    archivedComparison:{hold,separate:{type:'출처·항목별 대조',basis:hold,timing:'공개 시각 미확인',points}}};
+ }
+ if(id==='margin_debt'){
+  return {date:p.date,value:referenceValue(id,p.value)+' '+unit,source:p.source,url:p.url,kind:plot.kind,
+   note:'FINRA 월말 잔고 · 게시일 미확인 · 사후 참고 · 모델 제외',
+   archivedComparison:{hold:'월별 발표 당시 값 미확인 · 증감 보류'}};
  }
  const {published,boundary}=samplePublication(p,asOf);
  const event=published?{published,source:p.release?.agency??p.source,url:p.release?.link??p.url,
@@ -509,6 +517,10 @@ export function observationSplit({route,input,reference:ref},asOf){
   const archived=route.id==='gpu_price'?earlierGpuOffer(asOf):archivedReading(route.id,asOf);
   if(archived&&route.id==='gpu_price'&&(ref.conflict||ref.date!==archived.date||
      ref.source!==archived.source||ref.kind!==archived.kind||ref.display!==archived.value))return later;
+  if(archived&&route.id==='margin_debt'){
+   const checked=laterCheck(ref.finraReview,asOf);
+   if(checked)archived.note+=' · '+checked;
+  }
   return archived?{...later,...archived}:later;
  }
  const other=p.alternate;

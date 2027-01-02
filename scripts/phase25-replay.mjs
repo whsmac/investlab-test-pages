@@ -30,7 +30,7 @@ import {fxSourceMatches} from '../src/market/load-published-portfolio-history.mj
 import {inputPairSource,publicComparison,directChange,reportedClose,reportedMarketClose} from '../src/phase25/public-inputs.mjs';
 // Offline diagnostic only. A current snapshot cannot establish historical
 // publication time, revisions or the accuracy of issued forecasts.
-import {publicationDay,closeBoundaryDay} from '../src/phase25/observation-status.mjs';
+import {publicationDay,closeBoundaryDay,unclosedMonth} from '../src/phase25/observation-status.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -129,7 +129,7 @@ export function checkCutoffs(symbol,rows,items,files,fx,cache=new Map()){
 export function cutoffCoverage(sessions){
  const indicators=new Map(trackerDefinitions.map(({id,label})=>[id,{
   id,label,directDays:0,referenceDays:0,heldDays:0,separateDays:0,
-  dates:new Map(),differences:[]
+  dates:new Map(),differences:[],collectedAfterCloseDays:0,checkedLaterDays:0
  }]));
  let last='';
  for(const {asOf,evidence,holds} of sessions){
@@ -147,8 +147,15 @@ export function cutoffCoverage(sessions){
    }
    const {date,source,kind,published}=record;
    const day=date?.length===7?date+'-01':date?.slice(0,10);
-   if(!validDay(day)||day>asOf||!source||!kind||published!=null&&(!validDay(published)||published>asOf))
+   if(!validDay(day)||day>asOf||unclosedMonth(date,asOf)||!source||!kind||published!=null&&(!validDay(published)||published>asOf))
     throw Error(asOf+' 관측일·출처·발표일 확인 필요 '+id);
+   if(record.collection){
+    const boundary=closeBoundaryDay(record.collection.collectedAt);
+    if(!boundary||record.collection.afterClose!==(boundary>asOf))
+     throw Error(id+' 수집 시각·종가 기준 확인 필요');
+    if(record.collection.afterClose)row.collectedAfterCloseDays++;
+   }
+   if(record.checked>asOf)row.checkedLaterDays++;
    const direct=role==='direct';
    if(direct)row.directDays++;else row.referenceDays++;
    const current=direct?{value:record.pair.current,unit:record.pair.unit,source,kind,file:record.file,ticker:record.ticker}:

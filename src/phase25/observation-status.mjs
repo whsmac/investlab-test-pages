@@ -10,6 +10,13 @@ import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// A completed monthly observation is not a first-of-month quote.
+// Even the final session does not establish publication before its close.
+export function unclosedMonth(date,asOf){
+ return typeof date==='string'&&date.length===7&&validDay(date+'-01')&&
+  validDay(asOf)&&date>=asOf.slice(0,7);
+}
+
 // Only instants with an explicit zone identify a UTC availability day.
 export function timestampDay(at){
  if(typeof at!=='string'||!validDay(at.slice(0,10))||

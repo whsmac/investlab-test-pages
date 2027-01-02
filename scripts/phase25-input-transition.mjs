@@ -1,3 +1,4 @@
+import {unclosedMonth} from '../src/phase25/observation-status.mjs';
 import {publicPairBinding} from '../src/phase25/public-inputs.mjs';
 import {priorReview} from '../src/phase25/archived-reports.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
@@ -75,7 +76,7 @@ function validReference(id,ref,asOf){
  return validEarlier(id,ref,asOf)&&validDay(day)&&(ref.date.length<=10||[' 발표',' 보도'].includes(ref.date.slice(10))||ref.date[10]==='T'&&Number.isFinite(Date.parse(ref.date)))&&
   (ref.url===null||ref.url?.startsWith?.('https://'))&&
   (ref.comparisonHold===null||nonempty(ref.comparisonHold))&&typeof ref.conflict==='boolean'&&
-  typeof ref.afterCutoff==='boolean'&&(day<=asOf||ref.afterCutoff);
+  typeof ref.afterCutoff==='boolean'&&(ref.afterCutoff||day<=asOf&&!unclosedMonth(ref.date,asOf));
 }
 function evidenceChanges(x,y){
  const changes=[];
