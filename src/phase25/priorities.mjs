@@ -1,3 +1,4 @@
+import {historyFloor} from './input-depth.mjs';
 import {cdxReference} from '../analysis/cdx-reference.mjs';
 import {leaderPanel} from './period-leader-panel.mjs';
 import {periodRanks} from './period-rank.mjs';
@@ -65,6 +66,8 @@ export function priorities(host,market,symbol){
   el(item,'strong',(row.rank?row.rank+'위':'보류')+' · '+models[row.id]);
   if(row.rank)links.set(row.id,el(item,'button',candidates.includes(row.id)?'종합 상위 · 발행 기록으로':'후보 전망 계산·저장으로'));
   if(row.n)el(item,'p',row.points.toFixed(3)+'점 · 방향 적중 '+row.hits+'/'+row.n+'건 · 오차 '+row.error+'% / 종가 유지 '+row.hold+'%');
+  const need=row.id==='consensus'&&historyFloor(market.horizon,rows.length);
+  if(need?.short)el(item,'small','현재 종가 이력으로는 최대 '+need.capacity+'건 비교 가능 · 최소 '+need.required+'건까지 '+need.short+'거래일 이상 추가 필요');
   if(!row.rank)el(item,'small',!row.n?'같은 만기 평가 표본 없음':'현재 전망 산출 보류');
   else if(row.n<5)el(item,'small','표본 5건 미만 · 우열 판단 보류');
  }

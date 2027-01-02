@@ -1,3 +1,4 @@
+import {inputDepth,depthText} from './input-depth.mjs';
 import {weightWarning,weightLabel} from './weighted-cases.mjs';
 import {blockWarning,blockText} from './block-rank.mjs';
 import {startWarning,startText} from './start-risk.mjs';
@@ -107,10 +108,12 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
  }
- if(kind==='blockSplit'||kind==='weightRise'){
+ if(kind==='partialCases'||kind==='blockSplit'||kind==='weightRise'){
   const end=rows?.at(-1),stamp=now.toISOString(),next=end&&nextIndexSession(end.date);
   const issue=next&&closedBy(end.date,stamp)&&stamp<next+'T17:00:00.000Z'&&issues.find(r=>r.symbol===symbol&&
-   r.horizon===condition.horizon&&r.date===end.date&&r.created<=stamp&&!lateIssue(r)&&r.values[0]===end.close&&(kind==='weightRise'?weightWarning(r):blockWarning(r)));
+   r.horizon===condition.horizon&&r.date===end.date&&r.created<=stamp&&!lateIssue(r)&&r.values[0]===end.close&&(kind==='partialCases'?inputDepth(r)?.partial.length:kind==='weightRise'?weightWarning(r):blockWarning(r)));
+  if(kind==='partialCases')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · '+depthText(issue)}:
+   {hit:false,reason:'최신 종가와 일치하는 v3 발행에서 일부 사례에만 입력된 지표 확인 대기'};
   if(kind==='weightRise')return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+weightLabel(issue)}:
    {hit:false,reason:'최근 v3 상승 발행과 가중 후 하락 비중 증가 동시 확인 대기'};
   return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 당시 1위 '+issue.model+' · '+blockText(issue)}:

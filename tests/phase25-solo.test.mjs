@@ -2099,3 +2099,57 @@ test('original v3 downside share alerts only on rises and is settled once',()=>{
  const [s]=maturitySummary([receipt,receipt],{nonOverlapping:true});
  assert.deepEqual([s.riseWeighted,s.heavier,s.heavierFalls,s.heavierLoss],[1,1,1,1]);
 });
+
+import {historyFloor,inputDepth,depthText} from '../src/phase25/input-depth.mjs';
+import {fixedStudy} from '../src/analysis/fixed-study.mjs';
+
+test('fixed windows respect the v3 input floor and reconcile disjoint long maturities',()=>{
+ assert.deepEqual(historyFloor(120,1254),{floor:1420,required:10,capacity:8,short:166});
+ assert.deepEqual(historyFloor(240,1254),{floor:2620,required:10,capacity:4,short:1366});
+ for(const symbol of ['NDX','SPX'])for(const p of fixedStudy[symbol]){
+  const ref=startStudy[symbol][p.h][0];
+  assert.equal(p.through,startStudy.asOf);
+  assert.equal(p.scheduled,p.caseShort+p.inputShort+p.fixed.n);
+  if(historyFloor(p.h,p.width).short)assert.equal(p.fixed.n,0);
+  assert.equal(p.common.hold,p.extended.hold);
+  assert.equal(p.common.n,p.extended.n);
+  assert.equal(p.scheduled,p.fixed.n+p.restored.n+p.unresolved);
+  for(const key of ['n','hits','up','falls','fallHits'])assert.equal(ref[key],p.extended[key]+p.restored[key]);
+  for(const g of [p.fixed,p.common,p.extended,p.restored]){
+   assert.ok(g.partialLoss<=g.partial&&g.partial<=g.n);
+   assert.equal(g.credit.length,g.direct.cdx_ig??0);
+   for(const x of g.credit)assert.ok(x.id==='cdx_ig'&&x.previousDate<x.date&&x.date<x.origin&&x.comparable>=x.minimum);
+   for(const [id,n] of Object.entries(g.direct))assert.ok(n+(g.ref[id]??0)<=g.n);
+  }
+ }
+});
+
+test('only original, complete v3 comparison counts can trigger partial coverage or settle it',()=>{
+ const inputs=['sp500','us10y'];
+ const r={...record,model:models.consensus,caseBalance:{n:23,down:9,up:14},inputs,evidence:inputs.map(id=>({id})),comparisons:[23,14]};
+ const hit=v=>decide({symbol:'NDX',kind:'partialCases',horizon:20},{indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[v]).hit;
+ assert.equal(hit(r),true);
+ assert.match(depthText(r),/14\/23/);
+ for(const comparisons of [undefined,[23,23],[23,11],[23,24],[14],[23,14.1]])assert.equal(hit({...r,comparisons}),false);
+ const other={...r,comparisons:[23,12]};
+ for(const pair of [[r,other],[other,r]]){
+  const [copy]=restoredIssues(JSON.stringify(pair)).records;
+  assert.equal(inputDepth(copy),undefined);
+  assert.deepEqual(copy.values,r.values);
+ }
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=maturitySummary([receipt,receipt],{nonOverlapping:true});
+ assert.deepEqual([s.depthN,s.depthPartial,s.depthLoss],[1,1,1]);
+});
+
+import {originCheck} from '../scripts/phase25-fixed-history.mjs';
+test('restored comparisons require both dates and the same reported series',()=>{
+ const rows=['2023-01-03','2023-01-04','2023-01-05'].map(date=>({date}));
+ const [a,b,c]=rows.map(r=>r.date);
+ const f={actual:rows,cases:[{end:b}],coverage:{used:[{id:'wti',date:c,previousDate:b,signs:[1],shortHistory:{ends:[b]}}]}};
+ const count=x=>originCheck(f,{cases:1},new Map([['wti',day=>day===c?
+  {date:c,previousDate:b,signs:[1],estimated:false,source:'CL=F'}:
+  {date:b,previousDate:a,estimated:false,source:'CL=F',...x}]]),rows)[0].matched;
+ assert.equal(count({}),1);
+ for(const x of [{previousDate:b},{estimated:true},{source:'spot'}])assert.equal(count(x),0);
+});

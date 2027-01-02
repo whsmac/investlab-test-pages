@@ -1,3 +1,4 @@
+import {inputDepth} from './input-depth.mjs';
 import {weightWarning,caseWeights} from './weighted-cases.mjs';
 import {freezeBlockRank} from './block-rank.mjs';
 import {freezeStartRisk,startWarning} from './start-risk.mjs';
@@ -67,6 +68,8 @@ export function readIssues(raw){
    key=>JSON.stringify(r[key])!==JSON.stringify(entry.record[key]))){
    entry.record={...entry.record,directIds:undefined,roleSnapshot:undefined,inputs:undefined,evidence:undefined,inputConflict:true};
   }
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.comparisons)!==JSON.stringify(entry.record.comparisons))
+   entry.record={...entry.record,comparisons:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.blockRank)!==JSON.stringify(entry.record.blockRank))
    entry.record={...entry.record,blockRank:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.startRisk)!==JSON.stringify(entry.record.startRisk))
@@ -176,7 +179,8 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
- records.push({symbol,model,periodRank,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
+ records.push({symbol,model,periodRank,comparisons,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;
@@ -433,6 +437,14 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.n++;
   g.up+=Number(close>base);
   const difference=Math.abs(predicted-close)-Math.abs(base-close);
+  const depth=inputDepth(r);
+  if(depth){
+   g.depthN=(g.depthN??0)+1;
+   if(depth.partial.length){
+    g.depthPartial=(g.depthPartial??0)+1;
+    g.depthLoss=(g.depthLoss??0)+Number(difference>0);
+   }
+  }
   if(caseWeights(r)&&predicted>base){
    g.riseWeighted=(g.riseWeighted??0)+1;
    g.riseFalls=(g.riseFalls??0)+Number(close<base);

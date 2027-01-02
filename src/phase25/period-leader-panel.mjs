@@ -1,3 +1,5 @@
+import {fixedStudy} from '../analysis/fixed-study.mjs';
+import {historyFloor} from './input-depth.mjs';
 import {weightStudy} from '../analysis/weight-study.mjs';
 import {blockReview} from './block-rank.mjs';
 import {startStudy} from '../analysis/start-study.mjs';
@@ -173,6 +175,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
   showBlocks(host,symbol,primary.h);
   showWeights(host,symbol,primary.h);
+  showHistoryDepth(host,symbol,primary.h,rows.length);
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
   const extra=primary.extended;
@@ -458,6 +461,44 @@ function showWeights(host,symbol,h){
    for(const {id,label} of trackerDefinitions){
     const direct=v.usage[id]??0,ref=v.reference[id]??0;
     el(detail,'p',label+' · 직접 입력 '+direct+'건 · 참고 '+ref+'건 · 보류 '+(v.n-direct-ref)+'건'+(v.alerts?' · 증가 시 입력 '+(v.alertUsage[id]??0)+'/'+v.alerts+'건':''));
+   }
+  };
+ }
+}
+
+function showHistoryDepth(host,symbol,h,count){
+ const p=fixedStudy[symbol]?.find(v=>v.h===h);
+ if(!p||p.through!==study.asOf)return;
+ const {floor,capacity,short,required}=historyFloor(h,count);
+ const panel=fold(host,periodLabel(h)+' · v3 비교 이력과 장기 복원');
+ el(panel,'strong','현재 종가 '+count+'거래일 · 이론상 최소 '+floor+'거래일'+(short?' · '+short+'거래일 부족':''));
+ el(panel,'small','최근 비교 구간과 과거 각 사례의 이후 경로까지 겹치지 않게 배치하면 최대 '+capacity+'건 · 최소 '+required+'건 필요 · 유사도와 출처 일치 여부에 따라 추가 이력 필요');
+ el(panel,'small',p.from+' ~ '+p.through+' · 1.5 저장 종가 및 보관 자료의 사후 모의 추정 · 각 기준일에 최근 '+p.width+'거래일만 사용한 결과와 장기 이력을 대조 · 실제 발행과 분리');
+ el(panel,'p','총 '+p.scheduled+'건 중 사례 수 부족 '+p.caseShort+'건 · 입력 기준 미달 '+p.inputShort+'건 · 장기 이력으로 추가 산출 '+p.restored.n+'건 · 남은 보류 '+p.unresolved+'건');
+ for(const x of p.latest){
+  const label=x.id==='us10y'?'미국 10년물 TNX':'WTI CL=F';
+  el(panel,'p',p.through+' 기준 '+label+' · 공개 이력 시작 '+x.first+' · 비교 '+x.public+'/'+x.n+'건 · 부족 '+x.short+'건 중 같은 거래일 쌍을 보관 보고 종가로 확인 '+x.matched+'건'+(x.archive!=null?' · 사후 모의 입력 '+x.archive+'/'+x.n+'건':' · 사후 산출 보류'));
+ }
+ const added=trackerDefinitions.filter(d=>p.common.direct[d.id]&&!p.extended.direct[d.id]);
+ if(added.length)el(panel,'small','같은 만기의 고정 길이에서만 직접 입력된 지표 · '+added.map(d=>d.label).join(' · '));
+ if(p.fixed.credit.length){
+  const credit=fold(panel,'CDX IG 5년물 · 고정 길이 모의 입력 '+p.fixed.credit.length+'건');
+  el(credit,'small','DROP 재게시 보고 호가 · 적용 계약과 방향은 추정 · 동일 계약의 연속 거래일만 비교 · 현재 발행 제외');
+  el(credit,'a','DROP 계약별 자료 ↗').href='https://github.com/lakshmiDRIP/DROP/tree/master/Daemons/Transforms/CreditCDXMarks';
+  for(const x of p.fixed.credit)el(credit,'p',x.origin+' 모의 · 관측 '+x.previousDate+' → '+x.date+' · 비교 '+x.comparable+'건 / 최소 '+x.minimum+'건');
+ }
+ for(const [title,g] of [['같은 만기 · 고정 길이',p.common],['같은 만기 · 장기 이력',p.extended],['고정 길이에서 보류된 만기 · 장기 이력',p.restored]]){
+  if(!g.n)continue;
+  el(panel,'strong',title+' '+g.n+'건');
+  el(panel,'p','방향 적중 '+g.hits+'건 / 항상 상승 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% / 종가 유지 '+g.hold+'%');
+  el(panel,'small','일부 사례에만 입력된 지표가 있는 전망 '+g.partial+'건 · 그중 종가 유지보다 오차가 큰 경우 '+g.partialLoss+'건');
+  const detail=fold(panel,'누적 직접 입력 '+Object.keys(g.direct).length+'/47개');
+  detail.ontoggle=()=>{
+   if(!detail.open||detail.querySelector('p'))return;
+   el(detail,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 사용 가능한 관측 쌍 없음');
+   for(const {id,label} of trackerDefinitions){
+    const direct=g.direct[id]??0,ref=g.ref[id]??0;
+    el(detail,'p',label+' · 직접 입력 '+direct+'건 · 참고 '+ref+'건 · 보류 '+(g.n-direct-ref)+'건');
    }
   };
  }
