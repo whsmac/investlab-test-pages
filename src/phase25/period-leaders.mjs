@@ -1,4 +1,4 @@
-import {frozenPool,separateHistory,bothBetter,holdEvidence,savedWindow,splitTop} from './rank-window.mjs';
+import {fallComparison,frozenPool,separateHistory,bothBetter,holdEvidence,savedWindow,splitTop} from './rank-window.mjs';
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
@@ -76,6 +76,10 @@ export function firstRankSummary(list){
      g.outside=(g.outside??0)+1;
      g.outsideLoss=(g.outsideLoss??0)+Number(result.lost);
     }
+   }
+   if(result.fall>0&&fallComparison(window)?.reverse){
+    g.weakFalls=(g.weakFalls??0)+1;
+    g.weakLoss=(g.weakLoss??0)+Number(result.lost);
    }
    const history=separateHistory(window);
    if(result.fall>0&&history?.falls&&history.hits===0){

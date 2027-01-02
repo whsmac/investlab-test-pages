@@ -13,6 +13,12 @@ export function windowRank(group,id){
 
 // Pool disjoint maturities only. The source means were rounded to four
 // decimals, so this is an estimated rank, not a live selection score.
+export function fallMean(a,b,x,y){
+ const total=a+b;
+ if(!total||![a,b].every(n=>Number.isInteger(n)&&n>=0)||
+    a&&!(Number.isFinite(x)&&x>=0)||b&&!(Number.isFinite(y)&&y>=0))return;
+ return Number((((a?a*x:0)+(b?b*y:0))/total).toFixed(4));
+}
 export function pooledStudy(symbol,h){
  const base=factorArchive[symbol],prior=priorArchive[symbol]?.periods.find(p=>p.h===h);
  const a=prior?.comparison,b=base?.periods.find(p=>p.h===h)?.comparison;
@@ -21,9 +27,9 @@ export function pooledStudy(symbol,h){
  const mean=(x,y)=>Number(((x*a.n+y*b.n)/n).toFixed(4));
  const scores=a.scores.map(r=>{
   const t=b.scores.find(v=>v.id===r.id);
-  return {id:r.id,error:mean(r.error,t.error),hits:r.hits+t.hits,fallHits:r.fallHits+t.fallHits};
+  return {id:r.id,error:mean(r.error,t.error),hits:r.hits+t.hits,fallHits:r.fallHits+t.fallHits,fallError:fallMean(a.falls,b.falls,r.fallError,t.fallError)};
  }).sort((x,y)=>x.error-y.error||y.hits-x.hits);
- return {n,hold:mean(a.hold,b.hold),scores};
+ return {n,hold:mean(a.hold,b.hold),falls:a.falls+b.falls,fallHold:fallMean(a.falls,b.falls,a.fallHold,b.fallHold),scores};
 }
 
 export function rankWindow(symbol,h,id,date){
@@ -36,7 +42,7 @@ export function rankWindow(symbol,h,id,date){
  const record=(sample)=>({falls:sample.falls,hits:sample.scores.find(r=>r.id===id).fallHits});
  const combined=pooledStudy(symbol,h);
  const score=combined?.scores.find(r=>r.id===id);
- const pooled=score?{rank:windowRank(combined,id),error:score.error,hits:score.hits,hold:combined.hold}:undefined;
+ const pooled=score?{rank:windowRank(combined,id),error:score.error,hits:score.hits,hold:combined.hold,fallError:score.fallError,fallHold:combined.fallHold}:undefined;
  const history=rank&&prior.asOf===original.from?{pooled,from:prior.from,boundary:prior.asOf,rank,n:stats.n,
   past:record(stats),recent:record(base)}:undefined;
  if(a&&b)return {history,symbol,h,model:models[id],date,asOf:original.asOf,earlier:other.asOf,a,b,n:base.n,m:shift.n,margins:holdMargins(base,shift,id)};
@@ -68,9 +74,18 @@ export function frozenPool(w){
     ![p.error,p.hold].every(v=>Number.isFinite(v)&&v>=0))return;
  return p;
 }
+export function fallComparison(w){
+ const p=frozenPool(w),r=separateHistory(w);
+ if(!p||!r.falls||![p.fallError,p.fallHold].every(v=>Number.isFinite(v)&&v>=0))return;
+ // A subset cannot account for more error than the entire sample.
+ const possible=(part,all)=>(part-.0002)*r.falls<=(all+.0002)*r.n;
+ if(!possible(p.fallError,p.error)||!possible(p.fallHold,p.hold))return;
+ return {n:r.falls,error:p.fallError,hold:p.fallHold,reverse:p.error<p.hold&&p.fallError>p.fallHold};
+}
 export function pooledText(w){
  const p=frozenPool(w);
- return p?'비중복 모의 오차 '+p.rank+'위 · 추정 평균 '+p.error+'% / 종가 유지 '+p.hold+'% · 방향 적중 '+p.hits+'/'+(w.n+w.history.n)+'건':'';
+ const down=fallComparison(w);
+ return p?'비중복 모의 오차 '+p.rank+'위 · 추정 평균 '+p.error+'% / 종가 유지 '+p.hold+'% · 방향 적중 '+p.hits+'/'+(w.n+w.history.n)+'건'+(down?' · 하락 '+down.n+'건 오차 '+down.error+'% / 종가 유지 '+down.hold+'%':''):'';
 }
 export function missedAll(w){
  const r=separateHistory(w);

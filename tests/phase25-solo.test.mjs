@@ -1819,3 +1819,39 @@ test('pooled ranks weight the two disjoint samples and are frozen for alerts and
  history.pooled.hits=210;
  assert.equal(check(),false);
 });
+
+import {fallMean,fallComparison} from '../src/phase25/rank-window.mjs';
+
+test('TNX retains thousandths and drops changes adjoining disputed observations',()=>{
+ const days=['1999-12-29','1999-12-30','1999-12-31','2000-01-03'];
+ const m=new Map(days.map((d,i)=>[d,[6.541,6.542,6.547,6.548][i]]));
+ const r=earlyIndex(days,[m,m,new Map([[days[1],6.543]])],{date:days[3],value:6.548},'TNX',()=>null,1000);
+ assert.equal(r.read(days[2]),undefined);
+ assert.deepEqual(r.read(days[3]).signs,[1]);
+ assert.deepEqual(r.read(days[3]).fields,[6.548]);
+});
+
+test('decline-only error uses decline counts and requires frozen hold and candidate evidence',()=>{
+ assert.equal(fallMean(1,3,10,2),4);
+ assert.equal(fallMean(0,2,null,7),7);
+ assert.equal(fallMean(1,3,null,7),undefined);
+ assert.equal(fallMean(0,0,null,null),undefined);
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const pooled={rank:1,error:3,hold:3.2,hits:127};
+ const history={from:'2004-02-05',boundary:'2015-07-16',n:110,rank:5,past:{hits:1,falls:20},recent:{hits:0,falls:10},pooled};
+ r.rankWindow={symbol:r.symbol,h:20,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:3,b:4,n:100,m:101,history};
+ const check=()=>decide({symbol:'NDX',kind:'fallReversal',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[r]).hit;
+ assert.equal(check(),false);
+ pooled.fallError=5;
+ pooled.fallHold=5;
+ assert.equal(check(),false);
+ pooled.fallHold=4;
+ assert.equal(check(),true);
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([s.weakFalls,s.weakLoss],[1,1]);
+ pooled.fallError=90;
+ assert.equal(fallComparison(r.rankWindow),undefined);
+ assert.equal(check(),false);
+});

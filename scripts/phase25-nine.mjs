@@ -56,11 +56,13 @@ export function compareNine(full,symbol,h,factors,replay){
  const declines=commonSample(all.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),names,h);
  const included=new Set(extra[0].samples.map(s=>s.asOf));
  for(const s of stats.scores??[]){
-  s.fallHits=declines.scores?.find(v=>v.id===s.id)?.hits??0;
+  const down=declines.scores?.find(v=>v.id===s.id);
+  s.fallHits=down?.hits??0;
+  s.fallError=down?.error??null;
   const rows=all.find(v=>v.id===s.id).samples.filter(v=>included.has(v.asOf));
   s.audit=directionAudit(rows);
   s.better=rows.filter(v=>Math.abs(v.predicted-v.actual)<Math.abs(v.base-v.actual)).length;
  }
  stats.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits);
- return {...stats,falls:declines.n,usage,short};
+ return {...stats,falls:declines.n,fallHold:declines.hold??null,usage,short};
 }

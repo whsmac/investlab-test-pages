@@ -46,8 +46,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 84,
-              "error": 3.981,
+              "error": 3.9811,
               "fallHits": 5,
+              "fallError": 4.9336,
               "audit": {
                 "calls": 15,
                 "flat": 0,
@@ -55,7 +56,7 @@ export const factorArchive={
                 "upHits": 79,
                 "none": 0,
                 "minority": 44,
-                "peak": 0.6668329177057357
+                "peak": 0.6661684105630293
               },
               "better": 78
             },
@@ -64,6 +65,7 @@ export const factorArchive={
               "hits": 89,
               "error": 3.9931,
               "fallHits": 5,
+              "fallError": 6.0031,
               "audit": {
                 "calls": 10,
                 "flat": 0,
@@ -80,6 +82,7 @@ export const factorArchive={
               "hits": 87,
               "error": 4.0056,
               "fallHits": 2,
+              "fallError": 6.0067,
               "audit": {
                 "calls": 6,
                 "flat": 0,
@@ -96,6 +99,7 @@ export const factorArchive={
               "hits": 79,
               "error": 4.0566,
               "fallHits": 5,
+              "fallError": 5.9935,
               "audit": {
                 "calls": 20,
                 "flat": 0,
@@ -112,6 +116,7 @@ export const factorArchive={
               "hits": 82,
               "error": 4.0663,
               "fallHits": 4,
+              "fallError": 6.0018,
               "audit": {
                 "calls": 15,
                 "flat": 0,
@@ -128,6 +133,7 @@ export const factorArchive={
               "hits": 87,
               "error": 4.0664,
               "fallHits": 4,
+              "fallError": 5.9918,
               "audit": {
                 "calls": 10,
                 "flat": 0,
@@ -144,6 +150,7 @@ export const factorArchive={
               "hits": 83,
               "error": 4.0758,
               "fallHits": 3,
+              "fallError": 6.0355,
               "audit": {
                 "calls": 12,
                 "flat": 0,
@@ -160,6 +167,7 @@ export const factorArchive={
               "hits": 87,
               "error": 4.1196,
               "fallHits": 6,
+              "fallError": 6.2336,
               "audit": {
                 "calls": 14,
                 "flat": 0,
@@ -176,6 +184,7 @@ export const factorArchive={
               "hits": 87,
               "error": 4.1453,
               "fallHits": 3,
+              "fallError": 6.2323,
               "audit": {
                 "calls": 8,
                 "flat": 0,
@@ -189,11 +198,12 @@ export const factorArchive={
             }
           ],
           "falls": 49,
+          "fallHold": 4.3981,
           "usage": {
             "nasdaq100": 138,
             "m2": 133,
             "us2y": 137,
-            "us10y": 137,
+            "us10y": 138,
             "usdkrw": 136,
             "wti": 137,
             "nasdaq100_futures": 134,
@@ -238,7 +248,6 @@ export const factorArchive={
             "cdx_hy": 20,
             "nand_price": 49,
             "cnn_fear_greed": 53,
-            "us10y": 1,
             "wti": 1,
             "m2": 1,
             "institutional_buying": 37,
@@ -338,6 +347,7 @@ export const factorArchive={
               "hits": 34,
               "error": 5.9404,
               "fallHits": 0,
+              "fallError": 11.8253,
               "audit": {
                 "calls": 1,
                 "flat": 0,
@@ -354,6 +364,7 @@ export const factorArchive={
               "hits": 35,
               "error": 5.9786,
               "fallHits": 0,
+              "fallError": 11.4536,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -370,6 +381,7 @@ export const factorArchive={
               "hits": 33,
               "error": 6.1266,
               "fallHits": 0,
+              "fallError": 11.6519,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -384,8 +396,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 33,
-              "error": 6.1533,
+              "error": 6.1538,
               "fallHits": 0,
+              "fallError": 9.1783,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -393,7 +406,7 @@ export const factorArchive={
                 "upHits": 33,
                 "none": 0,
                 "minority": 12,
-                "peak": 0.4134279730044217
+                "peak": 0.4132049199350197
               },
               "better": 33
             },
@@ -402,6 +415,7 @@ export const factorArchive={
               "hits": 35,
               "error": 6.2103,
               "fallHits": 0,
+              "fallError": 12.0903,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -418,6 +432,7 @@ export const factorArchive={
               "hits": 33,
               "error": 6.2509,
               "fallHits": 0,
+              "fallError": 11.6263,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -434,6 +449,7 @@ export const factorArchive={
               "hits": 34,
               "error": 6.253,
               "fallHits": 0,
+              "fallError": 11.9454,
               "audit": {
                 "calls": 1,
                 "flat": 0,
@@ -450,6 +466,7 @@ export const factorArchive={
               "hits": 35,
               "error": 6.3363,
               "fallHits": 0,
+              "fallError": 12.5973,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -466,6 +483,7 @@ export const factorArchive={
               "hits": 35,
               "error": 6.3856,
               "fallHits": 0,
+              "fallError": 12.6963,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -479,6 +497,7 @@ export const factorArchive={
             }
           ],
           "falls": 12,
+          "fallHold": 7.1624,
           "usage": {
             "nasdaq100": 47,
             "m2": 46,
@@ -622,6 +641,7 @@ export const factorArchive={
               "hits": 16,
               "error": 7.7416,
               "fallHits": 0,
+              "fallError": 12.0767,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -638,6 +658,7 @@ export const factorArchive={
               "hits": 16,
               "error": 7.7639,
               "fallHits": 0,
+              "fallError": 13.4797,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -654,6 +675,7 @@ export const factorArchive={
               "hits": 16,
               "error": 7.8008,
               "fallHits": 0,
+              "fallError": 13.4032,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -670,6 +692,7 @@ export const factorArchive={
               "hits": 16,
               "error": 8.0165,
               "fallHits": 0,
+              "fallError": 13.1184,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -686,6 +709,7 @@ export const factorArchive={
               "hits": 16,
               "error": 8.1885,
               "fallHits": 0,
+              "fallError": 17.8424,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -702,6 +726,7 @@ export const factorArchive={
               "hits": 16,
               "error": 8.2405,
               "fallHits": 0,
+              "fallError": 15.82,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -718,6 +743,7 @@ export const factorArchive={
               "hits": 16,
               "error": 8.3922,
               "fallHits": 0,
+              "fallError": 16.5579,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -734,6 +760,7 @@ export const factorArchive={
               "hits": 16,
               "error": 8.4276,
               "fallHits": 0,
+              "fallError": 16.7611,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -748,8 +775,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 8.7565,
+              "error": 8.7544,
               "fallHits": 0,
+              "fallError": 11.4218,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -757,12 +785,13 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.326986544808327
+                "peak": 0.3276692873446615
               },
               "better": 15
             }
           ],
           "falls": 7,
+          "fallHold": 5.8965,
           "usage": {
             "nasdaq100": 23,
             "m2": 23,
@@ -906,6 +935,7 @@ export const factorArchive={
               "hits": 9,
               "error": 9.296,
               "fallHits": 0,
+              "fallError": 19.6382,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -922,6 +952,7 @@ export const factorArchive={
               "hits": 9,
               "error": 10.5665,
               "fallHits": 0,
+              "fallError": 28.7035,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -938,6 +969,7 @@ export const factorArchive={
               "hits": 9,
               "error": 11.4293,
               "fallHits": 0,
+              "fallError": 28.8384,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -954,6 +986,7 @@ export const factorArchive={
               "hits": 9,
               "error": 11.7248,
               "fallHits": 0,
+              "fallError": 27.3595,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -970,6 +1003,7 @@ export const factorArchive={
               "hits": 9,
               "error": 11.7314,
               "fallHits": 0,
+              "fallError": 32.2811,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -986,6 +1020,7 @@ export const factorArchive={
               "hits": 9,
               "error": 12.1926,
               "fallHits": 0,
+              "fallError": 23.6971,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1000,8 +1035,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 9,
-              "error": 12.7568,
+              "error": 12.6732,
               "fallHits": 0,
+              "fallError": 29.1691,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1009,7 +1045,7 @@ export const factorArchive={
                 "upHits": 9,
                 "none": 0,
                 "minority": 2,
-                "peak": 0.2912735849056604
+                "peak": 0.29219242902208203
               },
               "better": 9
             },
@@ -1018,6 +1054,7 @@ export const factorArchive={
               "hits": 9,
               "error": 12.7912,
               "fallHits": 0,
+              "fallError": 38.7223,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1034,6 +1071,7 @@ export const factorArchive={
               "hits": 9,
               "error": 13.5611,
               "fallHits": 0,
+              "fallError": 35.1006,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1047,6 +1085,7 @@ export const factorArchive={
             }
           ],
           "falls": 2,
+          "fallHold": 12.1561,
           "usage": {
             "nasdaq100": 11,
             "m2": 11,
@@ -1194,6 +1233,7 @@ export const factorArchive={
               "hits": 89,
               "error": 2.8903,
               "fallHits": 8,
+              "fallError": 4.5115,
               "audit": {
                 "calls": 17,
                 "flat": 0,
@@ -1210,6 +1250,7 @@ export const factorArchive={
               "hits": 88,
               "error": 2.896,
               "fallHits": 5,
+              "fallError": 4.4245,
               "audit": {
                 "calls": 12,
                 "flat": 0,
@@ -1226,6 +1267,7 @@ export const factorArchive={
               "hits": 85,
               "error": 2.9053,
               "fallHits": 3,
+              "fallError": 4.5395,
               "audit": {
                 "calls": 11,
                 "flat": 0,
@@ -1242,6 +1284,7 @@ export const factorArchive={
               "hits": 87,
               "error": 2.9394,
               "fallHits": 1,
+              "fallError": 4.5017,
               "audit": {
                 "calls": 5,
                 "flat": 0,
@@ -1255,25 +1298,27 @@ export const factorArchive={
             },
             {
               "id": "consensus",
-              "hits": 87,
-              "error": 2.9702,
+              "hits": 86,
+              "error": 2.9712,
               "fallHits": 1,
+              "fallError": 3.7717,
               "audit": {
-                "calls": 5,
+                "calls": 6,
                 "flat": 0,
                 "up": 90,
-                "upHits": 86,
+                "upHits": 85,
                 "none": 0,
                 "minority": 48,
                 "peak": 0.5388502602682472
               },
-              "better": 84
+              "better": 83
             },
             {
               "id": "macro",
               "hits": 79,
               "error": 2.9843,
               "fallHits": 2,
+              "fallError": 4.4639,
               "audit": {
                 "calls": 15,
                 "flat": 0,
@@ -1290,6 +1335,7 @@ export const factorArchive={
               "hits": 82,
               "error": 2.9984,
               "fallHits": 3,
+              "fallError": 4.6338,
               "audit": {
                 "calls": 14,
                 "flat": 0,
@@ -1306,6 +1352,7 @@ export const factorArchive={
               "hits": 83,
               "error": 3.0166,
               "fallHits": 0,
+              "fallError": 4.7034,
               "audit": {
                 "calls": 7,
                 "flat": 0,
@@ -1322,6 +1369,7 @@ export const factorArchive={
               "hits": 81,
               "error": 3.0811,
               "fallHits": 3,
+              "fallError": 4.6178,
               "audit": {
                 "calls": 15,
                 "flat": 0,
@@ -1335,11 +1383,12 @@ export const factorArchive={
             }
           ],
           "falls": 49,
+          "fallHold": 3.3854,
           "usage": {
             "sp500": 139,
             "m2": 131,
             "us2y": 138,
-            "us10y": 135,
+            "us10y": 139,
             "usdkrw": 137,
             "wti": 135,
             "nasdaq100_futures": 134,
@@ -1373,7 +1422,6 @@ export const factorArchive={
             "nasdaq100_forward_pe": 46,
             "cdx_ig": 10,
             "sp500_forward_pe": 108,
-            "us10y": 4,
             "wti": 4,
             "nasdaq100_futures": 4,
             "m2": 4,
@@ -1486,6 +1534,7 @@ export const factorArchive={
               "hits": 34,
               "error": 4.1487,
               "fallHits": 0,
+              "fallError": 7.7404,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1502,6 +1551,7 @@ export const factorArchive={
               "hits": 34,
               "error": 4.3034,
               "fallHits": 0,
+              "fallError": 7.67,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1518,6 +1568,7 @@ export const factorArchive={
               "hits": 34,
               "error": 4.3938,
               "fallHits": 0,
+              "fallError": 8.0907,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1534,6 +1585,7 @@ export const factorArchive={
               "hits": 33,
               "error": 4.5493,
               "fallHits": 0,
+              "fallError": 8.4429,
               "audit": {
                 "calls": 1,
                 "flat": 0,
@@ -1550,6 +1602,7 @@ export const factorArchive={
               "hits": 33,
               "error": 4.559,
               "fallHits": 0,
+              "fallError": 7.8651,
               "audit": {
                 "calls": 1,
                 "flat": 0,
@@ -1566,6 +1619,7 @@ export const factorArchive={
               "hits": 32,
               "error": 4.619,
               "fallHits": 0,
+              "fallError": 7.535,
               "audit": {
                 "calls": 2,
                 "flat": 0,
@@ -1580,8 +1634,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 34,
-              "error": 4.6981,
+              "error": 4.7022,
               "fallHits": 0,
+              "fallError": 6.2568,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1589,7 +1644,7 @@ export const factorArchive={
                 "upHits": 34,
                 "none": 0,
                 "minority": 13,
-                "peak": 0.4625828522557194
+                "peak": 0.4623529411764706
               },
               "better": 33
             },
@@ -1598,6 +1653,7 @@ export const factorArchive={
               "hits": 31,
               "error": 4.7584,
               "fallHits": 0,
+              "fallError": 8.4818,
               "audit": {
                 "calls": 3,
                 "flat": 0,
@@ -1614,6 +1670,7 @@ export const factorArchive={
               "hits": 30,
               "error": 4.7939,
               "fallHits": 0,
+              "fallError": 8.4156,
               "audit": {
                 "calls": 4,
                 "flat": 0,
@@ -1627,6 +1684,7 @@ export const factorArchive={
             }
           ],
           "falls": 13,
+          "fallHold": 5.2807,
           "usage": {
             "sp500": 47,
             "m2": 46,
@@ -1771,6 +1829,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.3597,
               "fallHits": 0,
+              "fallError": 8.2405,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1787,6 +1846,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.4266,
               "fallHits": 0,
+              "fallError": 8.3887,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1803,6 +1863,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.5268,
               "fallHits": 0,
+              "fallError": 8.5132,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1819,6 +1880,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.6403,
               "fallHits": 0,
+              "fallError": 9.0941,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1835,6 +1897,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.7391,
               "fallHits": 0,
+              "fallError": 9.5274,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1851,6 +1914,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.809,
               "fallHits": 0,
+              "fallError": 7.9415,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1867,6 +1931,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.8241,
               "fallHits": 0,
+              "fallError": 10.285,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1883,6 +1948,7 @@ export const factorArchive={
               "hits": 16,
               "error": 5.898,
               "fallHits": 0,
+              "fallError": 9.886,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1897,8 +1963,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 16,
-              "error": 6.2719,
+              "error": 6.2607,
               "fallHits": 0,
+              "fallError": 7.0298,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -1906,12 +1973,13 @@ export const factorArchive={
                 "upHits": 16,
                 "none": 0,
                 "minority": 7,
-                "peak": 0.31645919778699866
+                "peak": 0.31608081926376974
               },
               "better": 16
             }
           ],
           "falls": 7,
+          "fallHold": 4.171,
           "usage": {
             "sp500": 23,
             "m2": 23,
@@ -2055,6 +2123,7 @@ export const factorArchive={
               "hits": 8,
               "error": 7.7245,
               "fallHits": 0,
+              "fallError": 13.9652,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2071,6 +2140,7 @@ export const factorArchive={
               "hits": 8,
               "error": 7.9835,
               "fallHits": 0,
+              "fallError": 15.0535,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2087,6 +2157,7 @@ export const factorArchive={
               "hits": 8,
               "error": 8.0866,
               "fallHits": 0,
+              "fallError": 15.1783,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2103,6 +2174,7 @@ export const factorArchive={
               "hits": 8,
               "error": 8.103,
               "fallHits": 0,
+              "fallError": 15.5107,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2119,6 +2191,7 @@ export const factorArchive={
               "hits": 8,
               "error": 8.6973,
               "fallHits": 0,
+              "fallError": 17.7502,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2135,6 +2208,7 @@ export const factorArchive={
               "hits": 8,
               "error": 9.0204,
               "fallHits": 0,
+              "fallError": 13.6094,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2151,6 +2225,7 @@ export const factorArchive={
               "hits": 8,
               "error": 9.0703,
               "fallHits": 0,
+              "fallError": 18.0024,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2167,6 +2242,7 @@ export const factorArchive={
               "hits": 8,
               "error": 9.1515,
               "fallHits": 0,
+              "fallError": 18.1343,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2181,8 +2257,9 @@ export const factorArchive={
             {
               "id": "consensus",
               "hits": 8,
-              "error": 9.2437,
+              "error": 9.2391,
               "fallHits": 0,
+              "fallError": 12.9966,
               "audit": {
                 "calls": 0,
                 "flat": 0,
@@ -2190,12 +2267,13 @@ export const factorArchive={
                 "upHits": 8,
                 "none": 0,
                 "minority": 3,
-                "peak": 0.17928832116788326
+                "peak": 0.17990386816205084
               },
               "better": 8
             }
           ],
           "falls": 3,
+          "fallHold": 5.8971,
           "usage": {
             "sp500": 11,
             "m2": 11,
@@ -2313,6 +2391,12 @@ export const factorArchive={
       "pairs": 3134,
       "from": "1990-01-02",
       "through": "2006-07-03"
+    },
+    "us10y": {
+      "used": 2504,
+      "pairs": 2478,
+      "from": "1990-01-02",
+      "through": "2000-01-03"
     }
   }
 };
