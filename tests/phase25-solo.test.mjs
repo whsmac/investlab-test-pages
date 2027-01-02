@@ -2962,3 +2962,39 @@ test('v3 preserves case dates across first maturity and excludes a changed outco
  assert.equal(run().length,0);
  assert.equal(m.get(receiptArchive+'.maturity'),prior);
 });
+import {caseChanges,caseChangeLabel} from '../src/phase25/input-changes.mjs';
+import {weakestCases} from '../src/phase25/input-depth.mjs';
+test('input comparisons follow exact intervals and indicator ids across changes in rank',()=>{
+ const a=['2022-01-03','2022-02-01','2022-03-02'],b=['2023-01-03','2023-02-01','2023-03-02'];
+ const before={...record,windowCheck:1,caseBalance:{n:2},caseWindows:[a,b],inputs:['sp500','us10y'],caseMasks:[1,3]};
+ const after={...before,date:'2026-03-05',caseWindows:[b,a],inputs:['us10y','sp500'],caseMasks:[3,2]};
+ assert.deepEqual(caseChanges(before,after),{retained:2,added:0,removed:0,common:2,lost:0,gained:0});
+ after.caseMasks=[2,3];
+ const c=caseChanges(before,after);
+ assert.equal(c.lost,1);
+ assert.equal(c.gained,1);
+ assert.match(caseChangeLabel(c),/같은 사례 2건/);
+ assert.equal(caseChanges({...before,windowCheck:undefined},after),undefined);
+ assert.equal(caseChanges(before,{...after,horizon:60}),undefined);
+});
+test('partial case warnings show only dated issue evidence, with latest tie first',()=>{
+ const r={...record,windowCheck:1,model:models.consensus,caseBalance:{n:20,up:10,down:10},
+  caseWindows:Array.from({length:20},(_,i)=>[String(2000+i)+'-01-03',String(2000+i)+'-02-01',String(2000+i)+'-03-01']),
+  inputs:['nasdaq100','us10y'],evidence:[{id:'nasdaq100'},{id:'us10y'}],comparisons:[20,12],caseMasks:[2**20-1,4095]};
+ assert.match(weakestCases(r),/1\/2개 · 해당 사례 8건 · 최근 2019-01-03/);
+ assert.equal(weakestCases({...r,windowCheck:undefined}),'');
+});
+test('extended final demand releases enter only eligible historical v3 windows after publication',()=>{
+ const periods=Object.values(consecutiveStudy).flat();
+ const direct=new Set(periods.flatMap(p=>Object.keys(p.direct)));
+ const reference=new Set(periods.flatMap(p=>Object.keys(p.reference)).filter(id=>!direct.has(id)));
+ assert.equal(direct.size,27);
+ assert.equal(reference.size,11);
+ for(const id of ['ppi_headline','ppi_core']){
+  assert.deepEqual(periods.map(p=>p.direct[id]??0),[11,1,0,0,2,0,0,0]);
+  for(const p of periods){
+   const x=p.latest[id];
+   if(x)assert.ok(x.date<x.published&&x.published<x.asOf&&x.source.startsWith('BLS WPUFD'));
+  }
+ }
+});

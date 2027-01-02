@@ -27,10 +27,19 @@ export function inputDepth(r){
  }
  return {n,minimum,partial,joint:jointCoverage(r.inputs,r.comparisons,r.caseMasks,n)};
 }
+export function weakestCases(r,d=inputDepth(r)){
+ if(!d?.joint||!d.partial.length||r.windowCheck===undefined||!Array.isArray(r.caseWindows)||r.caseWindows.length!==d.n)return '';
+ const sizes=r.caseWindows.map((_,i)=>r.caseMasks.filter(mask=>mask&(1<<i)).length);
+ const min=Math.min(...sizes);
+ const entries=r.caseWindows.filter((_,i)=>sizes[i]===min).sort((a,b)=>b[1].localeCompare(a[1]));
+ const [start,end]=entries[0];
+ return '비교 지표 최소 '+min+'/'+r.inputs.length+'개 · 해당 사례 '+entries.length+'건 · 최근 '+start+' ~ '+end;
+}
 export function depthText(r){
  const d=inputDepth(r);
  if(!d)return '';
- return '방향 가중 최소 '+d.minimum+'건 · '+(d.joint?[jointText(d.joint),gapText(d.joint)].filter(Boolean).join(' · ')+' · ':'')+(d.partial.length?'일부 사례에만 입력된 지표 '+d.partial.join(' · ')+' · 누락 사례는 중립 처리':'모든 지표가 '+d.n+'건 전부 비교 가능');
+ const weak=weakestCases(r,d);
+ return '방향 가중 최소 '+d.minimum+'건 · '+(d.joint?[jointText(d.joint),gapText(d.joint)].filter(Boolean).join(' · ')+' · ':'')+(d.partial.length?'일부 사례에만 입력된 지표 '+d.partial.join(' · ')+' · 누락 사례는 중립 처리'+(weak?' · '+weak:''):'모든 지표가 '+d.n+'건 전부 비교 가능');
 }
 
 // Diagnostic only. Do not disqualify a forecast or change any weights.

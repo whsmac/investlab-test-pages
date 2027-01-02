@@ -34,7 +34,9 @@ export const consecutiveStudy={
     "tga": 100,
     "fed_assets": 97,
     "sp500_forward_pe": 80,
-    "btc": 73
+    "btc": 73,
+    "ppi_headline": 11,
+    "ppi_core": 11
    },
    "reference": {
     "cpi_headline": 77,
@@ -55,9 +57,9 @@ export const consecutiveStudy={
     "sp500_forward_pe": 132,
     "btc": 133,
     "cdx_ig": 53,
+    "ppi_headline": 146,
+    "ppi_core": 146,
     "fed_target_range": 54,
-    "ppi_headline": 105,
-    "ppi_core": 105,
     "fear_greed": 111,
     "sofr": 108,
     "cdx_hy": 22,
@@ -223,6 +225,20 @@ export const consecutiveStudy={
      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
      "estimated": false,
      "asOf": "2026-11-30"
+    },
+    "ppi_headline": {
+     "date": "2026-08-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2026-09-10",
+     "asOf": "2026-10-02"
+    },
+    "ppi_core": {
+     "date": "2026-08-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2026-09-10",
+     "asOf": "2026-10-02"
     }
    },
    "nearest": {
@@ -382,6 +398,24 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2014-11-24"
     },
+    "ppi_headline": {
+     "date": "2026-07-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2026-08-13",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2026-09-03"
+    },
+    "ppi_core": {
+     "date": "2026-07-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2026-08-13",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2026-09-03"
+    },
     "fed_target_range": {
      "date": "2025-12-11",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -389,24 +423,6 @@ export const consecutiveStudy={
      "comparable": 6,
      "minimum": 15,
      "asOf": "2026-01-14"
-    },
-    "ppi_headline": {
-     "date": "2026-10-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2026-11-13",
-     "comparable": 10,
-     "minimum": 15,
-     "asOf": "2026-11-30"
-    },
-    "ppi_core": {
-     "date": "2026-10-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2026-11-13",
-     "comparable": 10,
-     "minimum": 15,
-     "asOf": "2026-11-30"
     },
     "fear_greed": {
      "date": "2026-11-29",
@@ -583,7 +599,9 @@ export const consecutiveStudy={
      "tga": 100,
      "fed_assets": 97,
      "sp500_forward_pe": 80,
-     "btc": 73
+     "btc": 73,
+     "ppi_headline": 11,
+     "ppi_core": 11
     },
     "reference": {
      "cpi_headline": 74,
@@ -604,9 +622,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 131,
      "btc": 132,
      "cdx_ig": 53,
+     "ppi_headline": 145,
+     "ppi_core": 145,
      "fed_target_range": 53,
-     "ppi_headline": 104,
-     "ppi_core": 104,
      "fear_greed": 110,
      "sofr": 107,
      "cdx_hy": 22,
@@ -806,7 +824,9 @@ export const consecutiveStudy={
      "tga": 98,
      "fed_assets": 95,
      "sp500_forward_pe": 78,
-     "btc": 72
+     "btc": 72,
+     "ppi_headline": 11,
+     "ppi_core": 11
     },
     "reference": {
      "margin_debt": 66,
@@ -826,9 +846,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 126,
      "btc": 126,
      "cdx_ig": 52,
+     "ppi_headline": 139,
+     "ppi_core": 139,
      "fed_target_range": 50,
-     "ppi_headline": 99,
-     "ppi_core": 99,
      "fear_greed": 105,
      "sofr": 102,
      "cdx_hy": 20,
@@ -857,7 +877,7 @@ export const consecutiveStudy={
    "up": 98,
    "falls": 39,
    "fallHits": 0,
-   "error": 8.752,
+   "error": 8.7521,
    "hold": 8.9672,
    "direct": {
     "nasdaq100": 137,
@@ -884,7 +904,9 @@ export const consecutiveStudy={
     "tga": 31,
     "fed_assets": 27,
     "sp500_forward_pe": 17,
-    "btc": 16
+    "btc": 16,
+    "ppi_headline": 1,
+    "ppi_core": 1
    },
    "reference": {
     "dow": 2,
@@ -906,9 +928,9 @@ export const consecutiveStudy={
     "sp500_forward_pe": 53,
     "btc": 52,
     "cdx_ig": 19,
+    "ppi_headline": 51,
+    "ppi_core": 51,
     "fed_target_range": 16,
-    "ppi_headline": 35,
-    "ppi_core": 35,
     "fear_greed": 37,
     "sofr": 35,
     "cdx_hy": 8,
@@ -1074,6 +1096,20 @@ export const consecutiveStudy={
      "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
      "estimated": false,
      "asOf": "2026-10-02"
+    },
+    "ppi_headline": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-07-16",
+     "asOf": "2025-07-24"
+    },
+    "ppi_core": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-07-16",
+     "asOf": "2025-07-24"
     }
    },
    "nearest": {
@@ -1241,6 +1277,24 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2016-04-04"
     },
+    "ppi_headline": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 13,
+     "minimum": 15,
+     "asOf": "2025-01-30"
+    },
+    "ppi_core": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 13,
+     "minimum": 15,
+     "asOf": "2025-01-30"
+    },
     "fed_target_range": {
      "date": "2025-12-11",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -1248,24 +1302,6 @@ export const consecutiveStudy={
      "comparable": 5,
      "minimum": 15,
      "asOf": "2026-01-14"
-    },
-    "ppi_headline": {
-     "date": "2025-06-30",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2025-07-16",
-     "comparable": 9,
-     "minimum": 15,
-     "asOf": "2025-07-24"
-    },
-    "ppi_core": {
-     "date": "2025-06-30",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2025-07-16",
-     "comparable": 9,
-     "minimum": 15,
-     "asOf": "2025-07-24"
     },
     "fear_greed": {
      "date": "2026-10-01",
@@ -1366,7 +1402,7 @@ export const consecutiveStudy={
      {
       "id": "consensus",
       "hits": 90,
-      "error": 8.1223,
+      "error": 8.1224,
       "fallHits": 0
      },
      {
@@ -1442,7 +1478,9 @@ export const consecutiveStudy={
      "tga": 31,
      "fed_assets": 27,
      "sp500_forward_pe": 17,
-     "btc": 16
+     "btc": 16,
+     "ppi_headline": 1,
+     "ppi_core": 1
     },
     "reference": {
      "dow": 1,
@@ -1464,9 +1502,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 53,
      "btc": 52,
      "cdx_ig": 19,
+     "ppi_headline": 51,
+     "ppi_core": 51,
      "fed_target_range": 16,
-     "ppi_headline": 35,
-     "ppi_core": 35,
      "fear_greed": 37,
      "sofr": 35,
      "cdx_hy": 8,
@@ -1510,7 +1548,7 @@ export const consecutiveStudy={
      {
       "id": "consensus",
       "hits": 67,
-      "error": 6.4637,
+      "error": 6.4639,
       "fallHits": 0,
       "available": 137
      },
@@ -1666,7 +1704,9 @@ export const consecutiveStudy={
      "tga": 31,
      "fed_assets": 27,
      "sp500_forward_pe": 17,
-     "btc": 16
+     "btc": 16,
+     "ppi_headline": 1,
+     "ppi_core": 1
     },
     "reference": {
      "margin_debt": 18,
@@ -1686,9 +1726,9 @@ export const consecutiveStudy={
      "cpi_headline": 14,
      "cpi_core": 14,
      "cdx_ig": 19,
+     "ppi_headline": 50,
+     "ppi_core": 50,
      "fed_target_range": 15,
-     "ppi_headline": 34,
-     "ppi_core": 34,
      "fear_greed": 36,
      "sofr": 34,
      "cdx_hy": 7,
@@ -1766,10 +1806,10 @@ export const consecutiveStudy={
     "sp500_forward_pe": 31,
     "btc": 30,
     "cdx_ig": 10,
+    "ppi_headline": 25,
+    "ppi_core": 25,
     "fed_target_range": 9,
     "sofr": 17,
-    "ppi_headline": 16,
-    "ppi_core": 16,
     "fear_greed": 18,
     "cdx_hy": 4,
     "nand_price": 8,
@@ -2101,6 +2141,24 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2016-01-06"
     },
+    "ppi_headline": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-07-16",
+     "comparable": 13,
+     "minimum": 15,
+     "asOf": "2025-07-24"
+    },
+    "ppi_core": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-07-16",
+     "comparable": 13,
+     "minimum": 15,
+     "asOf": "2025-07-24"
+    },
     "fed_target_range": {
      "date": "2025-12-11",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -2116,24 +2174,6 @@ export const consecutiveStudy={
      "comparable": 8,
      "minimum": 15,
      "asOf": "2026-01-14"
-    },
-    "ppi_headline": {
-     "date": "2026-05-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2026-06-11",
-     "comparable": 7,
-     "minimum": 15,
-     "asOf": "2026-07-09"
-    },
-    "ppi_core": {
-     "date": "2026-05-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2026-06-11",
-     "comparable": 7,
-     "minimum": 15,
-     "asOf": "2026-07-09"
     },
     "fear_greed": {
      "date": "2026-01-13",
@@ -2324,10 +2364,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 31,
      "btc": 30,
      "cdx_ig": 10,
+     "ppi_headline": 25,
+     "ppi_core": 25,
      "fed_target_range": 9,
      "sofr": 17,
-     "ppi_headline": 16,
-     "ppi_core": 16,
      "fear_greed": 18,
      "cdx_hy": 4,
      "nand_price": 8,
@@ -2546,10 +2586,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 30,
      "btc": 29,
      "cdx_ig": 10,
+     "ppi_headline": 24,
+     "ppi_core": 24,
      "fed_target_range": 8,
      "sofr": 16,
-     "ppi_headline": 15,
-     "ppi_core": 15,
      "fear_greed": 17,
      "cdx_hy": 3,
      "nand_price": 8,
@@ -2626,10 +2666,10 @@ export const consecutiveStudy={
     "sp500_forward_pe": 18,
     "btc": 17,
     "cdx_ig": 5,
+    "ppi_headline": 12,
+    "ppi_core": 12,
     "fed_target_range": 6,
     "sofr": 9,
-    "ppi_headline": 7,
-    "ppi_core": 7,
     "fear_greed": 9,
     "cdx_hy": 2,
     "cnn_fear_greed": 6,
@@ -2964,6 +3004,24 @@ export const consecutiveStudy={
      "minimum": 10,
      "asOf": "2015-07-16"
     },
+    "ppi_headline": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 8,
+     "minimum": 13,
+     "asOf": "2025-01-30"
+    },
+    "ppi_core": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 8,
+     "minimum": 13,
+     "asOf": "2025-01-30"
+    },
     "fed_target_range": {
      "date": "2020-03-16",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -2977,24 +3035,6 @@ export const consecutiveStudy={
      "source": "NY Fed SOFR via FRED",
      "estimated": false,
      "comparable": 5,
-     "minimum": 13,
-     "asOf": "2025-01-30"
-    },
-    "ppi_headline": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 6,
-     "minimum": 13,
-     "asOf": "2025-01-30"
-    },
-    "ppi_core": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 6,
      "minimum": 13,
      "asOf": "2025-01-30"
     },
@@ -3187,10 +3227,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 18,
      "btc": 17,
      "cdx_ig": 5,
+     "ppi_headline": 12,
+     "ppi_core": 12,
      "fed_target_range": 6,
      "sofr": 9,
-     "ppi_headline": 7,
-     "ppi_core": 7,
      "fear_greed": 9,
      "cdx_hy": 2,
      "cnn_fear_greed": 6,
@@ -3410,10 +3450,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 17,
      "btc": 16,
      "cdx_ig": 5,
+     "ppi_headline": 11,
+     "ppi_core": 11,
      "fed_target_range": 5,
      "sofr": 8,
-     "ppi_headline": 6,
-     "ppi_core": 6,
      "fear_greed": 8,
      "cdx_hy": 1,
      "cnn_fear_greed": 6,
@@ -3470,7 +3510,9 @@ export const consecutiveStudy={
     "bank_reserves": 58,
     "tga": 58,
     "btc": 37,
-    "sp500_forward_pe": 44
+    "sp500_forward_pe": 44,
+    "ppi_headline": 2,
+    "ppi_core": 2
    },
    "reference": {
     "cpi_headline": 83,
@@ -3491,9 +3533,9 @@ export const consecutiveStudy={
     "sp500_forward_pe": 167,
     "btc": 168,
     "cdx_ig": 53,
+    "ppi_headline": 154,
+    "ppi_core": 154,
     "fed_target_range": 53,
-    "ppi_headline": 104,
-    "ppi_core": 104,
     "fear_greed": 110,
     "sofr": 107,
     "cdx_hy": 22,
@@ -3659,6 +3701,20 @@ export const consecutiveStudy={
      "estimated": true,
      "published": "2026-06-01",
      "asOf": "2026-06-09"
+    },
+    "ppi_headline": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-07-16",
+     "asOf": "2025-07-24"
+    },
+    "ppi_core": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-07-16",
+     "asOf": "2025-07-24"
     }
    },
    "nearest": {
@@ -3818,6 +3874,24 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2016-03-04"
     },
+    "ppi_headline": {
+     "date": "2026-02-28",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2026-03-18",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2026-04-13"
+    },
+    "ppi_core": {
+     "date": "2026-02-28",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2026-03-18",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2026-04-13"
+    },
     "fed_target_range": {
      "date": "2025-12-11",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -3825,24 +3899,6 @@ export const consecutiveStudy={
      "comparable": 5,
      "minimum": 15,
      "asOf": "2025-12-15"
-    },
-    "ppi_headline": {
-     "date": "2025-06-30",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2025-07-16",
-     "comparable": 10,
-     "minimum": 15,
-     "asOf": "2025-07-24"
-    },
-    "ppi_core": {
-     "date": "2025-06-30",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2025-07-16",
-     "comparable": 10,
-     "minimum": 15,
-     "asOf": "2025-07-24"
     },
     "fear_greed": {
      "date": "2026-11-29",
@@ -4019,7 +4075,9 @@ export const consecutiveStudy={
      "bank_reserves": 58,
      "tga": 58,
      "btc": 37,
-     "sp500_forward_pe": 44
+     "sp500_forward_pe": 44,
+     "ppi_headline": 2,
+     "ppi_core": 2
     },
     "reference": {
      "cpi_headline": 81,
@@ -4040,9 +4098,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 166,
      "btc": 167,
      "cdx_ig": 53,
+     "ppi_headline": 154,
+     "ppi_core": 154,
      "fed_target_range": 53,
-     "ppi_headline": 104,
-     "ppi_core": 104,
      "fear_greed": 110,
      "sofr": 107,
      "cdx_hy": 22,
@@ -4242,7 +4300,9 @@ export const consecutiveStudy={
      "bank_reserves": 58,
      "tga": 58,
      "btc": 37,
-     "sp500_forward_pe": 44
+     "sp500_forward_pe": 44,
+     "ppi_headline": 2,
+     "ppi_core": 2
     },
     "reference": {
      "margin_debt": 72,
@@ -4262,9 +4322,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 161,
      "btc": 162,
      "cdx_ig": 52,
+     "ppi_headline": 149,
+     "ppi_core": 149,
      "fed_target_range": 50,
-     "ppi_headline": 100,
-     "ppi_core": 100,
      "fear_greed": 106,
      "sofr": 103,
      "cdx_hy": 20,
@@ -4341,9 +4401,9 @@ export const consecutiveStudy={
     "sp500_forward_pe": 60,
     "btc": 61,
     "cdx_ig": 19,
+    "ppi_headline": 52,
+    "ppi_core": 52,
     "fed_target_range": 16,
-    "ppi_headline": 35,
-    "ppi_core": 35,
     "fear_greed": 37,
     "sofr": 35,
     "cdx_hy": 8,
@@ -4668,29 +4728,29 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2016-04-04"
     },
+    "ppi_headline": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-07-16",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2025-07-24"
+    },
+    "ppi_core": {
+     "date": "2025-06-30",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-07-16",
+     "comparable": 14,
+     "minimum": 15,
+     "asOf": "2025-07-24"
+    },
     "fed_target_range": {
      "date": "2024-12-19",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
      "estimated": false,
      "comparable": 4,
-     "minimum": 15,
-     "asOf": "2025-01-30"
-    },
-    "ppi_headline": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 9,
-     "minimum": 15,
-     "asOf": "2025-01-30"
-    },
-    "ppi_core": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 9,
      "minimum": 15,
      "asOf": "2025-01-30"
     },
@@ -4890,9 +4950,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 60,
      "btc": 61,
      "cdx_ig": 19,
+     "ppi_headline": 52,
+     "ppi_core": 52,
      "fed_target_range": 16,
-     "ppi_headline": 35,
-     "ppi_core": 35,
      "fear_greed": 37,
      "sofr": 35,
      "cdx_hy": 8,
@@ -5112,9 +5172,9 @@ export const consecutiveStudy={
      "sp500_forward_pe": 59,
      "btc": 60,
      "cdx_ig": 19,
+     "ppi_headline": 51,
+     "ppi_core": 51,
      "fed_target_range": 15,
-     "ppi_headline": 34,
-     "ppi_core": 34,
      "fear_greed": 36,
      "sofr": 34,
      "cdx_hy": 7,
@@ -5192,10 +5252,10 @@ export const consecutiveStudy={
     "sp500_forward_pe": 30,
     "btc": 31,
     "cdx_ig": 10,
+    "ppi_headline": 25,
+    "ppi_core": 25,
     "fed_target_range": 9,
     "sofr": 17,
-    "ppi_headline": 16,
-    "ppi_core": 16,
     "fear_greed": 18,
     "cdx_hy": 4,
     "nand_price": 8,
@@ -5527,6 +5587,24 @@ export const consecutiveStudy={
      "minimum": 15,
      "asOf": "2016-01-06"
     },
+    "ppi_headline": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 12,
+     "minimum": 15,
+     "asOf": "2025-01-30"
+    },
+    "ppi_core": {
+     "date": "2024-12-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2025-01-14",
+     "comparable": 12,
+     "minimum": 15,
+     "asOf": "2025-01-30"
+    },
     "fed_target_range": {
      "date": "2024-12-19",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -5539,24 +5617,6 @@ export const consecutiveStudy={
      "date": "2026-07-08",
      "source": "NY Fed SOFR via FRED",
      "estimated": false,
-     "comparable": 7,
-     "minimum": 15,
-     "asOf": "2026-07-09"
-    },
-    "ppi_headline": {
-     "date": "2026-05-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2026-06-11",
-     "comparable": 7,
-     "minimum": 15,
-     "asOf": "2026-07-09"
-    },
-    "ppi_core": {
-     "date": "2026-05-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2026-06-11",
      "comparable": 7,
      "minimum": 15,
      "asOf": "2026-07-09"
@@ -5750,10 +5810,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 30,
      "btc": 31,
      "cdx_ig": 10,
+     "ppi_headline": 25,
+     "ppi_core": 25,
      "fed_target_range": 9,
      "sofr": 17,
-     "ppi_headline": 16,
-     "ppi_core": 16,
      "fear_greed": 18,
      "cdx_hy": 4,
      "nand_price": 8,
@@ -5971,10 +6031,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 29,
      "btc": 30,
      "cdx_ig": 10,
+     "ppi_headline": 24,
+     "ppi_core": 24,
      "fed_target_range": 8,
      "sofr": 16,
-     "ppi_headline": 15,
-     "ppi_core": 15,
      "fear_greed": 17,
      "cdx_hy": 3,
      "nand_price": 8,
@@ -6050,10 +6110,10 @@ export const consecutiveStudy={
     "sp500_forward_pe": 18,
     "btc": 17,
     "cdx_ig": 5,
+    "ppi_headline": 12,
+    "ppi_core": 12,
     "fed_target_range": 6,
     "sofr": 9,
-    "ppi_headline": 7,
-    "ppi_core": 7,
     "fear_greed": 9,
     "cdx_hy": 2,
     "cnn_fear_greed": 6,
@@ -6380,6 +6440,24 @@ export const consecutiveStudy={
      "minimum": 10,
      "asOf": "2015-07-16"
     },
+    "ppi_headline": {
+     "date": "2023-12-31",
+     "source": "BLS WPUFD4",
+     "estimated": false,
+     "published": "2024-01-12",
+     "comparable": 7,
+     "minimum": 12,
+     "asOf": "2024-02-14"
+    },
+    "ppi_core": {
+     "date": "2023-12-31",
+     "source": "BLS WPUFD49104 대안",
+     "estimated": false,
+     "published": "2024-01-12",
+     "comparable": 7,
+     "minimum": 12,
+     "asOf": "2024-02-14"
+    },
     "fed_target_range": {
      "date": "2025-12-11",
      "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
@@ -6395,24 +6473,6 @@ export const consecutiveStudy={
      "comparable": 6,
      "minimum": 14,
      "asOf": "2026-01-14"
-    },
-    "ppi_headline": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD4",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 5,
-     "minimum": 13,
-     "asOf": "2025-01-30"
-    },
-    "ppi_core": {
-     "date": "2024-12-31",
-     "source": "BLS WPUFD49104 대안",
-     "estimated": false,
-     "published": "2025-01-14",
-     "comparable": 5,
-     "minimum": 13,
-     "asOf": "2025-01-30"
     },
     "fear_greed": {
      "date": "2026-01-13",
@@ -6602,10 +6662,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 18,
      "btc": 17,
      "cdx_ig": 5,
+     "ppi_headline": 12,
+     "ppi_core": 12,
      "fed_target_range": 6,
      "sofr": 9,
-     "ppi_headline": 7,
-     "ppi_core": 7,
      "fear_greed": 9,
      "cdx_hy": 2,
      "cnn_fear_greed": 6,
@@ -6825,10 +6885,10 @@ export const consecutiveStudy={
      "sp500_forward_pe": 17,
      "btc": 16,
      "cdx_ig": 5,
+     "ppi_headline": 11,
+     "ppi_core": 11,
      "fed_target_range": 5,
      "sofr": 8,
-     "ppi_headline": 6,
-     "ppi_core": 6,
      "fear_greed": 8,
      "cdx_hy": 1,
      "cnn_fear_greed": 6,

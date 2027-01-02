@@ -1,5 +1,5 @@
 import {annualComparison,annualNoticeText,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
-import {depthText,inputDepth,jointShort} from './input-depth.mjs';
+import {depthText,inputDepth,jointShort,weakestCases} from './input-depth.mjs';
 import {weightLabel,weightWarning} from './weighted-cases.mjs';
 import {blockText,blockWarning} from './block-rank.mjs';
 import {startText,startWarning} from './start-risk.mjs';
@@ -621,6 +621,8 @@ export function render(root,market){
     if(r.windowCheck!==undefined&&Array.isArray(r.caseWindows)&&r.caseWindows.length===r.caseBalance?.n&&Array.isArray(r.caseMasks)){
      const windows=fold(audit,'유사사례별 직접 비교 지표 · '+r.caseWindows.length+'건');
      el(windows,'small','현재 패턴 '+r.queryStart+' ~ '+r.date+' · 발행 당시 비교 순서 · 이후 종가는 패턴 비교에서 제외');
+     const minimum=weakestCases(r);
+     if(minimum)el(windows,'strong',minimum);
      for(const [i,[start,end,outcome]] of r.caseWindows.entries()){
       const labels=trackerDefinitions.filter(d=>{
        const j=r.inputs.indexOf(d.id);

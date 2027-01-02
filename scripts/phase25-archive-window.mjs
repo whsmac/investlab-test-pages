@@ -22,7 +22,7 @@ import {breadthSummary} from '../src/phase25/input-breadth.mjs';
 import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
-import {historicalReaders,replayConsensus,releaseMoney,agreedAssets} from './phase25-extended-consensus.mjs';
+import {monthlyPairs,historicalReaders,replayConsensus,releaseMoney,agreedAssets} from './phase25-extended-consensus.mjs';
 import {esPairs,nqPairs} from './phase25-tff-pairs.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
@@ -103,6 +103,10 @@ const rotate=process.argv[4]==='--shifted-calendars';
 const consecutive=process.argv[4]==="--consecutive";
 const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
 const reuse=process.argv[4]==="--case-reuse";
+if(consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
+ const inputs=readFileSync(process.argv[3]+'/ppi315/'+id+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','));
+ readers.set(id,monthlyPairs(inputs,label));
+}
 const calendar=reuse||consecutive||rotate||process.argv[4]==='--common-calendar';
 const early=calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';

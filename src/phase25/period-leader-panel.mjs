@@ -185,12 +185,24 @@ function showConsecutive(panel,symbol,asOf){
  if(!series?.every(p=>p.asOf===asOf))return;
  const detail=fold(panel,'기간별 연속 만기 · 겹치지 않는 구간 모의평가');
  el(detail,'small',asOf+'부터 각 기간만큼 거슬러 평가 · 연 1회 표본 포함 · 기간 간 합산 및 실제 성과 반영 제외');
+ const combined=Object.values(consecutiveStudy).flat();
+ const ids=trackerDefinitions.map(d=>d.id);
+ const direct=ids.filter(id=>combined.some(p=>p.direct[id]));
+ const reference=ids.filter(id=>!direct.includes(id)&&combined.some(p=>p.reference[id]));
+ el(detail,'strong','두 지수·전 기간 누적 · 직접 '+direct.length+'종 · 참고 전용 '+reference.length+'종 · 보류 '+(ids.length-direct.length-reference.length)+'종');
+ el(detail,'small','2014년 1월부터 미국 최종수요 PPI와 식품·에너지 제외 대안의 전년동월비를 비교합니다. BLS 발표 목록 재게시와 FRED 빈티지 날짜를 대조했습니다. 수정된 보고 지수로 계산한 사후 추정이며 실제 발행과 구분합니다.');
  showPpi(detail);
  showCpi(detail);
  for(const p of series){
   const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
   el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
   el(term,'small',p.first+' ~ '+p.last+' · 산출 보류 '+(p.scheduled-p.n)+'건 · 1.5 및 보관 지수 보고 종가');
+  for(const [id,label] of [['ppi_headline','전체 PPI'],['ppi_core','근원 PPI 대안']]){
+   const d=p.direct[id]??0,r=p.reference[id]??0;
+   const last=p.latest[id];
+   el(term,'small',label+' · 직접 '+d+'건 · 참고 '+r+'건 · 보류 '+(p.n-d-r)+'건'+
+    (last?' · 최근 직접 '+last.asOf+' 기준 · '+last.source+' '+last.date+' 관측 · '+last.published+' 발표':' · 최소 비교 건수 미달'));
+  }
   const usage=caseStudy[symbol]?.find(v=>v.h===p.h&&v.asOf===asOf&&v.n===p.n);
   if(usage){
    const trace=fold(term,'v3 과거 사례 사용 · 중복 제외 '+usage.distinct+'건');
