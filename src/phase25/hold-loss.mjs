@@ -20,3 +20,12 @@ export function lossText(g){
  return '종가 유지보다 오차가 큰 전망 '+g.count+'/'+g.n+'건 · 최장 연속 '+g.longest+'건 · 최근 연속 '+g.current+'건'+
   (g.start?' ('+g.start+' 기준 → '+g.latest.date+' 만기)':'');
 }
+
+// Positive even for the closest of three forecasts means all three lost.
+// A tie with the unchanged close must not trigger an alert.
+export function jointLoss(base,actual,forecasts){
+ if(forecasts.length!==3||![base,actual,...forecasts].every(x=>Number.isFinite(x)&&x>0))throw Error('세 모델 전망·종가 확인');
+ const hold=Math.abs(base-actual);
+ const best=Math.min(...forecasts.map(p=>Math.abs(p-actual)));
+ return {lost:best>hold,excess:100*(best-hold)/actual,hold:100*hold/actual};
+}

@@ -1,5 +1,6 @@
+import {jointLoss} from './hold-loss.mjs';
 import {confirmationCost,firstCrossing,crossingStats} from './floor-study.mjs';
-import {lateIssue,evaluate} from './records.mjs';
+import {lateIssue,evaluate,maturityDay} from './records.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 
 // Input is the first-issue archive returned by readIssues. Old records have
@@ -27,9 +28,11 @@ export function spreadOutcome({peers},receipts){
  const first=matched[0];
  if(!first||matched.some(v=>v?.status!=='일치'||v.date!==first.date||v.close!==first.close))return null;
  const {date,close}=first;
+ if(!Number.isFinite(close)||close<=0||peers.some(r=>horizons.includes(r.horizon)&&maturityDay(r)!==date))return null;
+ const comparison=jointLoss(peers[0].values[0],close,peers.map(p=>p.values.at(-1)));
  const position=close<peers[0].values.at(-1)?'최저 전망 미만':
   close>peers[2].values.at(-1)?'최고 전망 초과':'전망 범위 내';
- return {date,close,position};
+ return {date,close,position,comparison};
 }
 
 // Group by the frozen batch, not by today's ranking. Count one result per
@@ -68,10 +71,11 @@ export function rangeSummary(ranges){
  for(const range of ranges){
   const {record:r,side,date}=range;
   const key=r.symbol+'-'+r.horizon;
-  if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,total:0,below:0,inside:0,above:0,allUp:0,missed:0});
+  if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,total:0,below:0,inside:0,above:0,allUp:0,missed:0,jointLosses:0});
   const group=groups.get(key);
   if(group.through&&r.date<group.through)continue;
   const {up,missed,change}=jointRise(range);
+  if(range.comparison?.lost)group.jointLosses++;
   if(up)group.allUp++;
   if(missed){
    group.missed++;

@@ -47,6 +47,17 @@ export const archiveWindow={
    "n": 446
   }
  },
+ "srfStats": {
+  "accepted": 278,
+  "incomplete": 1,
+  "conflict": 26,
+  "verified": 111,
+  "exercise": 3,
+  "from": "2025-09-25",
+  "through": "2026-12-29",
+  "earlier": 44,
+  "pairs": 253
+ },
  "NDX": {
   "20": {
    "nearest": {
@@ -57,7 +68,8 @@ export const archiveWindow={
    "monthlyUses": 5,
    "coverage": {
     "dram_price": 32,
-    "nand_price": 19
+    "nand_price": 19,
+    "srf": 14
    },
    "pooledStats": {
     "evidence": {
@@ -576,7 +588,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
-    "nand_price": 6
+    "nand_price": 6,
+    "srf": 5
    },
    "pooledStats": {
     "evidence": {
@@ -1085,7 +1098,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
-    "nand_price": 3
+    "nand_price": 3,
+    "srf": 2
    },
    "pooledStats": {
     "evidence": {
@@ -1486,7 +1500,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 2,
-    "nand_price": 1
+    "nand_price": 1,
+    "srf": 1
    },
    "pooledStats": {
     "evidence": {
@@ -1859,7 +1874,8 @@ export const archiveWindow={
    "monthlyUses": 1,
    "coverage": {
     "dram_price": 32,
-    "nand_price": 19
+    "nand_price": 19,
+    "srf": 14
    },
    "pooledStats": {
     "evidence": {
@@ -2378,7 +2394,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
-    "nand_price": 6
+    "nand_price": 6,
+    "srf": 5
    },
    "pooledStats": {
     "evidence": {
@@ -2887,7 +2904,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
-    "nand_price": 3
+    "nand_price": 3,
+    "srf": 2
    },
    "pooledStats": {
     "evidence": {
@@ -3288,7 +3306,8 @@ export const archiveWindow={
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 2,
-    "nand_price": 1
+    "nand_price": 1,
+    "srf": 1
    },
    "pooledStats": {
     "evidence": {

@@ -909,6 +909,7 @@ export const study={
    {
     "h": 20,
     "n": 24,
+    "jointLosses": 10,
     "hold": 3.1846,
     "scores": [
      {
@@ -931,6 +932,7 @@ export const study={
    {
     "h": 60,
     "n": 7,
+    "jointLosses": 1,
     "hold": 7.0192,
     "scores": [
      {
@@ -953,6 +955,7 @@ export const study={
    {
     "h": 120,
     "n": 4,
+    "jointLosses": 1,
     "hold": 9.4071,
     "scores": [
      {
@@ -975,6 +978,7 @@ export const study={
    {
     "h": 240,
     "n": 2,
+    "jointLosses": 1,
     "hold": 11.8958,
     "scores": [
      {
@@ -999,6 +1003,7 @@ export const study={
    {
     "h": 20,
     "n": 27,
+    "jointLosses": 11,
     "hold": 2.4096,
     "scores": [
      {
@@ -1021,6 +1026,7 @@ export const study={
    {
     "h": 60,
     "n": 8,
+    "jointLosses": 3,
     "hold": 5.0264,
     "scores": [
      {
@@ -1043,6 +1049,7 @@ export const study={
    {
     "h": 120,
     "n": 3,
+    "jointLosses": 1,
     "hold": 6.1145,
     "scores": [
      {
@@ -1065,6 +1072,7 @@ export const study={
    {
     "h": 240,
     "n": 2,
+    "jointLosses": 0,
     "hold": 9.3318,
     "scores": [
      {

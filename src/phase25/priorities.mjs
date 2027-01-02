@@ -25,7 +25,7 @@ import {el,fold,fmt} from './ui.mjs';
 // Retrospective coverage only. Live issuance uses the current modelRoles.
 const archiveGaps={
  on_rrp:'낙찰액과 잔액 정의 차이',
- srf:'정규 사용액과 시험 거래 구분 미확인',
+ srf:'시험 제외 추정 이력의 과거 비교 사례 부족',
  cdx_ig:'계약별 이력은 2016년 4월까지 · 최근 평가기간 시세 부족',
  cdx_hy:'계약별 중간 가격은 2020년 8월까지 · 최근 평가기간 시세 부족',
  retail_buying:'개인 순매수의 동일 기준 추정 이력 부족',
@@ -97,6 +97,22 @@ export function priorities(host,market,symbol){
     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
    }
   }
+  const repo=panel(section,'srf-history','스탠딩 레포 · 시험 거래 제외 추정');
+  const ops=archiveWindow.srfStats;
+  el(repo,'p',ops.from+' ~ '+ops.through+' · '+ops.accepted+'일 · 연속 '+ops.pairs+'쌍');
+  el(repo,'small','평가 기준일 '+720/h+'건 중 방향 추정 가능 '+coverage.srf+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency.srf??0)+'건');
+  el(repo,'small','뉴욕 연준 익일물 보고액 재게시 · 두 회차와 담보별 합계 확인 · 타 자료 합계 및 횟수 일치 '+ops.verified+'일, 불일치 '+ops.conflict+'일 제외 · 추가 보류 '+ops.incomplete+'일');
+  el(repo,'small','2025-10-08 · 11-05 · 2026-05-27 시험 거래 제외 · 다음 거래일에만 방향 적용 · 최초 공개판과 정규 거래 분류의 완전성 미확인으로 실제 발행 제외');
+  for(const [name,url] of [
+   ['2025년 10월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251002'],
+   ['2025년 11월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251031'],
+   ['2026년 5월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_260506'],
+   ['2025년 거래별 자료','https://api.github.com/repos/sleep2117/macro_strategy/git/blobs/b178ceb073571bd5a56d0a916e12c689f71f6972'],
+   ['2026년 11월 대조','https://api.github.com/repos/glwxt/8799/git/blobs/22ed65b728b952516e1b3a7632a755c15b60f106'],
+   ['분류 자료','https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/e9b4538bd5812bac71fc64ebf5889620357534b3'],
+   ['익일물 대조','https://api.github.com/repos/HRLoveFun/USDFundingFlows/git/blobs/190ce2df1d6225b7cd2a8f386511f12d2d616724']]){
+   const link=el(repo,'a',name+' ↗ ');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  }
   const chips=panel(section,'chip-pairs','DRAM·NAND 현물 호가 대조 · '+periodLabel(h));
   for(const [id,label] of [['dram_price','DDR5 16Gb 4800/5600 · 18:10 일별 및 월별'],['nand_price','512Gb TLC 웨이퍼 · 주간']]){
    const v=archiveWindow.chipStats[id];
@@ -150,7 +166,7 @@ export function priorities(host,market,symbol){
     const skipped=panel(section,'archive-held','지표 보강 · 직접 입력 제외 '+rest.length+'개 사유');
     for(const d of rest){
      const reason=archiveGaps[d.id];
-     const reference=['sp500_growth_margin','dram_price'].includes(d.id);
+     const reference=['srf','sp500_growth_margin','dram_price'].includes(d.id);
      el(skipped,'p',d.label+' · '+(reference?'참고':'보류')+' · '+
       (reason??(n?'해당 기간의 산출 표본에서 비교 가능한 관측 쌍 부족':'해당 기간에 산출된 전망 없음')));
     }
@@ -234,6 +250,7 @@ export function priorities(host,market,symbol){
  el(matched,'small','사후 모의 · 세 후보의 시작일·만기일·보고 종가가 모두 같은 구간만 비교합니다. 전체 평가 표본으로 매긴 순위와 결과가 다를 수 있습니다.');
  if(common.n){
   el(matched,'p','종가 유지 평균 절대백분율오차 '+fmt(common.hold)+'%');
+  el(matched,'p','세 후보 모두 종가 유지보다 오차가 큰 구간 '+common.jointLosses+'/'+common.n+'건');
   for(const {id,hits,error} of common.scores){
    const gap=error-common.hold;
    el(matched,'p',models[id]+' · 방향 '+hits+'/'+common.n+' ('+fmt(100*hits/common.n)+'%) · 오차 '+fmt(error)+'% · 종가 유지 대비 '+(gap>0?'+':'')+gap.toFixed(3)+'%p');

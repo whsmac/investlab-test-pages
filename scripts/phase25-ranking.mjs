@@ -28,7 +28,7 @@ const ranking=researchIds.map(id=>{
  return {id,score:round(score),stats};
 }).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
 const shown=ranking.slice(0,3).map(r=>r.id);
-const common=Object.fromEntries(['NDX','SPX'].map(symbol=>[symbol,horizons.map(h=>commonSample(results[symbol],shown,h))]));
+const common=Object.fromEntries(['NDX','SPX'].map(symbol=>[symbol,horizons.map(h=>commonSample(results[symbol],shown,h,true))]));
 // Rolling origins can overlap. Count up days only on each model's own sample.
 function diagnostics(h){
  return Object.fromEntries(Object.entries(rolling).map(([symbol,rows])=>[symbol,

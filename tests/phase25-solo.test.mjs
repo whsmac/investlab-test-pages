@@ -1180,3 +1180,57 @@ test('loss runs stop at ties and overlapping issues cannot trigger the two-matur
  assert.equal(g.longest,1);
  assert.throws(()=>holdLoss([sample,sample]));
 });
+
+import {srfHistory} from '../scripts/phase25-srf-history.mjs';
+test('SRF excludes tests, missing rounds and conflicts before pairing sessions',()=>{
+ const days=['2026-05-26','2026-05-27','2026-05-28','2026-05-29'];
+ const amount=(regular,test=0)=>({accepted_amount_usd_bn:regular+test,alert_eligible_accepted_amount_usd_bn:regular});
+ const observations=days.map((date,i)=>{
+  const test=i===1?.1:0;
+  return {date,classification_complete:true,technical_exercise:false,has_technical_exercise:i===1,
+   operation_count:i===1?3:2,exercise_operation_count:i===1?1:0,exercise_accepted_amount_usd_bn:test,
+   released_at:date+'T17:46:00Z',...amount(0,test),breakdown:{treasury:amount(0,test),agency_debt:amount(0),agency_mbs:amount(0)}};
+ });
+ const run=(checks=[])=>srfHistory({observations,metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'}},checks,days,days.at(-1));
+ assert.equal(run().stats.pairs,2);
+ assert.deepEqual(run().read(days[2]).signs,[0]);
+ assert.equal(run().read(days[1]),undefined);
+ assert.equal(run([{operationType:'Repo',term:'Overnight',operationDate:days[1],totalAmtAccepted:0}]).stats.pairs,0);
+ observations[1].operation_count=2;
+ assert.equal(run().stats.pairs,0);
+ observations[1].operation_count=3;
+ observations[1].breakdown.treasury=amount(1);
+ assert.equal(run().stats.pairs,0);
+});
+
+test('three-model hold alert excludes ties, mismatched batches and wrong maturity dates',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,values:[100,...Array(20).fill(105+i)]}));
+ const receipts=peers.map(r=>({record:r,date:rows.at(-1).date,status:'일치',close:100,checked:'2026-04-30T00:00:00.000Z'}));
+ const check=()=>decide({symbol:'NDX',kind:'jointLoss',horizon:20},
+  {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),peers,receipts);
+ assert.equal(check().hit,true);
+ assert.equal(rangeSummary(settledRanges(receipts))[0].jointLosses,1);
+ peers[0].values[20]=100;
+ assert.equal(check().hit,false);
+ peers[0].values[20]=102;
+ peers[0].created=record.date+'T23:00:00.000Z';
+ assert.equal(check().hit,false);
+ peers[0].created=record.created;
+ receipts.forEach(r=>r.date=rows.at(-2).date);
+ assert.equal(settledRanges(receipts).length,0);
+});
+
+test('archived SRF rounds require both regular sessions and exact exercise time',()=>{
+ const d='2025-10-08',amounts={'08:30':0,'10:30':1000000,'13:45':5000000};
+ const checks=Object.values(amounts).map(totalAmtAccepted=>({operationDate:d,operationType:'Repo',term:'Overnight',totalAmtAccepted}));
+ const run=a=>srfHistory({metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'},observations:[
+  {date:'2026-01-02',operation_count:2,exercise_operation_count:0,technical_exercise:false,has_technical_exercise:false,
+   classification_complete:true,exercise_accepted_amount_usd_bn:0,released_at:'2026-01-02T18:46:00Z',
+   accepted_amount_usd_bn:0,alert_eligible_accepted_amount_usd_bn:0,
+   breakdown:Object.fromEntries(['treasury','agency_mbs','agency_debt'].map(k=>[k,{accepted_amount_usd_bn:0,alert_eligible_accepted_amount_usd_bn:0}]))}
+ ]},checks,[],'2026-01-02',[{date:d,amounts:a}]);
+ assert.equal(run(amounts).stats.earlier,1);
+ assert.throws(()=>run({'08:30':0,'10:15':1000000,'13:45':5000000}));
+ assert.throws(()=>run({...amounts,'13:45':0}));
+});

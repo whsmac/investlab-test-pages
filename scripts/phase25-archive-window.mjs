@@ -1,3 +1,4 @@
+import {srfHistory} from './phase25-srf-history.mjs';
 import {holdLoss} from '../src/phase25/hold-loss.mjs';
 import {creditArchive} from './phase25-cdx-history.mjs';
 import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
@@ -73,7 +74,11 @@ function replay(history,h,chosen){
  const alternative=replayConsensus(history,h,monthly,true);
  return alternative.inputs.some(v=>v.id==='dram_price')?alternative:daily;
 }
-const report={asOf:study.asOf,from:study.from,chipStats,creditStats};
+const ny=name=>JSON.parse(readFileSync(process.argv[3]+'/ny270/'+name+'.json','utf8'));
+const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>r.date),study.asOf,ny('rounds'));
+if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF 대조 누락');
+readers.set('srf',srf.read);
+const report={asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
  const scoped=new Map(readers);
@@ -87,7 +92,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
  report[symbol]={};
  for(const h of horizons){
-  const coverage={dram_price:0,nand_price:0};
+  const coverage={dram_price:0,nand_price:0,srf:0};
   let nearest=null,monthlyUses=0;
   const groups=['snapshot','archive','extended'].map(id=>({id,horizon:h,samples:[]}));
   for(let offset=720;offset>=h;offset-=h){

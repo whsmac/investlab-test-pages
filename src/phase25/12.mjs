@@ -100,12 +100,14 @@ export function render(root,market){
   const ranges=settledRanges(list);
   if(ranges.length){
    const panel=fold(receipts,'세 모델 동시 발행 · 만기 종가와 전망 범위 비교');
-   if(focus==='jointRise'){
+   if(focus==='jointRise'||focus==='jointLoss'){
     receipts.open=panel.open=true;
     const batch=ranges.find(v=>v.record.symbol===ticker.value&&v.record.horizon===market.horizon&&v.record.date===requested);
-    if(batch&&jointRise(batch).missed){
+    if(batch&&(focus==='jointLoss'?batch.comparison.lost:jointRise(batch).missed)){
      el(panel,'strong','알람 대상 · '+ticker.value+' · '+periodLabel(market.horizon)+' · '+requested+' 기준 '+fmt(batch.record.values[0]));
-     for(const peer of batch.peers)el(panel,'p',peer.model+' · 만기 전망 '+fmt(peer.values.at(-1)));
+     if(focus==='jointLoss')el(panel,'p','종가 유지 오차 '+fmt(batch.comparison.hold)+'% · 최소 초과 오차 '+batch.comparison.excess.toFixed(3)+'%p');
+     for(const peer of batch.peers)el(panel,'p',peer.model+' · 만기 전망 '+fmt(peer.values.at(-1))+
+      (focus==='jointLoss'?' · 오차 '+fmt(100*Math.abs(peer.values.at(-1)/batch.close-1))+'%':''));
      el(panel,'p',batch.date+' 만기 보고 종가 '+fmt(batch.close)+' · '+jointRise(batch).change.toFixed(2)+'%');
      el(panel,'small','알람은 최근 만기 기준입니다. 아래 비중복 집계에서는 앞선 발행과 기간이 겹치면 제외합니다.');
     }else el(panel,'small','알람 대상 발행분의 세 모델 또는 만기 종가 일치 여부를 다시 확인하세요.');
@@ -114,6 +116,7 @@ export function render(root,market){
    el(panel,'small','최초 확인 종가와 현재 보고값이 일치한 발행분 · 지수·기간별 첫 만기부터 겹치는 구간 제외 · 경계값 포함');
    for(const g of rangeSummary(ranges)){
     el(panel,'p',g.symbol+' · '+periodLabel(g.horizon)+' · 범위 내 '+g.inside+'/'+g.total+'건 · 하단 미만 '+g.below+'건 · 상단 초과 '+g.above+'건');
+    el(panel,'small','세 모델 모두 종가 유지보다 오차가 큰 구간 '+g.jointLosses+'/'+g.total+'건');
     el(panel,'small','세 모델 모두 상승 전망 '+g.allUp+'건 중 실제 하락 '+g.missed+'건'+
      (g.largest?' · 최대 하락 '+g.largest.from+' → '+g.largest.date+' · '+g.largest.change.toFixed(2)+'%':''));
    }
@@ -403,7 +406,10 @@ export function render(root,market){
     const outcome=spreadOutcome(spread,firstReceipts);
     el(comparison,'p',outcome?outcome.date+' 최초 확인 종가 '+fmt(outcome.close)+' · '+outcome.position:
      '세 모델의 동일 만기·종가 대조 대기');
-    for(const peer of spread.peers)el(comparison,'p',peer.model+' · '+fmt(peer.values.at(-1)));
+    if(outcome)el(comparison,'small','종가 유지 오차 '+fmt(outcome.comparison.hold)+'%'+
+     (outcome.comparison.lost?' · 세 모델 모두 종가 유지보다 큰 오차':''));
+    for(const peer of spread.peers)el(comparison,'p',peer.model+' · '+fmt(peer.values.at(-1))+
+     (outcome?' · 오차 '+fmt(100*Math.abs(peer.values.at(-1)/outcome.close-1))+'%':''));
    }
    const due=maturityDay(r);
    const gap=maturityGap(r,history,results);
