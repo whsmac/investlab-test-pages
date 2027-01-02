@@ -6,7 +6,7 @@ import {horizons} from '../analysis/forecast-periods.mjs';
 import {creditConditionSample} from './credit.mjs';
 export const creditKinds={cdx_ig:'CDX IG 거래 중앙값',cdx_hy:'CDX HY 환산 추정'};
 export const alertKey='investlab.25.marketConditions';
-export function decide(condition,market,items,now=new Date(),issues=[]){
+export function decide(condition,market,items,now=new Date(),issues=[],settlements=[]){
  if(condition.paused)return {hit:false,reason:'조건 확인을 일시정지했습니다.'};
  const {symbol,kind,threshold,word}=condition;
  if(Object.hasOwn(creditKinds,kind)){
@@ -34,7 +34,10 @@ export function decide(condition,market,items,now=new Date(),issues=[]){
   const r=issues.find(v=>v.symbol===symbol&&v.model===model&&v.horizon===horizon&&v.date===base.date);
   const last=r&&evaluate(r,rows).at(-1);
   if(last?.i!==horizon||last.date!==end.date)return {hit:false,reason:end.date+' 만기의 사전 발행과 연속 종가 확인 대기'};
-  return {hit:Math.abs(last.error)>=threshold,issueDate:r.date,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'};
+  const first=settlements.find(v=>v.record===r&&v.date===end.date);
+  const revision=first&&first.close!==end.close?
+   ' · 게시값 변경 · 최초 '+first.close.toFixed(2)+' (오차 '+Math.abs(100*(last.predicted/first.close-1)).toFixed(3)+'%) · 현재 게시값 기준 판정':'';
+  return {hit:Math.abs(last.error)+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'+revision};
  }
  if(kind==='release'){
   const day=releaseSessions(rows??[],1,reportingCalendar)[0];

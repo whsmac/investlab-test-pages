@@ -37,6 +37,17 @@ export function indexPairs(rows,source,reference){
  return pairReader(checked.map((r,i)=>({...r,breakBefore:r.conflict||checked[i-1]?.conflict})),source);
 }
 
+// SOFR is published on the following business day. Use the preceding
+// effective date only when the next rates session is present, never its value.
+export function laggedRatePairs(rows,source){
+ const read=pairReader(rows,source);
+ const prior=new Map(rows.slice(1).map((r,i)=>[r.date,rows[i].date]));
+ return day=>{
+  const date=prior.get(day);
+  return date&&Date.parse(day)-Date.parse(date)<=5*86400000?read(date):undefined;
+ };
+}
+
 export function historicalReaders(dir,items,earlier){
  function read(file){
   return readFileSync(dir+'/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>{
@@ -46,10 +57,12 @@ export function historicalReaders(dir,items,earlier){
   });
  }
  const readers=new Map();
+ readers.set('us2y',pairReader(read('us2y-joined-237'),'FRED DGS2'));
+ readers.set('sofr',laggedRatePairs(read('sofr-joined-237'),'NY Fed SOFR via FRED'));
  for(const [key,source] of Object.entries({us10y:'TNX',wti:'CL=F',usdkrw:'Federal Reserve H.10 DEXKOUS',hy_spread:'ICE BofA OAS via FRED'})){
   const recent=key==='hy_spread'?read('hy-joined-reported'):items.get(key).rows.filter(v=>key!=='usdkrw'||v.source===source);
   const old=read(key+'-before');
-  const joined=prepend(key==='us10y'?prepend(read('us10y-early'),old,key):old,recent,key);
+  const joined=prepend(['us10y','hy_spread'].includes(key)?prepend(read(key+'-early'),old,key):old,recent,key);
   readers.set(key,pairReader(joined,source));
  }
  for(const [symbol,key] of [['NDX','nasdaq100'],['SPX','sp500']]){
@@ -69,7 +82,7 @@ export function historicalReaders(dir,items,earlier){
  return readers;
 }
 
-export function replayConsensus(history,h,readers){
+export function replayConsensus(history,h,readers,explain=false){
  const {actual,cases}=forecast(history,'consensus',new Map(),true,h);
  const base=history.at(-1);
  if(cases.some(c=>c.outcomeEnd>=actual[0].date||c.futurePathPct.length!==h))throw Error('비교기간 중복');
@@ -77,6 +90,14 @@ export function replayConsensus(history,h,readers){
  const ready=groups>=2&&used.length>=2;
  const outcomes=cases.map(c=>c.futurePathPct.at(-1));
  const predicted=ready?base.close*(1+weightedMedian(outcomes,weights)*agreement(outcomes,weights)/100):null;
- return {predicted,cases:cases.length,minimum:minimumComparisons(cases.length),groups,
+ const held=[];
+ if(explain)for(const [id,read] of readers){
+  if(used.some(r=>r.id===id))continue;
+  const pair=read(base.date);
+  const comparable=pair?cases.filter(c=>read(c.end)).length:0;
+  held.push({id,comparable,previousDate:pair?.previousDate,date:pair?.date,
+   reason:!pair?'기준일 관측 쌍 없음':'비교 이력 부족'});
+ }
+ return {predicted,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
   inputs:used.map(({id,comparable,date,previousDate})=>({id,comparable,date,previousDate}))};
 }

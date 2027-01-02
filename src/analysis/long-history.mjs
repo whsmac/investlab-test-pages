@@ -31,10 +31,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 264,
      "counts": {
+      "us2y": 261,
+      "sofr": 0,
       "us10y": 198,
       "wti": 78,
       "usdkrw": 78,
-      "hy_spread": 78,
+      "hy_spread": 221,
       "nasdaq100": 262,
       "sp500": 262,
       "vix": 262,
@@ -43,10 +45,30 @@ export const longHistory={
       "dow": 113
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 8,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 22,
@@ -91,7 +113,7 @@ export const longHistory={
        },
        {
         "id": "hy_spread",
-        "comparable": 18,
+        "comparable": 22,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -126,8 +148,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 157,
-        "error": 3.9816
+        "hits": 156,
+        "error": 3.9801
        }
       ]
      },
@@ -161,10 +183,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 88,
      "counts": {
+      "us2y": 87,
+      "sofr": 0,
       "us10y": 66,
       "wti": 17,
       "usdkrw": 17,
-      "hy_spread": 17,
+      "hy_spread": 81,
       "nasdaq100": 88,
       "sp500": 88,
       "vix": 88,
@@ -173,10 +197,30 @@ export const longHistory={
       "dow": 33
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 8,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 21,
@@ -221,7 +265,7 @@ export const longHistory={
        },
        {
         "id": "hy_spread",
-        "comparable": 16,
+        "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -256,8 +300,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 62,
-        "error": 6.5385
+        "hits": 63,
+        "error": 6.5497
        }
       ]
      },
@@ -291,10 +335,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 44,
      "counts": {
+      "us2y": 43,
+      "sofr": 0,
       "us10y": 33,
       "wti": 4,
       "usdkrw": 4,
-      "hy_spread": 4,
+      "hy_spread": 44,
       "nasdaq100": 44,
       "sp500": 44,
       "vix": 44,
@@ -303,10 +349,30 @@ export const longHistory={
       "dow": 13
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 8,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 21,
@@ -351,7 +417,7 @@ export const longHistory={
        },
        {
         "id": "hy_spread",
-        "comparable": 15,
+        "comparable": 22,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -387,7 +453,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.5191
+        "error": 9.7587
        }
       ]
      },
@@ -421,10 +487,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 22,
      "counts": {
+      "us2y": 22,
+      "sofr": 0,
       "us10y": 14,
       "wti": 0,
       "usdkrw": 0,
-      "hy_spread": 0,
+      "hy_spread": 16,
       "nasdaq100": 22,
       "sp500": 22,
       "vix": 22,
@@ -433,10 +501,37 @@ export const longHistory={
       "dow": 3
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 6,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "wti",
+        "comparable": 11,
+        "previousDate": "2026-12-28",
+        "date": "2026-12-29",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 26,
       "minimum": 13,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 18,
@@ -474,6 +569,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "hy_spread",
+        "comparable": 20,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "vix",
         "comparable": 26,
         "date": "2026-12-29",
@@ -505,11 +606,43 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 19,
-        "error": 15.8188
+        "error": 15.7176
        }
       ]
      },
-     "up": 19
+     "up": 19,
+     "shifted": [
+      {
+       "from": "2006-03-29",
+       "shift": 60,
+       "n": 21,
+       "hold": 17.2876,
+       "up": 18,
+       "id": "consensus",
+       "hits": 18,
+       "error": 14.0639
+      },
+      {
+       "from": "2006-06-23",
+       "shift": 120,
+       "n": 21,
+       "hold": 17.7299,
+       "up": 19,
+       "id": "consensus",
+       "hits": 19,
+       "error": 13.7004
+      },
+      {
+       "from": "2006-09-19",
+       "shift": 180,
+       "n": 21,
+       "hold": 17.2935,
+       "up": 18,
+       "id": "consensus",
+       "hits": 18,
+       "error": 14.9724
+      }
+     ]
     }
    }
   }
@@ -545,10 +678,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 264,
      "counts": {
+      "us2y": 258,
+      "sofr": 0,
       "us10y": 187,
       "wti": 44,
       "usdkrw": 44,
-      "hy_spread": 45,
+      "hy_spread": 217,
       "nasdaq100": 259,
       "sp500": 259,
       "vix": 259,
@@ -557,10 +692,37 @@ export const longHistory={
       "dow": 70
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 5,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "wti",
+        "comparable": 14,
+        "previousDate": "2026-12-28",
+        "date": "2026-12-29",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 22,
@@ -594,6 +756,12 @@ export const longHistory={
        {
         "id": "sox",
         "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
+        "id": "hy_spread",
+        "comparable": 24,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
        },
@@ -628,8 +796,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 160,
-        "error": 3.0501
+        "hits": 159,
+        "error": 3.0479
        }
       ]
      },
@@ -663,10 +831,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 88,
      "counts": {
+      "us2y": 86,
+      "sofr": 0,
       "us10y": 66,
       "wti": 9,
       "usdkrw": 7,
-      "hy_spread": 9,
+      "hy_spread": 85,
       "nasdaq100": 87,
       "sp500": 87,
       "vix": 87,
@@ -675,10 +845,37 @@ export const longHistory={
       "dow": 21
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 6,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "wti",
+        "comparable": 13,
+        "previousDate": "2026-12-28",
+        "date": "2026-12-29",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 22,
@@ -716,6 +913,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "hy_spread",
+        "comparable": 24,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "vix",
         "comparable": 30,
         "date": "2026-12-29",
@@ -746,8 +949,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 60,
-        "error": 5.173
+        "hits": 59,
+        "error": 5.1766
        }
       ]
      },
@@ -781,10 +984,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 44,
      "counts": {
+      "us2y": 42,
+      "sofr": 0,
       "us10y": 34,
       "wti": 5,
       "usdkrw": 4,
-      "hy_spread": 5,
+      "hy_spread": 43,
       "nasdaq100": 43,
       "sp500": 43,
       "vix": 43,
@@ -793,10 +998,37 @@ export const longHistory={
       "dow": 11
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 7,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "wti",
+        "comparable": 14,
+        "previousDate": "2026-12-28",
+        "date": "2026-12-29",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 30,
       "minimum": 15,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 30,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 21,
@@ -834,6 +1066,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "hy_spread",
+        "comparable": 23,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "vix",
         "comparable": 30,
         "date": "2026-12-29",
@@ -864,8 +1102,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 30,
-        "error": 8.0689
+        "hits": 29,
+        "error": 8.0825
        }
       ]
      },
@@ -899,10 +1137,12 @@ export const longHistory={
      "from": "2005-12-30",
      "slots": 22,
      "counts": {
+      "us2y": 21,
+      "sofr": 0,
       "us10y": 14,
       "wti": 0,
       "usdkrw": 0,
-      "hy_spread": 0,
+      "hy_spread": 17,
       "nasdaq100": 21,
       "sp500": 21,
       "vix": 21,
@@ -911,10 +1151,37 @@ export const longHistory={
       "dow": 2
      },
      "current": {
+      "held": [
+       {
+        "id": "sofr",
+        "comparable": 6,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "wti",
+        "comparable": 11,
+        "previousDate": "2026-12-28",
+        "date": "2026-12-29",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "usdkrw",
+        "comparable": 0,
+        "reason": "기준일 관측 쌍 없음"
+       }
+      ],
       "cases": 26,
       "minimum": 13,
       "groups": 3,
       "inputs": [
+       {
+        "id": "us2y",
+        "comparable": 26,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
        {
         "id": "us10y",
         "comparable": 18,
@@ -952,6 +1219,12 @@ export const longHistory={
         "previousDate": "2026-12-28"
        },
        {
+        "id": "hy_spread",
+        "comparable": 20,
+        "date": "2026-12-29",
+        "previousDate": "2026-12-28"
+       },
+       {
         "id": "vix",
         "comparable": 26,
         "date": "2026-12-29",
@@ -983,11 +1256,43 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 17,
-        "error": 11.7695
+        "error": 11.8627
        }
       ]
      },
-     "up": 17
+     "up": 17,
+     "shifted": [
+      {
+       "from": "2006-03-29",
+       "shift": 60,
+       "n": 21,
+       "hold": 13.9026,
+       "up": 16,
+       "id": "consensus",
+       "hits": 16,
+       "error": 11.9499
+      },
+      {
+       "from": "2006-06-23",
+       "shift": 120,
+       "n": 21,
+       "hold": 14.3795,
+       "up": 17,
+       "id": "consensus",
+       "hits": 17,
+       "error": 12.5753
+      },
+      {
+       "from": "2006-09-19",
+       "shift": 180,
+       "n": 21,
+       "hold": 13.0349,
+       "up": 17,
+       "id": "consensus",
+       "hits": 17,
+       "error": 11.7972
+      }
+     ]
     }
    }
   }

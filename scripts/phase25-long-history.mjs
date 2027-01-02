@@ -69,13 +69,28 @@ for(const [symbol,recent] of indices){
   }
   const common=commonSample(series,candidates,h);
   const up=series[0].samples.filter(s=>s.actual>s.base&&series.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length;
-  const {predicted,...current}=replayConsensus(prefix.concat(rows),h,readers);
+  const {predicted,...current}=replayConsensus(full,h,readers,true);
   const validation=commonSample([...comparison,v3],[...candidates,'consensus'],h);
   const matched=v3.samples.filter(s=>comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
   if(matched.length!==validation.n)throw Error('장기 공통 표본 불일치');
   const counts=Object.fromEntries([...readers.keys()].map(id=>[id,matched.filter(s=>participation.get(s.asOf).has(id)).length]));
   const consensus={from:full[first].date,slots:(full.length-1-first)/h,counts,current:{...current,ready:predicted!==null},validation,
    up:matched.filter(s=>s.actual>s.base).length};
+  // Each shifted cohort is internally disjoint but overlaps other cohorts.
+  // Keep the original four-model comparison untouched.
+  if(h===240){
+   consensus.shifted=[];
+   for(const shift of [60,120,180]){
+    const samples=[];
+    for(let i=first+shift;i+h<full.length;i+=h){
+     const {predicted}=replayConsensus(full.slice(0,i+1),h,readers);
+     if(predicted!==null)samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted});
+    }
+    const check=commonSample([{id:'consensus',horizon:h,samples}],['consensus'],h);
+    consensus.shifted.push({from:full[first+shift].date,shift,n:check.n,hold:check.hold,
+     up:samples.filter(v=>v.actual>v.base).length,...check.scores?.[0]});
+   }
+  }
   study[symbol].periods[h]={...common,up,slots:2880/h,consensus};
  }
 }

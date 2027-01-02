@@ -56,19 +56,30 @@ export function priorities(host,market,symbol){
    for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
    if(v.scores.every(r=>r.hits===up))el(section,'small','항상 상승 예상과 적중 건수가 같아 방향 우위는 확인되지 않았습니다.');
   }
+  if(extra.consensus.shifted){
+   const shifts=fold(section,'v3 · 1년 평가 시작일을 바꾼 결과');
+   el(shifts,'small','각 시작일에서 240거래일씩 이동했습니다. 시작일 간 평가 구간이 겹치므로 공통 표본에 합산하지 않습니다.');
+   for(const r of extra.consensus.shifted)el(shifts,'p',r.from+'부터 · '+(r.n?
+    '방향 '+r.hits+'/'+r.n+' · 항상 상승 '+r.up+'건 적중 · 오차 '+fmt(r.error)+'% / 종가 유지 '+fmt(r.hold)+'%':'표본 부족'));
+  }
   const use=fold(section,'과거 모의에서 지표별 직접 입력 횟수');
   for(const [id,n] of Object.entries(counts)){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','각 평가 시작일에 같은 날의 관측값과 비교 최소 건수를 모두 충족한 경우입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 다른 지표는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
+  el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
   for(const r of current.inputs){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
    el(info,'p',label+' · '+r.previousDate+' → '+r.date+' · 비교 '+r.comparable+'/'+current.cases+'건');
   }
-  el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 10년물, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. 원달러는 같은 날의 연준 H.10 관측이 없어 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
+  for(const r of current.held){
+   const label=trackerDefinitions.find(d=>d.id===r.id).label;
+   el(info,'p',label+' · 보류 · '+r.reason+(r.date?' · '+r.date+' · 비교 '+r.comparable+'건 / 최소 '+current.minimum+'건':''));
+  }
+  el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 2년물·10년물, SOFR, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
  }
  const method=panel(box,'method','제안 배점과 사후 정보 차단 기준');
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');

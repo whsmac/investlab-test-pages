@@ -208,14 +208,18 @@ export function settleIssues(store,records,indices,now=new Date()){
  return list;
 }
 
+function validReceipt({record:r,date,close,checked}){
+ return validIssue(r)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
+  typeof checked==='string'&&Number.isFinite(Date.parse(checked))&&checked.slice(0,10)>=date;
+}
+
 // One observation per dated issue, using the first recorded maturity only.
 export function maturitySummary(list,{nonOverlapping=false}={}){
  const groups=new Map(),seen=new Set();
  const through=new Map();
  const ordered=list.slice().sort((a,b)=>a.record.created.localeCompare(b.record.created));
  for(const {record:r,date,close,status,checked} of ordered){
-  if(!validIssue(r)||!price(close)||lateIssue(r)||date!==maturityDay(r)||
-     !Number.isFinite(Date.parse(checked))||checked.slice(0,10)<date)continue;
+  if(!validReceipt({record:r,date,close,checked}))continue;
   const key=JSON.stringify([r.symbol,r.model,r.horizon]);
   const issue=key+r.date;
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
@@ -232,4 +236,28 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   groups.set(key,g);
  }
  return [...groups.values()].map(g=>({...g,error:g.error/g.n,hold:g.hold/g.n}));
+}
+
+// Restrict comparison to origins where all selected models had the same
+// base and first recorded close. Do not cherry-pick one of several revisions.
+export function commonMaturities(list,names){
+ const members=new Set(names),origins=new Map();
+ if(members.size<2)return [];
+ for(const receipt of list){
+  const r=receipt.record;
+  if(!members.has(r.model)||!validReceipt(receipt))continue;
+  const key=JSON.stringify([r.symbol,r.horizon,r.date]);
+  if(!origins.has(key))origins.set(key,new Map());
+  const group=origins.get(key);
+  const prior=group.get(r.model);
+  if(!prior||prior.record.created>r.created)group.set(r.model,receipt);
+ }
+ const matched=[];
+ for(const group of origins.values()){
+  if(group.size!==members.size)continue;
+  const batch=[...group.values()];
+  if(batch.every(v=>v.record.values[0]===batch[0].record.values[0]&&v.close===batch[0].close))
+   matched.push(...names.map(name=>group.get(name)));
+ }
+ return maturitySummary(matched,{nonOverlapping:true});
 }

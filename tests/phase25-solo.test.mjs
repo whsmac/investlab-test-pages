@@ -150,3 +150,26 @@ test('next maturity requires a complete path through the preceding session',()=>
  assert.equal(approachingMaturity(record,rows),false);
  assert.equal(approachingMaturity(record,rows.slice(0,-1).filter((_,i)=>i!==4)),false);
 });
+
+import {commonMaturities} from '../src/phase25/records.mjs';
+import {laggedRatePairs} from '../scripts/phase25-extended-consensus.mjs';
+test('SOFR uses the previous effective date and never reads the current rate into a signal',()=>{
+ const series=[{date:'2026-12-24',value:4.22},{date:'2026-12-28',value:4.22},{date:'2026-12-29',value:4.21}];
+ const read=laggedRatePairs(series,'SOFR');
+ assert.equal(read('2026-12-28'),undefined);
+ assert.equal(read('2026-12-29').date,'2026-12-28');
+ assert.deepEqual(read('2026-12-29').signs,[0]);
+ assert.equal(read('2026-12-30'),undefined);
+});
+test('matched maturity results require the same first close and the full candidate set',()=>{
+ const names=['A','B','C'];
+ const receipts=names.map(model=>({record:{...record,model},date:rows.at(-1).date,close:100,status:'일치',checked:'2026-06-01T00:00:00.000Z'}));
+ assert.deepEqual(commonMaturities(receipts.slice(1),names),[]);
+ assert.deepEqual(commonMaturities([...receipts,...receipts],names).map(r=>r.n),[1,1,1]);
+ receipts[1].close=109;
+ assert.deepEqual(commonMaturities(receipts,names),[]);
+ const alert=decide({symbol:'NDX',model:'B',horizon:20,kind:'maturity',threshold:10},
+  {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),receipts.map(v=>v.record),receipts);
+ assert.equal(alert.hit,true);
+ assert.match(alert.reason,/최초 109.00/);
+});

@@ -1,4 +1,4 @@
-import {readIssues,archiveKey} from './records.mjs';
+import {readIssues,archiveKey,settleIssues} from './records.mjs';
 import {candidates,models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {researchDay,library,takeMaterial,libraryKey} from './library.mjs';
@@ -166,8 +166,13 @@ export function render(root,market){
  function refresh(){
   list.replaceChildren();
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
+  let settlements=[];
+  if(market&&conditions.some(c=>c.kind==='maturity'&&!c.paused)){
+   try{settlements=settleIssues(localStorage,issues,market.indices);}
+   catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 현재 게시 종가로 알림 판정');}
+  }
   conditions.forEach((condition,i)=>{
-   const row=el(list,'article'),{hit,reason,issueDate}=decide(condition,market,items,new Date(),issues);
+   const row=el(list,'article'),{hit,reason,issueDate}=decide(condition,market,items,new Date(),issues,settlements);
    const name=condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
    const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;

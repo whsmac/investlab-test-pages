@@ -10,7 +10,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,maturitySummary,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,commonMaturities,maturitySummary,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -33,6 +33,18 @@ export function render(root,market){
   const summaries=maturitySummary(list);
   if(summaries.length){
    const summary=fold(receipts,'최초 만기 종가 기준 · 모델별 성과');
+   const common=fold(summary,'상위 후보 공통 발행분 · 비중복 비교');
+   el(common,'small','세 후보의 기준일·기준 종가·만기일·최초 만기 종가가 같은 경우만 포함합니다. 발행 시각은 다를 수 있습니다.');
+   const matched=commonMaturities(list,candidates.map(id=>models[id]));
+   if(!matched.length)el(common,'p','같은 기준의 세 후보 만기 기록 대기');
+   for(const symbol of ['NDX','SPX'])for(const h of horizons){
+    const peers=candidates.map(id=>matched.find(v=>v.symbol===symbol&&v.horizon===h&&v.model===models[id])).filter(Boolean);
+    if(!peers.length)continue;
+    const block=el(common,'article'),first=peers[0];
+    el(block,'strong',symbol+' · '+periodLabel(h)+' · 공통 '+first.n+'건');
+    el(block,'small','항상 상승 적중 '+first.up+'건 · 종가 유지 오차 '+fmt(first.hold)+'%');
+    for(const g of peers)el(block,'p',g.model+' · 방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'%');
+   }
    const independent=maturitySummary(list,{nonOverlapping:true});
    el(summary,'small','비중복 평가는 모델·지수·기간별로 첫 발행부터 직전 만기일 이후(당일 포함)에 발행한 전망만 사용합니다.');
    for(const g of summaries){

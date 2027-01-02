@@ -4,7 +4,7 @@ import {models} from '../src/analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../src/analysis/forecast-periods.mjs';
 import {gaps} from '../src/phase25/model-roles.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
-const sources={sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'Yahoo Finance CL=F / SkariZ',usdkrw:'Federal Reserve H.10 DEXKOUS',
+const sources={us2y:'미 재무부 / FRED DGS2',sofr:'뉴욕 연준 / FRED SOFR · 다음 금리 영업일 기준',sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'Yahoo Finance CL=F / SkariZ',usdkrw:'Federal Reserve H.10 DEXKOUS',
  nasdaq100:'NDX / jump-models / Yahoo Finance',sp500:'GSPC / Entregas-UDIT-LPIA / Yahoo Finance',
  vix:'Cboe / datasets/finance-vix',hy_spread:'ICE BofA OAS / FRED 재게시'};
 const csv=row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');
@@ -20,10 +20,12 @@ for(const [symbol,study] of Object.entries(longHistory))for(const {consensus:{fr
    const row=current.inputs.find(v=>v.id===id);
    if(row&&(!sources[id]||row.comparable<current.minimum))throw Error('입력 대조 필요');
    const direct=current.ready&&row;
-   const reason=direct?'유사사례 방향 가중':id==='usdkrw'?'기준일 H.10 관측 없음':
+   const held=current.held.find(v=>v.id===id);
+   const pair=row??held;
+   const reason=direct?'유사사례 방향 가중':held?held.reason:
     sources[id]?'동일 날짜·비교 표본 또는 독립 축 부족':gaps[id]??'장기 모의 연속 관측쌍 미연결';
    const role=direct?'직접 입력':sources[id]||gaps[id]?'보류':'참고';
-   console.log(csv([...common,label,role,reason,counts[id]??0,validation.n,row?.previousDate??'',row?.date??'',row?.comparable??'',current.cases,current.minimum,sources[id]??'','관측일 기준 사후 모의 전용 · 입력은 보고값']));
+   console.log(csv([...common,label,role,reason,counts[id]??0,validation.n,pair?.previousDate??'',pair?.date??'',pair?.comparable??'',current.cases,current.minimum,sources[id]??'','관측일 기준 사후 모의 전용 · 입력은 보고값']));
   }
  }else for(const score of validation.scores??[]){
   console.log(csv([...common,from,models[score.id],validation.n,score.hits,up,score.error,validation.hold,'1990년 이후 보고 종가 · 비중복 사후 모의 추정 · 실제 발행 제외']));
