@@ -1,4 +1,4 @@
-import {pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
+import {annualNoticeText,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
@@ -205,7 +205,7 @@ export function render(root,market){
     const link=el(list,'a','1년 기준가 미만 후속 전망 '+annual.length+'건 · 화면 12에서 확인 →');
     link.href='#12';
     link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','annual');
-    for(const v of annual)el(list,'small',v.symbol+' · '+v.model+' · '+v.due+' 만기 · '+periodLabel(v.h)+' · '+(v.alreadyBelow?'발행 당시 이미 기준 미만':'발행 당시 기준 이상'));
+    for(const v of annual)el(list,'small',v.symbol+' · '+v.model+' · '+v.due+' 만기 · '+periodLabel(v.h)+' · '+annualNoticeText(v));
    }
   }
   const blocked=sameEndForecasts(settlements).filter(g=>g.held);
@@ -217,6 +217,8 @@ export function render(root,market){
   }
   const changedPaths=settlements.filter(r=>r.changedInterim);
   if(changedPaths.length){
+   const moved=changedPaths.filter(v=>v.interim.firstBelow!==undefined&&v.interim.firstBelow!==v.changedInterim.firstBelow);
+   if(moved.length)el(list,'small','보고 종가 재대조 · 첫 기준가 하회일 변경 '+moved.length+'건 · 최초 기록 유지');
    const link=el(list,'a','중간 경로 대조값 변경 '+changedPaths.length+'건 · 화면 12에서 확인 →');
    link.href='#12';
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','interim');

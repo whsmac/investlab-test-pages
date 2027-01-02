@@ -13,7 +13,7 @@ export function commonCalendar(rows,symbol,replay,span=5760){
  const tail=rows.slice(-span-1);
  if(tail.some((v,i)=>!validDay(v.date)||!price(v.close)||(i&&tail[i-1].date>=v.date)))throw Error('종가 순서 확인');
  const index=symbol==='NDX'?'nasdaq100':'sp500';
- const windows=[],skipped=[];
+ const windows=[],skipped=[],available=[];
  for(let end=rows.length-1-span+240;end<rows.length;end+=240){
   const missing=[];
   const points=terms.map(h=>{
@@ -38,16 +38,18 @@ export function commonCalendar(rows,symbol,replay,span=5760){
      .map(x=>({id:x.id,date:x.date,source:x.source,estimated:x.estimated,published:x.published,comparable:x.comparable,minimum:r.minimum}))};
   });
   const {date,close}=rows[end];
+  available.push({date,close,points});
   if(points.some(v=>!v)){
    skipped.push({date,missing});
    continue;
   }
-  windows.push({date,close,points});
+  const firstBelow=rows.slice(end-239,end).find(r=>r.close<points.at(-1).base)?.date??null;
+  windows.push({date,close,points,firstBelow});
  }
- const periods=terms.map((h,j)=>{
+ const summarize=(h,j,sample)=>{
   let hits=0,up=0,error=0,hold=0,falls=0,fallHits=0;
   const direct={},reference={},latest={},nearest={};
-  const cases=windows.map(({date,close,points})=>{
+  const cases=sample.map(({date,close,points})=>{
    const p=points[j],hit=Math.sign(p.predicted-p.base)===Math.sign(close-p.base);
    const a=100*Math.abs(p.predicted/close-1),b=100*Math.abs(p.base/close-1);
    for(const {id,...v} of p.evidence)latest[id]={...v,asOf:p.date};
@@ -64,18 +66,29 @@ export function commonCalendar(rows,symbol,replay,span=5760){
   });
   const n=cases.length;
   return {h,n,hits,up,falls,fallHits,error:n?+(error/n).toFixed(4):null,hold:n?+(hold/n).toFixed(4):null,direct,reference,latest,nearest,cases};
+ };
+ const periods=terms.map((h,j)=>summarize(h,j,windows));
+ // A missing shorter forecast must not invalidate an independently issued year.
+ const independent=terms.map((h,j)=>{
+  const {n,hits,up,falls,fallHits,error,hold,direct,reference,cases}=summarize(h,j,available.filter(v=>v.points[j]));
+  const extra=cases.filter(c=>!windows.some(v=>v.date===c.date)).map(c=>{
+   const p=available.find(v=>v.date===c.date).points[j];
+   return {...c,inputs:[{id:index,date:p.date,source:'1.5 및 보관 지수 종가',estimated:false},...p.evidence],
+    reference:[...p.reference]};
+  });
+  return {h,n,hits,up,falls,fallHits,error,hold,direct,reference,extra};
  });
  // Fixed annual baseline for later estimates of the same closing level.
  // Retain every origin, including false warnings and unremarkable years.
- const annual=windows.map(({date,close,points})=>{
+ const annual=windows.map(({date,close,points,firstBelow})=>{
   const base=points.at(-1).base;
-  return {date,declined:close<base,points:points.map((p,i)=>({
+  return {date,firstBelow,declined:close<base,points:points.map((p,i)=>({
    h:terms[i],from:p.date,below:p.predicted<base,alreadyBelow:p.base<base,
    relative:+(100*(p.predicted/base-1)).toFixed(4),
    direct:[...p.direct],reference:[...p.reference]
   })).reverse()};
  });
- return {annual,from:tail[0].date,asOf:tail.at(-1).date,scheduled:span/240,skipped,periods};
+ return {annual,independent,from:tail[0].date,asOf:tail.at(-1).date,scheduled:span/240,skipped,periods};
 }
 
 // The twelve schedules overlap each other. Compare ranges, never pool their samples.

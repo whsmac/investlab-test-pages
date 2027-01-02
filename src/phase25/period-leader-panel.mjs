@@ -60,8 +60,10 @@ function showMatureInputs(host,m,h){
 
 function showAnnual(panel,annual){
  const eligible=annual.filter(v=>!v.points[0].below);
+ const dips=eligible.filter(v=>v.firstBelow);
  const declines=eligible.filter(v=>v.declined);
  const detail=fold(panel,'1년 상승·보합 전망 후 실제 하락 '+declines.length+'/'+eligible.length+'건 · 이후 전망 대조');
+ el(detail,'strong','만기 전 기준가 하회 '+dips.length+'건 · 만기 종가가 기준 이상으로 회복한 경우 '+dips.filter(v=>!v.declined).length+'건');
  el(detail,'small','1년 발행 기준 종가를 고정해 같은 만기의 후속 전망을 비교합니다. 후속 발행일 종가가 이미 기준 아래라면 하락을 미리 알린 것으로 세지 않습니다.');
  for(const h of [120,60,20]){
   const compared=eligible.map(v=>({...v.points.find(p=>p.h===h),declined:v.declined}));
@@ -73,8 +75,9 @@ function showAnnual(panel,annual){
   el(detail,'small','연간 하락 여부 적중 '+hits+'/'+compared.length+'건 · 후속 발행 종가 유지 시 '+hold+'건 · 기준 미만 전망 중 연간 하락이 없었던 경우 '+flags.filter(v=>!v.declined).length+'건');
  }
  const labels=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
- for(const v of eligible.filter(v=>v.declined||v.points.some(p=>p.below||p.alreadyBelow))){
+ for(const v of eligible.filter(v=>v.firstBelow||v.declined||v.points.some(p=>p.below||p.alreadyBelow))){
   const item=fold(detail,v.date+' 만기 · '+(v.declined?'실제 연간 하락':'연간 하락 아님'));
+  if(v.firstBelow)el(item,'small','만기 전 첫 기준가 하회 종가 · '+v.firstBelow);
   for(const [i,p] of v.points.entries()){
    el(item,'p',p.from+' · '+periodLabel(p.h)+' · 1년 기준가 대비 전망 '+p.relative.toFixed(2)+'%'+(p.below?(p.alreadyBelow?' · 이미 기준 미만':' · 기준 하회 예상'):p.alreadyBelow?' · 기준 미만에서 회복 예상':''));
    const roles=fold(item,'직접 입력 '+p.direct.length+' · 참고 '+p.reference.length+' · 보류 '+(labels.size-p.direct.length-p.reference.length));
@@ -115,15 +118,50 @@ function showShifted(panel,study){
  }
 }
 
+function showIndependent(panel,study){
+ const detail=fold(panel,'기간별 독립 평가 · 다른 기간의 누락과 무관하게 집계');
+ el(detail,'small','240거래일 간격의 같은 만기 일정에서 해당 기간 전망만 있으면 평가합니다. 공통 표본을 포함하므로 두 결과를 합산하지 않습니다.');
+ for(const p of study.independent){
+  const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
+  el(term,'p','항상 상승 '+p.up+'건 · 종가 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
+  el(term,'small','공통 평가에서 빠진 만기 '+p.extra.length+'건 · 해당 기간 산출 보류 '+(study.scheduled-p.n)+'건');
+  for(const v of p.extra){
+   const row=fold(term,v.from+' → '+v.date+' · '+(v.hit?'적중':'미적중')+' · 오차 '+v.error+'% / 유지 '+v.hold+'%');
+   row.ontoggle=()=>{
+    if(!row.open||row.childElementCount>1)return;
+    const direct=new Map(v.inputs.map(r=>[r.id,r]));
+    el(row,'strong','직접 '+direct.size+' · 참고 '+v.reference.length+' · 보류 '+(trackerDefinitions.length-direct.size-v.reference.length));
+    for(const {id,label} of trackerDefinitions){
+     const x=direct.get(id);
+     if(x)el(row,'p',label+' · 직접 · '+x.source+' · '+x.date+' 관측'+(x.published?' · '+x.published+' 사용 기준':'')+' · '+(x.estimated?'추정':'보고'));
+     else el(row,'small',label+(v.reference.includes(id)?' · 참고 · 같은 자료의 비교 수 부족':' · 보류 · 당시 사용 가능한 관측 쌍 없음'));
+    }
+   };
+  }
+  const roles=fold(term,'직접 사용 이력 '+Object.keys(p.direct).length+'/47개 · 기간별 입력 횟수');
+  roles.ontoggle=()=>{
+   if(!roles.open||roles.childElementCount>1)return;
+   el(roles,'small','참고는 같은 자료의 비교 수 부족 · 보류는 당시 사용 가능한 관측 쌍 없음');
+   for(const {id,label} of trackerDefinitions){
+    const used=p.direct[id]??0,ref=p.reference[id]??0;
+    el(roles,'p',label+' · 직접 '+used+' · 참고 '+ref+' · 보류 '+(p.n-used-ref));
+    if(!used&&!ref)el(roles,'small',archiveRequirement(id));
+   }
+  };
+ }
+}
+
 function showCalendar(host,study,symbol){
  const panel=fold(host,'트래커 방향 합의 v3 · 네 기간 공통 만기 '+study.periods[0].n+'건 · 장기 모의');
  el(panel,'small',study.from+' ~ '+study.asOf+' · 240거래일마다 만기 고정 · 각 기간 시작일까지의 보관 자료와 1.5 보고 종가로 재현한 추정');
  el(panel,'small','같은 만기를 네 번 합산하지 않음 · 기간별 기준 종가가 다름 · 실제 발행과 순위에 미반영');
  el(panel,'small','S&P 500 선행 P/E는 주간 비교 사례가 부족하면 한 달을 건너뛴 월별 추정으로 다시 비교합니다. 한 전망에 서로 다른 출처나 주기를 섞지 않습니다.');
+ showIndependent(panel,study);
  showAnnual(panel,study.annual);
  if(shiftedStudy[symbol]?.every(p=>p.runs[0].asOf===study.asOf))showShifted(panel,shiftedStudy[symbol]);
+ const skipped=fold(panel,'네 기간 공통 평가 제외 '+study.skipped.length+'건 · 기간별 사유');
  for(const v of study.skipped)for(const r of v.missing)
-  el(panel,'small',v.date+' 만기 전체 제외 · '+r.date+' 기준 '+periodLabel(r.h)+' · '+(r.cases<r.minimum?'유사사례 '+r.cases+'건 / 필요 '+r.minimum+'건':'직접 입력 '+r.inputs+'개 · 지표군 '+r.groups+'개'));
+  el(skipped,'small',v.date+' 공통 평가 제외 · '+r.date+' 기준 '+periodLabel(r.h)+' · '+(r.cases<r.minimum?'유사사례 '+r.cases+'건 / 필요 '+r.minimum+'건':'직접 입력 '+r.inputs+'개 · 지표군 '+r.groups+'개'));
  for(const p of study.periods){
   if(!p.n)continue;
   const item=fold(panel,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');

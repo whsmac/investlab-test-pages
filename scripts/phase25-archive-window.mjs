@@ -140,7 +140,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   continue;
  }
  if(calendar){
-  report[symbol]=(rotate?shiftedCalendars:commonCalendar)(full,symbol,(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay));
+  const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  report[symbol]=rotate?shiftedCalendars(full,symbol,run):commonCalendar(full,symbol,run,Math.floor((full.length-1)/240)*240);
   continue;
  }
  if(offsets){

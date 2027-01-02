@@ -488,11 +488,12 @@ function interimErrors(r,points){
   hold+=100*Math.abs(r.values[0]/v.close-1);
   if(Math.abs(v.error)>Math.abs(worst.error))worst=v;
  }
- return {n:path.length,error:total/path.length,hold:hold/path.length,
+ return {n:path.length,firstBelow:path.find(v=>v.close<r.values[0])?.date??null,
+  error:total/path.length,hold:hold/path.length,
   date:worst.date,close:worst.close,predicted:worst.predicted};
 }
 function validInterim(r,v){
- return v&&v.n===r.horizon-1&&price(v.close)&&price(v.predicted)&&
+ return v&&(v.firstBelow==null||validDay(v.firstBelow)&&v.firstBelow>r.date&&v.firstBelow<maturityDay(r))&&v.n===r.horizon-1&&price(v.close)&&price(v.predicted)&&
   validDay(v.date)&&v.date>r.date&&v.date<maturityDay(r)&&
   [v.error,v.hold].every(x=>Number.isFinite(x)&&x>=0);
 }
@@ -567,7 +568,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const changedLow=currentLow&&(low.date!==currentLow.date||low.close!==currentLow.close)?currentLow:null;
   const interim=validInterim(r,frozen.interim)?frozen.interim:null;
   const current=interim&&interimErrors(r,points);
-  const changedInterim=current&&Object.keys(current).some(k=>current[k]!==interim[k])?current:null;
+  const changedInterim=current&&Object.keys(current).some(k=>Object.hasOwn(interim,k)&&current[k]!==interim[k])?current:null;
   list.push({record:r,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }

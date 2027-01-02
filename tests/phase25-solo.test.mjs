@@ -2518,6 +2518,8 @@ test('later forecasts with one maturity distinguish current drawdown and forward
  const run=(i,list)=>pendingAnnual(list,new Map([['NDX',series.slice(0,i+1)]]),new Date(series[i].date+'T23:00Z'));
  assert.equal(run(120,[y,half,q])[0].alreadyBelow,true);
  assert.equal(run(180,[y,half,q])[0].alreadyBelow,false);
+ assert.equal(run(180,[y,half,q])[0].firstBelowAtIssue,series[120].date);
+ assert.equal(run(180,[y,half,q])[0].latestClose,100);
  assert.equal(run(220,[y,half,q,month]).length,0);
  assert.equal(run(220,[y,half,q,{...month,values:[101,...month.values.slice(1)]}]).length,0);
  assert.equal(run(240,[y,half,q]).length,0);
@@ -2648,4 +2650,34 @@ test('daily forward multiple evidence is dated and sums to actual uses',()=>{
    assert.ok(e.comparable>=e.minimum&&e.source&&e.estimated===true);
   }
  }
+});
+
+test('independent periods add only complete forecasts outside the shared dates',()=>{
+ for(const s of Object.values(commonStudy)){
+  for(const p of s.independent){
+   const shared=s.periods.find(v=>v.h===p.h);
+   assert.equal(p.n,shared.n+p.extra.length);
+   assert.equal(p.hits,shared.hits+p.extra.filter(v=>v.hit).length);
+   assert.deepEqual(p.extra.map(v=>v.date),s.skipped.filter(v=>!v.missing.some(m=>m.h===p.h)).map(v=>v.date));
+   for(const v of p.extra){
+    const direct=new Set(v.inputs.map(x=>x.id));
+    assert.equal(direct.size,v.inputs.length);
+    assert.ok(v.reference.every(id=>!direct.has(id)));
+    assert.ok(v.inputs.every(x=>x.source&&typeof x.estimated==='boolean'&&x.date<=v.from&&(!x.published||x.published<=v.from)));
+   }
+   const cases=[...shared.cases,...p.extra].sort((a,b)=>a.date.localeCompare(b.date));
+   cases.forEach((v,i)=>assert.ok(v.from<v.date&&(!i||cases[i-1].date<=v.from)));
+   for(const {id} of trackerDefinitions)assert.ok((p.direct[id]??0)+(p.reference[id]??0)<=p.n);
+  }
+  for(const a of s.annual)if(a.firstBelow)assert.ok(a.firstBelow>a.points[0].from&&a.firstBelow<a.date);
+ }
+});
+test('first interim breach excludes maturity and survives a revised earlier close',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const run=i=>settleIssues(store,[record],new Map([['NDX',rows.map((r,j)=>({...r,close:j===i||j===rows.length-1?90:100}))]]),new Date('2026-06-01'))[0];
+ assert.equal(run(-1).interim.firstBelow,null);
+ const edited=run(4);
+ assert.equal(edited.interim.firstBelow,null);
+ assert.equal(edited.changedInterim.firstBelow,rows[4].date);
+ assert.equal(run(-1).changedInterim,null);
 });

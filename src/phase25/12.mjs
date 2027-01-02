@@ -1,4 +1,4 @@
-import {annualComparison,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
+import {annualComparison,annualNoticeText,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
 import {depthText,inputDepth,jointShort} from './input-depth.mjs';
 import {weightLabel,weightWarning} from './weighted-cases.mjs';
 import {blockText,blockWarning} from './block-rank.mjs';
@@ -85,7 +85,7 @@ export function render(root,market){
    }
    for(const v of annual){
     el(schedule,'strong',v.symbol+' · '+v.model+' · '+v.due+' 만기 · 1년 기준가 미만 전망');
-    el(schedule,'small','1년 기준 '+fmt(v.annualBase)+' · '+v.from+' '+periodLabel(v.h)+' 발행 당시 '+fmt(v.base)+' → 전망 '+fmt(v.predicted)+' · '+(v.alreadyBelow?'발행 당시 이미 기준 미만':'발행 당시 기준 이상'));
+    el(schedule,'small','1년 기준 '+fmt(v.annualBase)+' · '+v.from+' '+periodLabel(v.h)+' 발행 당시 '+fmt(v.base)+' → 전망 '+fmt(v.predicted)+' · '+annualNoticeText(v));
    }
    for(const g of pending){
     const item=el(schedule,'article');
@@ -442,6 +442,11 @@ export function render(root,market){
    if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
    if(r.interim){
     const path=r.interim;
+    if(path.firstBelow!==undefined)el(detail,'small',path.firstBelow?
+     '최초 대조 · 만기 전 첫 기준가 하회 '+path.firstBelow+' · '+(r.close>=r.record.values[0]?'만기 기준 회복':'만기 기준 미만'):
+     '최초 대조 · 만기 전 기준가 하회 없음');
+    if(path.firstBelow!==undefined&&r.changedInterim&&r.changedInterim.firstBelow!==path.firstBelow)
+     el(detail,'small','현재 보고 종가로 재대조한 첫 하회 · '+(r.changedInterim.firstBelow??'없음'));
     el(detail,'small','최초 만기 대조 · 만기 전 '+path.n+'거래일 평균 절대 오차율 '+path.error.toFixed(3)+'% / 종가 유지 '+path.hold.toFixed(3)+'%');
     el(detail,'small','최대 오차일 '+path.date+' · 발행 전망 '+fmt(path.predicted)+' / Yahoo Finance 보고 종가 '+fmt(path.close)+' · '+Math.abs(100*(path.predicted/path.close-1)).toFixed(3)+'%');
     if(r.changedInterim)el(detail,'small','중간 경로 대조값 변경 · 현재 평균 오차 '+r.changedInterim.error.toFixed(3)+'% · 최대 오차일 '+r.changedInterim.date+' · 최초 기록 유지');

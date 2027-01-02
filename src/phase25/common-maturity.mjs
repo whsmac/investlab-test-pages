@@ -77,7 +77,21 @@ export function pendingAnnual(records,indices,now=new Date()){
  for(const {symbol,model,due,points,conflict} of groups.values()){
   if(conflict)continue;
   const latest=annualComparison(points)[0];
-  if(latest?.below)notices.push({symbol,model,due,...latest});
+  if(!latest?.below)continue;
+  // pendingMaturities has checked the entire year through the last closed session.
+  const year=points.find(p=>p.h===240);
+  const rows=indices.get(symbol);
+  const first=rows.find(r=>r.date>year.from&&r.date<=latest.from&&r.close<year.base);
+  const end=rows.at(-1);
+  notices.push({symbol,model,due,...latest,firstBelowAtIssue:first?.date??null,
+   latestDate:end.date,latestClose:end.close});
  }
  return notices;
+}
+
+export function annualNoticeText(v){
+ const atIssue=v.alreadyBelow?'발행 당시 이미 기준 미만':
+  v.firstBelowAtIssue?'발행 당시 기준 회복':'발행일까지 기준 하회 없음';
+ return atIssue+(v.firstBelowAtIssue?' · 첫 하회 '+v.firstBelowAtIssue:'')+
+  ' · '+v.latestDate+' 종가 '+(v.latestClose<v.annualBase?'기준 미만':'기준 이상');
 }

@@ -2,7 +2,121 @@ export const commonStudy={
  "NDX": {
   "annual": [
    {
+    "date": "2004-02-05",
+    "firstBelow": "2003-02-26",
+    "declined": false,
+    "points": [
+     {
+      "h": 240,
+      "from": "2003-02-24",
+      "below": false,
+      "alreadyBelow": false,
+      "relative": 6.6571,
+      "direct": [
+       "nasdaq100",
+       "us2y",
+       "usdkrw",
+       "sp500",
+       "vix"
+      ],
+      "reference": [
+       "margin_debt",
+       "us10y",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "sox",
+       "dow",
+       "pce_headline",
+       "pce_core",
+       "m2",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "h": 120,
+      "from": "2003-08-14",
+      "below": false,
+      "alreadyBelow": false,
+      "relative": 31.8858,
+      "direct": [
+       "nasdaq100",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "sp500",
+       "dow",
+       "sox",
+       "vix"
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "h": 60,
+      "from": "2003-11-07",
+      "below": false,
+      "alreadyBelow": false,
+      "relative": 44.5548,
+      "direct": [
+       "nasdaq100",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "sp500",
+       "dow",
+       "sox",
+       "vix"
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "h": 20,
+      "from": "2004-01-07",
+      "below": false,
+      "alreadyBelow": false,
+      "relative": 52.2466,
+      "direct": [
+       "nasdaq100",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "sp500",
+       "dow",
+       "sox",
+       "vix"
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     }
+    ]
+   },
+   {
     "date": "2005-01-19",
+    "firstBelow": "2004-02-23",
     "declined": false,
     "points": [
      {
@@ -120,6 +234,7 @@ export const commonStudy={
    },
    {
     "date": "2005-12-30",
+    "firstBelow": "2005-01-20",
     "declined": false,
     "points": [
      {
@@ -238,6 +353,7 @@ export const commonStudy={
    },
    {
     "date": "2006-12-13",
+    "firstBelow": "2006-03-09",
     "declined": false,
     "points": [
      {
@@ -361,6 +477,7 @@ export const commonStudy={
    },
    {
     "date": "2007-11-28",
+    "firstBelow": "2006-12-20",
     "declined": false,
     "points": [
      {
@@ -493,6 +610,7 @@ export const commonStudy={
    },
    {
     "date": "2008-11-10",
+    "firstBelow": "2007-11-30",
     "declined": true,
     "points": [
      {
@@ -631,6 +749,7 @@ export const commonStudy={
    },
    {
     "date": "2009-10-23",
+    "firstBelow": "2008-11-11",
     "declined": false,
     "points": [
      {
@@ -770,6 +889,7 @@ export const commonStudy={
    },
    {
     "date": "2010-10-07",
+    "firstBelow": "2009-10-26",
     "declined": false,
     "points": [
      {
@@ -913,6 +1033,7 @@ export const commonStudy={
    },
    {
     "date": "2011-09-20",
+    "firstBelow": null,
     "declined": false,
     "points": [
      {
@@ -1061,6 +1182,7 @@ export const commonStudy={
    },
    {
     "date": "2012-08-31",
+    "firstBelow": "2011-09-21",
     "declined": false,
     "points": [
      {
@@ -1207,6 +1329,7 @@ export const commonStudy={
    },
    {
     "date": "2013-08-19",
+    "firstBelow": "2012-09-04",
     "declined": false,
     "points": [
      {
@@ -1361,6 +1484,7 @@ export const commonStudy={
    },
    {
     "date": "2014-08-01",
+    "firstBelow": "2013-08-27",
     "declined": false,
     "points": [
      {
@@ -1509,6 +1633,7 @@ export const commonStudy={
    },
    {
     "date": "2015-07-16",
+    "firstBelow": "2014-08-05",
     "declined": false,
     "points": [
      {
@@ -1661,6 +1786,7 @@ export const commonStudy={
    },
    {
     "date": "2016-06-28",
+    "firstBelow": "2015-07-24",
     "declined": true,
     "points": [
      {
@@ -1808,6 +1934,7 @@ export const commonStudy={
    },
    {
     "date": "2017-06-12",
+    "firstBelow": null,
     "declined": false,
     "points": [
      {
@@ -1957,6 +2084,7 @@ export const commonStudy={
    },
    {
     "date": "2018-05-24",
+    "firstBelow": "2017-06-15",
     "declined": false,
     "points": [
      {
@@ -2114,6 +2242,7 @@ export const commonStudy={
    },
    {
     "date": "2019-05-09",
+    "firstBelow": "2018-05-29",
     "declined": false,
     "points": [
      {
@@ -2273,6 +2402,7 @@ export const commonStudy={
    },
    {
     "date": "2020-04-22",
+    "firstBelow": "2019-05-13",
     "declined": false,
     "points": [
      {
@@ -2442,6 +2572,7 @@ export const commonStudy={
    },
    {
     "date": "2021-04-06",
+    "firstBelow": "2020-04-23",
     "declined": false,
     "points": [
      {
@@ -2603,6 +2734,7 @@ export const commonStudy={
    },
    {
     "date": "2022-03-17",
+    "firstBelow": "2021-05-04",
     "declined": false,
     "points": [
      {
@@ -2771,6 +2903,7 @@ export const commonStudy={
    },
    {
     "date": "2023-03-02",
+    "firstBelow": "2022-04-11",
     "declined": true,
     "points": [
      {
@@ -2943,6 +3076,7 @@ export const commonStudy={
    },
    {
     "date": "2024-02-14",
+    "firstBelow": "2023-03-09",
     "declined": false,
     "points": [
      {
@@ -3117,6 +3251,7 @@ export const commonStudy={
    },
    {
     "date": "2025-01-30",
+    "firstBelow": "2024-02-16",
     "declined": false,
     "points": [
      {
@@ -3294,6 +3429,7 @@ export const commonStudy={
    },
    {
     "date": "2026-01-14",
+    "firstBelow": "2025-01-31",
     "declined": false,
     "points": [
      {
@@ -3473,6 +3609,7 @@ export const commonStudy={
    },
    {
     "date": "2026-12-29",
+    "firstBelow": "2026-01-20",
     "declined": false,
     "points": [
      {
@@ -3641,30 +3778,2444 @@ export const commonStudy={
     ]
    }
   ],
-  "from": "2004-02-05",
+  "independent": [
+   {
+    "h": 20,
+    "n": 36,
+    "hits": 19,
+    "up": 20,
+    "falls": 16,
+    "fallHits": 3,
+    "error": 4.5019,
+    "hold": 4.5989,
+    "direct": {
+     "nasdaq100": 36,
+     "us2y": 35,
+     "us10y": 36,
+     "usdkrw": 35,
+     "sp500": 36,
+     "dow": 32,
+     "nasdaq": 34,
+     "vix": 36,
+     "cpi_headline": 16,
+     "cpi_core": 16,
+     "sox": 31,
+     "m2": 17,
+     "wti": 18,
+     "hy_spread": 18,
+     "margin_debt": 18,
+     "pce_headline": 16,
+     "pce_core": 16,
+     "nasdaq100_futures": 16,
+     "nasdaq100_forward_pe": 12,
+     "fed_assets": 9,
+     "fed_treasuries": 9,
+     "bank_reserves": 9,
+     "tga": 9,
+     "sp500_forward_pe": 6,
+     "btc": 6
+    },
+    "reference": {
+     "sox": 4,
+     "cpi_headline": 5,
+     "cpi_core": 5,
+     "margin_debt": 14,
+     "hy_spread": 14,
+     "wti": 10,
+     "nasdaq100_futures": 10,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "m2": 10,
+     "nasdaq100_forward_pe": 10,
+     "fed_assets": 12,
+     "bank_reserves": 12,
+     "tga": 12,
+     "fed_treasuries": 12,
+     "sp500_forward_pe": 12,
+     "btc": 12,
+     "cdx_ig": 4,
+     "fed_target_range": 6,
+     "sofr": 10,
+     "ppi_headline": 8,
+     "ppi_core": 8,
+     "fear_greed": 10,
+     "cdx_hy": 1,
+     "cnn_fear_greed": 6,
+     "nand_price": 2,
+     "btc_etf": 4,
+     "institutional_buying": 1,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1993-07-16",
+      "date": "1993-08-13",
+      "hit": true,
+      "error": 0.2517,
+      "hold": 2.6036,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1993-07-16",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1993-07-16",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1993-07-16",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1993-07-16",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1993-07-16",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1993-07-16",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1993-07-16",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1993-07-16",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1993-06-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1993-07-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1993-06-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1993-07-14"
+       }
+      ],
+      "reference": []
+     },
+     {
+      "from": "1994-06-28",
+      "date": "1994-07-27",
+      "hit": false,
+      "error": 2.0493,
+      "hold": 0.0663,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1994-06-28",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1994-06-28",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1994-06-28",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1994-06-28",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1994-06-28",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1994-06-28",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1994-06-28",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1994-06-28",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1994-05-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1994-06-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1994-05-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1994-06-14"
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1995-06-09",
+      "date": "1995-07-10",
+      "hit": true,
+      "error": 12.7387,
+      "hold": 12.7537,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1995-06-09",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1995-06-09",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1995-06-09",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1995-06-09",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1995-06-09",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1995-06-09",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1995-06-09",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1996-05-21",
+      "date": "1996-06-19",
+      "hit": true,
+      "error": 2.9504,
+      "hold": 3.0162,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1996-05-21",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1996-05-21",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1996-05-21",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1996-05-21",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1996-05-21",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1996-05-21",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1996-05-21",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1996-05-21",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "1997-05-02",
+      "date": "1997-06-02",
+      "hit": false,
+      "error": 5.1329,
+      "hold": 5.132,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1997-05-02",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-05-02",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-05-02",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-05-02",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1997-05-02",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-05-02",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-05-02",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "1998-04-16",
+      "date": "1998-05-14",
+      "hit": true,
+      "error": 2.0623,
+      "hold": 3.0502,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1998-04-16",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-04-16",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-04-16",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-04-16",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1998-04-16",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-04-16",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "1998-04-16",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-04-16",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1998-03-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1998-04-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1998-03-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1998-04-14"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "1999-03-30",
+      "date": "1999-04-28",
+      "hit": false,
+      "error": 1.5842,
+      "hold": 1.1509,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1999-03-30",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-03-30",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-03-30",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-03-30",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1999-03-30",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1999-03-30",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-03-30",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "1999-03-30",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-03-30",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1999-02-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1999-03-18"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1999-02-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1999-03-18"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2000-03-10",
+      "date": "2000-04-07",
+      "hit": false,
+      "error": 6.8897,
+      "hold": 6.8887,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2000-03-10",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-03-10",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-03-10",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-03-10",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2000-03-10",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-03-10",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-03-10",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-03-10",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2001-02-22",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 23.4262,
+      "hold": 19.4206,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2001-02-22",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-02-22",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-02-22",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-02-22",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2001-02-22",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-02-22",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-02-22",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2001-02-22",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-02-22",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2001-01-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2001-02-21"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2001-01-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2001-02-21"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-02-11",
+      "date": "2002-03-12",
+      "hit": true,
+      "error": 1.1592,
+      "hold": 2.8214,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2002-02-11",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-02-11",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-02-11",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-02-11",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2002-02-11",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2002-02-11",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-02-11",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-02-11",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-02-11",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2003-01-24",
+      "date": "2003-02-24",
+      "hit": false,
+      "error": 0.6575,
+      "hold": 0.1498,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2003-01-24",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2003-01-24",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2003-01-24",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2003-01-24",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2003-01-24",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2003-01-24",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2003-01-24",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2003-01-24",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-12-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2003-01-16"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-12-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2003-01-16"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 60,
+    "n": 35,
+    "hits": 23,
+    "up": 26,
+    "falls": 9,
+    "fallHits": 0,
+    "error": 9.5044,
+    "hold": 9.6755,
+    "direct": {
+     "nasdaq100": 35,
+     "us2y": 35,
+     "us10y": 35,
+     "usdkrw": 35,
+     "sp500": 35,
+     "nasdaq": 33,
+     "vix": 35,
+     "dow": 29,
+     "sox": 30,
+     "cpi_headline": 15,
+     "cpi_core": 15,
+     "hy_spread": 21,
+     "margin_debt": 20,
+     "m2": 16,
+     "wti": 16,
+     "nasdaq100_futures": 15,
+     "pce_headline": 14,
+     "pce_core": 14,
+     "fed_treasuries": 9,
+     "bank_reserves": 9,
+     "tga": 9,
+     "nasdaq100_forward_pe": 11,
+     "fed_assets": 6,
+     "btc": 4,
+     "sp500_forward_pe": 3
+    },
+    "reference": {
+     "dow": 1,
+     "cpi_headline": 4,
+     "cpi_core": 4,
+     "sox": 4,
+     "hy_spread": 11,
+     "margin_debt": 11,
+     "wti": 12,
+     "nasdaq100_futures": 11,
+     "pce_headline": 13,
+     "pce_core": 13,
+     "m2": 11,
+     "nasdaq100_forward_pe": 11,
+     "fed_assets": 14,
+     "bank_reserves": 12,
+     "tga": 12,
+     "fed_treasuries": 12,
+     "sp500_forward_pe": 14,
+     "btc": 13,
+     "cdx_ig": 5,
+     "ppi_headline": 10,
+     "ppi_core": 10,
+     "fear_greed": 10,
+     "sofr": 9,
+     "fed_target_range": 3,
+     "cdx_hy": 2,
+     "nand_price": 4,
+     "cnn_fear_greed": 3,
+     "institutional_buying": 3,
+     "btc_etf": 3,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1994-05-02",
+      "date": "1994-07-27",
+      "hit": false,
+      "error": 8.0627,
+      "hold": 4.9778,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1994-05-02",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1994-05-02",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1994-05-02",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1994-05-02",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1994-05-02",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1994-05-02",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1994-05-02",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "dow",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "1995-04-12",
+      "date": "1995-07-10",
+      "hit": true,
+      "error": 18.2209,
+      "hold": 20.3257,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1995-04-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1995-04-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1995-04-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1995-04-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1995-04-12",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1995-04-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1995-04-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1996-03-25",
+      "date": "1996-06-19",
+      "hit": true,
+      "error": 9.8637,
+      "hold": 10.4685,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1996-03-25",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1996-03-25",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1996-03-25",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1996-03-25",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1996-03-25",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1996-03-25",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1996-03-25",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1997-03-06",
+      "date": "1997-06-02",
+      "hit": true,
+      "error": 8.2616,
+      "hold": 11.1798,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1997-03-06",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-03-06",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-03-06",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-03-06",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1997-03-06",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1997-03-06",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-03-06",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-03-06",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1998-02-18",
+      "date": "1998-05-14",
+      "hit": false,
+      "error": 10.0162,
+      "hold": 9.9048,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1998-02-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-02-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-02-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-02-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1998-02-18",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-02-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-02-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1999-02-01",
+      "date": "1999-04-28",
+      "hit": false,
+      "error": 0.9216,
+      "hold": 0.9073,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1999-02-01",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-02-01",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-02-01",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-02-01",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1999-02-01",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-02-01",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "1999-02-01",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-02-01",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1998-12-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1999-01-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1998-12-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1999-01-14"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2000-01-12",
+      "date": "2000-04-07",
+      "hit": true,
+      "error": 17.7462,
+      "hold": 18.9534,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2000-01-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-01-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-01-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-01-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2000-01-12",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-01-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-01-12",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-01-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2000-12-22",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 54.7386,
+      "hold": 43.1494,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2000-12-22",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-12-22",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-12-22",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-12-22",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2000-12-22",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2000-12-22",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-12-22",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-12-22",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-12-22",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2000-11-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2000-12-15"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2000-11-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2000-12-15"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2001-12-12",
+      "date": "2002-03-12",
+      "hit": false,
+      "error": 11.2258,
+      "hold": 9.8261,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2001-12-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-12-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-12-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-12-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2001-12-12",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-12-12",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-12-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2001-12-12",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-12-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-11-25",
+      "date": "2003-02-24",
+      "hit": false,
+      "error": 13.3179,
+      "hold": 13.3077,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2002-11-25",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-11-25",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-11-25",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-11-25",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2002-11-25",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2002-11-25",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-11-25",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-11-25",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-11-25",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-10-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2002-11-19"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-10-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2002-11-19"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 120,
+    "n": 32,
+    "hits": 23,
+    "up": 24,
+    "falls": 8,
+    "fallHits": 0,
+    "error": 15.141,
+    "hold": 16.2852,
+    "direct": {
+     "nasdaq100": 32,
+     "us2y": 31,
+     "us10y": 32,
+     "usdkrw": 31,
+     "sp500": 32,
+     "nasdaq": 30,
+     "vix": 32,
+     "dow": 26,
+     "sox": 26,
+     "cpi_headline": 8,
+     "cpi_core": 8,
+     "hy_spread": 24,
+     "margin_debt": 23,
+     "m2": 16,
+     "wti": 16,
+     "nasdaq100_futures": 16,
+     "pce_headline": 14,
+     "pce_core": 14,
+     "nasdaq100_forward_pe": 7,
+     "fed_assets": 6,
+     "fed_treasuries": 6,
+     "bank_reserves": 6,
+     "tga": 6,
+     "btc": 1,
+     "sp500_forward_pe": 1
+    },
+    "reference": {
+     "sox": 6,
+     "margin_debt": 8,
+     "hy_spread": 7,
+     "cpi_headline": 7,
+     "cpi_core": 7,
+     "dow": 3,
+     "wti": 12,
+     "nasdaq100_futures": 11,
+     "m2": 12,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "nasdaq100_forward_pe": 15,
+     "fed_assets": 15,
+     "bank_reserves": 15,
+     "tga": 15,
+     "fed_treasuries": 15,
+     "sp500_forward_pe": 16,
+     "btc": 16,
+     "cdx_ig": 5,
+     "sofr": 8,
+     "ppi_headline": 9,
+     "ppi_core": 9,
+     "fear_greed": 9,
+     "cdx_hy": 2,
+     "fed_target_range": 3,
+     "nand_price": 4,
+     "cnn_fear_greed": 4,
+     "institutional_buying": 4,
+     "btc_etf": 3,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1996-12-09",
+      "date": "1997-06-02",
+      "hit": true,
+      "error": 6.4931,
+      "hold": 10.6447,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1996-12-09",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1996-12-09",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1996-12-09",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1996-12-09",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1996-12-09",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1996-12-09",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1996-12-09",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1997-11-19",
+      "date": "1998-05-14",
+      "hit": true,
+      "error": 11.8365,
+      "hold": 17.9307,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1997-11-19",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-11-19",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-11-19",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-11-19",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1997-11-19",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-11-19",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-11-19",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "1998-11-03",
+      "date": "1999-04-28",
+      "hit": true,
+      "error": 31.9525,
+      "hold": 34.8166,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1998-11-03",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-11-03",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-11-03",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-11-03",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1998-11-03",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-11-03",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-11-03",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox",
+       "dow"
+      ]
+     },
+     {
+      "from": "1999-10-18",
+      "date": "2000-04-07",
+      "hit": true,
+      "error": 38.7652,
+      "hold": 44.9588,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "1999-10-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-10-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-10-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-10-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "1999-10-18",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-10-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-10-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "2000-09-28",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 148.0083,
+      "hold": 118.8818,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2000-09-28",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-09-28",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-09-28",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-09-28",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2000-09-28",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-09-28",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-09-28",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "sox",
+       "dow",
+       "m2"
+      ]
+     },
+     {
+      "from": "2001-09-18",
+      "date": "2002-03-12",
+      "hit": true,
+      "error": 7.3002,
+      "hold": 19.4602,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2001-09-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-09-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-09-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-09-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2001-09-18",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-09-18",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-09-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-09-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "sox",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-08-30",
+      "date": "2003-02-24",
+      "hit": true,
+      "error": 3.0394,
+      "hold": 5.2589,
+      "inputs": [
+       {
+        "id": "nasdaq100",
+        "date": "2002-08-30",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-08-30",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-08-30",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-08-30",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "sp500",
+        "date": "2002-08-30",
+        "source": "SPX",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-08-30",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-08-30",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-08-30",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-07-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2002-08-16"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-07-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2002-08-16"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "dow",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 240,
+    "n": 25,
+    "hits": 22,
+    "up": 22,
+    "falls": 3,
+    "fallHits": 0,
+    "error": 15.4456,
+    "hold": 18.0765,
+    "direct": {
+     "nasdaq100": 25,
+     "us2y": 25,
+     "usdkrw": 25,
+     "sp500": 25,
+     "vix": 25,
+     "us10y": 24,
+     "nasdaq": 21,
+     "dow": 20,
+     "cpi_headline": 11,
+     "cpi_core": 11,
+     "sox": 19,
+     "hy_spread": 16,
+     "margin_debt": 16,
+     "m2": 14,
+     "wti": 14,
+     "pce_headline": 12,
+     "pce_core": 12,
+     "nasdaq100_futures": 13,
+     "fed_assets": 2,
+     "fed_treasuries": 3,
+     "bank_reserves": 3,
+     "tga": 3,
+     "nasdaq100_forward_pe": 4
+    },
+    "reference": {
+     "margin_debt": 9,
+     "us10y": 1,
+     "wti": 11,
+     "hy_spread": 9,
+     "nasdaq100_futures": 11,
+     "sox": 6,
+     "dow": 5,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "m2": 11,
+     "cpi_headline": 5,
+     "cpi_core": 5,
+     "nasdaq": 2,
+     "nasdaq100_forward_pe": 18,
+     "fed_assets": 18,
+     "bank_reserves": 17,
+     "tga": 17,
+     "fed_treasuries": 17,
+     "sp500_forward_pe": 18,
+     "btc": 17,
+     "cdx_ig": 5,
+     "fed_target_range": 6,
+     "sofr": 9,
+     "ppi_headline": 7,
+     "ppi_core": 7,
+     "fear_greed": 9,
+     "cdx_hy": 2,
+     "cnn_fear_greed": 6,
+     "nand_price": 4,
+     "btc_etf": 3,
+     "institutional_buying": 3,
+     "dram_price": 2,
+     "srf": 1
+    },
+    "extra": []
+   }
+  ],
+  "from": "1990-10-09",
   "asOf": "2026-12-29",
-  "scheduled": 24,
-  "skipped": [],
+  "scheduled": 38,
+  "skipped": [
+   {
+    "date": "1991-09-20",
+    "missing": [
+     {
+      "h": 20,
+      "date": "1991-08-22",
+      "cases": 6,
+      "minimum": 12,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 60,
+      "date": "1991-06-26",
+      "cases": 3,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1991-04-02",
+      "cases": 1,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1990-10-09",
+      "cases": 0,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1992-09-01",
+    "missing": [
+     {
+      "h": 20,
+      "date": "1992-08-04",
+      "cases": 11,
+      "minimum": 12,
+      "inputs": 8,
+      "groups": 3
+     },
+     {
+      "h": 60,
+      "date": "1992-06-08",
+      "cases": 6,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1992-03-12",
+      "cases": 2,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1991-09-20",
+      "cases": 1,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1993-08-13",
+    "missing": [
+     {
+      "h": 60,
+      "date": "1993-05-19",
+      "cases": 9,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1993-02-23",
+      "cases": 4,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1992-09-01",
+      "cases": 2,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1994-07-27",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1994-02-02",
+      "cases": 6,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1993-08-13",
+      "cases": 2,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1995-07-10",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1995-01-17",
+      "cases": 7,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1994-07-27",
+      "cases": 2,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1996-06-19",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1995-12-28",
+      "cases": 8,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1995-07-10",
+      "cases": 4,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1997-06-02",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1996-06-19",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1998-05-14",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1997-06-02",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1999-04-28",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1998-05-14",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2000-04-07",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1999-04-28",
+      "cases": 6,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2001-03-22",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2000-04-07",
+      "cases": 7,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2002-03-12",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2001-03-22",
+      "cases": 6,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2003-02-24",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2002-03-12",
+      "cases": 9,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   }
+  ],
   "periods": [
    {
     "h": 20,
-    "n": 24,
+    "n": 25,
     "hits": 14,
     "up": 14,
-    "falls": 10,
+    "falls": 11,
     "fallHits": 2,
-    "error": 4.1583,
-    "hold": 4.3811,
+    "error": 4.1267,
+    "hold": 4.3402,
     "direct": {
-     "nasdaq100": 24,
-     "us2y": 23,
-     "us10y": 24,
-     "usdkrw": 23,
-     "sp500": 24,
-     "dow": 24,
+     "nasdaq100": 25,
+     "us2y": 24,
+     "us10y": 25,
+     "usdkrw": 24,
+     "sp500": 25,
+     "dow": 25,
+     "sox": 25,
+     "vix": 25,
      "nasdaq": 24,
-     "sox": 24,
-     "vix": 24,
      "cpi_headline": 10,
      "cpi_core": 10,
      "m2": 17,
@@ -3683,13 +6234,13 @@ export const commonStudy={
      "btc": 6
     },
     "reference": {
-     "margin_debt": 6,
-     "wti": 6,
-     "hy_spread": 6,
-     "pce_headline": 6,
-     "pce_core": 6,
-     "m2": 6,
-     "nasdaq100_futures": 6,
+     "margin_debt": 7,
+     "wti": 7,
+     "hy_spread": 7,
+     "nasdaq100_futures": 7,
+     "pce_headline": 7,
+     "pce_core": 7,
+     "m2": 7,
      "cpi_headline": 3,
      "cpi_core": 3,
      "nasdaq100_forward_pe": 10,
@@ -3744,12 +6295,6 @@ export const commonStudy={
       "estimated": false,
       "asOf": "2026-11-30"
      },
-     "nasdaq": {
-      "date": "2026-11-30",
-      "source": "IXIC",
-      "estimated": false,
-      "asOf": "2026-11-30"
-     },
      "sox": {
       "date": "2026-11-30",
       "source": "SOX",
@@ -3759,6 +6304,12 @@ export const commonStudy={
      "vix": {
       "date": "2026-11-30",
       "source": "Cboe VIX",
+      "estimated": false,
+      "asOf": "2026-11-30"
+     },
+     "nasdaq": {
+      "date": "2026-11-30",
+      "source": "IXIC",
       "estimated": false,
       "asOf": "2026-11-30"
      },
@@ -3895,6 +6446,14 @@ export const commonStudy={
       "minimum": 15,
       "asOf": "2010-09-09"
      },
+     "nasdaq100_futures": {
+      "date": "2010-09-08",
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "estimated": true,
+      "comparable": 13,
+      "minimum": 15,
+      "asOf": "2010-09-09"
+     },
      "pce_headline": {
       "date": "2010-07-31",
       "source": "BEA PCEPI",
@@ -3918,14 +6477,6 @@ export const commonStudy={
       "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
       "estimated": false,
       "published": "2010-08-12",
-      "comparable": 13,
-      "minimum": 15,
-      "asOf": "2010-09-09"
-     },
-     "nasdaq100_futures": {
-      "date": "2010-09-08",
-      "source": "Yahoo Finance NQ=F · 두 재게시본",
-      "estimated": true,
       "comparable": 13,
       "minimum": 15,
       "asOf": "2010-09-09"
@@ -4126,6 +6677,13 @@ export const commonStudy={
     },
     "cases": [
      {
+      "from": "2004-01-07",
+      "date": "2004-02-05",
+      "hit": false,
+      "error": 3.3687,
+      "hold": 3.3603
+     },
+     {
       "from": "2004-12-20",
       "date": "2005-01-19",
       "hit": false,
@@ -4297,24 +6855,24 @@ export const commonStudy={
    },
    {
     "h": 60,
-    "n": 24,
-    "hits": 18,
-    "up": 19,
+    "n": 25,
+    "hits": 19,
+    "up": 20,
     "falls": 5,
     "fallHits": 0,
-    "error": 7.4344,
-    "hold": 8.0713,
+    "error": 7.2112,
+    "hold": 7.8257,
     "direct": {
-     "nasdaq100": 24,
-     "us2y": 24,
-     "us10y": 24,
-     "usdkrw": 24,
-     "sp500": 24,
-     "dow": 24,
+     "nasdaq100": 25,
+     "us2y": 25,
+     "us10y": 25,
+     "usdkrw": 25,
+     "sp500": 25,
+     "dow": 25,
+     "sox": 25,
+     "vix": 25,
      "nasdaq": 23,
-     "sox": 24,
      "hy_spread": 21,
-     "vix": 24,
      "cpi_headline": 12,
      "cpi_core": 12,
      "margin_debt": 20,
@@ -4332,13 +6890,13 @@ export const commonStudy={
      "sp500_forward_pe": 3
     },
     "reference": {
-     "margin_debt": 4,
-     "wti": 8,
-     "nasdaq100_futures": 7,
-     "pce_headline": 9,
-     "pce_core": 9,
-     "m2": 7,
-     "hy_spread": 3,
+     "margin_debt": 5,
+     "wti": 9,
+     "hy_spread": 4,
+     "nasdaq100_futures": 8,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "m2": 8,
      "nasdaq100_forward_pe": 11,
      "fed_assets": 14,
      "bank_reserves": 12,
@@ -4393,27 +6951,27 @@ export const commonStudy={
       "estimated": false,
       "asOf": "2026-10-02"
      },
-     "nasdaq": {
-      "date": "2026-10-02",
-      "source": "IXIC",
-      "estimated": false,
-      "asOf": "2026-10-02"
-     },
      "sox": {
       "date": "2026-10-02",
       "source": "SOX",
       "estimated": false,
       "asOf": "2026-10-02"
      },
-     "hy_spread": {
-      "date": "2026-10-02",
-      "source": "ICE BofA OAS via FRED",
-      "estimated": false,
-      "asOf": "2026-10-02"
-     },
      "vix": {
       "date": "2026-10-02",
       "source": "Cboe VIX",
+      "estimated": false,
+      "asOf": "2026-10-02"
+     },
+     "nasdaq": {
+      "date": "2026-10-02",
+      "source": "IXIC",
+      "estimated": false,
+      "asOf": "2026-10-02"
+     },
+     "hy_spread": {
+      "date": "2026-10-02",
+      "source": "ICE BofA OAS via FRED",
       "estimated": false,
       "asOf": "2026-10-02"
      },
@@ -4536,6 +7094,14 @@ export const commonStudy={
       "minimum": 15,
       "asOf": "2011-06-24"
      },
+     "hy_spread": {
+      "date": "2007-09-04",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "comparable": 14,
+      "minimum": 15,
+      "asOf": "2007-09-04"
+     },
      "nasdaq100_futures": {
       "date": "2011-06-23",
       "source": "Yahoo Finance NQ=F · 두 재게시본",
@@ -4570,14 +7136,6 @@ export const commonStudy={
       "comparable": 14,
       "minimum": 15,
       "asOf": "2011-06-24"
-     },
-     "hy_spread": {
-      "date": "2007-09-04",
-      "source": "ICE BofA OAS via FRED",
-      "estimated": false,
-      "comparable": 14,
-      "minimum": 15,
-      "asOf": "2007-09-04"
      },
      "nasdaq100_forward_pe": {
       "date": "2015-02-28",
@@ -4775,6 +7333,13 @@ export const commonStudy={
     },
     "cases": [
      {
+      "from": "2003-11-07",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 1.8537,
+      "hold": 1.9317
+     },
+     {
       "from": "2004-10-22",
       "date": "2005-01-19",
       "hit": true,
@@ -4946,23 +7511,23 @@ export const commonStudy={
    },
    {
     "h": 120,
-    "n": 24,
-    "hits": 16,
-    "up": 17,
+    "n": 25,
+    "hits": 17,
+    "up": 18,
     "falls": 7,
     "fallHits": 0,
-    "error": 9.4442,
-    "hold": 10.6094,
+    "error": 9.4847,
+    "hold": 10.7669,
     "direct": {
-     "nasdaq100": 24,
-     "us2y": 23,
-     "us10y": 24,
-     "usdkrw": 23,
-     "sp500": 24,
-     "dow": 24,
-     "sox": 24,
+     "nasdaq100": 25,
+     "us2y": 24,
+     "us10y": 25,
+     "usdkrw": 24,
+     "sp500": 25,
+     "dow": 25,
+     "sox": 25,
+     "vix": 25,
      "hy_spread": 24,
-     "vix": 24,
      "cpi_headline": 7,
      "cpi_core": 7,
      "nasdaq": 23,
@@ -4981,12 +7546,13 @@ export const commonStudy={
      "sp500_forward_pe": 1
     },
     "reference": {
-     "margin_debt": 1,
-     "wti": 8,
-     "nasdaq100_futures": 8,
-     "pce_headline": 8,
-     "pce_core": 8,
-     "m2": 8,
+     "margin_debt": 2,
+     "wti": 9,
+     "hy_spread": 1,
+     "nasdaq100_futures": 9,
+     "pce_headline": 9,
+     "pce_core": 9,
+     "m2": 9,
      "nasdaq100_forward_pe": 15,
      "cpi_headline": 6,
      "cpi_core": 6,
@@ -5047,15 +7613,15 @@ export const commonStudy={
       "estimated": false,
       "asOf": "2026-07-09"
      },
-     "hy_spread": {
-      "date": "2026-07-09",
-      "source": "ICE BofA OAS via FRED",
-      "estimated": false,
-      "asOf": "2026-07-09"
-     },
      "vix": {
       "date": "2026-07-09",
       "source": "Cboe VIX",
+      "estimated": false,
+      "asOf": "2026-07-09"
+     },
+     "hy_spread": {
+      "date": "2026-07-09",
+      "source": "ICE BofA OAS via FRED",
       "estimated": false,
       "asOf": "2026-07-09"
      },
@@ -5183,6 +7749,14 @@ export const commonStudy={
       "comparable": 13,
       "minimum": 14,
       "asOf": "2010-04-19"
+     },
+     "hy_spread": {
+      "date": "2003-08-14",
+      "source": "ICE BofA OAS via FRED",
+      "estimated": false,
+      "comparable": 9,
+      "minimum": 10,
+      "asOf": "2003-08-14"
      },
      "nasdaq100_futures": {
       "date": "2009-05-04",
@@ -5415,6 +7989,13 @@ export const commonStudy={
     },
     "cases": [
      {
+      "from": "2003-08-14",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 10.4554,
+      "hold": 14.5478
+     },
+     {
       "from": "2004-07-29",
       "date": "2005-01-19",
       "hit": true,
@@ -5586,20 +8167,20 @@ export const commonStudy={
    },
    {
     "h": 240,
-    "n": 24,
-    "hits": 21,
-    "up": 21,
+    "n": 25,
+    "hits": 22,
+    "up": 22,
     "falls": 3,
     "fallHits": 0,
-    "error": 14.9398,
-    "hold": 17.492,
+    "error": 15.4456,
+    "hold": 18.0765,
     "direct": {
-     "nasdaq100": 24,
-     "us2y": 24,
+     "nasdaq100": 25,
+     "us2y": 25,
+     "usdkrw": 25,
+     "sp500": 25,
+     "vix": 25,
      "us10y": 24,
-     "usdkrw": 24,
-     "sp500": 24,
-     "vix": 24,
      "nasdaq": 21,
      "dow": 20,
      "cpi_headline": 11,
@@ -5619,18 +8200,19 @@ export const commonStudy={
      "nasdaq100_forward_pe": 4
     },
     "reference": {
-     "margin_debt": 8,
-     "wti": 10,
-     "hy_spread": 8,
-     "nasdaq100_futures": 10,
-     "sox": 5,
-     "dow": 4,
-     "pce_headline": 10,
-     "pce_core": 10,
-     "m2": 10,
+     "margin_debt": 9,
+     "us10y": 1,
+     "wti": 11,
+     "hy_spread": 9,
+     "nasdaq100_futures": 11,
+     "sox": 6,
+     "dow": 5,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "m2": 11,
+     "cpi_headline": 5,
+     "cpi_core": 5,
      "nasdaq": 2,
-     "cpi_headline": 4,
-     "cpi_core": 4,
      "nasdaq100_forward_pe": 18,
      "fed_assets": 18,
      "bank_reserves": 17,
@@ -5659,12 +8241,6 @@ export const commonStudy={
       "estimated": false,
       "asOf": "2026-01-14"
      },
-     "us10y": {
-      "date": "2026-01-14",
-      "source": "TNX",
-      "estimated": false,
-      "asOf": "2026-01-14"
-     },
      "usdkrw": {
       "date": "2026-01-14",
       "source": "Federal Reserve H.10 DEXKOUS",
@@ -5680,6 +8256,12 @@ export const commonStudy={
      "vix": {
       "date": "2026-01-14",
       "source": "Cboe VIX",
+      "estimated": false,
+      "asOf": "2026-01-14"
+     },
+     "us10y": {
+      "date": "2026-01-14",
+      "source": "TNX",
       "estimated": false,
       "asOf": "2026-01-14"
      },
@@ -5805,6 +8387,14 @@ export const commonStudy={
       "minimum": 10,
       "asOf": "2011-09-20"
      },
+     "us10y": {
+      "date": "2003-02-24",
+      "source": "TNX",
+      "estimated": false,
+      "comparable": 9,
+      "minimum": 10,
+      "asOf": "2003-02-24"
+     },
      "wti": {
       "date": "2012-08-31",
       "source": "CL=F",
@@ -5872,14 +8462,6 @@ export const commonStudy={
       "minimum": 10,
       "asOf": "2012-08-31"
      },
-     "nasdaq": {
-      "date": "2005-12-30",
-      "source": "IXIC",
-      "estimated": false,
-      "comparable": 9,
-      "minimum": 10,
-      "asOf": "2005-12-30"
-     },
      "cpi_headline": {
       "date": "2009-09-01",
       "source": "BLS / FRED CPIAUCNS",
@@ -5897,6 +8479,14 @@ export const commonStudy={
       "comparable": 8,
       "minimum": 10,
       "asOf": "2009-10-23"
+     },
+     "nasdaq": {
+      "date": "2005-12-30",
+      "source": "IXIC",
+      "estimated": false,
+      "comparable": 9,
+      "minimum": 10,
+      "asOf": "2005-12-30"
      },
      "nasdaq100_forward_pe": {
       "date": "2023-01-31",
@@ -6076,6 +8666,13 @@ export const commonStudy={
     },
     "cases": [
      {
+      "from": "2003-02-24",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 27.5846,
+      "hold": 32.1045
+     },
+     {
       "from": "2004-02-05",
       "date": "2005-01-19",
       "hit": true,
@@ -6251,6 +8848,7 @@ export const commonStudy={
   "annual": [
    {
     "date": "2005-01-19",
+    "firstBelow": "2004-03-10",
     "declined": false,
     "points": [
      {
@@ -6368,6 +8966,7 @@ export const commonStudy={
    },
    {
     "date": "2005-12-30",
+    "firstBelow": "2005-01-20",
     "declined": false,
     "points": [
      {
@@ -6486,6 +9085,7 @@ export const commonStudy={
    },
    {
     "date": "2006-12-13",
+    "firstBelow": "2006-06-12",
     "declined": false,
     "points": [
      {
@@ -6609,6 +9209,7 @@ export const commonStudy={
    },
    {
     "date": "2007-11-28",
+    "firstBelow": "2006-12-22",
     "declined": false,
     "points": [
      {
@@ -6741,6 +9342,7 @@ export const commonStudy={
    },
    {
     "date": "2008-11-10",
+    "firstBelow": "2007-12-04",
     "declined": true,
     "points": [
      {
@@ -6879,6 +9481,7 @@ export const commonStudy={
    },
    {
     "date": "2009-10-23",
+    "firstBelow": "2008-11-11",
     "declined": false,
     "points": [
      {
@@ -7018,6 +9621,7 @@ export const commonStudy={
    },
    {
     "date": "2010-10-07",
+    "firstBelow": "2009-10-26",
     "declined": false,
     "points": [
      {
@@ -7161,6 +9765,7 @@ export const commonStudy={
    },
    {
     "date": "2011-09-20",
+    "firstBelow": "2011-08-08",
     "declined": false,
     "points": [
      {
@@ -7309,6 +9914,7 @@ export const commonStudy={
    },
    {
     "date": "2012-08-31",
+    "firstBelow": "2011-09-21",
     "declined": false,
     "points": [
      {
@@ -7455,6 +10061,7 @@ export const commonStudy={
    },
    {
     "date": "2013-08-19",
+    "firstBelow": "2012-09-04",
     "declined": false,
     "points": [
      {
@@ -7609,6 +10216,7 @@ export const commonStudy={
    },
    {
     "date": "2014-08-01",
+    "firstBelow": "2013-08-21",
     "declined": false,
     "points": [
      {
@@ -7757,6 +10365,7 @@ export const commonStudy={
    },
    {
     "date": "2015-07-16",
+    "firstBelow": "2014-08-05",
     "declined": false,
     "points": [
      {
@@ -7909,6 +10518,7 @@ export const commonStudy={
    },
    {
     "date": "2016-06-28",
+    "firstBelow": "2015-07-21",
     "declined": true,
     "points": [
      {
@@ -8056,6 +10666,7 @@ export const commonStudy={
    },
    {
     "date": "2017-06-12",
+    "firstBelow": null,
     "declined": false,
     "points": [
      {
@@ -8205,6 +10816,7 @@ export const commonStudy={
    },
    {
     "date": "2018-05-24",
+    "firstBelow": "2017-06-27",
     "declined": false,
     "points": [
      {
@@ -8362,6 +10974,7 @@ export const commonStudy={
    },
    {
     "date": "2019-05-09",
+    "firstBelow": "2018-05-25",
     "declined": false,
     "points": [
      {
@@ -8521,6 +11134,7 @@ export const commonStudy={
    },
    {
     "date": "2021-04-06",
+    "firstBelow": "2020-04-23",
     "declined": false,
     "points": [
      {
@@ -8682,6 +11296,7 @@ export const commonStudy={
    },
    {
     "date": "2022-03-17",
+    "firstBelow": "2021-05-12",
     "declined": false,
     "points": [
      {
@@ -8850,6 +11465,7 @@ export const commonStudy={
    },
    {
     "date": "2023-03-02",
+    "firstBelow": "2022-04-12",
     "declined": true,
     "points": [
      {
@@ -9022,6 +11638,7 @@ export const commonStudy={
    },
    {
     "date": "2024-02-14",
+    "firstBelow": "2023-03-09",
     "declined": false,
     "points": [
      {
@@ -9196,6 +11813,7 @@ export const commonStudy={
    },
    {
     "date": "2025-01-30",
+    "firstBelow": "2024-02-20",
     "declined": false,
     "points": [
      {
@@ -9373,6 +11991,7 @@ export const commonStudy={
    },
    {
     "date": "2026-01-14",
+    "firstBelow": "2025-01-31",
     "declined": false,
     "points": [
      {
@@ -9552,6 +12171,7 @@ export const commonStudy={
    },
    {
     "date": "2026-12-29",
+    "firstBelow": "2026-01-20",
     "declined": false,
     "points": [
      {
@@ -9720,10 +12340,2990 @@ export const commonStudy={
     ]
    }
   ],
-  "from": "2004-02-05",
+  "independent": [
+   {
+    "h": 20,
+    "n": 36,
+    "hits": 19,
+    "up": 22,
+    "falls": 14,
+    "fallHits": 2,
+    "error": 3.1814,
+    "hold": 3.2378,
+    "direct": {
+     "sp500": 36,
+     "us2y": 35,
+     "us10y": 36,
+     "usdkrw": 35,
+     "dow": 32,
+     "nasdaq": 34,
+     "nasdaq100": 36,
+     "vix": 36,
+     "cpi_headline": 15,
+     "cpi_core": 15,
+     "sox": 30,
+     "hy_spread": 16,
+     "margin_debt": 16,
+     "m2": 13,
+     "wti": 14,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "nasdaq100_futures": 13,
+     "nasdaq100_forward_pe": 6,
+     "sp500_forward_pe": 4,
+     "fed_assets": 4,
+     "fed_treasuries": 4,
+     "bank_reserves": 4,
+     "tga": 4,
+     "btc": 3
+    },
+    "reference": {
+     "sox": 4,
+     "margin_debt": 15,
+     "hy_spread": 15,
+     "cpi_headline": 5,
+     "cpi_core": 5,
+     "wti": 13,
+     "nasdaq100_futures": 13,
+     "pce_headline": 14,
+     "pce_core": 14,
+     "m2": 13,
+     "nasdaq100_forward_pe": 15,
+     "fed_assets": 16,
+     "bank_reserves": 16,
+     "tga": 16,
+     "fed_treasuries": 16,
+     "sp500_forward_pe": 13,
+     "btc": 14,
+     "cdx_ig": 4,
+     "fed_target_range": 5,
+     "sofr": 9,
+     "ppi_headline": 7,
+     "ppi_core": 7,
+     "fear_greed": 9,
+     "cdx_hy": 1,
+     "cnn_fear_greed": 6,
+     "nand_price": 2,
+     "btc_etf": 4,
+     "institutional_buying": 1,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1992-08-04",
+      "date": "1992-09-01",
+      "hit": true,
+      "error": 1.8946,
+      "hold": 1.9924,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1992-08-04",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1992-08-04",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1992-08-04",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1992-08-04",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1992-08-04",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1992-08-04",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1992-08-04",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1992-08-04",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": []
+     },
+     {
+      "from": "1993-07-16",
+      "date": "1993-08-13",
+      "hit": true,
+      "error": 0.6863,
+      "hold": 0.9753,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1993-07-16",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1993-07-16",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1993-07-16",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1993-07-16",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1993-07-16",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1993-07-16",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1993-07-16",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1993-07-16",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1993-06-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1993-07-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1993-06-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1993-07-14"
+       }
+      ],
+      "reference": []
+     },
+     {
+      "from": "1994-06-28",
+      "date": "1994-07-27",
+      "hit": true,
+      "error": 0.6515,
+      "hold": 1.4362,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1994-06-28",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1994-06-28",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1994-06-28",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1994-06-28",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1994-06-28",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1994-06-28",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1994-06-28",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1994-06-28",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1994-05-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1994-06-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1994-05-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1994-06-14"
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1995-06-09",
+      "date": "1995-07-10",
+      "hit": false,
+      "error": 5.2856,
+      "hold": 5.2496,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1995-06-09",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1995-06-09",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1995-06-09",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1995-06-09",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1995-06-09",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1995-06-09",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1995-06-09",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1996-05-21",
+      "date": "1996-06-19",
+      "hit": false,
+      "error": 1.6377,
+      "hold": 1.6315,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1996-05-21",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1996-05-21",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1996-05-21",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1996-05-21",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1996-05-21",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1996-05-21",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1996-05-21",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1996-05-21",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1996-04-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1996-05-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1996-04-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1996-05-14"
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1997-05-02",
+      "date": "1997-06-02",
+      "hit": false,
+      "error": 3.9561,
+      "hold": 3.9451,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1997-05-02",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-05-02",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-05-02",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-05-02",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-05-02",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1997-05-02",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-05-02",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1997-03-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1997-04-15"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1997-03-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1997-04-15"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1998-04-16",
+      "date": "1998-05-14",
+      "hit": true,
+      "error": 0.7328,
+      "hold": 0.8234,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1998-04-16",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-04-16",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-04-16",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-04-16",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-04-16",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1998-04-16",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "1998-04-16",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-04-16",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1998-03-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1998-04-14"
+       },
+       {
+        "id": "cpi_core",
+        "date": "1998-03-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1998-04-14"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "1999-03-30",
+      "date": "1999-04-28",
+      "hit": false,
+      "error": 3.7152,
+      "hold": 3.7131,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1999-03-30",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-03-30",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-03-30",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-03-30",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1999-03-30",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-03-30",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1999-03-30",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "1999-03-30",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-03-30",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "2000-03-10",
+      "date": "2000-04-07",
+      "hit": true,
+      "error": 7.535,
+      "hold": 7.9982,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2000-03-10",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-03-10",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-03-10",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-03-10",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-03-10",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2000-03-10",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-03-10",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-03-10",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2001-02-22",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 13.5854,
+      "hold": 12.1011,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2001-02-22",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-02-22",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-02-22",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-02-22",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-02-22",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-02-22",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2001-02-22",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2001-02-22",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-02-22",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2001-01-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2001-02-21"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2001-01-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2001-02-21"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-02-11",
+      "date": "2002-03-12",
+      "hit": true,
+      "error": 4.2675,
+      "hold": 4.602,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2002-02-11",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-02-11",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-02-11",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-02-11",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2002-02-11",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-02-11",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2002-02-11",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-02-11",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-02-11",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2003-01-24",
+      "date": "2003-02-24",
+      "hit": false,
+      "error": 3.4648,
+      "hold": 3.4615,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2003-01-24",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2003-01-24",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2003-01-24",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2003-01-24",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2003-01-24",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2003-01-24",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2003-01-24",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2003-01-24",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-12-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2003-01-16"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-12-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2003-01-16"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2004-01-07",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 0.1945,
+      "hold": 0.2003,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2004-01-07",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2004-01-07",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2004-01-07",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2004-01-07",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2004-01-07",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2004-01-07",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2004-01-07",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2004-01-07",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 60,
+    "n": 34,
+    "hits": 22,
+    "up": 23,
+    "falls": 11,
+    "fallHits": 0,
+    "error": 6.4442,
+    "hold": 6.6255,
+    "direct": {
+     "sp500": 34,
+     "us2y": 34,
+     "us10y": 34,
+     "usdkrw": 34,
+     "nasdaq": 32,
+     "nasdaq100": 34,
+     "vix": 34,
+     "dow": 29,
+     "sox": 29,
+     "cpi_headline": 9,
+     "cpi_core": 9,
+     "hy_spread": 22,
+     "margin_debt": 22,
+     "m2": 16,
+     "wti": 17,
+     "nasdaq100_futures": 16,
+     "pce_headline": 15,
+     "pce_core": 15,
+     "nasdaq100_forward_pe": 8,
+     "fed_treasuries": 4,
+     "bank_reserves": 4,
+     "tga": 4,
+     "fed_assets": 2,
+     "btc": 1,
+     "sp500_forward_pe": 1
+    },
+    "reference": {
+     "sox": 5,
+     "hy_spread": 10,
+     "margin_debt": 9,
+     "cpi_headline": 9,
+     "cpi_core": 9,
+     "wti": 11,
+     "nasdaq100_futures": 10,
+     "pce_headline": 12,
+     "pce_core": 12,
+     "m2": 11,
+     "nasdaq100_forward_pe": 14,
+     "fed_assets": 18,
+     "bank_reserves": 17,
+     "tga": 17,
+     "fed_treasuries": 17,
+     "sp500_forward_pe": 16,
+     "btc": 16,
+     "cdx_ig": 5,
+     "ppi_headline": 10,
+     "ppi_core": 10,
+     "fear_greed": 10,
+     "sofr": 9,
+     "fed_target_range": 3,
+     "cdx_hy": 2,
+     "nand_price": 4,
+     "cnn_fear_greed": 3,
+     "institutional_buying": 3,
+     "btc_etf": 3,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1995-04-12",
+      "date": "1995-07-10",
+      "hit": true,
+      "error": 8.3242,
+      "hold": 8.9772,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1995-04-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1995-04-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1995-04-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1995-04-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1995-04-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1995-04-12",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1995-04-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1996-03-25",
+      "date": "1996-06-19",
+      "hit": true,
+      "error": 0.5601,
+      "hold": 1.8007,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1996-03-25",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1996-03-25",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1996-03-25",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1996-03-25",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1996-03-25",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1996-03-25",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1996-03-25",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "sox"
+      ]
+     },
+     {
+      "from": "1997-03-06",
+      "date": "1997-06-02",
+      "hit": true,
+      "error": 4.8797,
+      "hold": 5.6477,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1997-03-06",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-03-06",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-03-06",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-03-06",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1997-03-06",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-03-06",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1997-03-06",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-03-06",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1998-02-18",
+      "date": "1998-05-14",
+      "hit": true,
+      "error": 7.5648,
+      "hold": 7.6331,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1998-02-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-02-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-02-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-02-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-02-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1998-02-18",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-02-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1999-02-01",
+      "date": "1999-04-28",
+      "hit": true,
+      "error": 3.5131,
+      "hold": 5.7672,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1999-02-01",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-02-01",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-02-01",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-02-01",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-02-01",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1999-02-01",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-02-01",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "2000-01-12",
+      "date": "2000-04-07",
+      "hit": true,
+      "error": 3.7792,
+      "hold": 5.5462,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2000-01-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-01-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-01-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-01-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-01-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2000-01-12",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-01-12",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-01-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread"
+      ]
+     },
+     {
+      "from": "2000-12-22",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 21.0989,
+      "hold": 16.8552,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2000-12-22",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-12-22",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-12-22",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-12-22",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2000-12-22",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-12-22",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2000-12-22",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2000-12-22",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-12-22",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2000-11-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2000-12-15"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2000-11-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2000-12-15"
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2001-12-12",
+      "date": "2002-03-12",
+      "hit": true,
+      "error": 1.9973,
+      "hold": 2.446,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2001-12-12",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-12-12",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-12-12",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-12-12",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-12-12",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-12-12",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2001-12-12",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2001-12-12",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-12-12",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-11-25",
+      "date": "2003-02-24",
+      "hit": false,
+      "error": 12.2127,
+      "hold": 12.0457,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2002-11-25",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-11-25",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-11-25",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-11-25",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2002-11-25",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-11-25",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2002-11-25",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-11-25",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-11-25",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "2003-11-07",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 6.5189,
+      "hold": 6.6791,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2003-11-07",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2003-11-07",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2003-11-07",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2003-11-07",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2003-11-07",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2003-11-07",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2003-11-07",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2003-11-07",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2020-01-27",
+      "date": "2020-04-22",
+      "hit": false,
+      "error": 15.9967,
+      "hold": 15.8725,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2020-01-27",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "fed_treasuries",
+        "date": "2020-01-22",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2020-01-23"
+       },
+       {
+        "id": "bank_reserves",
+        "date": "2020-01-22",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2020-01-23"
+       },
+       {
+        "id": "tga",
+        "date": "2020-01-22",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2020-01-23"
+       },
+       {
+        "id": "m2",
+        "date": "2019-12-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2020-01-16"
+       },
+       {
+        "id": "us2y",
+        "date": "2020-01-27",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2020-01-27",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2020-01-27",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "wti",
+        "date": "2020-01-27",
+        "source": "CL=F",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2020-01-24",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true
+       },
+       {
+        "id": "dow",
+        "date": "2020-01-27",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2020-01-27",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2020-01-27",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2020-01-27",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "hy_spread",
+        "date": "2020-01-27",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2020-01-27",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "margin_debt",
+        "date": "2019-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_forward_pe",
+        "date": "2019-11-30",
+        "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "published": "2020-01-01"
+       },
+       {
+        "id": "pce_headline",
+        "date": "2019-11-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2019-12-20"
+       },
+       {
+        "id": "pce_core",
+        "date": "2019-11-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2019-12-20"
+       }
+      ],
+      "reference": [
+       "sofr",
+       "ppi_headline",
+       "ppi_core",
+       "cpi_headline",
+       "cpi_core",
+       "fed_target_range",
+       "fear_greed",
+       "btc",
+       "fed_assets",
+       "cdx_hy",
+       "sp500_forward_pe"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 120,
+    "n": 31,
+    "hits": 20,
+    "up": 21,
+    "falls": 10,
+    "fallHits": 0,
+    "error": 9.9269,
+    "hold": 10.1638,
+    "direct": {
+     "sp500": 31,
+     "us2y": 30,
+     "us10y": 31,
+     "usdkrw": 30,
+     "nasdaq": 29,
+     "nasdaq100": 31,
+     "vix": 31,
+     "dow": 28,
+     "sox": 26,
+     "hy_spread": 24,
+     "cpi_headline": 10,
+     "cpi_core": 10,
+     "margin_debt": 23,
+     "m2": 18,
+     "wti": 16,
+     "nasdaq100_futures": 16,
+     "pce_headline": 14,
+     "pce_core": 14,
+     "nasdaq100_forward_pe": 6,
+     "fed_assets": 4,
+     "fed_treasuries": 4,
+     "bank_reserves": 4,
+     "tga": 4,
+     "btc": 2,
+     "sp500_forward_pe": 1
+    },
+    "reference": {
+     "margin_debt": 8,
+     "hy_spread": 7,
+     "sox": 5,
+     "cpi_headline": 5,
+     "cpi_core": 5,
+     "wti": 12,
+     "nasdaq100_futures": 11,
+     "dow": 1,
+     "m2": 10,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "nasdaq100_forward_pe": 16,
+     "fed_assets": 17,
+     "bank_reserves": 17,
+     "tga": 17,
+     "fed_treasuries": 17,
+     "sp500_forward_pe": 16,
+     "btc": 15,
+     "cdx_ig": 5,
+     "sofr": 8,
+     "ppi_headline": 9,
+     "ppi_core": 9,
+     "fear_greed": 9,
+     "cdx_hy": 2,
+     "fed_target_range": 3,
+     "nand_price": 4,
+     "cnn_fear_greed": 4,
+     "institutional_buying": 4,
+     "btc_etf": 3,
+     "dram_price": 3,
+     "srf": 2
+    },
+    "extra": [
+     {
+      "from": "1997-11-19",
+      "date": "1998-05-14",
+      "hit": true,
+      "error": 10.5175,
+      "hold": 15.4631,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1997-11-19",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1997-11-19",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1997-11-19",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1997-11-19",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1997-11-19",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1997-11-19",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1997-11-19",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "1998-11-03",
+      "date": "1999-04-28",
+      "hit": true,
+      "error": 17.7193,
+      "hold": 17.771,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1998-11-03",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1998-11-03",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1998-11-03",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1998-11-03",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "1998-11-03",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1998-11-03",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1998-11-03",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1998-11-03",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "1999-10-18",
+      "date": "2000-04-07",
+      "hit": true,
+      "error": 11.8026,
+      "hold": 17.2928,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "1999-10-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "1999-10-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "1999-10-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "1999-10-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "1999-10-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "1999-10-18",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "1999-10-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "hy_spread",
+       "sox"
+      ]
+     },
+     {
+      "from": "2000-09-28",
+      "date": "2001-03-22",
+      "hit": false,
+      "error": 50.998,
+      "hold": 30.4864,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2000-09-28",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2000-09-28",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2000-09-28",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2000-09-28",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2000-09-28",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2000-09-28",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2000-09-28",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "sox",
+       "dow",
+       "m2"
+      ]
+     },
+     {
+      "from": "2001-09-18",
+      "date": "2002-03-12",
+      "hit": true,
+      "error": 5.884,
+      "hold": 11.3969,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2001-09-18",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2001-09-18",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2001-09-18",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2001-09-18",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2001-09-18",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2001-09-18",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2001-09-18",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2001-09-18",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "sox",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2002-08-30",
+      "date": "2003-02-24",
+      "hit": false,
+      "error": 11.3098,
+      "hold": 10.0279,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2002-08-30",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2002-08-30",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2002-08-30",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2002-08-30",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2002-08-30",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2002-08-30",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2002-08-30",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2002-08-30",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2002-08-30",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2",
+       "cpi_headline",
+       "cpi_core"
+      ]
+     },
+     {
+      "from": "2003-08-14",
+      "date": "2004-02-05",
+      "hit": true,
+      "error": 9.2773,
+      "hold": 12.2347,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2003-08-14",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "us2y",
+        "date": "2003-08-14",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2003-08-14",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2003-08-14",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "dow",
+        "date": "2003-08-14",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2003-08-14",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2003-08-14",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2003-08-14",
+        "source": "Cboe VIX",
+        "estimated": false
+       }
+      ],
+      "reference": [
+       "margin_debt",
+       "wti",
+       "hy_spread",
+       "nasdaq100_futures",
+       "pce_headline",
+       "pce_core",
+       "m2"
+      ]
+     },
+     {
+      "from": "2019-10-29",
+      "date": "2020-04-22",
+      "hit": false,
+      "error": 11.0638,
+      "hold": 8.4871,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2019-10-29",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "m2",
+        "date": "2019-09-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2019-10-10"
+       },
+       {
+        "id": "us2y",
+        "date": "2019-10-29",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2019-10-29",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2019-10-29",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "wti",
+        "date": "2019-10-29",
+        "source": "CL=F",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2019-10-28",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true
+       },
+       {
+        "id": "dow",
+        "date": "2019-10-29",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2019-10-29",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2019-10-29",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2019-10-29",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "hy_spread",
+        "date": "2019-10-29",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2019-10-29",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "margin_debt",
+        "date": "2019-08-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_forward_pe",
+        "date": "2019-08-31",
+        "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "published": "2019-10-01"
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2019-09-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2019-10-10"
+       },
+       {
+        "id": "cpi_core",
+        "date": "2019-09-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2019-10-10"
+       },
+       {
+        "id": "pce_headline",
+        "date": "2019-08-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2019-09-27"
+       },
+       {
+        "id": "pce_core",
+        "date": "2019-08-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2019-09-27"
+       }
+      ],
+      "reference": [
+       "sofr",
+       "ppi_headline",
+       "ppi_core",
+       "fed_target_range",
+       "fear_greed",
+       "btc",
+       "fed_assets",
+       "bank_reserves",
+       "tga",
+       "fed_treasuries",
+       "cdx_hy",
+       "sp500_forward_pe"
+      ]
+     }
+    ]
+   },
+   {
+    "h": 240,
+    "n": 24,
+    "hits": 20,
+    "up": 20,
+    "falls": 4,
+    "fallHits": 0,
+    "error": 10.7577,
+    "hold": 12.8661,
+    "direct": {
+     "sp500": 24,
+     "us2y": 24,
+     "us10y": 24,
+     "usdkrw": 24,
+     "nasdaq100": 24,
+     "vix": 24,
+     "nasdaq": 22,
+     "dow": 20,
+     "sox": 19,
+     "hy_spread": 17,
+     "margin_debt": 17,
+     "cpi_headline": 9,
+     "cpi_core": 9,
+     "m2": 14,
+     "wti": 14,
+     "nasdaq100_futures": 12,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "nasdaq100_forward_pe": 7,
+     "fed_assets": 2,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2
+    },
+    "reference": {
+     "margin_debt": 7,
+     "wti": 10,
+     "hy_spread": 7,
+     "nasdaq100_futures": 11,
+     "sox": 5,
+     "dow": 4,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "m2": 10,
+     "nasdaq": 1,
+     "cpi_headline": 6,
+     "cpi_core": 6,
+     "nasdaq100_forward_pe": 15,
+     "fed_assets": 18,
+     "bank_reserves": 18,
+     "tga": 18,
+     "fed_treasuries": 18,
+     "sp500_forward_pe": 18,
+     "btc": 17,
+     "cdx_ig": 5,
+     "fed_target_range": 6,
+     "sofr": 9,
+     "ppi_headline": 7,
+     "ppi_core": 7,
+     "fear_greed": 9,
+     "cdx_hy": 2,
+     "cnn_fear_greed": 6,
+     "nand_price": 4,
+     "btc_etf": 3,
+     "institutional_buying": 3,
+     "dram_price": 2,
+     "srf": 1
+    },
+    "extra": [
+     {
+      "from": "2019-05-09",
+      "date": "2020-04-22",
+      "hit": false,
+      "error": 10.0291,
+      "hold": 2.551,
+      "inputs": [
+       {
+        "id": "sp500",
+        "date": "2019-05-09",
+        "source": "1.5 및 보관 지수 종가",
+        "estimated": false
+       },
+       {
+        "id": "m2",
+        "date": "2019-03-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2019-04-11"
+       },
+       {
+        "id": "us2y",
+        "date": "2019-05-09",
+        "source": "FRED DGS2",
+        "estimated": false
+       },
+       {
+        "id": "us10y",
+        "date": "2019-05-09",
+        "source": "TNX",
+        "estimated": false
+       },
+       {
+        "id": "usdkrw",
+        "date": "2019-05-09",
+        "source": "Federal Reserve H.10 DEXKOUS",
+        "estimated": false
+       },
+       {
+        "id": "wti",
+        "date": "2019-05-09",
+        "source": "CL=F",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2019-05-08",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true
+       },
+       {
+        "id": "dow",
+        "date": "2019-05-09",
+        "source": "DJI",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq",
+        "date": "2019-05-09",
+        "source": "IXIC",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100",
+        "date": "2019-05-09",
+        "source": "NDX",
+        "estimated": false
+       },
+       {
+        "id": "sox",
+        "date": "2019-05-09",
+        "source": "SOX",
+        "estimated": false
+       },
+       {
+        "id": "hy_spread",
+        "date": "2019-05-09",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false
+       },
+       {
+        "id": "vix",
+        "date": "2019-05-09",
+        "source": "Cboe VIX",
+        "estimated": false
+       },
+       {
+        "id": "margin_debt",
+        "date": "2019-03-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false
+       },
+       {
+        "id": "nasdaq100_forward_pe",
+        "date": "2019-03-31",
+        "source": "Trendonify · NDX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "published": "2019-05-01"
+       },
+       {
+        "id": "pce_headline",
+        "date": "2019-03-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2019-04-29"
+       },
+       {
+        "id": "pce_core",
+        "date": "2019-03-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2019-04-29"
+       }
+      ],
+      "reference": [
+       "sofr",
+       "ppi_headline",
+       "ppi_core",
+       "fear_greed",
+       "btc",
+       "fed_assets",
+       "bank_reserves",
+       "tga",
+       "fed_treasuries",
+       "cdx_hy",
+       "sp500_forward_pe"
+      ]
+     }
+    ]
+   }
+  ],
+  "from": "1990-10-09",
   "asOf": "2026-12-29",
-  "scheduled": 24,
+  "scheduled": 38,
   "skipped": [
+   {
+    "date": "1991-09-20",
+    "missing": [
+     {
+      "h": 20,
+      "date": "1991-08-22",
+      "cases": 7,
+      "minimum": 12,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 60,
+      "date": "1991-06-26",
+      "cases": 3,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1991-04-02",
+      "cases": 1,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1990-10-09",
+      "cases": 0,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1992-09-01",
+    "missing": [
+     {
+      "h": 60,
+      "date": "1992-06-08",
+      "cases": 6,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1992-03-12",
+      "cases": 2,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1991-09-20",
+      "cases": 1,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1993-08-13",
+    "missing": [
+     {
+      "h": 60,
+      "date": "1993-05-19",
+      "cases": 9,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1993-02-23",
+      "cases": 3,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1992-09-01",
+      "cases": 2,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1994-07-27",
+    "missing": [
+     {
+      "h": 60,
+      "date": "1994-05-02",
+      "cases": 9,
+      "minimum": 6,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 120,
+      "date": "1994-02-02",
+      "cases": 5,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1993-08-13",
+      "cases": 2,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1995-07-10",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1995-01-17",
+      "cases": 5,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1994-07-27",
+      "cases": 4,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1996-06-19",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1995-12-28",
+      "cases": 8,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1995-07-10",
+      "cases": 3,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1997-06-02",
+    "missing": [
+     {
+      "h": 120,
+      "date": "1996-12-09",
+      "cases": 8,
+      "minimum": 4,
+      "inputs": 0,
+      "groups": 0
+     },
+     {
+      "h": 240,
+      "date": "1996-06-19",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1998-05-14",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1997-06-02",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "1999-04-28",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1998-05-14",
+      "cases": 5,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2000-04-07",
+    "missing": [
+     {
+      "h": 240,
+      "date": "1999-04-28",
+      "cases": 7,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2001-03-22",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2000-04-07",
+      "cases": 7,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2002-03-12",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2001-03-22",
+      "cases": 8,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2003-02-24",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2002-03-12",
+      "cases": 9,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
+   {
+    "date": "2004-02-05",
+    "missing": [
+     {
+      "h": 240,
+      "date": "2003-02-24",
+      "cases": 9,
+      "minimum": 2,
+      "inputs": 0,
+      "groups": 0
+     }
+    ]
+   },
    {
     "date": "2020-04-22",
     "missing": [
