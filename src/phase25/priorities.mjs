@@ -18,7 +18,7 @@ import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
-import {fixedTargets,targetWindow,distinctTargets} from './fixed-targets.mjs';
+import {fixedTargets,targetEvidence,distinctTargets} from './fixed-targets.mjs';
 import {modelRoles,inputEvidence} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -521,13 +521,13 @@ export function priorities(host,market,symbol){
    const targets=[...publishedOutlooks,...library().filter(r=>r.kind==='target')];
    el(detail,'small','개인 보관본 사후 대조 · 공개일 다음 거래일 종가 기준 · 연말 목표와 공개일 미상 제외 · 개인 자료는 공통 순위에 미반영');
    for(const t of targets.filter(t=>t.index===symbol)){
-    el(detail,'p',t.source+' · '+(t.published||'공개일 미상')+' · '+t.target+' · '+targetWindow(t).reason);
+    el(detail,'p',t.source+' · '+(t.published||'공개일 미상')+' · '+t.target+' · '+targetEvidence(t,rows));
    }
    for(const {h} of stats[symbol]){
     const checks=fixedTargets(targets,rows,symbol,h);
     const mean=key=>fmt(checks.reduce((n,r)=>n+r[key],0)/checks.length);
     const box=fold(detail,periodLabel(h)+' · '+(checks.length?'방향 '+checks.filter(r=>r.correct).length+'/'+checks.length+' · 오차 '+mean('error')+'% / 종가 유지 '+mean('hold')+'%':'평가 보류'));
-    if(!checks.length)el(box,'p','공개일과 정확한 목표일 및 만기 종가가 일치하는 자료 없음');
+    if(!checks.length)el(box,'p','고정 만기 대조 가능 자료 없음 · 공개일, 목표일, 종가 연속성, 동일 출처 상충 확인');
     if(checks.length){
      const separate=distinctTargets(checks);
      const avg=key=>fmt(separate.reduce((n,r)=>n+r[key],0)/separate.length);

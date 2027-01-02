@@ -2506,6 +2506,7 @@ test('later forecasts with one maturity distinguish current drawdown and forward
  assert.equal(run(120,[y,half,q])[0].alreadyBelow,true);
  assert.equal(run(180,[y,half,q])[0].alreadyBelow,false);
  assert.equal(run(220,[y,half,q,month]).length,0);
+ assert.equal(run(220,[y,half,q,{...month,values:[101,...month.values.slice(1)]}]).length,0);
  assert.equal(run(240,[y,half,q]).length,0);
  assert.equal(run(180,[y,half,q,q]).length,0);
  assert.equal(run(180,[y,{...q,model:'B'}]).length,0);
@@ -2540,4 +2541,37 @@ test('annual baseline recovery is distinct from a new downside warning',()=>{
  assert.equal(review.alreadyBelow,true);
  assert.ok(Math.abs(review.relative-2)<1e-10);
  assert.equal(annualComparison([{...y,predicted:99},q]).length,0);
+});
+
+import {shiftedStudy} from '../src/analysis/shifted-calendar.mjs';
+import {beforeCloseIssues} from '../src/phase25/records.mjs';
+import {targetEvidence} from '../src/phase25/fixed-targets.mjs';
+test('alternate annual schedules keep comparable term cohorts and dated input roles',()=>{
+ for(const study of Object.values(shiftedStudy)){
+  assert.deepEqual(study.map(p=>p.h),[20,60,120,240]);
+  for(const {runs,usage} of study){
+   assert.equal(runs.length,12);
+   assert.deepEqual(runs.map(v=>[v.offset,v.asOf,v.n]),study[0].runs.map(v=>[v.offset,v.asOf,v.n]));
+   assert.equal(Object.keys(usage).length,47);
+   for(const v of Object.values(usage)){
+    assert.ok(v.min<=v.max&&v.max<=23&&v.active<=12&&v.reference<=12);
+    if(v.latest)assert.ok(v.latest.source&&v.latest.date<=v.latest.asOf&&v.latest.asOf<=runs[0].asOf);
+   }
+  }
+ }
+});
+test('restored pre-close issues cannot settle or become scheduled results',()=>{
+ const early={...record,created:record.date+'T15:00:00.000Z'};
+ assert.deepEqual(beforeCloseIssues([early,record]),[early]);
+ const store={getItem:()=>null,setItem:()=>assert.fail('unexpected settlement')};
+ assert.deepEqual(settleIssues(store,[early],new Map([['NDX',rows]]),new Date('2026-06-01')),[]);
+ assert.deepEqual(pendingMaturities([early],new Map([['NDX',rows.slice(0,3)]])),[]);
+});
+test('institutional calendar match identifies missing base, pending, broken and complete closes',()=>{
+ const t={index:'NDX',source:'A',level:105,date:rows[0].date,published:rows[0].date,target:rows.at(-1).date};
+ assert.match(targetEvidence(t,rows.slice(2)),/기준 종가 미확보/);
+ assert.match(targetEvidence(t,rows.slice(0,-1)),/만기 종가 대기/);
+ assert.match(targetEvidence(t,rows.filter((_,i)=>i!==3)),/거래일 누락/);
+ assert.match(targetEvidence(t,rows),/대조 가능/);
+ assert.match(targetEvidence({...t,precision:'year-end'},rows),/연말 목표/);
 });

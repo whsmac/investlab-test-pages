@@ -1,5 +1,5 @@
 import {issuedRoles} from './model-roles.mjs';
-import {validReceipt,closedBy,pendingMaturities} from './records.mjs';
+import {validReceipt,closedBy,pendingMaturities,maturityDay} from './records.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 
 // Compare only the first saved forecasts of one model for one closing date.
@@ -66,6 +66,12 @@ export function pendingAnnual(records,indices,now=new Date()){
    if(!r){entry.conflict=true;continue;}
    entry.points.push({h:r.horizon,from:r.date,base:r.values[0],predicted:r.values.at(-1)});
   }
+ }
+ // A revised shorter base must not resurrect an older warning.
+ for(const r of recent){
+  if(!horizons.includes(r.horizon))continue;
+  const entry=groups.get(JSON.stringify([r.symbol,r.model,maturityDay(r)]));
+  if(entry&&!entry.points.some(p=>p.from===r.date&&p.h===r.horizon))entry.conflict=true;
  }
  const notices=[];
  for(const {symbol,model,due,points,conflict} of groups.values()){

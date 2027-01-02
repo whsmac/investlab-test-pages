@@ -35,7 +35,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {closedBy,reviewCandidates,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readStoredIssues,issuedBins} from './records.mjs';
+import {beforeCloseIssues,closedBy,reviewCandidates,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readStoredIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function reviewOptions(){
@@ -151,7 +151,14 @@ export function render(root,market){
    missing??=fold(calendar,'보고 종가 연속성 확인 · 만기 평가 보류');
    el(missing,'p',gap+' · '+r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준');
   }
-  const target=focus==='receipts'?receipts:focus==='schedule'?schedule:focus==='gap'?missing:null;
+  const early=beforeCloseIssues(all);
+  let timing;
+  if(early.length){
+   timing=fold(calendar,'장 마감 전 발행 · 평가 제외 '+early.length+'건');
+   el(timing,'small','기준 종가가 확정되기 전 저장된 전망입니다. 최초 기록은 보존하고 만기 성과와 발행 알람에서 제외합니다.');
+   for(const r of early)el(timing,'p',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준 · '+r.created+' 저장');
+  }
+  const target=focus==='timing'?timing:focus==='receipts'?receipts:focus==='schedule'?schedule:focus==='gap'?missing:null;
   if(target){
    target.open=true;
    requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
@@ -710,7 +717,7 @@ export function render(root,market){
    if(!results.length&&gap)return;
    if(!results.length){
     const next=history[history.indexOf(base)+1];
-    const waiting=base&&lateIssue(r,next)?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
+    const waiting=beforeCloseIssues([r]).length?'장 마감 전 저장 · 성과에서 제외':base&&lateIssue(r,next)?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
     el(box,'p',waiting).className='validation-pending';
     return;
    }

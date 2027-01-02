@@ -64,3 +64,16 @@ export function distinctTargets(samples){
  }
  return selected;
 }
+
+// Explain a calendar match separately from an observed, scoreable target.
+export function targetEvidence(t,rows){
+ const {base,dates,reason}=targetWindow(t);
+ const match=dates.find(v=>v.day===t.target);
+ if(!match||t.precision==='year-end'||!validDay(t.date)||t.date>t.published)return reason;
+ const label=periodLabel(match.h)+' · '+base+' 기준 · ';
+ if(!Number.isFinite(t.level)||t.level<=0||!t.source?.trim())return label+'목표값 또는 출처 확인 필요';
+ const i=rows.findIndex(r=>r.date===base);
+ if(i<0)return label+'기준 종가 미확보';
+ if(rows.at(-1).date<t.target)return label+'만기 종가 대기';
+ return label+(fixedTargets([t],rows,t.index,match.h).length?'개별 종가 대조 가능 · 같은 출처 상충 시 집계 제외':'거래일 누락 또는 종가 확인 필요');
+}

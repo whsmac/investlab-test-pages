@@ -268,9 +268,14 @@ export function previousIssue(records,current){
  if(prior&&prior.created<current.created)return prior;
 }
 
+export function beforeCloseIssues(records){
+ return records.filter(r=>horizons.includes(r.horizon)&&!closedBy(r.date,r.created));
+}
+
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;
- return horizons.includes(record.horizon)&&!!date&&record.created>=date+'T17:00:00.000Z';
+ return horizons.includes(record.horizon)&&(!closedBy(record.date,record.created)||
+  !!date&&record.created>=date+'T17:00:00.000Z');
 }
 
 export function evaluate(record,rows){
@@ -458,7 +463,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
  const list=[],times=receiptTimes(results);
  let changed=false;
  for(const r of records){
-  if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
+  if(!horizons.includes(r.horizon)||!validIssue(r)||lateIssue(r)||r.created>now.toISOString())continue;
   const id=receiptId(r);
   if(readOnly&&!results[id])continue;
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);

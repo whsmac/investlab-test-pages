@@ -77,3 +77,25 @@ export function commonCalendar(rows,symbol,replay,span=5760){
  });
  return {annual,from:tail[0].date,asOf:tail.at(-1).date,scheduled:span/240,skipped,periods};
 }
+
+// The twelve schedules overlap each other. Compare ranges, never pool their samples.
+export function shiftedCalendars(rows,symbol,replay){
+ const runs=Array.from({length:12},(_,i)=>{
+  const offset=i*20;
+  const study=commonCalendar(rows.slice(0,rows.length-offset),symbol,replay,5520);
+  return {offset,asOf:study.asOf,periods:study.periods.map(({h,n,hits,up,error,hold,direct,reference,latest})=>
+   ({h,n,hits,up,error,hold,direct,reference,latest}))};
+ });
+ return terms.map((h,i)=>{
+  const samples=runs.map(({offset,asOf,periods})=>({offset,asOf,...periods[i]}));
+  const usage={};
+  for(const id of ids){
+   const count=samples.map(p=>p.direct[id]??0);
+   const ref=samples.map(p=>p.reference[id]??0);
+   const latest=samples.map(p=>p.latest[id]).filter(Boolean).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];
+   usage[id]={min:Math.min(...count),max:Math.max(...count),active:count.filter(Boolean).length,
+    reference:ref.filter(Boolean).length,latest};
+  }
+  return {h,usage,runs:samples.map(({offset,asOf,n,hits,up,error,hold})=>({offset,asOf,n,hits,up,error,hold}))};
+ });
+}

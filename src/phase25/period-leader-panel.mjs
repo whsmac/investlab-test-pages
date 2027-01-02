@@ -1,3 +1,4 @@
+import {shiftedStudy} from '../analysis/shifted-calendar.mjs';
 import {archiveRequirement} from './model-roles.mjs';
 import {commonStudy} from '../analysis/common-calendar.mjs';
 import {showOutlook} from './archive-outlook.mjs';
@@ -90,11 +91,31 @@ function showAnnual(panel,annual){
  }
 }
 
-function showCalendar(host,study){
+function showShifted(panel,study){
+ const box=fold(panel,'만기를 옮겨도 같은 지표를 썼나 · 12개 일정');
+ el(box,'small','마지막 만기를 20거래일씩 앞당겨 각 일정에서 240거래일 간격으로 최대 23번 대조 · 네 기간 모두 산출한 만기만 사용 · 일정 간 중복으로 합산하지 않음');
+ for(const {h,runs,usage} of study){
+  const used=Object.values(usage).filter(v=>v.active);
+  const better=runs.filter(v=>v.n&&v.hits>v.up&&v.error<v.hold);
+  const term=fold(box,periodLabel(h)+' · 직접 입력 누적 '+used.length+'/47 · 두 기준 동시 우위 '+better.length+'/'+runs.length);
+  el(term,'small','방향은 항상 상승보다 많이 적중하고 평균 절대 오차율은 종가 유지보다 낮은 경우 · 모의 추정');
+  for(const r of runs)el(term,'p',r.asOf+' 일정 · '+(r.n?'방향 '+r.hits+'/'+r.n+' (항상 상승 '+r.up+') · 오차 '+r.error.toFixed(2)+'% / 유지 '+r.hold.toFixed(2)+'%':'표본 없음'));
+  const details=fold(term,'47개 지표별 사용 일정과 최근 근거');
+  el(details,'small','참고는 비교 사례 부족 · 보류는 사용 가능한 관측 쌍 없음 · 한 일정 안에서도 발행일마다 역할이 달라질 수 있음');
+  for(const {id,label} of trackerDefinitions){
+   const {min,max,active,reference,latest:v}=usage[id];
+   el(details,'p',label+' · '+(active?'직접 '+active+'개 일정 (일정당 '+min+'~'+max+'회)':'직접 없음')+(reference?' · 참고 '+reference+'개 일정':active?'':' · 전부 보류'));
+   if(v)el(details,'small',v.asOf+' 기준 · '+v.source+' · '+v.date+' 관측'+(v.published?' · '+v.published+' 사용 가능':'')+' · '+(v.estimated?'추정':'보고'));
+  }
+ }
+}
+
+function showCalendar(host,study,symbol){
  const panel=fold(host,'트래커 방향 합의 v3 · 네 기간 공통 만기 '+study.periods[0].n+'건 · 장기 모의');
  el(panel,'small',study.from+' ~ '+study.asOf+' · 240거래일마다 만기 고정 · 각 기간 시작일까지의 보관 자료와 1.5 보고 종가로 재현한 추정');
  el(panel,'small','같은 만기를 네 번 합산하지 않음 · 기간별 기준 종가가 다름 · 실제 발행과 순위에 미반영');
  showAnnual(panel,study.annual);
+ if(shiftedStudy[symbol]?.every(p=>p.runs[0].asOf===study.asOf))showShifted(panel,shiftedStudy[symbol]);
  for(const v of study.skipped)for(const r of v.missing)
   el(panel,'small',v.date+' 만기 전체 제외 · '+r.date+' 기준 '+periodLabel(r.h)+' · '+(r.cases<r.minimum?'유사사례 '+r.cases+'건 / 필요 '+r.minimum+'건':'직접 입력 '+r.inputs+'개 · 지표군 '+r.groups+'개'));
  for(const p of study.periods){
@@ -262,7 +283,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   }
  }
  const calendar=commonStudy[symbol];
- if(calendar&&calendar.asOf===study.asOf&&rows.at(-1).date>=calendar.asOf)showCalendar(host,calendar);
+ if(calendar&&calendar.asOf===study.asOf&&rows.at(-1).date>=calendar.asOf)showCalendar(host,calendar,symbol);
  for(const primary of dailyInputs[symbol]??[]){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
   showBlocks(host,symbol,primary.h);
