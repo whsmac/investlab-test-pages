@@ -145,14 +145,15 @@ export function render(root,market){
    for(const g of pairSummary(pairs)){
     el(panel,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.n+'건 · 중복 제외 '+g.skipped+'건');
     const split=fold(panel,'발행 당시 방향별 실제 성과');
+    el(split,'strong','1·2위 모두 상승 예상 후 하락 '+g.missedFalls+'건');
     for(const text of directionText(g.directions))el(split,'small',text);
     el(panel,'p','방향 적중 1위 '+g.hit1+'건 / 2위 '+g.hit2+'건 · 2위의 오차가 더 작은 경우 '+g.secondWins+'건');
     el(panel,'small','평균 절대 오차율 1위 '+fmt(g.first/g.n)+'% / 2위 '+fmt(g.second/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
    }
    const log=fold(panel,'발행별 대조 · 중복 구간 포함');
    for(const pair of pairs.slice().reverse()){
-    const line=el(log,'p',pair.lead.symbol+' · '+periodLabel(pair.lead.horizon)+' · '+pairLabel(pair));
-    if(focus==='rankUpset'&&pair.lead.symbol===ticker.value&&pair.lead.horizon===market.horizon&&pair.lead.date===requested){
+    const line=el(log,'p',pair.lead.symbol+' · '+periodLabel(pair.lead.horizon)+' · '+predictionLabel(pair)+' · '+pairLabel(pair));
+    if((focus==='rankUpset'||focus==='pairFall')&&pair.lead.symbol===ticker.value&&pair.lead.horizon===market.horizon&&pair.lead.date===requested){
      receipts.open=panel.open=log.open=true;
      requestAnimationFrame(()=>line.scrollIntoView({block:'start'}));
     }

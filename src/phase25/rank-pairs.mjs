@@ -56,16 +56,22 @@ export function rankPairs(receipts){
  return pairs.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
+export function missedFall({lead,next,close}){
+ const base=lead.values[0];
+ return close<base&&lead.values.at(-1)>base&&next.values.at(-1)>base;
+}
+
 export function pairSummary(pairs){
  const groups=new Map();
  for(const v of pairs){
   const {symbol,horizon,date}=v.lead;
   const key=JSON.stringify([symbol,horizon]);
-  const g=groups.get(key)??{symbol,horizon,n:0,skipped:0,first:0,second:0,hold:0,hit1:0,hit2:0,directions:directionCounts(),secondWins:0};
+  const g=groups.get(key)??{symbol,horizon,n:0,skipped:0,first:0,second:0,hold:0,hit1:0,hit2:0,directions:directionCounts(),secondWins:0,missedFalls:0};
   if(date<g.through){g.skipped++;continue;}
   g.n++;g.through=v.date;
   for(const k of ['first','second','hold','hit1','hit2'])g[k]+=Number(v[k]);
   countDirections(g.directions,v.lead.values[0],v.lead.values.at(-1),v.next.values.at(-1),v.close);
+  g.missedFalls+=Number(missedFall(v));
   g.secondWins+=Number(v.second<v.first);
   groups.set(key,g);
  }

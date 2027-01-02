@@ -1570,3 +1570,36 @@ test('each eligible historical pair has a shared index and one direction group',
   assert.equal(v.first+v.second+v.bothMissed,v.n);
  }
 });
+
+test('joint bullish miss uses only matching first-observed closes for both places',()=>{
+ const receipts=[1,2].map(rank=>({record:{...record,model:rank===1?models.consensus:models.path,
+  periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank,n:12,hits:8,points:70-rank}},
+  status:'일치',date:rows.at(-1).date,close:95,checked:'2026-04-30T00:00:00.000Z'}));
+ const check=(close=95)=>decide({symbol:'NDX',kind:'pairFall',horizon:20},
+  {indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]])},[],new Date('2026-05-01'),[],receipts);
+ assert.equal(check().hit,true);
+ assert.equal(pairSummary(rankPairs(receipts))[0].missedFalls,1);
+ assert.equal(check(96).hit,false);
+ receipts[1].status='게시값 변경';
+ assert.equal(check().hit,false);
+ receipts[1].status='일치';
+ receipts[1].record.values=[100,...Array(20).fill(100)];
+ assert.equal(check().hit,false);
+ assert.equal(pairSummary(rankPairs(receipts))[0].missedFalls,0);
+});
+
+import {factorArchive} from '../src/analysis/factor-archive.mjs';
+test('archived factor study compares four candidates at shared disjoint maturities',()=>{
+ for(const symbol of ['NDX','SPX']){
+  assert.deepEqual(factorArchive[symbol].periods.map(v=>v.h),[20,60,120,240]);
+  for(const v of factorArchive[symbol].periods){
+   assert.equal(new Set(v.scores.map(s=>s.id)).size,4);
+   assert.ok(v.n>0&&v.falls<=v.n&&v.n<=2880/v.h);
+   assert.ok(v.scores.every((s,i)=>s.hits<=v.n&&s.fallHits<=Math.min(v.falls,s.hits)&&(!i||s.error>=v.scores[i-1].error)));
+   for(const r of v.usage){
+    assert.ok(r.primary<=720/v.h&&r.extended<=720/v.h&&r.total>=v.n&&r.total<=2880/v.h);
+    assert.ok(!r.inputs.includes('gold')&&r.inputs.includes('us10y'));
+   }
+  }
+ }
+});

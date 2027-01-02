@@ -1,3 +1,4 @@
+import {factorArchive} from '../analysis/factor-archive.mjs';
 import {directionText} from './pair-direction.mjs';
 import {dailyInputs} from '../analysis/daily-inputs.mjs';
 import {dipLabel,dipLimit} from './leader-dip.mjs';
@@ -13,6 +14,25 @@ import {scalarReferences} from './scalar-reference.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
 export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
+ const archive=factorArchive[symbol];
+ if(archive&&rows.at(-1)?.date>=archive.asOf){
+  const panel=fold(host,'금 선물 보관 이력으로 확장한 네 모델 · 사후 모의');
+  el(panel,'small',archive.from+' → '+archive.asOf+' · 2,880거래일 · 공통 만기 평균 절대 오차율 순 · 실제 발행과 기본 순위에 미반영');
+  el(panel,'p','금 선물은 47개 밖 보조 자료 · GC=F 재게시 보고 종가 중 교차 확인 '+factorArchive.accepted+'일 · 1.5와 출처가 다른 구간 양 끝은 비교 제외 · 과거 판본으로 재현한 추정치');
+  for(const v of archive.periods){
+   const detail=fold(panel,periodLabel(v.h)+' · 공통 만기 '+v.n+'건');
+   if(v.n){
+    el(detail,'small','종가 유지 오차 '+v.hold+'% · 동률은 방향 적중 건수 순');
+    for(const [i,row] of v.scores.entries())el(detail,'p',(i+1)+'위 '+models[row.id]+' · 오차 '+row.error+'% · 방향 적중 '+row.hits+'/'+v.n+'건 · 하락 적중 '+row.fallHits+'/'+v.falls+'건');
+   }
+   const coverage=fold(detail,'최근 720거래일 · 1.5 단독과 보관 이력 추가 비교');
+   for(const row of v.usage){
+    const labels=trackerDefinitions.filter(d=>row.inputs.includes(d.id)).map(d=>d.label);
+    el(coverage,'strong',models[row.id]+' · 산출 '+row.primary+' → '+row.extended+'건 / '+720/v.h+'건');
+    el(coverage,'small','전체 구간 '+row.total+'건 · '+(row.total?'직접 입력 '+labels.join(', ')+' · 보조 금 선물':'비교 사례 부족'));
+   }
+  }
+ }
  if(leaderReplay.asOf===study.asOf&&rows.at(-1).date>=study.asOf){
   const history=fold(host,'각 예측일에 다시 고른 기간별 1위 · 사후 모의');
   el(history,'small',leaderReplay.from+' ~ '+leaderReplay.asOf+' · 1.5 Yahoo Finance 보고 종가 기반 추정 · 발표 당시 판본은 미확인 · 실제 발행 및 순위 배점 제외');
