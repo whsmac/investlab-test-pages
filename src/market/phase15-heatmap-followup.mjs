@@ -1295,6 +1295,37 @@ function retrospectiveQqqFact(data,t,identity){
 // reviewed 2027-01-02. Existing 12/31 endpoints retained, no new time series.
 const longCloseFacts=Object.freeze({
  '2026-06-30':Object.freeze({
+  MA:[513.6,'https://finance-nimbus-production.finance.yahoo.com/quote/MA/history/'],
+  GEV:[1174.86,'https://finance-nimbus-production.finance.yahoo.com/quote/GEV/history/'],
+  APH:[88.16,'https://finance-nimbus-production.finance.yahoo.com/quote/APH/history/'],
+  WELL:[226.97,'https://ca.finance.yahoo.com/quote/WELL/history/'],
+  SCHW:[92.27,'https://finance.yahoo.com/quote/SCHW/history/'],
+  BMY:[57.62,'https://finance-nimbus-production.finance.yahoo.com/quote/BMY/history/'],
+  NEM:[93.4,'https://ca.finance.yahoo.com/quote/NEM/history/'],
+  PH:[978.12,'https://finance.yahoo.com/quote/PH/history/'],
+  PGR:[218.45,'https://finance-nimbus-production.finance.yahoo.com/quote/PGR/history/'],
+  COF:[200.62,'https://ca.finance.yahoo.com/quote/COF/history/'],
+  MO:[71.95,'https://finance.yahoo.com/quote/MO/history/?p=MO'],
+  ACN:[124.44,'https://ca.finance.yahoo.com/quote/ACN/history/'],
+  VLO:[260.44,'https://finance.yahoo.com/quote/VLO/history/'],
+  MDT:[78.23,'https://chartexchange.com/symbol/nyse-mdt/historical'],
+  CVS:[103.45,'https://finance-nimbus-production.finance.yahoo.com/quote/CVS/history/'],
+  LMT:[509.46,'https://finance-nimbus-production.finance.yahoo.com/quote/LMT/history/'],
+  LOW:[220.49,'https://finance.yahoo.com/quote/LOW/history/'],
+  FCX:[62.89,'https://ca.finance.yahoo.com/quote/FCX/history/'],
+  EQIX:[1042.39,'https://ca.finance.yahoo.com/quote/EQIX/history/'],
+  MCK:[755.6,'https://finance-nimbus-production.finance.yahoo.com/quote/MCK/history/'],
+  BNY:[144.56,'https://chartexchange.com/symbol/nyse-bny/historical/'],
+  PWR:[720.04,'https://ca.finance.yahoo.com/quote/PWR/history/'],
+  SYK:[314.84,'https://finance-nimbus-production.finance.yahoo.com/quote/SYK/history/'],
+  SO:[95.71,'https://finance.yahoo.com/quote/SO/history/'],
+  CME:[220.83,'https://ca.finance.yahoo.com/quote/CME/history/'],
+  VRT:[334.82,'https://finance.yahoo.com/quote/VRT/history/'],
+  USB:[60.4,'https://ca.finance.yahoo.com/quote/USB/history/'],
+  JCI:[146.11,'https://finance.yahoo.com/quote/JCI/history/?p=JCI'],
+  HOOD:[100.28,'https://finance.yahoo.com/quote/HOOD/history/?p=HOOD'],
+  PNC:[246.22,'https://finance-nimbus-production.finance.yahoo.com/quote/PNC/history/'],
+  EMR:[143.15,'https://finance.yahoo.com/quote/EMR/history/'],
   ABBV:[251.64,'https://chartexchange.com/symbol/nyse-abbv/historical/'],
   ABT:[90.74,'https://chartexchange.com/symbol/nyse-abt/historical/'],
   PFE:[24.08,'https://chartexchange.com/symbol/nyse-pfe/historical/'],
@@ -1350,6 +1381,67 @@ const longCloseFacts=Object.freeze({
   ASX:[45.12,'https://finance.yahoo.com/quote/ASX/history/' ]
  }),
  '2025-12-31':Object.freeze({
+  MMM:[160.1,'https://www.macrotrends.net/stocks/charts/MMM/3m/stock-price-history'],
+  TSEM:[117.42,'https://www.macrotrends.net/stocks/charts/TSEM/tower-semiconductor/stock-price-history'],
+  ASX:[16.1,'https://www.macrotrends.net/stocks/charts/ASX/ase-technology-holding/stock-price-history'],
+  PM:[160.4,'https://www.macrotrends.net/stocks/charts/PM/philip-morris/stock-price-history'],
+  GEV:[653.57,'https://www.macrotrends.net/stocks/charts/GEV/ge-vernova/stock-price-history'],
+  MS:[177.53,'https://www.macrotrends.net/stocks/charts/MS/morgan-stanley/stock-price-history'],
+  C:[116.69,'https://www.macrotrends.net/stocks/charts/C/citigroup/stock-price-history'],
+  DE:[465.57,'https://www.macrotrends.net/stocks/charts/DE/deere/stock-price-history'],
+  BMY:[53.94,'https://www.macrotrends.net/stocks/charts/BMY/bristol-myers-squibb/stock-price-history'],
+  GLW:[87.56,'https://www.macrotrends.net/stocks/charts/GLW/corning/stock-price-history'],
+  NEM:[99.85,'https://www.macrotrends.net/stocks/charts/NEM/newmont/stock-price-history/1000'],
+  PH:[878.96,'https://www.macrotrends.net/stocks/charts/PH/parker-hannifin/stock-price-history'],
+  PGR:[227.72,'https://www.macrotrends.net/stocks/charts/PGR/progressive/stock-price-history'],
+  COF:[242.36,'https://www.macrotrends.net/stocks/charts/COF/capital-one-financial/stock-price-history'],
+  CB:[312.12,'https://www.macrotrends.net/stocks/charts/CB/chubb/stock-price-history'],
+  MO:[57.66,'https://www.macrotrends.net/stocks/charts/MO/altria/stock-price-history'],
+  ACN:[268.3,'https://www.macrotrends.net/stocks/charts/ACN/accenture/stock-price-history'],
+  VLO:[162.79,'https://www.macrotrends.net/stocks/charts/VLO/valero-energy/stock-price-history'],
+  MPC:[162.63,'https://www.macrotrends.net/stocks/charts/MPC/marathon-petroleum/stock-price-history'],
+  MDT:[96.06,'https://www.macrotrends.net/stocks/charts/MDT/medtronic/stock-price-history/1000'],
+  CVS:[79.36,'https://www.macrotrends.net/stocks/charts/CVS/cvs-health/stock-price-history/1000'],
+  LMT:[483.67,'https://www.macrotrends.net/stocks/charts/LMT/lockheed-martin/stock-price-history'],
+  LOW:[241.16,'https://www.macrotrends.net/stocks/charts/LOW/lowes/stock-price-history'],
+  PSX:[129.04,'https://www.macrotrends.net/stocks/charts/PSX/phillips-66/stock-price-history'],
+  FCX:[50.79,'https://www.macrotrends.net/stocks/charts/FCX/freeport-mcmoran/stock-price-history'],
+  EQIX:[766.16,'https://www.macrotrends.net/stocks/charts/EQIX/equinix/stock-price-history'],
+  MCK:[820.29,'https://www.macrotrends.net/stocks/charts/MCK/mckesson/stock-price-history'],
+  TT:[389.2,'https://www.macrotrends.net/stocks/charts/TT/trane-technologies/stock-price-history'],
+  BNY:[116.09,'https://www.macrotrends.net/stocks/charts/BNY/bny/stock-price-history'],
+  PWR:[422.06,'https://www.macrotrends.net/stocks/charts/PWR/quanta-services/stock-price-history/1000'],
+  SYK:[351.47,'https://www.macrotrends.net/stocks/charts/SYK/stryker/stock-price-history'],
+  SO:[87.2,'https://www.macrotrends.net/stocks/charts/SO/southern/stock-price-history'],
+  CME:[273.08,'https://www.macrotrends.net/stocks/charts/CME/cme-group/stock-price-history'],
+  VRT:[162.01,'https://www.macrotrends.net/stocks/charts/VRT/vertiv-holdings/stock-price-history'],
+  HWM:[205.02,'https://www.macrotrends.net/stocks/charts/HWM/howmet-aerospace/stock-price-history'],
+  USB:[53.36,'https://www.macrotrends.net/stocks/charts/USB/us-bancorp/stock-price-history/1000'],
+  JCI:[119.75,'https://www.macrotrends.net/stocks/charts/JCI/johnson-controls/stock-price-history'],
+  HOOD:[113.1,'https://www.macrotrends.net/stocks/charts/HOOD/robinhood-markets/stock-price-history'],
+  PNC:[208.73,'https://www.macrotrends.net/stocks/charts/PNC/pnc-financial-services/stock-price-history'],
+  EMR:[132.72,'https://www.macrotrends.net/stocks/charts/EMR/emerson-electric/stock-price-history'],
+  APP:[673.82,'https://www.macrotrends.net/stocks/charts/APP/applovin/stock-price-history'],
+  NBIS:[83.705,'https://www.macrotrends.net/stocks/charts/NBIS/nebius-group/stock-price-history'],
+  MSTR:[151.95,'https://www.macrotrends.net/stocks/charts/MSTR/strategy-inc/stock-price-history'],
+  PDD:[113.39,'https://www.macrotrends.net/stocks/charts/PDD/pdd-holdings/stock-price-history'],
+  FANG:[150.33,'https://www.macrotrends.net/stocks/charts/FANG/diamondback-energy/stock-price-history'],
+  PYPL:[58.38,'https://www.macrotrends.net/stocks/charts/PYPL/paypal-holdings/stock-price-history'],
+  CCEP:[90.7,'https://www.macrotrends.net/stocks/charts/CCEP/coca-cola-europacific-partners/stock-price-history'],
+  XEL:[73.86,'https://www.macrotrends.net/stocks/charts/XEL/xcel-energy/stock-price-history'],
+  ADSK:[296.01,'https://www.macrotrends.net/stocks/charts/ADSK/autodesk/stock-price-history'],
+  EXC:[43.59,'https://www.macrotrends.net/stocks/charts/EXC/exelon/stock-price-history/1000'],
+  RKLB:[69.76,'https://www.macrotrends.net/stocks/charts/RKLB/rocket-lab/stock-price-history'],
+  KDP:[28.01,'https://www.macrotrends.net/stocks/charts/KDP/keurig-dr-pepper/stock-price-history'],
+  IDXX:[676.53,'https://www.macrotrends.net/stocks/charts/IDXX/idexx-laboratories/stock-price-history'],
+  TTWO:[256.03,'https://www.macrotrends.net/stocks/charts/TTWO/take-two-interactive-software/stock-price-history'],
+  ODFL:[156.8,'https://www.macrotrends.net/stocks/charts/ODFL/old-dominion-freight-line/stock-price-history'],
+  PAYX:[112.18,'https://www.macrotrends.net/stocks/charts/PAYX/paychex/stock-price-history'],
+  ROP:[445.13,'https://www.macrotrends.net/stocks/charts/ROP/roper-technologies/stock-price-history/1000'],
+  ALNY:[397.65,'https://www.macrotrends.net/stocks/charts/ALNY/alnylam-pharmaceuticals/stock-price-history'],
+  DXCM:[66.37,'https://www.macrotrends.net/stocks/charts/DXCM/dexcom/stock-price-history'],
+  GEHC:[82.02,'https://www.macrotrends.net/stocks/charts/GEHC/ge-healthcare-technologies/stock-price-history'],
+  CPRT:[39.15,'https://www.macrotrends.net/stocks/charts/CPRT/copart/stock-price-history'],
   INTU:[662.42,'https://chartexchange.com/symbol/nasdaq-intu/historical/'],
   ORLY:[91.21,'https://chartexchange.com/symbol/nasdaq-orly/historical/'],
   'BRK.B':[502.65,'https://www.reuters.com/sustainability/boards-policy-regulation/berkshire-falls-buffetts-last-day-ceo-gained-6100000-over-60-years-2025-12-31/'],
@@ -1452,6 +1544,87 @@ const longCloseFacts=Object.freeze({
   MRK:[105.26,'https://ca.finance.yahoo.com/quote/MRK/history/']
  }),
  '2023-12-29':Object.freeze({
+  V:[260.35,'https://www.macrotrends.net/stocks/charts/V/visa/stock-price-history'],
+  KLAC:[58.13,'https://www.macrotrends.net/stocks/charts/KLAC/kla/stock-price-history'],
+  TER:[108.52,'https://www.macrotrends.net/stocks/charts/TER/teradyne/stock-price-history'],
+  MTSI:[92.95,'https://www.macrotrends.net/stocks/charts/MTSI/macom-technology-solutions-holdings/stock-price-history'],
+  TSEM:[30.52,'https://www.macrotrends.net/stocks/charts/TSEM/tower-semiconductor/stock-price-history'],
+  ASX:[9.41,'https://www.macrotrends.net/stocks/charts/ASX/ase-technology-holding/stock-price-history'],
+  UMC:[8.46,'https://www.macrotrends.net/stocks/charts/UMC/united-microelectronics/stock-price-history'],
+  BAC:[33.67,'https://www.macrotrends.net/stocks/charts/BAC/bank-of-america/stock-price-history'],
+  PM:[94.08,'https://www.macrotrends.net/stocks/charts/PM/philip-morris/stock-price-history'],
+  MS:[93.25,'https://www.macrotrends.net/stocks/charts/MS/morgan-stanley/stock-price-history'],
+  LIN:[410.71,'https://www.macrotrends.net/stocks/charts/LIN/linde/stock-price-history'],
+  C:[51.44,'https://www.macrotrends.net/stocks/charts/C/citigroup/stock-price-history'],
+  DE:[399.87,'https://www.macrotrends.net/stocks/charts/DE/deere/stock-price-history'],
+  ISRG:[337.36,'https://www.macrotrends.net/stocks/charts/ISRG/intuitive-surgical/stock-price-history'],
+  BMY:[51.31,'https://www.macrotrends.net/stocks/charts/BMY/bristol-myers-squibb/stock-price-history'],
+  PLD:[133.3,'https://www.macrotrends.net/stocks/charts/PLD/prologis/stock-price-history'],
+  BKNG:[141.8888,'https://www.macrotrends.net/stocks/charts/BKNG/booking-holdings/stock-price-history/1000'],
+  GLW:[30.45,'https://www.macrotrends.net/stocks/charts/GLW/corning/stock-price-history'],
+  NEM:[41.39,'https://www.macrotrends.net/stocks/charts/NEM/newmont/stock-price-history/1000'],
+  PH:[460.7,'https://www.macrotrends.net/stocks/charts/PH/parker-hannifin/stock-price-history'],
+  PGR:[159.28,'https://www.macrotrends.net/stocks/charts/PGR/progressive/stock-price-history'],
+  COF:[131.12,'https://www.macrotrends.net/stocks/charts/COF/capital-one-financial/stock-price-history'],
+  CB:[226,'https://www.macrotrends.net/stocks/charts/CB/chubb/stock-price-history'],
+  MO:[40.34,'https://www.macrotrends.net/stocks/charts/MO/altria/stock-price-history'],
+  ACN:[350.91,'https://www.macrotrends.net/stocks/charts/ACN/accenture/stock-price-history'],
+  VLO:[130,'https://www.macrotrends.net/stocks/charts/VLO/valero-energy/stock-price-history'],
+  MPC:[148.36,'https://www.macrotrends.net/stocks/charts/MPC/marathon-petroleum/stock-price-history'],
+  MDT:[82.38,'https://www.macrotrends.net/stocks/charts/MDT/medtronic/stock-price-history/1000'],
+  CVS:[78.96,'https://www.macrotrends.net/stocks/charts/CVS/cvs-health/stock-price-history/1000'],
+  LMT:[453.24,'https://www.macrotrends.net/stocks/charts/LMT/lockheed-martin/stock-price-history'],
+  LOW:[222.55,'https://www.macrotrends.net/stocks/charts/LOW/lowes/stock-price-history'],
+  PSX:[133.14,'https://www.macrotrends.net/stocks/charts/PSX/phillips-66/stock-price-history'],
+  FCX:[42.57,'https://www.macrotrends.net/stocks/charts/FCX/freeport-mcmoran/stock-price-history'],
+  EQIX:[805.39,'https://www.macrotrends.net/stocks/charts/EQIX/equinix/stock-price-history'],
+  MCK:[462.98,'https://www.macrotrends.net/stocks/charts/MCK/mckesson/stock-price-history'],
+  TT:[243.9,'https://www.macrotrends.net/stocks/charts/TT/trane-technologies/stock-price-history'],
+  BNY:[52.05,'https://www.macrotrends.net/stocks/charts/BNY/bny/stock-price-history'],
+  PWR:[215.8,'https://www.macrotrends.net/stocks/charts/PWR/quanta-services/stock-price-history/1000'],
+  SYK:[299.46,'https://www.macrotrends.net/stocks/charts/SYK/stryker/stock-price-history'],
+  SO:[70.12,'https://www.macrotrends.net/stocks/charts/SO/southern/stock-price-history'],
+  CME:[210.6,'https://www.macrotrends.net/stocks/charts/CME/cme-group/stock-price-history'],
+  VRT:[48.03,'https://www.macrotrends.net/stocks/charts/VRT/vertiv-holdings/stock-price-history'],
+  HWM:[54.12,'https://www.macrotrends.net/stocks/charts/HWM/howmet-aerospace/stock-price-history'],
+  USB:[43.28,'https://www.macrotrends.net/stocks/charts/USB/us-bancorp/stock-price-history/1000'],
+  JCI:[57.64,'https://www.macrotrends.net/stocks/charts/JCI/johnson-controls/stock-price-history'],
+  HOOD:[12.74,'https://www.macrotrends.net/stocks/charts/HOOD/robinhood-markets/stock-price-history'],
+  DUK:[97.04,'https://www.macrotrends.net/stocks/charts/DUK/duke-energy/stock-price-history'],
+  PNC:[154.85,'https://www.macrotrends.net/stocks/charts/PNC/pnc-financial-services/stock-price-history'],
+  EMR:[97.33,'https://www.macrotrends.net/stocks/charts/EMR/emerson-electric/stock-price-history'],
+  GILD:[81.01,'https://www.macrotrends.net/stocks/charts/GILD/gilead-sciences/stock-price-history'],
+  PEP:[169.84,'https://www.macrotrends.net/stocks/charts/PEP/pepsico/stock-price-history/1000'],
+  SHOP:[77.9,'https://www.macrotrends.net/stocks/charts/SHOP/shopify/stock-price-history'],
+  SBUX:[96.01,'https://www.macrotrends.net/stocks/charts/SBUX/starbucks/stock-price-history'],
+  ADP:[232.97,'https://www.macrotrends.net/stocks/charts/ADP/adp/stock-price-history'],
+  ADBE:[596.6,'https://www.macrotrends.net/stocks/charts/ADBE/adobe/stock-price-history'],
+  CEG:[116.89,'https://www.macrotrends.net/stocks/charts/CEG/constellation-energy/stock-price-history'],
+  APP:[39.85,'https://www.macrotrends.net/stocks/charts/APP/applovin/stock-price-history'],
+  LITE:[52.42,'https://www.macrotrends.net/stocks/charts/LITE/lumentum-holdings/stock-price-history'],
+  MNST:[28.805,'https://www.macrotrends.net/stocks/charts/MNST/monster-beverage/stock-price-history'],
+  CTAS:[150.665,'https://www.macrotrends.net/stocks/charts/CTAS/cintas/stock-price-history/1000'],
+  INTU:[625.03,'https://www.macrotrends.net/stocks/charts/INTU/intuit/stock-price-history'],
+  ORLY:[63.3387,'https://www.macrotrends.net/stocks/charts/ORLY/oreilly-automotive/stock-price-history'],
+  MSTR:[63.162,'https://www.macrotrends.net/stocks/charts/MSTR/strategy-inc/stock-price-history'],
+  PDD:[146.31,'https://www.macrotrends.net/stocks/charts/PDD/pdd-holdings/stock-price-history'],
+  FANG:[155.08,'https://www.macrotrends.net/stocks/charts/FANG/diamondback-energy/stock-price-history'],
+  PYPL:[61.41,'https://www.macrotrends.net/stocks/charts/PYPL/paypal-holdings/stock-price-history'],
+  CCEP:[66.74,'https://www.macrotrends.net/stocks/charts/CCEP/coca-cola-europacific-partners/stock-price-history'],
+  XEL:[61.91,'https://www.macrotrends.net/stocks/charts/XEL/xcel-energy/stock-price-history'],
+  ADSK:[243.48,'https://www.macrotrends.net/stocks/charts/ADSK/autodesk/stock-price-history'],
+  EXC:[35.9,'https://www.macrotrends.net/stocks/charts/EXC/exelon/stock-price-history/1000'],
+  RKLB:[5.53,'https://www.macrotrends.net/stocks/charts/RKLB/rocket-lab/stock-price-history'],
+  KDP:[33.32,'https://www.macrotrends.net/stocks/charts/KDP/keurig-dr-pepper/stock-price-history'],
+  IDXX:[555.05,'https://www.macrotrends.net/stocks/charts/IDXX/idexx-laboratories/stock-price-history'],
+  TTWO:[160.95,'https://www.macrotrends.net/stocks/charts/TTWO/take-two-interactive-software/stock-price-history'],
+  ODFL:[202.665,'https://www.macrotrends.net/stocks/charts/ODFL/old-dominion-freight-line/stock-price-history'],
+  PAYX:[119.11,'https://www.macrotrends.net/stocks/charts/PAYX/paychex/stock-price-history'],
+  ROP:[545.17,'https://www.macrotrends.net/stocks/charts/ROP/roper-technologies/stock-price-history/1000'],
+  ALNY:[191.41,'https://www.macrotrends.net/stocks/charts/ALNY/alnylam-pharmaceuticals/stock-price-history'],
+  DXCM:[124.09,'https://www.macrotrends.net/stocks/charts/DXCM/dexcom/stock-price-history'],
+  GEHC:[77.32,'https://www.macrotrends.net/stocks/charts/GEHC/ge-healthcare-technologies/stock-price-history'],
+  CPRT:[49,'https://www.macrotrends.net/stocks/charts/CPRT/copart/stock-price-history'],
   IBM:[163.55,'https://www.macrotrends.net/stocks/charts/IBM/ibm/stock-price-history'],
   GOOG:[140.93,'https://www.macrotrends.net/stocks/charts/GOOG/alphabet/stock-price-history'],
   JNJ:[156.74,'https://www.macrotrends.net/stocks/charts/JNJ/johnson-johnson/stock-price-history'],
@@ -1540,7 +1713,7 @@ const longCloseFacts=Object.freeze({
  })
 });
 // Split-only annual close table verified against the stored 12/31 endpoint.
-const longPrimaryAnnualEnd=Object.freeze({"JNJ":257.09,"COST":1051.37,"CAT":567.74,"SHW":333.03,"LLY":1326.73,"CVX":215.87});
+const longPrimaryAnnualEnd=Object.freeze({"JNJ":257.09,"COST":1051.37,"CAT":567.74,"SHW":333.03,"LLY":1326.73,"CVX":215.87,"BAC":46.49,"LIN":499.12,"PLD":127.84,"DUK":127.08});
 // The filing's independently verified share class is required. A ticker
 // alone (or a foreign-currency/bare name match) may never unlock old prices.
 // Primary price-feed mappings are independently anchored to exact filed rows.
@@ -2080,8 +2253,28 @@ const lateCloseCrossCheck=Object.freeze({
  WELL:{old:263.15,confirmed:263.08,url:'https://ca.finance.yahoo.com/quote/WELL/history/'},
  VMC:{old:287.73,confirmed:287.69,url:'https://www.morningstar.com/stocks/xnys/vmc/historical-data'}
 });
+const longListingBoundaries=Object.freeze({
+ GEV:['2024-04-02','https://www.geaerospace.com/news/press-releases/ge-aerospace-launches-independent-investment-grade-public-company-following-0'],
+ HONA:['2026-06-29','https://investor.honeywell.com/news-releases/news-release-details/honeywell-technologies-launches-independent-pure-play-automation'],
+ CRWV:['2025-03-28','https://investors.coreweave.com/news/news-details/2025/CoreWeave-Announces-Pricing-of-Initial-Public-Offering/default.aspx'],
+ FER:['2024-05-09','https://www.sec.gov/Archives/edgar/data/1468522/000110465924059121/tm2326351d24_ex99-1.htm']
+});
+const longBasisBoundaries=Object.freeze({
+ HON:['2026-06-29','분할·역분할 전후 동일 기준 미확인','https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-399'],
+ MMM:['2024-04-01','Solventum 분할 전후 동일 기준 미확인','https://investors.3m.com/news-events/press-releases/detail/1835/3m-completes-spin-off-of-solventum'],
+ GE:['2024-04-02','GE Vernova 분할 전후 동일 기준 미확인','https://www.sec.gov/Archives/edgar/data/40545/000004054524000088/ge-20240402.htm'],
+ SPGI:['2026-07-01','Mobility 분할 전후 동일 기준 미확인','https://press.spglobal.com/2026-07-01-S-P-GLOBAL-INC-COMPLETES-SEPARATION-OF-MOBILITY-GLOBAL-INC'],
+ NBIS:['2024-10-21','거래중단 기간 · 동일 종가 비교 불가','https://ir.nasdaq.com/news-releases/news-release-details/nasdaq-resumes-trading-nebius-group-nv']
+});
+function longBasisMissing(ticker,baseline,current,tile){
+ if(!validDay(baseline)||!validDay(current))return null;
+ if(tile.notBefore&&baseline<tile.notBefore&&current>=tile.notBefore)
+  return {priceUnavailableReason:tile.notBefore+' 지주회사 전환 · 이전 가격 동일 기준 미확인',priceUnavailableSourceUrl:tile.transitionSourceUrl};
+ const b=longBasisBoundaries[ticker];
+ return b&&baseline<b[0]&&current>=b[0]?{priceUnavailableReason:b[0]+' '+b[1],priceUnavailableSourceUrl:b[2]}:null;
+}
 function listingMissing(ticker,baseline,current){
- const listing=ticker==='ALAB'?['2024-03-20','https://www.sec.gov/Archives/edgar/data/1736297/000114036125015449/ny20044823x3_ars.pdf#page=46']:ticker==='SNDK'?['2025-02-24','https://investor.sandisk.com/node/6606/pdf#page=1']:ticker==='CBRS'?['2026-05-14','https://www.cerebras.ai/press-release/cerebras-systems-announces-closing-of-initial-public-offering']:ticker==='SPCX'?['2026-06-12','https://finance.yahoo.com/quote/SPCX/history/']:ticker==='SKHY'?['2026-07-10','https://news.skhynix.com/en/skhynix-lists-adrs-on-nasdaq/']:null;
+ const listing=longListingBoundaries[ticker]??(ticker==='ALAB'?['2024-03-20','https://www.sec.gov/Archives/edgar/data/1736297/000114036125015449/ny20044823x3_ars.pdf#page=46']:ticker==='SNDK'?['2025-02-24','https://investor.sandisk.com/node/6606/pdf#page=1']:ticker==='CBRS'?['2026-05-14','https://www.cerebras.ai/press-release/cerebras-systems-announces-closing-of-initial-public-offering']:ticker==='SPCX'?['2026-06-12','https://finance.yahoo.com/quote/SPCX/history/']:ticker==='SKHY'?['2026-07-10','https://news.skhynix.com/en/skhynix-lists-adrs-on-nasdaq/']:null);
  return listing&&validDay(baseline)&&validDay(current)&&baseline<listing[0]&&current>=listing[0]?{priceUnavailableReason:listing[0]+' 첫 거래 · 기간 시작 전 종가 없음',priceUnavailableSourceUrl:listing[1]}:null;
 }
 export function supplementFilingPrices(data,trends){
@@ -2100,6 +2293,7 @@ export function supplementFilingPrices(data,trends){
   if(identity.formerTicker==='PSKY'&&validDay(baseline)&&baseline<identity.symbolEffective)return tile;
   const qqqFact=retrospectiveQqqFact(data,t,identity)||retrospectiveSharedFact(data,t,identity);
   const listing=listingMissing(identity.ticker,baseline,current);if(listing)return {...tile,...listing};
+  const missingBasis=longBasisMissing(identity.ticker,baseline,current,tile);if(missingBasis)return {...tile,...missingBasis};
   if(!validDay(current)||!validDay(baseline)||baseline>=current||baseline<data.date&&!qqqFact)return tile;
   const sourceRows=trends?.series?.get(identity.ticker);
   // Existing price feed wins; an incomplete primary series does not silently splice.
@@ -2132,7 +2326,7 @@ export function supplementFilingPrices(data,trends){
   if(!primary&&current==='2026-12-31'&&lateCloseFacts[ticker]){
    const fact=lateCloseFacts[ticker],i=lateCloseDates.indexOf(baseline);
    if(qqqFact){
-    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='BKNG'&&baseline==='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
+    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='BKNG'&&baseline<='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='KLAC'&&baseline<='2025-12-31'?{note:'10:1 분할 반영 종가 (2026-06-12, 발행사 공시)',url:'https://ir.kla.com/sec-filings/all-sec-filings/content/0000319201-26-000034/klac-20260930.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
    }else if(i>=0&&i<3){
     // If we already have a 12/24 close, require agreement and reuse it.
     const saved=prices[ticker]?.[dates.indexOf(baseline)];

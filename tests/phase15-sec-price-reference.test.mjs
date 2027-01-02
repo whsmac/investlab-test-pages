@@ -352,3 +352,18 @@ test('split-only year-end close may supplement primary endpoint only when source
  p.series.set('JNJ',[{date:'2023-12-29',close:156},{date:'2026-12-31',close:257.09}]);
  assert.equal(supplementFilingPrices(f,p).tiles.find(x=>x.ticker==='JNJ').baselineClose,156);
 });
+test('expanded long-period snapshots preserve split basis and exclude incompatible corporate actions',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView(id,{now:today}),null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}}));
+ const long=view('DIA','3y','2023-12-29'),v=long.tiles.find(t=>t.ticker==='V');
+ assert.equal(v.baselineClose,260.35);assert.equal(v.priceClose,434.24);assert.match(v.baselinePriceSourceUrl,/macrotrends/);
+ for(const ticker of ['MMM','HON']){
+  const t=long.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null);assert.match(t.priceUnavailableReason,/분할/);
+ }
+ const one=view('DIA','1y','2025-12-31');assert.equal(one.tiles.find(t=>t.ticker==='MMM').baselineClose,160.10);
+ const soxx=view('SOXX','3y','2023-12-29'),klac=soxx.tiles.find(t=>t.ticker==='KLAC');
+ assert.equal(klac.baselineClose,58.13);assert.equal(klac.priceClose,134.24);assert.match(klac.priceCrossCheck.note,/10:1/);
+ const q=view('QQQ','3y','2023-12-29');assert.equal(q.tiles.find(t=>t.ticker==='NBIS').change,null);assert.match(q.tiles.find(t=>t.ticker==='NBIS').priceUnavailableReason,/거래중단/);
+ const spy=view('SPY','3y','2023-12-29');assert.match(spy.tiles.find(t=>t.ticker==='XOM').priceUnavailableReason,/지주회사 전환/);
+});
