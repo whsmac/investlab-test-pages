@@ -9,7 +9,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {recordBatch,readIssues,archiveKey,settleIssues,maturityGap,pendingMaturities} from '../phase25/records.mjs';
+import {recordBatch,readIssues,archiveKey,settleIssues,issueBlock,pendingMaturities} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -360,7 +360,7 @@ function marketAlerts(market,archive,settlements=[]){
    }catch{failed=true;}
    return result.hit;
   });
-  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',pathFloor2:'세 모델 경로 하단 2거래일 연속 이탈',pathFloor:'세 모델 경로 하단 이탈',rangeExit:'만기 전망 범위 이탈',spread:'세 모델 전망 차이',inputChange:'직접 입력 변경',groupLoss:'지표군 전체 제외',counterRise:'20거래일 하락 중 상승 전망',reboundDrop:'반등 전망 후 추가 하락',pathError:'만기 전 경로 이탈',revisionImpact:'만기 판정 변경',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',pathFloor2:'세 모델 경로 하단 2거래일 연속 이탈',pathFloor:'세 모델 경로 하단 이탈',rangeExit:'만기 전망 범위 이탈',spread:'세 모델 전망 차이',inputChange:'직접 입력 변경',groupLoss:'지표군 전체 제외',counterRise:'20거래일 하락 중 상승 전망',reboundDrop:'반등 전망 후 추가 하락',pathError:'만기 전 경로 이탈',issueBlock:'성과 대조 보류',revisionImpact:'만기 판정 변경',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
   if(delayed)$('#marketAlert').textContent+=' · 지연 확인 포함';
   if(failed)$('#marketAlert').textContent+=' · 경로 알림 기록 저장소 확인 필요';
  }catch{console.warn('시장 알림 조건 확인 불가');}
@@ -400,7 +400,7 @@ async function refresh(){
     const next=pendingMaturities(issues.filter(r=>!recorded.has(r)),indices).filter(g=>g.remaining===1);
     const upcoming=next.reduce((n,g)=>n+g.models.size,0);
     const schedule=[...new Set(next.map(g=>g.symbol+' '+g.due))].join(' / ');
-    const gaps=issues.filter(r=>!recorded.has(r)&&maturityGap(r,indices.get(r.symbol))).length;
+    const gaps=issues.filter(r=>!recorded.has(r)&&issueBlock(r,indices.get(r.symbol))).length;
     const held=settled.filter(v=>v.status==='재대조 보류').length;
     if(due||revised||upcoming||gaps||held||duplicates||rejected){
       notice.textContent=[duplicates&&'중복·상충 발행 제외 '+duplicates+'건',rejected&&'발행 기록 확인 '+rejected+'건',upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');

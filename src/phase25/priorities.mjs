@@ -59,7 +59,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous,older,early}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older,early,pooledStats}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -76,6 +76,12 @@ export function priorities(host,market,symbol){
     const link=el(note,'a',label+' ↗ ');
     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
    }
+  }
+  if(periods.some(p=>p.frequency.sp500_forward_pe)){
+   const note=el(section,'small','S&P 500 선행 P/E · FactSet Earnings Insight 재게시 추정치 · 직전 거래일 종가를 대조한 연속 금요일 판본의 방향만 다음 거래일부터 사용했습니다. 원문과 최초 게시 시각 미확인 · 실제 발행 제외. ');
+   const link=el(note,'a','InversionRacional 재게시 자료 ↗');
+   link.href='https://api.github.com/repos/maurosimeonoff/InversionRacional/git/blobs/f8b2d904c016d5f7a9f6f78d0e5df9503e77e8d8';
+   link.target='_blank';link.rel='noopener noreferrer';
   }
   if(periods.some(p=>p.frequency.cnn_fear_greed)){
    const note=el(section,'small','CNN 주식 공포·탐욕 · 2021-02-01~2026-06-02 재게시 보고값 3종이 일치하는 연속 거래일만 다음 거래일에 방향 추정으로 반영했습니다. 최초 게시 시각 미확인 · 실제 발행 제외. ');
@@ -104,6 +110,15 @@ export function priorities(host,market,symbol){
     for(const r of down.scores)el(card,'small',labels[r.id]+' · 하락 적중 '+r.hits+'/'+down.n+' · 오차 '+fmt(r.error)+'%');
    }else el(card,'small','하락 표본이 없어 하락 예측력 판단 보류');
    el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
+  }
+  if(pooledStats.n){
+   const {n,slots,up,scores,declines,hold}=pooledStats;
+   const span=panel(section,'archive-pooled','전체 7,200거래일 · '+periodLabel(h)+' · 산출 '+n+'/'+slots+'건');
+   el(span,'small',early.from+' ~ '+study.asOf+' · 최근 구간과 과거 세 구간의 만기가 겹치지 않는 지표·지수 이력 보강 모의 · 별도 평가와 합산 금지');
+   el(span,'strong','방향 적중 '+scores[0].hits+'/'+n+'건 · 항상 상승 '+up+'/'+n+'건');
+   el(span,'p','평균 절대 오차율 '+fmt(scores[0].error)+'% · 종가 유지 '+fmt(hold)+'%');
+   el(span,'p',declines.n?'하락 적중 '+declines.scores[0].hits+'/'+declines.n+'건 · 하락 시 오차 '+fmt(declines.scores[0].error)+'% · 종가 유지 '+fmt(declines.hold)+'%':'하락 표본 없음');
+   if(declines.n<5)el(span,'small','하락 표본 5건 미만 · 하락 예측력 판단 보류');
   }
   for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older],['archive-early','초기',early]]){
    const past=panel(section,key,title+' 2,160거래일 · '+periodLabel(h)+' · '+block.n+'/'+block.slots+'건');

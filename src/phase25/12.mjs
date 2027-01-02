@@ -20,7 +20,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function reviewOptions(){
@@ -62,11 +62,11 @@ export function render(root,market){
   const schedule=calendar.querySelector('details');
   let missing;
   for(const r of all){
-   if(settled.has(r))continue;
-   const gap=maturityGap(r,market.indices.get(r.symbol));
+   if(settled.has(r)&&settled.get(r).status!=='재대조 보류')continue;
+   const gap=issueBlock(r,market.indices.get(r.symbol));
    if(!gap)continue;
    missing??=fold(calendar,'보고 종가 연속성 확인 · 만기 평가 보류');
-   el(missing,'p',gap+'부터 확인 · '+r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준');
+   el(missing,'p',gap+' · '+r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준');
   }
   const target=focus==='receipts'?receipts:focus==='schedule'?schedule:focus==='gap'?missing:null;
   if(target){

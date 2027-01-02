@@ -3,6 +3,32 @@ export const archiveWindow={
  "from": "2024-02-14",
  "NDX": {
   "20": {
+   "pooledStats": {
+    "h": 20,
+    "n": 360,
+    "hold": 5.0384,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 207,
+      "error": 5.0576
+     }
+    ],
+    "slots": 360,
+    "up": 225,
+    "declines": {
+     "h": 20,
+     "n": 135,
+     "hold": 5.8978,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 15,
+       "error": 6.5757
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 20,
@@ -245,7 +271,8 @@ export const archiveWindow={
       "cpi_core": 12,
       "institutional_buying": 12,
       "fed_target_range": 1,
-      "btc_etf": 9
+      "btc_etf": 9,
+      "sp500_forward_pe": 1
      },
      "breadth": {
       "n": 30,
@@ -257,7 +284,7 @@ export const archiveWindow={
       "groups": [
        5,
        6,
-       6
+       7
       ]
      }
     },
@@ -317,7 +344,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3472
+      "error": 3.3473
      }
     ],
     "up": 21,
@@ -334,7 +361,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.453
+       "error": 4.4532
       }
      ]
     }
@@ -347,7 +374,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3472
+      "error": 3.3473
      },
      {
       "id": "extended",
@@ -364,7 +391,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.453
+       "error": 4.4532
       },
       {
        "id": "extended",
@@ -422,6 +449,32 @@ export const archiveWindow={
    }
   },
   "60": {
+   "pooledStats": {
+    "h": 60,
+    "n": 120,
+    "hold": 9.1222,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 82,
+      "error": 8.9337
+     }
+    ],
+    "slots": 120,
+    "up": 86,
+    "declines": {
+     "h": 60,
+     "n": 34,
+     "hold": 13.025,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 16.2104
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 60,
@@ -833,6 +886,32 @@ export const archiveWindow={
    }
   },
   "120": {
+   "pooledStats": {
+    "h": 120,
+    "n": 60,
+    "hold": 14.6938,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 41,
+      "error": 14.618
+     }
+    ],
+    "slots": 60,
+    "up": 42,
+    "declines": {
+     "h": 120,
+     "n": 18,
+     "hold": 19.6113,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 27.4773
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 120,
@@ -1138,6 +1217,32 @@ export const archiveWindow={
    }
   },
   "240": {
+   "pooledStats": {
+    "h": 240,
+    "n": 25,
+    "hold": 18.0765,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 22,
+      "error": 15.4852
+     }
+    ],
+    "slots": 30,
+    "up": 22,
+    "declines": {
+     "h": 240,
+     "n": 3,
+     "hold": 30.6031,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 49.2582
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 240,
@@ -1416,6 +1521,32 @@ export const archiveWindow={
  },
  "SPX": {
   "20": {
+   "pooledStats": {
+    "h": 20,
+    "n": 359,
+    "hold": 3.3682,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 211,
+      "error": 3.331
+     }
+    ],
+    "slots": 360,
+    "up": 222,
+    "declines": {
+     "h": 20,
+     "n": 137,
+     "hold": 3.9164,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 17,
+       "error": 4.2933
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 20,
@@ -1835,6 +1966,32 @@ export const archiveWindow={
    }
   },
   "60": {
+   "pooledStats": {
+    "h": 60,
+    "n": 120,
+    "hold": 5.8327,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 78,
+      "error": 5.6958
+     }
+    ],
+    "slots": 120,
+    "up": 80,
+    "declines": {
+     "h": 60,
+     "n": 40,
+     "hold": 6.8141,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 8.0968
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 60,
@@ -2246,6 +2403,32 @@ export const archiveWindow={
    }
   },
   "120": {
+   "pooledStats": {
+    "h": 120,
+    "n": 60,
+    "hold": 8.9688,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 36,
+      "error": 9.2728
+     }
+    ],
+    "slots": 60,
+    "up": 38,
+    "declines": {
+     "h": 120,
+     "n": 22,
+     "hold": 8.8853,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 12.9995
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 120,
@@ -2551,6 +2734,32 @@ export const archiveWindow={
    }
   },
   "240": {
+   "pooledStats": {
+    "h": 240,
+    "n": 24,
+    "hold": 12.8661,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 20,
+      "error": 10.643
+     }
+    ],
+    "slots": 30,
+    "up": 20,
+    "declines": {
+     "h": 240,
+     "n": 4,
+     "hold": 19.3761,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 27.1796
+      }
+     ]
+    }
+   },
    "early": {
     "regime": {
      "h": 240,

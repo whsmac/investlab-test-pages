@@ -981,3 +981,28 @@ test('paired maturity summary includes error-only revisions and excludes pending
  assert.deepEqual(pairedVerdicts([v],new Date('2026-05-31')),[]);
  assert.deepEqual(pairedVerdicts([{...v,status:'재대조 보류'}],now),[]);
 });
+
+import {forwardPairs} from '../scripts/phase25-forward-pe.mjs';
+test('dated forward multiples require two matching prior closes and expire by next Friday',()=>{
+ const line=(d,v)=>[d,'100',v,...Array(9).fill(''),'https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_'+d.slice(5,7)+d.slice(8)+'26.pdf','','',''].join(',');
+ const csv=['fecha,sp500_price,forward_pe,',line('2026-03-06',20),line('2026-03-13',19)].join('\n');
+ const {pairs}=forwardPairs(csv,rows);
+ assert.deepEqual([...pairs.keys()],['2026-03-16','2026-03-17','2026-03-18','2026-03-19']);
+ assert.deepEqual(pairs.get('2026-03-16').signs,[-1]);
+ for(const bad of [csv.replace('100','101'),csv.replace('031326','031226')])assert.equal(forwardPairs(bad,rows).pairs.size,0);
+ for(const symbol of ['NDX','SPX'])for(const {early,older,previous,long,pooledStats:g} of Object.values(archiveWindow[symbol])){
+  const blocks=[early,older,previous,long];
+  assert.equal(g.n,blocks.reduce((n,b)=>n+b.n,0));
+  assert.equal(g.declines.n,blocks.reduce((n,b)=>n+b.declines.n,0));
+  assert.ok(g.n<=g.slots);
+ }
+});
+test('single-user issue alert identifies missing or revised bases and clears after recovery',()=>{
+ const condition={kind:'issueBlock',model:record.model,symbol:'NDX',horizon:20};
+ const check=history=>decide(condition,{indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),[record]);
+ assert.match(check(rows.slice(2)).reason,/현재 게시 구간에 없음/);
+ assert.match(check(rows.map((v,i)=>i===1?{...v,close:102}:v)).reason,/발행 100 .*현재 102/);
+ assert.match(check(rows.filter((v,i)=>i!==3)).reason,/연속 종가/);
+ assert.equal(check(rows).hit,false);
+ assert.equal(check(rows.slice(0,7)).hit,false);
+});

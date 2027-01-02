@@ -1,3 +1,4 @@
+import {forwardPairs} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
@@ -14,6 +15,9 @@ import {study} from '../src/analysis/forecast-study.mjs';
 
 const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[3]);
 const readers=historicalReaders(process.argv[3],items,extended);
+const pe=forwardPairs(readFileSync(process.argv[3]+'/pe264/sp500_forward_eps_full.csv','utf8'),histories.get('SPX').rows);
+if(!pe.pairs.size)throw Error('선행 배수 연결 확인');
+readers.set('sp500_forward_pe',day=>pe.pairs.get(day));
 const cnn=archivedCnn(process.argv[3]);
 readers.set('cnn_fear_greed',day=>cnn.pairs.get(day));
 readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-dates.csv','utf8')));
@@ -70,6 +74,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    return {...result,up:matched.filter(s=>s.actual>s.base).length,declines};
   };
   // Older intervals end at the first origin of the recent window.
+  const pooled={id:'extended',horizon:h,samples:[...groups[2].samples]};
   function historical(start,stop){
    const earlier={id:'extended',horizon:h,samples:[]};
    for(let offset=start;offset>stop;offset-=h){
@@ -79,6 +84,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>full.at(-stop-1).date)throw Error('과거 평가 시점 확인');
     earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,ids:r.inputs.map(v=>v.id)});
    }
+   pooled.samples.push(...earlier.samples);
    return {regime:regime(earlier),breadth:breadthSummary(earlier.samples),from:full.at(-start-1).date,through:full.at(-stop-1).date,slots:(start-stop)/h,
     ...commonSample([earlier],['extended'],h),
     declines:commonSample([{...earlier,samples:earlier.samples.filter(v=>v.actual<v.base)}],['extended'],h)};
@@ -94,7 +100,12 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     captured:samples.filter(s=>s.actual<s.base&&s.predicted<s.base).length};
   };
   const previous=historical(2880,720),older=historical(5040,2880),early=historical(7200,5040);
-  report[symbol][h]={early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  pooled.samples.sort((a,b)=>a.asOf.localeCompare(b.asOf));
+  if(pooled.samples.some((v,i)=>i&&v.asOf<pooled.samples[i-1].date))throw Error('만기 구간 중복');
+  const pooledStats={...commonSample([pooled],['extended'],h),slots:7200/h,
+   up:pooled.samples.filter(s=>s.actual>s.base).length,
+   declines:commonSample([{...pooled,samples:pooled.samples.filter(s=>s.actual<s.base)}],['extended'],h)};
+  report[symbol][h]={pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

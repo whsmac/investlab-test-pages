@@ -2,7 +2,7 @@ import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
-import {approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
+import {issueBlock,approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -132,6 +132,17 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
      (worst.trace.first?' · 현재 조건 재현 첫 도달 '+worst.trace.first+' · 총 '+worst.trace.count+'거래일':'')+' · 만기 성과 제외':
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
+ }
+ if(kind==='issueBlock'){
+  const blocked=[];
+  for(const r of issues){
+   if(r.symbol!==symbol||r.model!==condition.model||r.horizon!==condition.horizon)continue;
+   const reason=issueBlock(r,rows,now);
+   if(reason)blocked.push({date:r.date,reason});
+  }
+  if(!blocked.length)return {hit:false,reason:rows?.length?'기준 종가 불일치 또는 연결 누락 없음':'게시 종가 확인 대기'};
+  const latest=blocked.sort((a,b)=>b.date.localeCompare(a.date))[0];
+  return {hit:true,issueDate:latest.date,reason:'성과 대조 보류 '+blocked.length+'건 · '+latest.reason+' · 발행 기록 유지'};
  }
  if(kind==='revisionImpact'){
   const scoped=settlements.filter(({record:r})=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon);

@@ -268,6 +268,19 @@ export function pendingMaturities(records,indices){
 
 // Only flag a gap after a later published close demonstrates that a
 // scheduled session is missing. Never infer a price from the calendar.
+// Report a missing or revised base separately from a gap after issuance.
+// Never substitute a new base into the original path.
+export function issueBlock(r,rows,now=new Date()){
+ const last=rows?.at(-1);
+ if(!last||!validIssue(r)||!horizons.includes(r.horizon)||lateIssue(r)||
+    r.created>now.toISOString()||last.date<r.date||last.date>now.toISOString().slice(0,10))return null;
+ const base=rows.find(v=>v.date===r.date);
+ if(!base)return r.date+' 발행 기준 종가가 현재 게시 구간에 없음';
+ if(base.close!==r.values[0])return r.date+' 기준 종가 불일치 · 발행 '+r.values[0]+' / 현재 '+base.close;
+ const gap=maturityGap(r,rows);
+ return gap?gap+'부터 연속 종가 확인 필요':null;
+}
+
 export function maturityGap(r,rows,results){
  const latest=rows?.at(-1)?.date;
  if(!latest||!validIssue(r)||!horizons.includes(r.horizon)||lateIssue(r))return null;
