@@ -472,3 +472,19 @@ test('SPY final long endpoint gap pass keeps exact prices, same-share identity a
  assert.match(three.tiles.find(t=>t.ticker==='ECHO').priceCrossCheck.note,/동일 CUSIP/);
  assert.match(three.tiles.find(t=>t.ticker==='TPL').priceCrossCheck.note,/3:1/);
 });
+
+test('remaining SPY comparable start closes are exact-date, split-only and preserve all exclusion boundaries',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView(id,{now}),null,period,{now,storedComparison:{date:'2026-12-31',baseline}}));
+ const six=view('SPY','6m','2026-06-30'),one=view('SPY','1y','2025-12-31'),three=view('SPY','3y','2023-12-29');
+ for(const [v,ticker,start,end] of [[six,'PCG',16.82,14.49],[six,'PKG',238.28,225.01],[six,'BF.B',26.65,26.98],[six,'FICO',1194.78,599.32],[one,'Q',81.65,105.47],[one,'AMCR',41.70,40.10],[one,'DD',120.60,150.28],[one,'LEN',102.80,60.54],[one,'SOLV',79.24,88.35],[one,'PNW',88.70,98.25],[three,'AMCR',48.20,40.10],[three,'PNW',71.84,98.25],[three,'PPG',149.55,113.74],[three,'SBAC',253.69,183.42]]){
+  const t=v.tiles.find(t=>t.ticker===ticker);
+  assert.equal(t.baselineClose,start,ticker);assert.equal(t.priceClose,end,ticker);assert.equal(t.change,(end/start-1)*100);assert.match(t.baselinePriceSourceUrl,/^https:\/\//);
+ }
+ assert.match(one.tiles.find(t=>t.ticker==='AMCR').priceCrossCheck.note,/1:5 역분할/);
+ assert.match(one.tiles.find(t=>t.ticker==='DD').priceCrossCheck.note,/1:3 역분할/);
+ for(const [v,ticker,reason] of [[six,'SPGI',/Mobility/],[six,'VMRK',/합병/],[one,'HON',/분할/],[one,'FDXF',/첫 거래/],[three,'DD',/Qnity/],[three,'Q',/첫 거래/],[three,'SOLV',/첫 거래/],[three,'GE',/Vernova/]]){
+  const t=v.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null,ticker);assert.match(t.priceUnavailableReason,reason);
+ }
+});
