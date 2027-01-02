@@ -1508,3 +1508,33 @@ test('a saved rank keeps its own error benchmark and never scores legacy issues 
  assert.doesNotMatch(alert().reason,/모의 평균/);
  assert.equal(alert().hit,true);
 });
+
+import {rankPairs,pairSummary} from '../src/phase25/rank-pairs.mjs';
+test('single first and second places need a simultaneous, matching, unrevised maturity',()=>{
+ const receipt=rank=>({record:{...record,model:rank===1?models.consensus:models.path,
+  values:[100,...Array(20).fill(rank===1?110:103)],periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank,n:12,hits:8,points:70-rank}},
+  status:'일치',date:rows.at(-1).date,close:100,checked:'2026-04-30T00:00:00.000Z'});
+ const a=receipt(1),b=receipt(2);
+ const check=()=>decide({symbol:'NDX',kind:'rankUpset',horizon:20},{indices:new Map([['NDX',rows]])},[],new Date('2026-05-01'),[],[b,a]);
+ assert.equal(check().focusModel,a.record.model);
+ assert.equal(check().hit,true);
+ const pairs=rankPairs([b,a]);
+ assert.equal(pairSummary([...pairs,...pairs])[0].secondWins,1);
+ assert.equal(rankPairs([a,b,b]).length,0);
+ b.status='게시값 변경';
+ assert.equal(check().hit,false);
+ b.status='일치';
+ b.record.periodRank.rank=1;
+ assert.equal(check().hit,false);
+ b.record.periodRank.rank=2;
+ b.record.created=record.date+'T22:00:01.000Z';
+ assert.equal(check().hit,false);
+});
+test('five candidate archive comparison keeps common origins and direct counts separate',()=>{
+ for(const g of Object.values(archiveLeaders))for(const {h,common:c} of g.periods){
+  assert.ok(c.n>0&&c.n<=5280/h&&c.falls+c.up<=c.n);
+  assert.equal(new Set(c.scores.map(s=>s.id)).size,5);
+  assert.ok(c.scores.every((s,i)=>s.hits<=c.n&&s.fallHits<=c.falls&&(!i||s.error>=c.scores[i-1].error)));
+  assert.ok(Object.values(c.usage).every(n=>n>0&&n<=c.n));
+ }
+});

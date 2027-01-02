@@ -7,10 +7,10 @@ import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
 
 // All eligible models, independently for each horizon. Never substitute the
 // overall top three or another candidate when a winner is currently held.
-export function leaderPreview(symbol,rows,items){
+export function leaderPreview(symbol,rows,items,rank=1){
  const day=rows.at(-1)?.date;
  if(!day||day<study.asOf)return [];
- return horizons.flatMap(h=>periodRanks(symbol,h).filter(v=>v.rank===1).map(v=>{
+ return horizons.flatMap(h=>periodRanks(symbol,h).filter(v=>v.rank===rank).map(v=>{
   const result=forecast(rows,v.id,items,false,h);
   const roles=modelRoles(symbol,v.id,result);
   const evidence=inputEvidence(symbol,result,items);
@@ -20,13 +20,17 @@ export function leaderPreview(symbol,rows,items){
  }));
 }
 
-export function saveLeaders(symbol,rows,items,inputIssues,preview,now=new Date()){
- const ready=preview.filter(v=>v.ready);
+export function saveLeaders(symbol,rows,items,inputIssues,preview,now=new Date(),includeSecond=false){
+ const ready=preview.filter(v=>v.ready).sort((a,b)=>a.rank-b.rank);
  if(ready.some(v=>v.symbol!==symbol||v.day!==rows.at(-1)?.date||v.result.model!==v.id||v.h!==v.result.estimates.length||
-   !periodRanks(symbol,v.h).some(s=>s.id===v.id&&s.rank===1)))throw Error('기간별 후보 재계산 필요');
+   !periodRanks(symbol,v.h).some(s=>s.id===v.id&&s.rank===v.rank&&(s.rank===1||includeSecond&&s.rank===2))))throw Error('기간별 후보 재계산 필요');
+ for(const v of ready.filter(v=>v.rank===2)){
+  const ranks=periodRanks(symbol,v.h);
+  if(ranks.filter(s=>s.rank===2).length!==1||!ready.some(w=>w.h===v.h&&w.rank===1))throw Error('단독 1·2위 확인 필요');
+ }
  const read=()=>readIssues(localStorage.getItem(archiveKey)).records;
  const before=read();
- const statuses=recordBatch(symbol,rows,now,ready.map(v=>v.result),inputIssues,items);
+ const statuses=recordBatch(symbol,rows,now,ready.map(v=>v.result),inputIssues,items,includeSecond);
  const after=read();
  return ready.map((v,i)=>{
   const match=r=>r.date===v.day&&r.symbol===symbol&&r.horizon===v.h&&r.model===models[v.id];

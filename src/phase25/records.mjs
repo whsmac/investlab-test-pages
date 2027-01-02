@@ -75,11 +75,20 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
 
 // Save one index refresh atomically. A storage failure must not leave a
 // partial set of candidates when their common performance is compared.
-export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
+export function recordBatch(symbol,rows,now,projections,inputIssues={},items,pairedSeconds=false){
  const records=JSON.parse(localStorage.getItem(archiveKey)??'[]');
  if(!Array.isArray(records))throw Error('발행 기록 형식 확인 필요');
  const previous=records.length;
- const statuses=projections.map(result=>appendIssue(records,symbol,rows,now,result,inputIssues,items));
+ const statuses=projections.map(result=>{
+  // In comparison mode the winners arrive first. If the winner was already
+  // issued or failed validation, do not create an orphan runner-up.
+  if(pairedSeconds){
+   const h=result.estimates.length;
+   const rank=freezeRank(symbol,h,result.model,rows.at(-1).date);
+   if(rank?.rank===2&&!records.slice(previous).some(r=>r.horizon===h&&r.periodRank?.rank===1))return 'unpaired';
+  }
+  return appendIssue(records,symbol,rows,now,result,inputIssues,items);
+ });
  // Preserve the displayed lineup only for a complete new issue at one instant.
  const lineup=candidates.map(id=>models[id]);
  const fresh=records.slice(previous);

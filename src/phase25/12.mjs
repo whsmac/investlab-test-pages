@@ -1,3 +1,4 @@
+import {rankPairs,pairSummary,pairLabel} from './rank-pairs.mjs';
 import {dipLabel} from './leader-dip.mjs';
 import {firstRankSummary,firstRankOutcome,rankContrast} from './period-leaders.mjs';
 import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
@@ -100,6 +101,24 @@ export function render(root,market){
    for(const {receipt:v,revision,impact} of changed){
     el(panel,'p',v.record.symbol+' · '+v.record.model+' · '+periodLabel(v.record.horizon)+' · '+v.date+' 만기 '+fmt(v.close)+' → '+fmt(revision.close));
     el(panel,'small',impact.text);
+   }
+  }
+  const pairs=rankPairs(list);
+  if(pairs.length){
+   const panel=fold(receipts,'발행 당시 기간별 1·2위 · 동시 저장한 실제 성과');
+   el(panel,'small','같은 시각·순위 기준일·기준 종가·최초 만기 종가가 일치한 기록 · 지수와 기간별로 겹치는 구간 제외');
+   for(const g of pairSummary(pairs)){
+    el(panel,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.n+'건 · 중복 제외 '+g.skipped+'건');
+    el(panel,'p','방향 적중 1위 '+g.hit1+'건 / 2위 '+g.hit2+'건 · 2위의 오차가 더 작은 경우 '+g.secondWins+'건');
+    el(panel,'small','평균 절대 오차율 1위 '+fmt(g.first/g.n)+'% / 2위 '+fmt(g.second/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
+   }
+   const log=fold(panel,'발행별 대조 · 중복 구간 포함');
+   for(const pair of pairs.slice().reverse()){
+    const line=el(log,'p',pair.lead.symbol+' · '+periodLabel(pair.lead.horizon)+' · '+pairLabel(pair));
+    if(focus==='rankUpset'&&pair.lead.symbol===ticker.value&&pair.lead.horizon===market.horizon&&pair.lead.date===requested){
+     receipts.open=panel.open=log.open=true;
+     requestAnimationFrame(()=>line.scrollIntoView({block:'start'}));
+    }
    }
   }
   const leaders=firstRankSummary(list);

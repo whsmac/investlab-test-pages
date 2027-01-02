@@ -1,3 +1,4 @@
+import {rankPairs,pairLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {firstRankOutcome,rankContrast} from './period-leaders.mjs';
@@ -100,6 +101,13 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:true,dipObservation,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 당시 1위 '+r.model+' · 기준 '+r.values[0].toFixed(2)+
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
+ }
+ if(kind==='rankUpset'){
+  const end=rows?.at(-1),stamp=now.toISOString();
+  const pair=end&&end.date<=stamp.slice(0,10)&&rankPairs(settlements.filter(v=>v.checked<=stamp&&v.record.created<=stamp))
+   .find(v=>v.lead.symbol===symbol&&v.lead.horizon===condition.horizon&&v.date===end.date&&v.close===end.close);
+  if(!pair)return {hit:false,reason:'최신 만기의 1·2위 동시 저장 기록과 최초 보고 종가 일치 확인 대기'};
+  return {hit:pair.second<pair.first,reason:pairLabel(pair),focusModel:pair.lead.model,issueDate:pair.lead.date};
  }
  if(kind==='firstRankLoss'||kind==='firstRankDrop'){
   const drop=kind==='firstRankDrop';

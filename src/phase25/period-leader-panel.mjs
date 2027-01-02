@@ -65,6 +65,15 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    el(row,'strong',periodLabel(v.h)+' · 하락 적중 '+v.hit+'/'+v.falls+'건');
    el(row,'p','하락 구간 평균 절대 오차율 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
    el(row,'small','전체 방향 '+v.hits+'/'+v.n+'건 · 항상 상승 '+v.up+'건 · 오차 '+v.error+'% / 종가 유지 '+v.hold+'% · 공동 선두·보류 제외 '+(v.held+v.ties)+'건');
+   const c5=v.common;
+   const compare=fold(row,'다섯 후보 공통 만기 '+c5.n+'건 · 평균 절대 오차율 순');
+   el(compare,'small','같은 기준일·만기일·종가만 대조 · 종가 유지 '+c5.hold+'% · 항상 상승 '+c5.up+'/'+c5.n+'건 · 사후 모의로 종합 순위와 별도');
+   for(const [i,s] of c5.scores.entries()){
+    el(compare,'strong',(i+1)+'위 · '+models[s.id]+' · '+s.error+'%');
+    el(compare,'small','방향 적중 '+s.hits+'/'+c5.n+'건 · 하락 적중 '+s.fallHits+'/'+c5.falls+'건');
+   }
+   const direct=fold(compare,'공통 구간 v3 누적 직접 입력 '+Object.keys(c5.usage).length+'/47개');
+   for(const d of trackerDefinitions)if(c5.usage[d.id])el(direct,'small',d.label+' · '+c5.usage[d.id]+'/'+c5.n+'건');
    el(row,'small',dipLabel(v.dips));
    const rec=v.recovery;
    el(row,'small',dipLimit+'% 하락 후 만기 전에 기준가 회복 '+rec.n+'/'+v.dips.breach+'건'+
@@ -120,16 +129,31 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     }
    };
   }
+  const second=leaderPreview(symbol,rows,market.items,2);
+  const partners=second.filter(v=>v.ready&&second.filter(b=>b.h===v.h).length===1&&
+   preview.filter(a=>a.h===v.h).length===1&&preview.some(a=>a.h===v.h&&a.ready));
+  const option=fold(box,'비교용 2위 전망 · 동시 저장 선택');
+  el(option,'small','단독 1·2위가 모두 산출되는 기간만 추가합니다. 기존 기록은 덮어쓰지 않으며 저장 시각이 다르면 동시 비교에서 제외합니다.');
+  for(const v of partners){
+   el(option,'p',periodLabel(v.h)+' · '+models[v.id]+' · 만기 추정 '+fmt(v.result.estimates.at(-1).close));
+   el(option,'small','직접 입력 '+v.direct.length+'/47개 · '+v.direct.map(d=>d.label).join(' · '));
+  }
+  const label=el(option,'label');
+  const include=el(label,'input');include.type='checkbox';include.disabled=!partners.length;
+  label.append('비교용 2위도 함께 저장 ('+partners.length+'개 기간)');
   const save=el(box,'button','산출 가능한 기간별 1위 전망을 이 기기에 저장');
+  const original=save.textContent;
+  include.onchange=()=>{save.textContent=include.checked?'기간별 1위와 비교용 2위 전망을 이 기기에 저장':original;};
   save.disabled=!preview.some(v=>v.ready);
   el(box,'small','기존 발행은 그대로 유지합니다. 다음 거래일 발행 기한이 지난 전망은 새로 저장하지 않습니다.');
   const status=el(box,'p');status.setAttribute('role','status');
   save.onclick=()=>{
    try{
-    const results=saveLeaders(symbol,rows,market.items,market.inputIssues,preview);
+    const results=saveLeaders(symbol,rows,market.items,market.inputIssues,include.checked?[...preview,...partners]:preview,new Date(),include.checked);
     const saved=results.filter(v=>v==='saved').length;
     status.textContent='신규 저장 '+saved+'건 · 기한 경과 '+results.filter(v=>v==='expired').length+'건 · 기존 발행 유지 또는 보류 '+results.filter(v=>v!=='saved'&&v!=='expired').length+'건';
-    save.disabled=true;
+    if(include.checked)status.textContent+=' · 동시 저장된 비교용 2위 '+results.slice(preview.filter(v=>v.ready).length).filter(v=>v==='saved').length+'건';
+    save.disabled=include.disabled=true;
     if(saved)el(box,'button','저장 기록 다시 보기').onclick=()=>location.reload();
    }catch{status.textContent='저장하지 못했습니다. 기기 저장 공간과 발행 기록을 확인하세요.';}
   };

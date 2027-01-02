@@ -5,6 +5,72 @@ export const archiveLeaders={
   "periods": [
    {
     "h": 20,
+    "common": {
+     "h": 20,
+     "n": 261,
+     "hold": 4.0121,
+     "scores": [
+      {
+       "id": "risk",
+       "hits": 155,
+       "error": 3.9812,
+       "fallHits": 15
+      },
+      {
+       "id": "consensus",
+       "hits": 155,
+       "error": 3.9846,
+       "fallHits": 8
+      },
+      {
+       "id": "trend",
+       "hits": 163,
+       "error": 3.993,
+       "fallHits": 12
+      },
+      {
+       "id": "path",
+       "hits": 155,
+       "error": 4.0553,
+       "fallHits": 8
+      },
+      {
+       "id": "wave",
+       "hits": 157,
+       "error": 4.0562,
+       "fallHits": 7
+      }
+     ],
+     "up": 172,
+     "falls": 89,
+     "usage": {
+      "nasdaq100": 261,
+      "us2y": 260,
+      "usdkrw": 259,
+      "sp500": 261,
+      "sox": 261,
+      "vix": 261,
+      "cpi_headline": 100,
+      "cpi_core": 100,
+      "hy_spread": 220,
+      "margin_debt": 219,
+      "m2": 193,
+      "us10y": 197,
+      "pce_headline": 178,
+      "pce_core": 178,
+      "wti": 194,
+      "nasdaq100_futures": 188,
+      "nasdaq100_forward_pe": 140,
+      "dow": 113,
+      "nasdaq": 113,
+      "fed_treasuries": 100,
+      "bank_reserves": 100,
+      "tga": 100,
+      "fed_assets": 97,
+      "sp500_forward_pe": 50,
+      "btc": 73
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -138,6 +204,72 @@ export const archiveLeaders={
    },
    {
     "h": 60,
+    "common": {
+     "h": 60,
+     "n": 87,
+     "hold": 7.3284,
+     "scores": [
+      {
+       "id": "trend",
+       "hits": 65,
+       "error": 6.5573,
+       "fallHits": 1
+      },
+      {
+       "id": "risk",
+       "hits": 64,
+       "error": 6.565,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 62,
+       "error": 6.6288,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 62,
+       "error": 6.6489,
+       "fallHits": 0
+      },
+      {
+       "id": "wave",
+       "hits": 64,
+       "error": 6.6792,
+       "fallHits": 0
+      }
+     ],
+     "up": 65,
+     "falls": 22,
+     "usage": {
+      "nasdaq100": 87,
+      "us2y": 86,
+      "usdkrw": 86,
+      "sp500": 87,
+      "sox": 87,
+      "hy_spread": 80,
+      "vix": 87,
+      "cpi_headline": 40,
+      "cpi_core": 40,
+      "margin_debt": 78,
+      "m2": 65,
+      "us10y": 66,
+      "wti": 64,
+      "pce_headline": 58,
+      "pce_core": 58,
+      "nasdaq100_futures": 62,
+      "nasdaq100_forward_pe": 42,
+      "fed_treasuries": 31,
+      "bank_reserves": 31,
+      "tga": 31,
+      "dow": 33,
+      "nasdaq": 33,
+      "fed_assets": 27,
+      "sp500_forward_pe": 10,
+      "btc": 16
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -258,6 +390,72 @@ export const archiveLeaders={
    },
    {
     "h": 120,
+    "common": {
+     "h": 120,
+     "n": 43,
+     "hold": 10.6164,
+     "scores": [
+      {
+       "id": "wave",
+       "hits": 30,
+       "error": 9.5598,
+       "fallHits": 0
+      },
+      {
+       "id": "risk",
+       "hits": 30,
+       "error": 9.6389,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 29,
+       "error": 9.649,
+       "fallHits": 0
+      },
+      {
+       "id": "trend",
+       "hits": 30,
+       "error": 9.7092,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 29,
+       "error": 9.906,
+       "fallHits": 0
+      }
+     ],
+     "up": 30,
+     "falls": 13,
+     "usage": {
+      "nasdaq100": 43,
+      "us2y": 42,
+      "usdkrw": 42,
+      "sp500": 43,
+      "sox": 43,
+      "hy_spread": 43,
+      "vix": 43,
+      "margin_debt": 43,
+      "cpi_headline": 16,
+      "cpi_core": 16,
+      "m2": 33,
+      "us10y": 33,
+      "wti": 29,
+      "nasdaq100_futures": 29,
+      "pce_headline": 26,
+      "pce_core": 26,
+      "nasdaq100_forward_pe": 16,
+      "dow": 13,
+      "nasdaq": 13,
+      "fed_assets": 10,
+      "fed_treasuries": 11,
+      "bank_reserves": 11,
+      "tga": 11,
+      "btc": 4,
+      "sp500_forward_pe": 2
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -368,6 +566,70 @@ export const archiveLeaders={
    },
    {
     "h": 240,
+    "common": {
+     "h": 240,
+     "n": 22,
+     "hold": 18.57,
+     "scores": [
+      {
+       "id": "trend",
+       "hits": 19,
+       "error": 14.3552,
+       "fallHits": 0
+      },
+      {
+       "id": "wave",
+       "hits": 18,
+       "error": 14.8238,
+       "fallHits": 0
+      },
+      {
+       "id": "risk",
+       "hits": 19,
+       "error": 14.8871,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 19,
+       "error": 15.6654,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 19,
+       "error": 15.8534,
+       "fallHits": 0
+      }
+     ],
+     "up": 19,
+     "falls": 3,
+     "usage": {
+      "nasdaq100": 22,
+      "us2y": 22,
+      "usdkrw": 22,
+      "sp500": 22,
+      "vix": 22,
+      "cpi_headline": 11,
+      "cpi_core": 11,
+      "sox": 19,
+      "hy_spread": 16,
+      "margin_debt": 16,
+      "m2": 14,
+      "us10y": 14,
+      "pce_headline": 12,
+      "pce_core": 12,
+      "wti": 13,
+      "nasdaq100_futures": 13,
+      "fed_assets": 2,
+      "fed_treasuries": 3,
+      "bank_reserves": 3,
+      "tga": 3,
+      "dow": 3,
+      "nasdaq": 3,
+      "nasdaq100_forward_pe": 4
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -553,6 +815,72 @@ export const archiveLeaders={
   "periods": [
    {
     "h": 20,
+    "common": {
+     "h": 20,
+     "n": 258,
+     "hold": 3.0944,
+     "scores": [
+      {
+       "id": "trend",
+       "hits": 159,
+       "error": 2.9874,
+       "fallHits": 15
+      },
+      {
+       "id": "risk",
+       "hits": 159,
+       "error": 2.9983,
+       "fallHits": 7
+      },
+      {
+       "id": "path",
+       "hits": 154,
+       "error": 3.0121,
+       "fallHits": 4
+      },
+      {
+       "id": "consensus",
+       "hits": 156,
+       "error": 3.0387,
+       "fallHits": 6
+      },
+      {
+       "id": "wave",
+       "hits": 151,
+       "error": 3.1252,
+       "fallHits": 9
+      }
+     ],
+     "up": 167,
+     "falls": 91,
+     "usage": {
+      "sp500": 258,
+      "us2y": 257,
+      "usdkrw": 256,
+      "nasdaq100": 258,
+      "sox": 258,
+      "vix": 258,
+      "cpi_headline": 96,
+      "cpi_core": 96,
+      "hy_spread": 216,
+      "margin_debt": 209,
+      "m2": 179,
+      "us10y": 186,
+      "wti": 168,
+      "nasdaq100_futures": 168,
+      "pce_headline": 150,
+      "pce_core": 150,
+      "nasdaq100_forward_pe": 89,
+      "fed_assets": 48,
+      "fed_treasuries": 58,
+      "bank_reserves": 58,
+      "tga": 58,
+      "dow": 70,
+      "nasdaq": 70,
+      "btc": 37,
+      "sp500_forward_pe": 25
+     }
+    },
     "held": 1,
     "ties": 0,
     "wins": {
@@ -672,6 +1000,72 @@ export const archiveLeaders={
    },
    {
     "h": 60,
+    "common": {
+     "h": 60,
+     "n": 87,
+     "hold": 5.4861,
+     "scores": [
+      {
+       "id": "trend",
+       "hits": 61,
+       "error": 4.7916,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 60,
+       "error": 4.9253,
+       "fallHits": 1
+      },
+      {
+       "id": "wave",
+       "hits": 59,
+       "error": 5.0388,
+       "fallHits": 0
+      },
+      {
+       "id": "risk",
+       "hits": 60,
+       "error": 5.0734,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 59,
+       "error": 5.1744,
+       "fallHits": 0
+      }
+     ],
+     "up": 62,
+     "falls": 25,
+     "usage": {
+      "sp500": 87,
+      "us2y": 86,
+      "usdkrw": 86,
+      "nasdaq100": 87,
+      "sox": 87,
+      "vix": 87,
+      "cpi_headline": 35,
+      "cpi_core": 35,
+      "hy_spread": 85,
+      "margin_debt": 83,
+      "us10y": 66,
+      "m2": 62,
+      "nasdaq100_futures": 56,
+      "wti": 52,
+      "pce_headline": 51,
+      "pce_core": 51,
+      "nasdaq100_forward_pe": 31,
+      "dow": 21,
+      "nasdaq": 21,
+      "fed_assets": 14,
+      "fed_treasuries": 16,
+      "bank_reserves": 16,
+      "tga": 16,
+      "btc": 7,
+      "sp500_forward_pe": 7
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -788,6 +1182,72 @@ export const archiveLeaders={
    },
    {
     "h": 120,
+    "common": {
+     "h": 120,
+     "n": 43,
+     "hold": 8.3419,
+     "scores": [
+      {
+       "id": "trend",
+       "hits": 29,
+       "error": 7.5764,
+       "fallHits": 0
+      },
+      {
+       "id": "risk",
+       "hits": 30,
+       "error": 7.5972,
+       "fallHits": 0
+      },
+      {
+       "id": "wave",
+       "hits": 29,
+       "error": 7.6252,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 30,
+       "error": 7.7379,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 29,
+       "error": 8.1032,
+       "fallHits": 0
+      }
+     ],
+     "up": 30,
+     "falls": 13,
+     "usage": {
+      "sp500": 43,
+      "us2y": 42,
+      "usdkrw": 42,
+      "nasdaq100": 43,
+      "sox": 43,
+      "hy_spread": 43,
+      "vix": 43,
+      "margin_debt": 43,
+      "cpi_headline": 20,
+      "cpi_core": 20,
+      "m2": 35,
+      "us10y": 34,
+      "wti": 30,
+      "nasdaq100_futures": 30,
+      "pce_headline": 26,
+      "pce_core": 26,
+      "nasdaq100_forward_pe": 14,
+      "dow": 11,
+      "nasdaq": 11,
+      "fed_assets": 9,
+      "fed_treasuries": 9,
+      "bank_reserves": 9,
+      "tga": 9,
+      "sp500_forward_pe": 3,
+      "btc": 3
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {
@@ -921,6 +1381,70 @@ export const archiveLeaders={
    },
    {
     "h": 240,
+    "common": {
+     "h": 240,
+     "n": 21,
+     "hold": 13.5286,
+     "scores": [
+      {
+       "id": "wave",
+       "hits": 17,
+       "error": 10.2925,
+       "fallHits": 0
+      },
+      {
+       "id": "path",
+       "hits": 17,
+       "error": 10.7836,
+       "fallHits": 0
+      },
+      {
+       "id": "trend",
+       "hits": 17,
+       "error": 10.8894,
+       "fallHits": 0
+      },
+      {
+       "id": "risk",
+       "hits": 17,
+       "error": 11.621,
+       "fallHits": 0
+      },
+      {
+       "id": "consensus",
+       "hits": 17,
+       "error": 11.7054,
+       "fallHits": 0
+      }
+     ],
+     "up": 17,
+     "falls": 4,
+     "usage": {
+      "sp500": 21,
+      "us2y": 21,
+      "usdkrw": 21,
+      "nasdaq100": 21,
+      "vix": 21,
+      "sox": 18,
+      "hy_spread": 17,
+      "margin_debt": 17,
+      "cpi_headline": 9,
+      "cpi_core": 9,
+      "m2": 14,
+      "us10y": 14,
+      "wti": 11,
+      "nasdaq100_futures": 12,
+      "pce_headline": 11,
+      "pce_core": 11,
+      "nasdaq100_forward_pe": 7,
+      "fed_assets": 2,
+      "fed_treasuries": 2,
+      "bank_reserves": 2,
+      "tga": 2,
+      "dow": 2,
+      "nasdaq": 2
+     }
+    },
     "held": 0,
     "ties": 0,
     "wins": {

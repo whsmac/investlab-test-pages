@@ -1,3 +1,4 @@
+import {commonSample} from './phase25-common-sample.mjs';
 import {interimLow} from '../src/phase25/interim-loss.mjs';
 import {recoveryPath,leaderDip,dipCounts,countDip} from '../src/phase25/leader-dip.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
@@ -55,6 +56,7 @@ export function archiveLeaders(full,symbol,consensus){
     if(!ready)continue;
     const s={asOf,date,base,predicted,actual,correct:Math.sign(predicted-base)===Math.sign(actual-base),
      error:100*Math.abs(predicted-actual)/actual,holdError:100*Math.abs(base-actual)/actual};
+    if(id==='consensus')s.direct=inputs;
     samples.push(s);
     if(i<start)continue;
     if(id==='consensus')for(const k of inputs)allInputs[k]=(allInputs[k]??0)+1;
@@ -81,11 +83,23 @@ export function archiveLeaders(full,symbol,consensus){
    }
   }
   if(selected.length+held+ties!==span/h||Object.keys(allInputs).some(k=>!trackerDefinitions.some(d=>d.id===k)))throw Error('표본·지표 확인');
-  const v3=series.find(r=>r.id==='consensus').samples.filter(s=>s.asOf>=full[start].date);
+  // Restrict both input counts and comparisons to the same completed origins.
+  const evaluation=series.map(r=>({...r,samples:r.samples.filter(s=>s.asOf>=full[start].date)}));
+  const v3=evaluation.find(r=>r.id==='consensus').samples;
+  const comparable=v3.filter(s=>evaluation.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
+  const common=commonSample(evaluation,ids,h);
+  if(!common.n||common.n!==comparable.length)throw Error('공통 평가일 확인');
+  common.up=comparable.filter(s=>s.actual>s.base).length;
+  common.falls=comparable.filter(s=>s.actual<s.base).length;
+  common.usage={};
+  for(const s of comparable)for(const id of s.direct)common.usage[id]=(common.usage[id]??0)+1;
+  const declines=commonSample(evaluation.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),ids,h);
+  for(const row of common.scores)row.fallHits=declines.scores?.find(r=>r.id===row.id)?.hits??0;
+  common.scores.sort((a,b)=>a.error-b.error||b.hits-a.hits);
   const sorted=recovery.sessions.sort((a,b)=>a-b);
   recovery.median=sorted.length?(sorted[Math.floor(sorted.length/2)]+sorted[Math.floor((sorted.length-1)/2)])/2:null;
   delete recovery.sessions;
-  return {h,held,ties,wins,usage,dips,recovery,fallUsage,fallCases,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
+  return {h,common,held,ties,wins,usage,dips,recovery,fallUsage,fallCases,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
  });
  return {from:full[start].date,asOf:full.at(-1).date,periods};
 }
