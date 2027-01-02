@@ -496,3 +496,42 @@ test('shifted cohorts compare all candidates separately and reference counts sta
   }
  }
 });
+
+import {issuedSpread} from '../src/phase25/issued-spread.mjs';
+import {depthStudy} from '../src/phase25/history-depth.mjs';
+test('only a complete contemporaneous frozen lineup can trigger a forecast range',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,values:[100,...Array(20).fill(99+i)]}));
+ const check=issues=>decide({kind:'spread',threshold:2,symbol:'NDX',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date('2026-03-04'),issues);
+ assert.equal(issuedSpread(peers,peers[1]).pct,2);
+ assert.equal(check(peers).hit,true);
+ for(const patch of [{lineup:null},{lineup:[...lineup].reverse()},{created:rows[2].date+'T21:00:00.000Z'},
+   {symbol:'SPX'},{values:[99,...Array(20).fill(101)]},{horizon:60}]){
+  assert.equal(check([...peers.slice(0,2),{...peers[2],...patch}]).hit,false);
+ }
+ assert.equal(check(peers.slice(1)).hit,false);
+});
+test('archived starts keep independent comparison thresholds on both long horizons',()=>{
+ for(const study of Object.values(depthStudy))for(const h of [120,240]){
+  const samples=study.periods[h];
+  assert.equal(samples[0].restricted,null);
+  assert.equal(samples[0].inputs,null);
+  assert.equal(samples.find(r=>r.restricted).cases,10);
+  assert.ok(samples.every(r=>!r.indexOnly&&(!r.inputs||r.cases>=10)));
+ }
+});
+
+import {spreadOutcome} from '../src/phase25/issued-spread.mjs';
+test('compare frozen range only with consistent first settlements',()=>{
+ const peers=[99,100,101].map(v=>({values:[100,v]}));
+ const receipts=new Map(peers.map(p=>[p,{date:'2026-04-01',status:'일치',close:101}]));
+ const outcome=()=>spreadOutcome({peers},receipts);
+ assert.equal(outcome().position,'전망 범위 내');
+ for(const v of receipts.values())v.close=102;
+ assert.equal(outcome().position,'최고 전망 초과');
+ receipts.get(peers[2]).close=101;
+ assert.equal(outcome(),null);
+ receipts.delete(peers[0]);
+ assert.equal(outcome(),null);
+});

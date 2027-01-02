@@ -70,6 +70,14 @@ export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
  if(!Array.isArray(records))throw Error('발행 기록 형식 확인 필요');
  const previous=records.length;
  const statuses=projections.map(result=>appendIssue(records,symbol,rows,now,result,inputIssues,items));
+ // Preserve the displayed lineup only for a complete new issue at one instant.
+ const lineup=candidates.map(id=>models[id]);
+ const fresh=records.slice(previous);
+ for(const h of horizons){
+  const batch=fresh.filter(r=>r.horizon===h&&lineup.includes(r.model));
+  if(batch.length===3&&new Set(batch.map(r=>r.model)).size===3)
+   for(const r of batch)r.lineup=lineup;
+ }
  if(records.length!==previous)localStorage.setItem(archiveKey,JSON.stringify(records));
  return statuses;
 }

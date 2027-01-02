@@ -1,3 +1,4 @@
+import {depthStudy} from './history-depth.mjs';
 import {riskContext} from './risk-context.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {longHistory} from '../analysis/long-history.mjs';
@@ -174,6 +175,15 @@ export function priorities(host,market,symbol){
     const audit=fold(roles,'발행용 직접 입력 '+entries.filter(v=>v.role==='직접 입력').length+'개 · 2010년 이후 모의 입력 '+simulation.size+'개');
     el(audit,'small','현재 기준일 산출 내역 · 실제 발행 여부는 저장 기록에서 확인 · 모의 자료는 발행에 사용하지 않습니다.');
     if(result.matches<minimumComparisons(result.matches))el(audit,'p','지표별 최소 비교 건수까지 유사사례가 '+(minimumComparisons(result.matches)-result.matches)+'건 부족합니다. 독립 비교 축도 2개 이상 필요합니다.');
+    const depth=depthStudy[symbol],samples=depth?.periods[market.horizon];
+    if(depth?.asOf===day&&depth.from===rows[0].date&&samples?.[0].cases===result.matches){
+     const first=samples.find(s=>s.restricted);
+     const panel=fold(audit,'이력 시작일별 산출 가능 여부 · 사후 모의');
+     el(panel,'small',day+' 기준 · 1.5 저장 종가와 보관 지표 보고값으로 재현한 추정 · 최초 발표판 미확인 · 입력 수는 발행 실적에서 제외');
+     if(first)el(panel,'p','비교한 구간 중 1개월 직접 입력 범위로 산출 가능한 최단 구간은 '+first.from+'부터 · 사례 '+first.cases+'건 · 입력 '+first.restricted+'개');
+     el(panel,'small','지수만 연장한 경우의 입력 수 / 1개월 직접 입력의 과거 이력 연결 / 전체 보관 지표 연결');
+     for(const s of samples)el(panel,'p',s.from+'부터 · 사례 '+s.cases+'건 · '+s.indexOnly+' / '+(s.restricted??'보류')+' / '+(s.inputs??'보류'));
+    }
     for(const v of additional)el(audit,'p',v.label+' · 모의 전용 · 발행용 '+v.role+' · '+v.reason);
    }
    for(const role of ['직접 입력','참고','보류']){

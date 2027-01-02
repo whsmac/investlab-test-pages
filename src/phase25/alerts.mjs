@@ -1,3 +1,4 @@
+import {issuedSpread,spreadLabel} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {approachingMaturity,evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
@@ -27,6 +28,15 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='spread'){
+  const latest=rows?.at(-1);
+  const current=latest&&issues.find(r=>r.symbol===symbol&&r.horizon===condition.horizon&&r.lineup&&
+   r.date===latest.date&&r.values[0]===latest.close&&r.created<=now.toISOString());
+  const spread=issuedSpread(issues,current);
+  if(!spread)return {hit:false,reason:'최신 보고 종가 기준 상위 세 모델의 동시 발행 대기'};
+  return {hit:Number.isFinite(threshold)&&threshold>0&&spread.pct>=threshold,
+   issueDate:current.date,focusModel:current.model,reason:spreadLabel(spread)};
+ }
  if(kind==='inputChange'){
   const latest=rows?.at(-1);
   const current=latest&&issues.find(r=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon&&

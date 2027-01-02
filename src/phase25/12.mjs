@@ -1,3 +1,4 @@
+import {issuedSpread,spreadLabel,spreadOutcome} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
@@ -33,12 +34,14 @@ export function render(root,market){
  el(root,'small','실제 발행분 · 만기 방향 적중 건수 / 검증 건수와 평균 절대 오차율 · 사후 모의 제외');
  const calendar=el(root,'div');
  const area=el(root,'section');
+ const firstReceipts=new Map();
  const receipts=fold(root,'실제 발행 · 최초 확인한 만기 종가');
  try{
   const focus=sessionStorage.getItem('phase25.maturityFocus');
   sessionStorage.removeItem('phase25.maturityFocus');
   const list=settleIssues(localStorage,all,market.indices);
-  const settled=new Set(list.map(v=>v.record));
+  for(const v of list)firstReceipts.set(v.record,v);
+  const settled=firstReceipts;
   const pending=pendingMaturities(all.filter(r=>!settled.has(r)),market.indices);
   if(pending.length){
    const schedule=fold(calendar,'실제 발행 · 만기 예정 일정');
@@ -217,6 +220,15 @@ export function render(root,market){
      }
     }
    }else if(r.roleSnapshot)el(box,'small','발행 당시 지표 기록 확인 필요');
+   const spread=issuedSpread(all,r);
+   if(spread){
+    const comparison=fold(box,spreadLabel(spread));
+    el(comparison,'small','발행 당시 세 모델 · (최고 전망 − 최저 전망) ÷ 기준 종가 · 전망은 추정값');
+    const outcome=spreadOutcome(spread,firstReceipts);
+    el(comparison,'p',outcome?outcome.date+' 최초 확인 종가 '+fmt(outcome.close)+' · '+outcome.position:
+     '세 모델의 동일 만기·종가 대조 대기');
+    for(const peer of spread.peers)el(comparison,'p',peer.model+' · '+fmt(peer.values.at(-1)));
+   }
    const due=maturityDay(r);
    const gap=maturityGap(r,history,results);
    if(gap)el(box,'p',gap+'부터 거래일과 보고 종가의 연속성 확인 필요 · 만기 평가 보류').className='validation-pending';
