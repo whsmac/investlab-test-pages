@@ -367,3 +367,23 @@ test('expanded long-period snapshots preserve split basis and exclude incompatib
  const q=view('QQQ','3y','2023-12-29');assert.equal(q.tiles.find(t=>t.ticker==='NBIS').change,null);assert.match(q.tiles.find(t=>t.ticker==='NBIS').priceUnavailableReason,/거래중단/);
  const spy=view('SPY','3y','2023-12-29');assert.match(spy.tiles.find(t=>t.ticker==='XOM').priceUnavailableReason,/지주회사 전환/);
 });
+
+test('second long-period gap pass verifies exact price pairs and preserves unknown corporate-action boundaries',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline,series=null)=>supplementFilingPrices(referenceSecPrices(secFilingView(id,{now:today}),null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}}),series);
+ const spy=view('SPY','6m','2026-06-30');
+ for(const [ticker,start,end] of [['GD',354.24,380.81],['FDX',313.13,308.42],['BDX',151.33,undefined]]){
+  const t=spy.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);if(end!==undefined)assert.equal(t.priceClose,end);assert.match(t.baselinePriceSourceUrl,/finance\.yahoo\.com/);assert.equal(t.priceCheckedOn,'2027-01-02');
+ }
+ const one=view('SPY','1y','2025-12-31'),three=view('SPY','3y','2023-12-29');
+ for(const ticker of ['FDX','BDX']){const t=one.tiles.find(x=>x.ticker===ticker);assert.equal(t.change,null);assert.match(t.priceUnavailableReason,/분사/);}
+ assert.match(three.tiles.find(x=>x.ticker==='CMI').priceUnavailableReason,/Atmus/);
+ const mrsh=three.tiles.find(x=>x.ticker==='MRSH');assert.equal(mrsh.baselineClose,189.47);assert.match(mrsh.priceCrossCheck.note,/MMC/);
+ const cvna=three.tiles.find(x=>x.ticker==='CVNA');assert.equal(cvna.baselineClose,10.588);assert.match(cvna.priceCrossCheck.note,/5:1/);
+ const soxx=view('SOXX','3y','2023-12-29');
+ for(const [ticker,start,end] of [['ENTG',119.82,139.45],['NVMI',137.39,278.42]]){const t=soxx.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);assert.equal(t.change,(end/start-1)*100);}
+ const p=prices({generatedOn:'2027-01-01',series:new Map([['NEE',[{date:'2026-12-31',close:82.25}]]])});
+ const nee=view('SPY','3y','2023-12-29',p).tiles.find(x=>x.ticker==='NEE');assert.equal(nee.baselineClose,60.74);
+ p.series.set('NEE',[{date:'2026-12-31',close:82.26}]);assert.equal(view('SPY','3y','2023-12-29',p).tiles.find(x=>x.ticker==='NEE').change,null);
+});
