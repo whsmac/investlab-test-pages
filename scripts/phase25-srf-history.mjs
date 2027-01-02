@@ -6,7 +6,7 @@ const special=new Set(EXERCISE_NOTICES.filter(v=>v.operationType==='Repo').map(v
 
 // Reposted NY Fed operations. The provider's non-exercise classification
 // remains an estimate. Never infer it from the aggregate amount alone.
-export function srfHistory(feed,checks,sessions,asOf,rounds=[]){
+export function srfHistory(feed,checks,sessions,asOf,rounds=[],prior=null){
  if(feed.metric_id!=='srf_accepted'||feed.unit!=='USD bn'||feed.source?.source_id!=='nyfed_markets'||!validDay(asOf))
   throw Error('SRF 출처·단위 확인');
  const totals=new Map(),values=new Map(),pairs=new Map();
@@ -14,17 +14,31 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[]){
   if(op.operationType==='Repo'&&op.term==='Term')continue;
   if(op.operationType!=='Repo'||op.term!=='Overnight'||!validDay(op.operationDate)||
      !Number.isSafeInteger(op.totalAmtAccepted)||op.totalAmtAccepted<0)throw Error('익일물 대조 자료 확인');
-  const group=totals.get(op.operationDate)??{n:0,sum:0};
-  group.n++;group.sum+=op.totalAmtAccepted;
+  const group=totals.get(op.operationDate)??{n:0,sum:0,amounts:[]};
+  group.amounts.push(op.totalAmtAccepted);group.n++;group.sum+=op.totalAmtAccepted;
   totals.set(op.operationDate,group);
  }
- const stats={accepted:0,incomplete:0,conflict:0,verified:0,exercise:0};
+ // Only repair a missing round, never replace a conflicting complete total.
+ const backup=new Map();
+ if(prior){
+  if(prior.metric_id!==feed.metric_id||prior.unit!==feed.unit||prior.source?.source_id!==feed.source.source_id)
+   throw Error('SRF 보관판 출처·단위 확인');
+  for(const row of prior.observations){
+   if(!validDay(row.date)||backup.has(row.date))throw Error('SRF 보관판 관측일 확인');
+   backup.set(row.date,row);
+  }
+ }
+ const stats={restored:0,accepted:0,incomplete:0,conflict:0,verified:0,exercise:0};
  let previous='';
- for(const v of feed.observations){
-  const d=v.date;
+ for(const latest of feed.observations){
+  const d=latest.date;
   if(!validDay(d)||previous>=d)throw Error('SRF 관측일 확인');
   previous=d;
   if(d>asOf)continue;
+  const old=backup.get(d),ops=totals.get(d);
+  const repair=latest.operation_count===1&&ops?.n===2&&old?.operation_count===2&&!special.has(d)&&
+   ops.amounts.includes(usd(latest.accepted_amount_usd_bn))&&usd(old.accepted_amount_usd_bn)===ops.sum;
+  const v=repair?old:latest;
   const total=usd(v.accepted_amount_usd_bn),net=usd(v.alert_eligible_accepted_amount_usd_bn);
   const exercise=usd(v.exercise_accepted_amount_usd_bn),check=totals.get(d);
   if(check&&(check.sum!==total||check.n!==v.operation_count)){stats.conflict++;continue;}
@@ -39,6 +53,7 @@ export function srfHistory(feed,checks,sessions,asOf,rounds=[]){
      !v.released_at?.startsWith(d+'T')||!v.released_at.endsWith('Z')||!Number.isFinite(Date.parse(v.released_at))){
    stats.incomplete++;continue;
   }
+  if(repair)stats.restored++;
   if(check)stats.verified++;
   if(test)stats.exercise++;
   stats.accepted++;

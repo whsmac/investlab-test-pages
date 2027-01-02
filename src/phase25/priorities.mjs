@@ -79,7 +79,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous,older,early,pooledStats,coverage,nearest,monthlyUses}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older,early,pooledStats,coverage,nearest,srfNearest,monthlyUses}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -101,7 +101,9 @@ export function priorities(host,market,symbol){
   const ops=archiveWindow.srfStats;
   el(repo,'p',ops.from+' ~ '+ops.through+' · '+ops.accepted+'일 · 연속 '+ops.pairs+'쌍');
   el(repo,'small','평가 기준일 '+720/h+'건 중 방향 추정 가능 '+coverage.srf+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency.srf??0)+'건');
+  if(srfNearest)el(repo,'small','보류 중 최소 기준에 가장 가까운 날 '+srfNearest.asOf+' · 비교 '+srfNearest.comparable+'건 / 필요 '+srfNearest.minimum+'건');
   el(repo,'small','뉴욕 연준 익일물 보고액 재게시 · 두 회차와 담보별 합계 확인 · 타 자료 합계 및 횟수 일치 '+ops.verified+'일, 불일치 '+ops.conflict+'일 제외 · 추가 보류 '+ops.incomplete+'일');
+  el(repo,'small','2026-08-28 보관판으로 누락 회차 복원 '+ops.restored+'일 · 2026-02-18과 10-20은 시험 거래 구분 보류');
   el(repo,'small','2025-10-08 · 11-05 · 2026-05-27 시험 거래 제외 · 다음 거래일에만 방향 적용 · 최초 공개판과 정규 거래 분류의 완전성 미확인으로 실제 발행 제외');
   for(const [name,url] of [
    ['2025년 10월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_251002'],
@@ -109,6 +111,7 @@ export function priorities(host,market,symbol){
    ['2026년 5월 공지','https://www.newyorkfed.org/markets/opolicy/operating_policy_260506'],
    ['2025년 거래별 자료','https://api.github.com/repos/sleep2117/macro_strategy/git/blobs/b178ceb073571bd5a56d0a916e12c689f71f6972'],
    ['2026년 11월 대조','https://api.github.com/repos/glwxt/8799/git/blobs/22ed65b728b952516e1b3a7632a755c15b60f106'],
+   ['두 회차 보관판','https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/bd56a0df252988133220f5eaca8b463822844a34'],
    ['분류 자료','https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/e9b4538bd5812bac71fc64ebf5889620357534b3'],
    ['익일물 대조','https://api.github.com/repos/HRLoveFun/USDFundingFlows/git/blobs/190ce2df1d6225b7cd2a8f386511f12d2d616724']]){
    const link=el(repo,'a',name+' ↗ ');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
@@ -251,9 +254,10 @@ export function priorities(host,market,symbol){
  if(common.n){
   el(matched,'p','종가 유지 평균 절대백분율오차 '+fmt(common.hold)+'%');
   el(matched,'p','세 후보 모두 종가 유지보다 오차가 큰 구간 '+common.jointLosses+'/'+common.n+'건');
-  for(const {id,hits,error} of common.scores){
+  for(const {id,hits,error,overshoots} of common.scores){
    const gap=error-common.hold;
    el(matched,'p',models[id]+' · 방향 '+hits+'/'+common.n+' ('+fmt(100*hits/common.n)+'%) · 오차 '+fmt(error)+'% · 종가 유지 대비 '+(gap>0?'+':'')+gap.toFixed(3)+'%p');
+   el(matched,'small','방향 적중 중 변동폭을 과대 예측해 종가 유지보다 오차가 큰 경우 '+overshoots+'건');
   }
   el(matched,'small','오차 차이가 음수일 때 종가 유지보다 정확합니다.'+(common.n<5?' 표본이 5건 미만이어서 우열 판단을 보류합니다.':''));
  }

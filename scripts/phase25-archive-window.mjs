@@ -75,7 +75,8 @@ function replay(history,h,chosen){
  return alternative.inputs.some(v=>v.id==='dram_price')?alternative:daily;
 }
 const ny=name=>JSON.parse(readFileSync(process.argv[3]+'/ny270/'+name+'.json','utf8'));
-const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>r.date),study.asOf,ny('rounds'));
+const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>r.date),study.asOf,ny('rounds'),
+ JSON.parse(readFileSync(process.argv[3]+'/ny271/90.json','utf8')));
 if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF 대조 누락');
 readers.set('srf',srf.read);
 const report={asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -93,7 +94,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  report[symbol]={};
  for(const h of horizons){
   const coverage={dram_price:0,nand_price:0,srf:0};
-  let nearest=null,monthlyUses=0;
+  let nearest=null,srfNearest=null,monthlyUses=0;
   const groups=['snapshot','archive','extended'].map(id=>({id,horizon:h,samples:[]}));
   for(let offset=720;offset>=h;offset-=h){
    const short=recent.slice(0,-offset),base=short.at(-1),end=recent.at(h-offset-1);
@@ -104,6 +105,9 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    for(const id of Object.keys(coverage))if(chosen.get(id)(base.date))coverage[id]++;
    const same=replay(short,h,chosen),long=replay(full.slice(0,-offset),h,chosen);
    if(same.predicted!=null&&same.inputs.some(v=>v.id==='dram_price'&&v.date===dram.read(base.date)?.date))monthlyUses++;
+   const repo=same.held.find(v=>v.id==='srf'&&v.date);
+   if(repo&&(!srfNearest||same.minimum-repo.comparable<=srfNearest.minimum-srfNearest.comparable))
+    srfNearest={asOf:base.date,comparable:repo.comparable,minimum:same.minimum};
    const missing=same.held.find(v=>v.id==='dram_price'&&v.date);
    if(missing&&(!nearest||same.minimum-missing.comparable<=nearest.minimum-nearest.comparable))
     nearest={asOf:base.date,comparable:missing.comparable,minimum:same.minimum};
@@ -184,7 +188,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   const pooledStats={evidence,risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,
    up:pooled.samples.filter(s=>s.actual>s.base).length,
    declines:commonSample([{...pooled,samples:pooled.samples.filter(s=>s.actual<s.base)}],['extended'],h)};
-  report[symbol][h]={nearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

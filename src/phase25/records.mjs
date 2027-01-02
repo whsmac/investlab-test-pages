@@ -1,4 +1,4 @@
-import {holdLoss} from './hold-loss.mjs';
+import {holdLoss,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredSummary} from './interim-loss.mjs';
 import {downside} from './downside.mjs';
 import {trendAnchor} from './issue-trend.mjs';
@@ -368,6 +368,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.n++;
   g.up+=Number(close>base);
   const difference=Math.abs(predicted-close)-Math.abs(base-close);
+  g.overshoots=(g.overshoots??0)+Number(overshoot(base,predicted,close).lost);
   g.worst=worstMiss(g.worst,r.date,date,base,predicted,close);
   g.better+=Number(difference<0);
   g.tied+=Number(difference===0);

@@ -48,15 +48,16 @@ export const archiveWindow={
   }
  },
  "srfStats": {
-  "accepted": 278,
+  "restored": 25,
+  "accepted": 303,
   "incomplete": 1,
-  "conflict": 26,
-  "verified": 111,
+  "conflict": 1,
+  "verified": 136,
   "exercise": 3,
   "from": "2025-09-25",
   "through": "2026-12-29",
   "earlier": 44,
-  "pairs": 253
+  "pairs": 294
  },
  "NDX": {
   "20": {
@@ -65,11 +66,16 @@ export const archiveWindow={
     "comparable": 9,
     "minimum": 11
    },
+   "srfNearest": {
+    "asOf": "2026-11-30",
+    "comparable": 5,
+    "minimum": 11
+   },
    "monthlyUses": 5,
    "coverage": {
     "dram_price": 32,
     "nand_price": 19,
-    "srf": 14
+    "srf": 15
    },
    "pooledStats": {
     "evidence": {
@@ -585,6 +591,11 @@ export const archiveWindow={
     "comparable": 4,
     "minimum": 10
    },
+   "srfNearest": {
+    "asOf": "2026-10-02",
+    "comparable": 1,
+    "minimum": 10
+   },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
@@ -1095,6 +1106,11 @@ export const archiveWindow={
     "comparable": 2,
     "minimum": 10
    },
+   "srfNearest": {
+    "asOf": "2026-07-09",
+    "comparable": 0,
+    "minimum": 10
+   },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
@@ -1497,6 +1513,11 @@ export const archiveWindow={
     "comparable": 1,
     "minimum": 10
    },
+   "srfNearest": {
+    "asOf": "2026-01-14",
+    "comparable": 0,
+    "minimum": 10
+   },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 2,
@@ -1871,11 +1892,16 @@ export const archiveWindow={
     "comparable": 11,
     "minimum": 12
    },
+   "srfNearest": {
+    "asOf": "2026-10-30",
+    "comparable": 5,
+    "minimum": 11
+   },
    "monthlyUses": 1,
    "coverage": {
     "dram_price": 32,
     "nand_price": 19,
-    "srf": 14
+    "srf": 15
    },
    "pooledStats": {
     "evidence": {
@@ -2391,6 +2417,11 @@ export const archiveWindow={
     "comparable": 4,
     "minimum": 10
    },
+   "srfNearest": {
+    "asOf": "2026-10-02",
+    "comparable": 2,
+    "minimum": 10
+   },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 10,
@@ -2901,6 +2932,11 @@ export const archiveWindow={
     "comparable": 2,
     "minimum": 10
    },
+   "srfNearest": {
+    "asOf": "2026-07-09",
+    "comparable": 0,
+    "minimum": 10
+   },
    "monthlyUses": 0,
    "coverage": {
     "dram_price": 5,
@@ -3301,6 +3337,11 @@ export const archiveWindow={
    "nearest": {
     "asOf": "2026-01-14",
     "comparable": 1,
+    "minimum": 10
+   },
+   "srfNearest": {
+    "asOf": "2026-01-14",
+    "comparable": 0,
     "minimum": 10
    },
    "monthlyUses": 0,

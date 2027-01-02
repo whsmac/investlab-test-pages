@@ -1,3 +1,4 @@
+import {overshoot} from './hold-loss.mjs';
 import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {jointRise,issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
@@ -148,12 +149,21 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
  }
- if(kind==='recovered'){
+ if(kind==='recovered'||kind==='overshoot'){
   const latest=rows?.at(-1);
   const receipt=latest&&latest.date<=now.toISOString().slice(0,10)&&settlements.find(v=>
    v.record.symbol===symbol&&v.record.model===condition.model&&v.record.horizon===condition.horizon&&
    v.record.created<=now.toISOString()&&v.checked<=now.toISOString()&&v.status==='일치'&&
    v.date===latest.date&&v.close===latest.close&&maturityDay(v.record)===v.date&&!lateIssue(v.record));
+  if(kind==='overshoot'){
+   if(!receipt)return {hit:false,reason:'최근 만기의 최초 확인 종가와 현재 보고값 일치 대기'};
+   const {record:r,close,date}=receipt,base=r.values[0],predicted=r.values.at(-1);
+   const {lost,excess}=overshoot(base,predicted,close);
+   if(!lost)return {hit:false,reason:date+' 방향 적중과 종가 유지 대비 초과 오차 동시 충족 안 됨'};
+   return {hit:Number.isFinite(threshold)&&threshold>0&&excess+4*Number.EPSILON*Math.max(100,threshold)>=threshold,
+    issueDate:r.date,reason:r.date+' 기준 종가 '+base.toFixed(2)+' · 만기 추정 '+predicted.toFixed(2)+' · '+date+
+     ' Yahoo Finance 최초 보고 종가 '+close.toFixed(2)+' · 방향 적중 · 변동폭 과대 예측 · 종가 유지 대비 초과 오차 '+excess.toFixed(3)+'%p'};
+  }
   if(!receipt?.low)return {hit:false,reason:'최근 만기의 최초 중간 종가 기록과 현재 만기 종가 일치 확인 대기'};
   if(receipt.changedLow)return {hit:false,reason:'중간 최저 종가 변경 · 최초 기록과 현재 보고값을 화면 12에서 확인하세요.'};
   const {record:r,low,close,date}=receipt,base=r.values[0];

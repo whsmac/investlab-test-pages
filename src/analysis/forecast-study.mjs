@@ -914,16 +914,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 5,
       "hits": 14,
       "error": 3.8315
      },
      {
       "id": "path",
+      "overshoots": 4,
       "hits": 16,
       "error": 3.6675
      },
      {
       "id": "trend",
+      "overshoots": 5,
       "hits": 13,
       "error": 4.4676
      }
@@ -937,16 +940,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 0,
       "hits": 5,
       "error": 6.7573
      },
      {
       "id": "path",
+      "overshoots": 1,
       "hits": 4,
       "error": 8.4635
      },
      {
       "id": "trend",
+      "overshoots": 0,
       "hits": 3,
       "error": 9.2072
      }
@@ -960,16 +966,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 0,
       "hits": 3,
       "error": 7.4807
      },
      {
       "id": "path",
+      "overshoots": 0,
       "hits": 3,
       "error": 8.4306
      },
      {
       "id": "trend",
+      "overshoots": 0,
       "hits": 3,
       "error": 6.397
      }
@@ -983,16 +992,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 1,
       "hits": 2,
       "error": 7.6652
      },
      {
       "id": "path",
+      "overshoots": 1,
       "hits": 2,
       "error": 10.8653
      },
      {
       "id": "trend",
+      "overshoots": 1,
       "hits": 2,
       "error": 11.2159
      }
@@ -1008,16 +1020,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 3,
       "hits": 14,
       "error": 2.6139
      },
      {
       "id": "path",
+      "overshoots": 3,
       "hits": 14,
       "error": 2.9851
      },
      {
       "id": "trend",
+      "overshoots": 4,
       "hits": 14,
       "error": 3.101
      }
@@ -1031,16 +1046,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 0,
       "hits": 4,
       "error": 5.3632
      },
      {
       "id": "path",
+      "overshoots": 0,
       "hits": 4,
       "error": 5.0946
      },
      {
       "id": "trend",
+      "overshoots": 0,
       "hits": 5,
       "error": 5.1522
      }
@@ -1054,16 +1072,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 0,
       "hits": 2,
       "error": 4.4435
      },
      {
       "id": "path",
+      "overshoots": 0,
       "hits": 2,
       "error": 5.0164
      },
      {
       "id": "trend",
+      "overshoots": 0,
       "hits": 2,
       "error": 4.9735
      }
@@ -1077,16 +1098,19 @@ export const study={
     "scores": [
      {
       "id": "risk",
+      "overshoots": 1,
       "hits": 2,
       "error": 6.7696
      },
      {
       "id": "path",
+      "overshoots": 1,
       "hits": 2,
       "error": 8.2865
      },
      {
       "id": "trend",
+      "overshoots": 0,
       "hits": 2,
       "error": 3.799
      }

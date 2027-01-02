@@ -1,4 +1,4 @@
-import {lossText} from './hold-loss.mjs';
+import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
@@ -196,6 +196,7 @@ export function render(root,market){
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
     if(subset?.loss){
+     el(line,'small','비중복 방향 적중 '+subset.hits+'건 중 변동폭 과대 예측으로 종가 유지보다 오차가 큰 경우 '+subset.overshoots+'건');
      el(line,'small','비중복 최초 만기 · '+lossText(subset.loss));
      if(focus==='holdLoss'&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.model===models[sessionStorage.getItem('phase25.candidate')]){
       receipts.open=summary.open=true;
@@ -214,10 +215,12 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   const over=overshoot(issue.values[0],issue.values.at(-1),r.close);
+   if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
    if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
     ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');
-   if(focus==='recovered'&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
+   if(['recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
     receipts.open=detail.open=true;
     requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
    }

@@ -1,4 +1,4 @@
-import {jointLoss} from '../src/phase25/hold-loss.mjs';
+import {jointLoss,overshoot} from '../src/phase25/hold-loss.mjs';
 // Compare only identical forecast origins, maturity dates and reported prices.
 // The comparison is diagnostic. It must not feed back into model selection.
 export function commonSample(series,ids,h,compareThree=false){
@@ -23,6 +23,10 @@ export function commonSample(series,ids,h,compareThree=false){
   jointLoss(row[0].base,row[0].actual,row.map(p=>p.predicted)).lost).length}:{};
  return {h,n,...diagnostic,hold:mean(([p])=>100*Math.abs(p.base/p.actual-1)),
   scores:ids.map((id,i)=>({id,
+   ...(compareThree?{overshoots:samples.filter(row=>{
+    const {base,predicted,actual}=row[i];
+    return overshoot(base,predicted,actual).lost;
+   }).length}:{}),
    hits:samples.filter(row=>{const p=row[i];return Math.sign(p.predicted-p.base)===Math.sign(p.actual-p.base)}).length,
    error:mean(row=>100*Math.abs(row[i].predicted/row[i].actual-1))}))};
 }

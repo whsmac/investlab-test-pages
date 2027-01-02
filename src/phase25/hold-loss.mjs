@@ -29,3 +29,11 @@ export function jointLoss(base,actual,forecasts){
  const best=Math.min(...forecasts.map(p=>Math.abs(p-actual)));
  return {lost:best>hold,excess:100*(best-hold)/actual,hold:100*hold/actual};
 }
+
+// Correct sign alone can reward a move more than twice as large as observed.
+export function overshoot(base,predicted,actual){
+ if(![base,predicted,actual].every(x=>Number.isFinite(x)&&x>0))throw Error('전망·종가 확인');
+ const same=actual!==base&&Math.sign(predicted-base)===Math.sign(actual-base);
+ const gap=Math.abs(predicted-actual)-Math.abs(base-actual);
+ return {lost:same&&gap>0,excess:100*gap/actual};
+}

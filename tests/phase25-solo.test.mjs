@@ -1191,6 +1191,19 @@ test('SRF excludes tests, missing rounds and conflicts before pairing sessions',
    operation_count:i===1?3:2,exercise_operation_count:i===1?1:0,exercise_accepted_amount_usd_bn:test,
    released_at:date+'T17:46:00Z',...amount(0,test),breakdown:{treasury:amount(0,test),agency_debt:amount(0),agency_mbs:amount(0)}};
  });
+ const meta={metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'}};
+ const old=structuredClone(observations[0]);
+ observations[0].operation_count=1;
+ const restore=()=>srfHistory({...meta,observations},[0,0].map(totalAmtAccepted=>({
+  operationDate:days[0],operationType:'Repo',term:'Overnight',totalAmtAccepted
+ })),days,days.at(-1),[],{...meta,observations:[old]});
+ assert.equal(restore().stats.restored,1);
+ old.classification_complete=false;
+ assert.equal(restore().stats.restored,0);
+ old.classification_complete=true;
+ observations[0].accepted_amount_usd_bn=1;
+ assert.equal(restore().stats.restored,0);
+ observations[0]=old;
  const run=(checks=[])=>srfHistory({observations,metric_id:'srf_accepted',unit:'USD bn',source:{source_id:'nyfed_markets'}},checks,days,days.at(-1));
  assert.equal(run().stats.pairs,2);
  assert.deepEqual(run().read(days[2]).signs,[0]);
@@ -1233,4 +1246,23 @@ test('archived SRF rounds require both regular sessions and exact exercise time'
  assert.equal(run(amounts).stats.earlier,1);
  assert.throws(()=>run({'08:30':0,'10:15':1000000,'13:45':5000000}));
  assert.throws(()=>run({...amounts,'13:45':0}));
+});
+
+test('correct direction but worse than holding uses the frozen close and excludes revisions from alerts',()=>{
+ const now=new Date('2026-06-01');
+ function scenario(predicted,actual,revised=actual){
+  const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const r={...record,values:[100,...Array(20).fill(predicted)]};
+  const market=close=>new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]]);
+  settleIssues(store,[r],market(actual),now);
+  const indices=market(revised),list=settleIssues(store,[r],indices,now);
+  const alert=decide({kind:'overshoot',symbol:'NDX',model:r.model,horizon:20,threshold:1},{indices},[],now,[r],list);
+  return [maturitySummary(list,{nonOverlapping:true})[0].overshoots,alert.hit];
+ }
+ assert.deepEqual(scenario(110,102),[1,true]);
+ assert.deepEqual(scenario(90,98),[1,true]);
+ assert.deepEqual(scenario(110,105),[0,false]);
+ assert.deepEqual(scenario(110,98),[0,false]);
+ assert.deepEqual(scenario(110,100),[0,false]);
+ assert.deepEqual(scenario(110,102,103),[1,false]);
 });
