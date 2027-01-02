@@ -2935,3 +2935,30 @@ test('a backup that reordered source keys keeps the last direct input date and r
  assert.equal(row.latest.source,'보고');
  assert.ok(row.latest.reason);
 });
+import {caseStudy} from '../src/analysis/case-reuse.mjs';
+test('v3 reconstruction uses the same non-overlapping maturities and counts repeated cases separately',()=>{
+ for(const symbol of ['NDX','SPX'])for(const [i,v] of caseStudy[symbol].entries()){
+  const p=consecutiveStudy[symbol][i];
+  assert.deepEqual([v.h,v.n,v.asOf],[p.h,p.n,p.asOf]);
+  assert.ok(v.total>=v.distinct&&v.total>=v.all&&v.repeatOrigins<=v.n&&v.max<=v.n);
+ }
+});
+test('v3 preserves case dates across first maturity and excludes a changed outcome date',t=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ Object.defineProperty(globalThis,'localStorage',{value:store,configurable:true});
+ t.after(()=>original?Object.defineProperty(globalThis,'localStorage',original):delete globalThis.localStorage);
+ const result={actual:[rows[1]],model:'consensus',estimates:rows.slice(2),caseBalance:{n:1,up:1,down:0},
+  coverage:{used:[],caseMasks:[],caseWindows:[['2025-02-03','2025-03-03','2025-03-31']]}};
+ saveIssue('NDX',rows.slice(0,2),new Date(record.created),result,{},new Map());
+ const [r]=JSON.parse(m.get(receiptArchive));
+ const run=()=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,1);
+ const prior=m.get(receiptArchive+'.maturity');
+ assert.equal(Object.values(JSON.parse(prior))[0].windowCheck,r.windowCheck);
+ r.caseWindows[0][2]='2025-04-01';
+ m.set(receiptArchive,JSON.stringify([r]));
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'발행 당시 유사사례 기간 불일치');
+ assert.equal(run().length,0);
+ assert.equal(m.get(receiptArchive+'.maturity'),prior);
+});

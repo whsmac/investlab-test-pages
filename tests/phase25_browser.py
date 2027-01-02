@@ -83,6 +83,18 @@ with sync_playwright() as pw:
   p.wait_for_function('document.querySelector("[role=status]").textContent===""')
   if n in ['09','10','11','12']:p.wait_for_selector('canvas')
   check_layout(p,n)
+  if n=='12':
+   # Controls must update the validation matrix after filtering unclosed prices.
+   term=p.locator('#forecastHorizon')
+   prior_term=term.input_value()
+   prior_model=p.locator('#algorithm').input_value()
+   term.select_option('60')
+   p.locator('#algorithm').select_option(index=1)
+   active=p.locator('.candidate-grid button[aria-pressed="true"]')
+   assert active.count()==1 and '3개월' in active.get_attribute('aria-label')
+   assert active.get_attribute('aria-label').startswith(p.locator('#algorithm option:checked').inner_text())
+   term.select_option(prior_term)
+   p.locator('#algorithm').select_option(prior_model)
   if n=='09':
    assert p.locator('canvas').count()==2
    p.locator('#app select').nth(1).select_option('3')

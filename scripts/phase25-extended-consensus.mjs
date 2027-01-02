@@ -134,7 +134,7 @@ export function replayConsensus(history,h,readers,explain=false){
    reason:!pair?(id.startsWith('cpi_')&&base.date==='2026-12-29'?'2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가':'기준일 관측 쌍 없음'):'비교 이력 부족'});
  }
  const downWeight=ready?weights.reduce((sum,w,i)=>sum+(outcomes[i]<0?w:0),0)/weights.reduce((a,b)=>a+b,0):null;
- return {predicted,downWeight,...(explain?{held,caseMasks}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
+ return {predicted,downWeight,...(explain?{held,caseMasks,windows:cases.map(c=>[c.start,c.end,c.outcomeEnd])}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
   inputs:used.map(({id,comparable,date,previousDate,published,source,estimated})=>({id,comparable,date,previousDate,published,source,estimated}))};
 }
 

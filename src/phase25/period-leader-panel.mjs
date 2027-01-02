@@ -1,3 +1,4 @@
+import {caseStudy} from '../analysis/case-reuse.mjs';
 import {balancedRanks,matchedLeaders} from './matched-leaders.mjs';
 import {cpiEditions} from '../analysis/cpi-editions.mjs';
 import {ppiEditions} from '../analysis/ppi-editions.mjs';
@@ -190,6 +191,13 @@ function showConsecutive(panel,symbol,asOf){
   const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
   el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
   el(term,'small',p.first+' ~ '+p.last+' · 산출 보류 '+(p.scheduled-p.n)+'건 · 1.5 및 보관 지수 보고 종가');
+  const usage=caseStudy[symbol]?.find(v=>v.h===p.h&&v.asOf===asOf&&v.n===p.n);
+  if(usage){
+   const trace=fold(term,'v3 과거 사례 사용 · 중복 제외 '+usage.distinct+'건');
+   el(trace,'p','전망 '+p.n+'건에서 과거 사례를 총 '+usage.total+'회 사용 · 해당 전망의 방향 입력 전부 비교 '+usage.all+'회');
+   el(trace,'small','앞선 전망과 같은 사례를 다시 쓴 전망 '+usage.repeatOrigins+'건 · 한 사례 최대 '+usage.max+'회 사용');
+   el(trace,'small','같은 기간에서 패턴 시작·종료와 이후 만기가 모두 같은 경우만 중복으로 셉니다. 일부만 겹친 사례는 별개이며 성과 표본에 더하지 않습니다.');
+  }
   const c=p.comparison;
   for(const comparison of [p.nine,c]){
    if(comparison?.n)showRanking(term,comparison,p.n);

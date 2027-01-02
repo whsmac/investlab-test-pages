@@ -50,7 +50,10 @@ export function render(root,market){
   if(available.length!==rows.length)el(root,'small',symbol+' · 뉴욕 장 마감 전 관측값은 만기 대조에서 제외합니다.');
   closed.set(symbol,available);
  }
- market={...market,indices:closed};
+ // The controls update their original object. Keep the filtered prices local
+ // while reading model and horizon from the live selection on every redraw.
+ const selection=market;
+ market=Object.assign(Object.create(selection),{indices:closed});
  const {records,rejected,duplicates,conflicts,receiptError,legacyReceipts}=readStoredIssues(localStorage);
  const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
@@ -139,7 +142,7 @@ export function render(root,market){
   let missing;
   if(conflicts.length){
    missing=fold(calendar,'만기 평가 보류 · 발행 기록 불일치 '+conflicts.length+'건');
-   el(missing,'small','발행 시점 또는 최초 만기 대조 때와 시각·전망 경로·가격·지표 역할·출처 중 일부가 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
+   el(missing,'small','발행 시점 또는 최초 만기 대조 때와 시각·전망 경로·가격·지표 역할·출처·비교 사례 중 일부가 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
    for(const r of conflicts){
     el(missing,'p',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준 · '+r.created+' 발행');
     for(const d of r.differences)el(missing,'small',d.label+(d.saved===undefined?'':' · 만기 기록 '+d.saved+' → 복원본 '+d.current));
@@ -615,6 +618,18 @@ export function render(root,market){
    const roles=issuedRoles(r);
    if(roles){
     const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');
+    if(r.windowCheck!==undefined&&Array.isArray(r.caseWindows)&&r.caseWindows.length===r.caseBalance?.n&&Array.isArray(r.caseMasks)){
+     const windows=fold(audit,'유사사례별 직접 비교 지표 · '+r.caseWindows.length+'건');
+     el(windows,'small','현재 패턴 '+r.queryStart+' ~ '+r.date+' · 발행 당시 비교 순서 · 이후 종가는 패턴 비교에서 제외');
+     for(const [i,[start,end,outcome]] of r.caseWindows.entries()){
+      const labels=trackerDefinitions.filter(d=>{
+       const j=r.inputs.indexOf(d.id);
+       return j>=0&&(r.caseMasks[j]&(1<<i));
+      }).map(d=>d.label);
+      el(windows,'p',(i+1)+'. '+start+' ~ '+end+' · 이후 만기 '+outcome);
+      el(windows,'small',labels.length+'/'+r.inputs.length+'개 비교 · '+(labels.join(' · ')||'비교 입력 없음'));
+     }
+    }
     if(typeof r.roleSnapshot.sources?.gold==='string')el(audit,'small','보조 입력 · 금 선물(47종 외) · '+r.roleSnapshot.sources.gold);
     const changes=inputChanges(records,r);
     if(changes){
@@ -801,6 +816,6 @@ export function render(root,market){
   peer.onchange=trend.onchange=scope.onchange=summarize;
   summarize();
  }
- market.onSelection=ticker.onchange=draw;
+ selection.onSelection=ticker.onchange=draw;
  draw();
 }

@@ -107,6 +107,10 @@ function comparisonStamp(r){
  const b=r.caseBalance;
  return {comparisonCheck:pathCheck([r.inputs,r.comparisons,r.caseMasks,b?.n,b?.up,b?.down,r.downsideWeight])};
 }
+function windowStamp(r){
+ if(r.model!==models.consensus||!Array.isArray(r.caseWindows)||!r.caseWindows.length)return {};
+ return {windowCheck:pathCheck([r.symbol,r.date,r.horizon,r.queryStart,r.caseWindows])};
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
@@ -146,6 +150,12 @@ function receiptDifferences(r,receipt,times){
   if(r.comparisonCheck!==undefined&&r.comparisonCheck!==comparisonCheck||
      receipt?.comparisonCheck!==undefined&&receipt.comparisonCheck!==comparisonCheck)
    differences.push({label:'발행 당시 지표별 비교 사례 불일치'});
+ }
+ if(r.windowCheck!==undefined||receipt?.windowCheck!==undefined||r.caseWindows!==undefined){
+  const {windowCheck}=windowStamp(r);
+  if(windowCheck===undefined||r.windowCheck!==windowCheck||
+     receipt?.windowCheck!==undefined&&receipt.windowCheck!==windowCheck)
+   differences.push({label:'발행 당시 유사사례 기간 불일치'});
  }
  const pair=receipt?.issuePrices;
  if(pair!==undefined){
@@ -203,6 +213,9 @@ function resolveIssues(data){
   }
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.previousIssue)!==JSON.stringify(entry.record.previousIssue))
    entry.record={...entry.record,previousIssue:null,previousConflict:true};
+  if(entry&&r.created===entry.record.created&&(r.queryStart!==entry.record.queryStart||
+     JSON.stringify(r.caseWindows)!==JSON.stringify(entry.record.caseWindows)))
+   entry.record={...entry.record,caseWindows:undefined,queryStart:undefined,windowCheck:r.windowCheck??entry.record.windowCheck};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.caseMasks)!==JSON.stringify(entry.record.caseMasks))
    entry.record={...entry.record,caseMasks:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.comparisons)!==JSON.stringify(entry.record.comparisons))
@@ -337,7 +350,9 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const inputs=result.coverage?.used.map(r=>r.id);
  const caseMasks=comparisons?result.coverage.caseMasks:undefined;
  const stamp=comparisonStamp({model,inputs,comparisons,caseMasks,caseBalance:result.caseBalance,downsideWeight:result.downsideWeight});
- records.push({symbol,model,periodRank,comparisons,caseMasks,...stamp,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,...(check!=null?{evidenceCheck:check}:{}),trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs,date:base.date,created:now.toISOString(),values});
+ const windows=result.coverage?.caseWindows;
+ const period=windows?{caseWindows:windows,queryStart:actual[0].date}:{};
+ records.push({symbol,model,periodRank,comparisons,caseMasks,...stamp,...period,...windowStamp({symbol,model,horizon,date:base.date,...period}),blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,...(check!=null?{evidenceCheck:check}:{}),trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs,date:base.date,created:now.toISOString(),values});
 }
 // Pin the comparison to the preceding issue known at save time. Restoring
 // an older archive must not silently move the baseline of an existing alert.
@@ -577,6 +592,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
    if(old.pathCheck!==undefined)results[id].pathCheck=old.pathCheck;
+   if(old.windowCheck!==undefined)results[id].windowCheck=old.windowCheck;
    if(old.comparisonCheck!==undefined)results[id].comparisonCheck=old.comparisonCheck;
    if(old.evidenceCheck!==undefined)results[id].evidenceCheck=old.evidenceCheck;
    if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
@@ -587,7 +603,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
-   results[id]={...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={...windowStamp(r),...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
@@ -629,7 +645,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
 }
 
 export function validReceipt({record:r,date,close,checked}){
- return validIssue(r)&&(r.pathCheck===undefined||pathCheck(r.values)===r.pathCheck)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
+ return validIssue(r)&&!receiptDifferences(r,null,new Map()).length&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
   closedBy(date,checked);
 }
 

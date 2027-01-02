@@ -119,6 +119,8 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false,
   const prior=model==='consensus'?previousSessions(rows):null;
   const cases=prior?result.matches.map(m=>({...m,indexPrior:prior.get(m.end)})):result.matches;
   const coverage=!indexOnly&&model!=='median'?weigh(items,cases,latest.date,model==='balanced'||model==='consensus'||!!current):null;
+  if(model==='consensus'&&coverage.caseMasks?.length&&horizons.includes(horizon))
+    coverage.caseWindows=cases.map(c=>[c.start,c.end,c.outcomeEnd]);
   const policy=model==='policyEvents';
   const downside=model==='jointDecline'||model==='rollingDecline'||model==='yearFollow';
   const forward=model==='rollingFollow'||model==='rollingDecline'||model==='yearFollow';

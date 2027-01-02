@@ -1,3 +1,4 @@
+import {caseReuse} from './phase25-case-reuse.mjs';
 import {commonCalendar,shiftedCalendars} from './phase25-common-calendar.mjs';
 import {archiveOutlook,priorInterval} from './phase25-outlook.mjs';
 import {fixedHistory,originCheck} from './phase25-fixed-history.mjs';
@@ -101,7 +102,8 @@ const outlook=process.argv[4]==='--outlook';
 const rotate=process.argv[4]==='--shifted-calendars';
 const consecutive=process.argv[4]==="--consecutive";
 const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
-const calendar=consecutive||rotate||process.argv[4]==='--common-calendar';
+const reuse=process.argv[4]==="--case-reuse";
+const calendar=reuse||consecutive||rotate||process.argv[4]==='--common-calendar';
 const early=calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
@@ -143,6 +145,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(calendar){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  if(reuse){
+   report[symbol]=horizons.map(h=>caseReuse(full,h,run));
+   continue;
+  }
   report[symbol]=consecutive?horizons.map(h=>commonCalendar(full,symbol,run,Math.floor((full.length-1)/h)*h,h,factorData)):rotate?shiftedCalendars(full,symbol,run):commonCalendar(full,symbol,run,Math.floor((full.length-1)/240)*240);
   continue;
  }
@@ -330,6 +336,7 @@ else if(fixed)console.log('export const fixedStudy='+JSON.stringify({NDX:report.
 else if(process.argv[4]==='--weights')console.log('export const weightStudy='+JSON.stringify({asOf:study.asOf,from:study.from,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(rotate)console.log('export const shiftedStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
+else if(reuse)console.log('export const caseStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(consecutive)console.log('export const consecutiveStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(calendar)console.log('export const commonStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(replays){
