@@ -1,4 +1,5 @@
-import {warningText} from './floor-study.mjs';
+import {observations} from './alert-observations.mjs';
+import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
@@ -84,6 +85,10 @@ export function render(root,market){
     for(const g of warnings){
      el(check,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.threshold+'% 이탈'+(g.days===2?' 2거래일 연속':'')+' · '+g.total+'건');
      for(const line of warningText(g))el(check,'p',line);
+    }
+    for(const g of issuedWarnings(ranges,market.indices,true)){
+     el(check,'strong',g.symbol+' · '+periodLabel(g.horizon)+' · '+g.threshold+'% 하루·이틀 조건 동시 설정 '+g.total+'건');
+     el(check,'p',costText(g.cost));
     }
    }
    const log=fold(panel,'전체 동시 발행 내역 · 중복 기간 포함');
@@ -255,6 +260,19 @@ export function render(root,market){
        (trace.first?'첫 충족 '+trace.first+' · 누적 '+trace.count+'거래일':'이탈 없음'));
      }
     }
+    try{
+     const seen=observations(localStorage).filter(v=>v.symbol===r.symbol&&v.date===r.date&&v.created===r.created&&v.horizon===r.horizon);
+     if(seen.length){
+      const log=fold(comparison,'이 기기에서 확인한 경로 알림 '+seen.length+'건');
+      el(log,'small','08·14에서 조건 판정 시 저장 · 과거 종가 재현과 별도 · 같은 종가일·조건은 최초 확인만 표시');
+      for(const v of seen){
+       const point=results.find(p=>p.date===v.day);
+       el(log,'p',v.day+' · '+v.threshold+'% · '+v.days+'거래일 기준 · 하단 추정 '+fmt(v.floor)+
+        ' · Yahoo Finance 보고 '+fmt(v.close)+' · 확인 '+new Date(v.checked).toLocaleString('ko-KR')+
+        (!point?' · 재대조 대기':point.close!==v.close?' · 현재 보고 '+fmt(point.close):''));
+      }
+     }
+    }catch{el(comparison,'small','경로 알림 보관 기록 확인 필요');}
     const outcome=spreadOutcome(spread,firstReceipts);
     el(comparison,'p',outcome?outcome.date+' 최초 확인 종가 '+fmt(outcome.close)+' · '+outcome.position:
      '세 모델의 동일 만기·종가 대조 대기');

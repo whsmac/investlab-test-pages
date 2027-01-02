@@ -1,3 +1,4 @@
+import {observeFloor} from '../phase25/alert-observations.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from '../phase25/public-news.mjs';
 import {axisFont,axisTicks,levelScale} from '../phase25/chart-axis.mjs';
@@ -345,8 +346,14 @@ function marketAlerts(market,archive,settlements=[]){
   if(!conditions.length)return;
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
   const issues=archive??readIssues(localStorage.getItem(archiveKey)).records;
-  const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues,settlements).hit);
+  let failed=false;
+  const hits=conditions.filter(c=>{
+   const result=decide(c,market,news,new Date(),issues,settlements);
+   if(result.observation)try{observeFloor(localStorage,result);}catch{failed=true;}
+   return result.hit;
+  });
   if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',pathFloor2:'세 모델 경로 하단 2거래일 연속 이탈',pathFloor:'세 모델 경로 하단 이탈',rangeExit:'만기 전망 범위 이탈',spread:'세 모델 전망 차이',inputChange:'직접 입력 변경',pathError:'만기 전 경로 이탈',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
+  if(failed)$('#marketAlert').textContent+=' · 경로 알림 기록 저장소 확인 필요';
  }catch{console.warn('시장 알림 조건 확인 불가');}
 }
 async function refresh(){

@@ -35,3 +35,27 @@ export function warningText(study){
   rate(row.falseAlarms,total-down)+(row.median==null?'':' · 하락 포착 시 만기까지 중앙값 '+row.median+'거래일');
  return [describe('세 경로 하단 대비',floor),describe('기준 종가 대비',base)];
 }
+
+// Compare exact pairs, not differences between two population medians.
+export function confirmationCost(pairs){
+ const delays=[];
+ let missed=0,prevented=0;
+ for(const [one,two] of pairs){
+  if(one.down!==two.down||one.horizon!==two.horizon)throw Error('평가 구간 불일치');
+  if(two.floorDay!=null){
+   if(one.floorDay==null||two.floorDay<=one.floorDay)throw Error('연속 이탈 시점 확인');
+   if(one.down)delays.push(two.floorDay-one.floorDay);
+  }else if(one.floorDay!=null){
+   if(one.down)missed++;
+   else prevented++;
+  }
+ }
+ delays.sort((a,b)=>a-b);
+ const n=delays.length;
+ return {prevented,missed,both:n,median:n?(delays[Math.floor(n/2)]+delays[Math.floor((n-1)/2)])/2:null,
+  max:n?delays[n-1]:null};
+}
+export function costText(c){
+ return '보합·상승 경고 '+c.prevented+'건 감소 · 하락 포착 '+c.missed+'건 감소'+
+  (c.both?' · 둘 다 포착한 하락 '+c.both+'건에서 경고 지연 중앙값 '+c.median+'거래일, 최대 '+c.max+'거래일':'');
+}

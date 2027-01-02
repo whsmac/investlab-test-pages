@@ -19,6 +19,7 @@ for(const [id,source] of Object.entries({m2:'연준 H.6',pce_headline:'BEA PCEPI
 }
 readers.set('margin_debt',monthlyPairs(finraRows(dir),'FINRA 보고 잔고 · 공개 시차 추정'));
 const weekly=JSON.parse(readFileSync(dir+'/tff252/weekly.json','utf8'));
+const editions=['kyiv253','kyiv253b'].map(name=>JSON.parse(readFileSync(dir+'/tff252/'+name+'.json','utf8')));
 const context={};
 for(const [symbol,rows] of indices){
  const asOf=rows.at(-1).date;
@@ -43,7 +44,21 @@ for(const [symbol,rows] of indices){
      (i&&from!==weekly[i-1].to))throw Error('CFTC 관측기간 확인');
   return {from,to,change,index:Math.sign(closes.get(to)-closes.get(from))};
  });
- context[symbol]={asOf,root,positions,periods:{}};
+ const reports=editions.map((edition,i)=>{
+  const r=edition.positions_by_contract[root];
+  const {asset_mgr_long:long,asset_mgr_short:short,asset_mgr_net:net,total_open_interest:oi}=r;
+  if(edition.source_url!=='https://www.cftc.gov/files/dea/history/fut_fin_xls_2026.zip'||
+     edition.generated_at.slice(0,10)!==['2026-06-27','2026-07-03'][i]||
+     r.cftc_code!==(root==='ES'?'13874A':'209742')||r.status!=='ok'||r.report_date!=='2026-06-23 00:00:00'||
+     ![long,short,oi].every(Number.isSafeInteger)||long<0||short<0||oi<=0||Math.max(long,short)>oi||
+     long-short!==net)throw Error('CFTC 추가 관측 확인');
+  return {long,short,net,oi};
+ });
+ if(JSON.stringify(reports[0])!==JSON.stringify(reports[1]))throw Error('CFTC 판본 불일치');
+ const date='2026-06-23',firstSession=rows.find(r=>r.date>'2026-06-27')?.date;
+ if(!closes.has(date)||firstSession!=='2026-06-29')throw Error('지수 거래일 연결 확인');
+ const june={date,firstSession,netPct:Number((reports[0].net*100/reports[0].oi).toFixed(2))};
+ context[symbol]={asOf,root,positions,june,periods:{}};
  for(const h of horizons){
   const {actual,cases}=forecast(rows,'risk',items,true,h);
   const period=context[symbol].periods[h]={cases:cases.length,from:actual[0].date,signals:{}};

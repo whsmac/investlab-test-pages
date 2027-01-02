@@ -47,6 +47,11 @@ export const riskContext={
     "index": 1
    }
   ],
+  "june": {
+   "date": "2026-06-23",
+   "firstSession": "2026-06-29",
+   "netPct": 23.73
+  },
   "periods": {
    "20": {
     "cases": 24,
@@ -425,6 +430,11 @@ export const riskContext={
     "index": 1
    }
   ],
+  "june": {
+   "date": "2026-06-23",
+   "firstSession": "2026-06-29",
+   "netPct": 50.13
+  },
   "periods": {
    "20": {
     "cases": 23,

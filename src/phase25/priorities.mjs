@@ -1,4 +1,4 @@
-import {warningText} from './floor-study.mjs';
+import {warningText,costText} from './floor-study.mjs';
 import {depthStudy} from './history-depth.mjs';
 import {riskContext} from './risk-context.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
@@ -109,6 +109,7 @@ export function priorities(host,market,symbol){
      el(panel,'strong','같은 기준을 2거래일 연속 충족한 경우');
      el(panel,'small','두 번째 종가 확인일부터 집계 · 만기 당일 제외');
      for(const line of warningText(confirmed))el(panel,'p',line);
+     el(panel,'small',costText(confirmed.cost));
     }
    }
    if(range.down)el(panel,'p','실제로 하락한 '+range.down+'건 중 세 모델이 모두 실제 종가보다 높게 예상한 경우 '+range.downBelow+'건');
@@ -194,6 +195,12 @@ export function priorities(host,market,symbol){
     link.href='https://www.cftc.gov/files/dea/history/fut_fin_xls_2026.zip';
     link.target='_blank';link.rel='noopener noreferrer';
     for(const v of positions)el(report,'p',v.from+' → '+v.to+' · '+root+' 순포지션 '+['감소','보합','증가'][v.change+1]+' · '+symbol+' '+['하락','보합','상승'][v.index+1]);
+    const {june}=riskContext[symbol];
+    el(report,'p',june.date+' · '+root+' 자산운용사 순포지션 ÷ 미결제약정 '+june.netPct+'% · 보고값 기반 계산');
+    el(report,'small','CFTC TFF 재게시 6월 27일·7월 3일 보관판 일치 · 최초 보관 후 첫 지수 거래일 '+june.firstSession+' · 중간 주차 미확보로 주간 변화 제외');
+    const source=el(report,'a','6월 보관 자료 ↗');
+    source.href='https://github.com/dadismad/la-gazzetta-di-kyiv/blob/74046d3b54b9b650a6f96b900832a5b5fd322fed/data/cftc_financial_positions.json';
+    source.target='_blank';source.rel='noopener noreferrer';
     const context=fold(roles,'유사사례의 지표 방향 · 사후 참고');
     el(context,'small','기준일과 각 사례 종료일의 직전 거래일 선물 방향 또는 월별 변화 방향 비교 · PPI·PCE는 전년동월비 변화 · 최초 발표판 미확인 · 전망 가중 제외');
     if(studyCase.signals.srf)el(context,'small',studyCase.signals.srf.notice+' · 역레포 잔액과 정규 SRF 사용액은 확인되지 않아 낙찰액을 참고용으로만 표시합니다.');

@@ -1,4 +1,4 @@
-import {firstCrossing,crossingStats} from './floor-study.mjs';
+import {confirmationCost,firstCrossing,crossingStats} from './floor-study.mjs';
 import {lateIssue,evaluate} from './records.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 
@@ -105,7 +105,7 @@ export function savedThresholds(peers,days=1){
 
 // Derived from archived predictions and the current reported path. Only
 // immutable settings known at issuance are comparable within each group.
-export function issuedWarnings(ranges,indices){
+export function issuedWarnings(ranges,indices,paired=false){
  const groups=new Map();
  for(const {record:r,peers,date,close} of ranges){
   const thresholds=[1,2].flatMap(days=>savedThresholds(peers,days).map(threshold=>({days,threshold})));
@@ -113,13 +113,16 @@ export function issuedWarnings(ranges,indices){
   const points=evaluate(r,indices.get(r.symbol)??[]);
   if(points.length!==r.horizon||points.at(-1).date!==date||points.at(-1).close!==close)continue;
   for(const {days,threshold} of thresholds){
+   if(paired&&(days!==1||!savedThresholds(peers,2).includes(threshold)))continue;
    const key=[r.symbol,r.horizon,threshold,days].join('/');
    if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,threshold,days,events:[]});
    const group=groups.get(key);
    if(group.through&&r.date<group.through)continue;
-   group.events.push(firstCrossing(peers.map(p=>p.values),[r.values[0],...points.map(p=>p.close)],threshold,days));
+   const event=n=>firstCrossing(peers.map(p=>p.values),[r.values[0],...points.map(p=>p.close)],threshold,n);
+   group.events.push(paired?[event(1),event(2)]:event(days));
    group.through=date;
   }
  }
+ if(paired)return [...groups.values()].map(({events,days,...g})=>({...g,total:events.length,cost:confirmationCost(events)}));
  return [...groups.values()].map(({events,...g})=>({...g,...crossingStats(events)}));
 }

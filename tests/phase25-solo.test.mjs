@@ -670,3 +670,35 @@ test('same cohorts for delayed confirmation and dated asset-manager context',()=
   }
  }
 });
+
+import {observeFloor,observations} from '../src/phase25/alert-observations.mjs';
+import {confirmationCost} from '../src/phase25/floor-study.mjs';
+test('record only the first local hit for an issue, day and rule despite revisions',()=>{
+ const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const observation={days:1,symbol:'NDX',horizon:20,threshold:3,date:record.date,created:record.created,
+  day:rows[2].date,floor:100,close:97};
+ const now=new Date('2026-03-05T21:00:00Z');
+ observeFloor(storage,{hit:false,observation},now);
+ assert.equal(observations(storage).length,0);
+ observeFloor(storage,{hit:true,observation},now);
+ observeFloor(storage,{hit:true,observation:{...observation,close:95}},now);
+ assert.deepEqual(observations(storage),[{...observation,checked:now.toISOString()}]);
+ assert.throws(()=>observeFloor(storage,{hit:true,observation:{...observation,close:101}},now));
+});
+test('paired confirmation delay uses the same issues and excludes single-setting archives',()=>{
+ const issue={down:true,horizon:120};
+ const result=confirmationCost([[{...issue,floorDay:14},{...issue,floorDay:85}],
+  [{...issue,floorDay:2},{...issue,floorDay:null}]]);
+ assert.equal(result.max,71);
+ assert.equal(result.missed,1);
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map(model=>({...record,model,lineup,confirmedThresholds:[3],floorThresholds:[2,3]}));
+ const ranges=settledRanges(peers.map(r=>({record:r,status:'일치',date:rows.at(-1).date,close:100})));
+ const groups=issuedWarnings(ranges,new Map([['NDX',rows]]),true);
+ assert.deepEqual(groups.map(g=>g.threshold),[3]);
+ for(const study of Object.values(longHistory))for(const p of Object.values(study.periods)){
+  const {warning:a,confirmedWarning:b}=p.consensus;
+  assert.equal(b.cost.missed,a.floor.hits-b.floor.hits);
+  assert.equal(b.cost.prevented,a.floor.falseAlarms-b.floor.falseAlarms);
+ }
+});

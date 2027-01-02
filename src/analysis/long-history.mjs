@@ -639,6 +639,13 @@ export const longHistory={
        "hits": 57,
        "falseAlarms": 24,
        "median": 13
+      },
+      "cost": {
+       "prevented": 6,
+       "missed": 11,
+       "both": 57,
+       "median": 1,
+       "max": 10
       }
      }
     }
@@ -1276,6 +1283,13 @@ export const longHistory={
        "hits": 21,
        "falseAlarms": 22,
        "median": 37
+      },
+      "cost": {
+       "prevented": 6,
+       "missed": 0,
+       "both": 21,
+       "median": 1,
+       "max": 11
       }
      }
     }
@@ -1917,6 +1931,13 @@ export const longHistory={
        "hits": 12,
        "falseAlarms": 17,
        "median": 100
+      },
+      "cost": {
+       "prevented": 2,
+       "missed": 0,
+       "both": 13,
+       "median": 1,
+       "max": 7
       }
      },
      "shifted": [
@@ -2651,6 +2672,13 @@ export const longHistory={
        "hits": 3,
        "falseAlarms": 15,
        "median": 214
+      },
+      "cost": {
+       "prevented": 1,
+       "missed": 0,
+       "both": 3,
+       "median": 1,
+       "max": 11
       }
      },
      "indexOnly": {
@@ -3412,6 +3440,13 @@ export const longHistory={
        "hits": 49,
        "falseAlarms": 18,
        "median": 12
+      },
+      "cost": {
+       "prevented": 6,
+       "missed": 11,
+       "both": 50,
+       "median": 1,
+       "max": 9
       }
      }
     }
@@ -4053,6 +4088,13 @@ export const longHistory={
        "hits": 21,
        "falseAlarms": 16,
        "median": 34
+      },
+      "cost": {
+       "prevented": 3,
+       "missed": 2,
+       "both": 21,
+       "median": 1,
+       "max": 8
       }
      }
     }
@@ -4692,6 +4734,13 @@ export const longHistory={
        "hits": 11,
        "falseAlarms": 13,
        "median": 92
+      },
+      "cost": {
+       "prevented": 1,
+       "missed": 0,
+       "both": 13,
+       "median": 1,
+       "max": 71
       }
      },
      "shifted": [
@@ -5427,6 +5476,13 @@ export const longHistory={
        "hits": 4,
        "falseAlarms": 10,
        "median": 214
+      },
+      "cost": {
+       "prevented": 1,
+       "missed": 0,
+       "both": 4,
+       "median": 1,
+       "max": 1
       }
      },
      "indexOnly": {

@@ -1,4 +1,4 @@
-import {firstCrossing,crossingStats} from '../src/phase25/floor-study.mjs';
+import {confirmationCost,firstCrossing,crossingStats} from '../src/phase25/floor-study.mjs';
 import {worstMiss} from '../src/phase25/direction-balance.mjs';
 // Offline diagnostic. Extend only the pre-snapshot history, never the issued path.
 import {forecast,candidates} from '../src/analysis/phase25-market-forecast.mjs';
@@ -93,10 +93,12 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    }
   }
   const threshold=3;
-  for(const days of [1,2])consensus[days===1?"warning":"confirmedWarning"]={threshold,...crossingStats(matched.map(s=>{
+  const pairs=matched.map(s=>{
    const {predictions,closes}=paths.get(s.asOf);
-   return firstCrossing(predictions,closes,threshold,days);
-  }))};
+   return [1,2].map(days=>firstCrossing(predictions,closes,threshold,days));
+  });
+  consensus.warning={threshold,...crossingStats(pairs.map(p=>p[0]))};
+  consensus.confirmedWarning={threshold,...crossingStats(pairs.map(p=>p[1])),cost:confirmationCost(pairs)};
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};

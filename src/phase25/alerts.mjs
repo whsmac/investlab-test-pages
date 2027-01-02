@@ -54,7 +54,9 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     worst={...gap,hit,record,trace:floorTrace(spread,points,threshold,days)};
   }
   if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
-  return {hit:worst.hit,issueDate:worst.record.date,focusModel:worst.record.model,
+  const observation=worst.hit?{symbol,horizon:condition.horizon,days,threshold,date:worst.record.date,
+   created:worst.record.created,day:end.date,close:end.close,floor:worst.floor}:undefined;
+  return {hit:worst.hit,observation,issueDate:worst.record.date,focusModel:worst.record.model,
    reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+

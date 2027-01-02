@@ -1,3 +1,4 @@
+import {observeFloor} from './alert-observations.mjs';
 import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -176,7 +177,8 @@ export function render(root,market){
    catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 세 모델 범위 이탈은 보류하고 나머지는 현재 게시 종가로 판정');}
   }
   conditions.forEach((condition,i)=>{
-   const row=el(list,'article'),{hit,reason,issueDate,sourceUrl,focusModel}=decide(condition,market,items,new Date(),issues,settlements);
+   const row=el(list,'article'),result=decide(condition,market,items,new Date(),issues,settlements);
+   const {hit,reason,issueDate,sourceUrl,focusModel}=result;
    const name=floorKind(condition.kind)?periodLabel(condition.horizon)+(condition.kind==='pathFloor2'?' 2거래일 연속':'')+' 경로 하단 이탈 '+condition.threshold+'% 이상':condition.kind==='rangeExit'?periodLabel(condition.horizon)+' 만기 전망 범위 이탈':condition.kind==='spread'?periodLabel(condition.horizon)+' 세 모델 전망 차이 '+condition.threshold+'% 이상':condition.kind==='inputChange'?condition.model+' '+periodLabel(condition.horizon)+' 직접 입력 변경':
     condition.kind==='dueNext'?condition.model+' '+periodLabel(condition.horizon)+' 다음 거래일 만기 예정':
     condition.kind==='balanceRelease'?'연준 H.4.1':condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='missedRise'?' 하락·보합 예상 후 상승 ':condition.kind==='missedDrop'?' 상승·보합 예상 후 하락 ':condition.kind==='pathError'?' 만기 전 경로 이탈 ':condition.kind==='excessError'?' 종가 유지 대비 초과 오차 ':condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+(condition.kind==='pathError'?' 만기 전 경로 이탈 ':condition.kind==='excessError'?'%p':'%');
@@ -184,6 +186,13 @@ export function render(root,market){
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
    el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
+   if(result.observation){
+    try{
+     const first=observeFloor(localStorage,result);
+     el(row,'small','이 기기에서 해당 종가 기준 최초 확인 '+new Date(first.checked).toLocaleString('ko-KR')+
+      (first.close!==result.observation.close?' · 보고 종가 변경 · 최초 '+first.close.toFixed(2):''));
+    }catch{el(row,'small','경로 알림 기록 저장소 확인 필요');}
+   }
    if(sourceUrl){
     const link=el(row,'a','연준 발표 원문 ↗');
     link.href=sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
