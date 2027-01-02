@@ -847,6 +847,8 @@ function showBridge(host,symbol,h){
   if(c.n)el(line,'p','세 조건의 공통 만기 '+c.n+'건 · 적중 '+c.hits+' 대 '+c.up+'건 · 오차율 '+c.error+'% 대 '+c.hold+'%');
   else el(line,'small','공통 만기 없음 · 조건 간 성과 비교 보류');
  }
+ const fx=extra.evidence.usdkrw;
+ if(fx)el(box,'small','원·달러 · '+fx+' · 개별 공표일 미검증. 발행용 자료의 관측일 기준과 구분합니다.');
  const delta=extra.direct.filter(id=>!local.direct.includes(id));
  const lost=trackerDefinitions.filter(x=>local.direct.includes(x.id)&&!extra.direct.includes(x.id));
  if(local.cases<minimumComparisons(local.cases))el(box,'small','지표별 비교 최소 '+minimumComparisons(local.cases)+'건 미달 · 지수 이력 확대 전 산출 보류');

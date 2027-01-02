@@ -3255,3 +3255,52 @@ test('발행 누락 만기만 별도 표시하고 원본 복구 전까지 집계
  assert.equal(run().length,1);
  assert.equal(m.get(receiptArchive+'.maturity'),raw);
 });
+
+import {weeklyFx} from '../scripts/phase25-input-bridge.mjs';
+test('보관 H.10은 전주 관측 쌍만 두 번째 거래일부터 사용하고 휴장·공백·출처를 구분한다',()=>{
+ const history=['2026-12-28','2026-12-29','2026-12-30','2027-01-04','2027-01-05'].map(date=>({date}));
+ const pair={previousDate:'2026-12-23',date:'2026-12-24',source:'Federal Reserve H.10 DEXKOUS',estimated:false};
+ const read=(change={},days=history)=>weeklyFx(d=>d===pair.date?{...pair,...change}:null,days);
+ assert.equal(read()('2026-12-28'),undefined);
+ assert.equal(read()('2026-12-29').date,pair.date);
+ assert.equal(read({},history.slice(1))('2026-12-29'),undefined);
+ assert.equal(read()('2027-01-05'),undefined);
+ const holiday=weeklyFx(d=>d==='2026-10-09'?{...pair,previousDate:'2026-10-08',date:d}:null,
+  ['2026-10-12','2026-10-13','2026-10-14'].map(date=>({date})));
+ assert.equal(holiday('2026-10-13'),undefined);
+ assert.equal(holiday('2026-10-14').date,'2026-10-09');
+ for(const change of [{estimated:true},{source:'Yahoo Finance KRW=X'},{previousDate:'2026-12-18'},{date:'2026-12-29'}])
+  assert.equal(read(change)('2026-12-29'),undefined);
+ for(const symbol of ['NDX','SPX']){
+  const [short,quarter]=bridgeStudy[symbol];
+  if(short.origin!=='2026-12-29')continue;
+  assert.ok(short.latest[1].direct.includes('usdkrw'));
+  assert.ok(!quarter.latest[1].direct.includes('usdkrw'));
+  assert.match(short.latest[1].evidence.usdkrw,/가정.*2026-12-23 → 2026-12-24.*보고/);
+ }
+});
+
+test('만기 키·값 손상은 해당 묶음만 격리하고 최초 대조 재생성을 차단한다',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const issues=[models.trend,models.risk].map(model=>({...record,model}));
+ m.set(receiptArchive,JSON.stringify(issues));
+ const run=()=>settleIssues(store,issues,new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,2);
+ const key=receiptArchive+'.maturity',raw=m.get(key);
+ const [[id,v],[other,ok]]=Object.entries(JSON.parse(raw));
+ for(const [bad,value] of [[id,null],[id,{}],[' '+id,v],[id,{...v,close:-1}],[JSON.stringify(JSON.parse(id).slice(0,4)),v]]){
+  const original=JSON.stringify({[bad]:value,[other]:ok});
+  m.set(key,original);
+  const result=readStoredIssues(store);
+  assert.equal(result.records.length,1);
+  assert.match(result.conflicts[0].differences[0].label,/형식 손상/);
+  assert.equal(run().length,1);
+  assert.equal(m.get(key),original);
+ }
+ const legacy={close:v.close,checked:v.checked,date:record.date};
+ m.set(key,JSON.stringify({[id]:legacy,[other]:ok}));
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'이전 기록의 만기 거래일 불일치');
+ assert.equal(run().length,1);
+ m.set(key,raw);
+ assert.equal(run().length,2);
+});

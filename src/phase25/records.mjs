@@ -57,17 +57,26 @@ function receiptId(r){
 }
 // A restored timestamp must not open a second settlement for one forecast.
 const issueGroup=r=>JSON.stringify([r.symbol,r.model,r.date,r.horizon]);
-function receiptTimes(saved){
- const times=new Map();
+function receiptIndex(saved){
+ const times=new Map(),damaged=new Set();
  for(const key of Object.keys(saved)){
   let fields;
   try{fields=JSON.parse(key);}catch{continue;}
-  if(!Array.isArray(fields)||fields.length!==5||!timestampDay(fields[4]))continue;
+  if(!Array.isArray(fields)||fields.length<4)continue;
   const group=JSON.stringify(fields.slice(0,4));
+  const value=saved[key];
+  // A malformed or re-encoded key can hide an existing first settlement.
+  // Never write a replacement under the canonical key for this group.
+  if(fields.length!==5||!timestampDay(fields[4])||JSON.stringify(fields)!==key||
+     !value||typeof value!=='object'||Array.isArray(value)||!price(value.close)||
+     !validDay(value.date)||!timestampDay(value.checked)){
+   damaged.add(group);
+   continue;
+  }
   if(!times.has(group))times.set(group,new Set());
   times.get(group).add(fields[4]);
  }
- return times;
+ return {times,damaged};
 }
 // Freeze one role per stable tracker id. No reconstruction from current inputs.
 // Sorting makes display order and the order of restored groups irrelevant.
@@ -125,8 +134,13 @@ function revisionCheck(r,v){
 function pathSnapshotCheck(r,closes){
  return pathCheck([receiptId(r),closes]);
 }
-function receiptDifferences(r,receipt,times){
+function receiptDifferences(r,receipt,times,damaged){
  const differences=[];
+ if(damaged?.has(issueGroup(r)))differences.push({label:'최초 만기 기록 형식 손상 · 원본 확인 필요'});
+ if(receipt?.maturityCheck===undefined&&receipt&&validDay(receipt.date)){
+  const due=maturityDay(r);
+  if(due&&receipt.date!==due)differences.push({label:'이전 기록의 만기 거래일 불일치',saved:receipt.date,current:due});
+ }
  if(receipt?.maturityCheck!==undefined&&receipt.maturityCheck!==maturityCheck(r,receipt))
   differences.push({label:'최초 만기일·종가·확인 시각 불일치'});
  else if(receipt?.revisionCheck!==undefined&&receipt.revisionCheck!==revisionCheck(r,receipt))
@@ -199,10 +213,10 @@ export function readStoredIssues(store){
  try{saved=JSON.parse(store.getItem(archiveKey+'.maturity')??'{}');}catch{saved=null;}
  if(!saved||typeof saved!=='object'||Array.isArray(saved))
   return {...parsed,records:[],conflicts:[],receiptError:true};
- const conflicts=[],records=[],times=receiptTimes(saved);
+ const conflicts=[],records=[],{times,damaged}=receiptIndex(saved);
  let legacyReceipts=0;
  for(const r of parsed.records){
-  const receipt=saved[receiptId(r)],differences=receiptDifferences(r,receipt,times);
+  const receipt=saved[receiptId(r)],differences=receiptDifferences(r,receipt,times,damaged);
   if(differences.length)conflicts.push({...r,differences});
   else{
    if(receipt&&receipt.issuePrices===undefined)legacyReceipts++;
@@ -604,7 +618,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
  const key=archiveKey+'.maturity';
  const results=JSON.parse(store.getItem(key)??'{}');
  if(!results||Array.isArray(results)||typeof results!=='object')throw Error('만기 기록 형식 확인 필요');
- const list=[],times=receiptTimes(results);
+ const list=[],{times,damaged}=receiptIndex(results);
  let changed=false;
  for(const r of records){
   if(!horizons.includes(r.horizon)||!validIssue(r)||lateIssue(r)||r.created>now.toISOString())continue;
@@ -612,7 +626,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   if(readOnly&&!results[id])continue;
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
   const old=results[id];
-  if(receiptDifferences(r,old,times).length)continue;
+  if(receiptDifferences(r,old,times,damaged).length)continue;
   // Legacy saves could capture an intraday quote. Preserve that record
   // intact and prefer its first genuine post-close correction if present.
   if(old&&old.date===maturityDay(r)&&price(old.close)&&timestampDay(old.checked)===old.date&&

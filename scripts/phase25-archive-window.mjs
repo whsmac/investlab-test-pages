@@ -1,4 +1,4 @@
-import {inputBridge} from './phase25-input-bridge.mjs';
+import {inputBridge,weeklyFx} from './phase25-input-bridge.mjs';
 import {sparseAudit} from './phase25-sparse-audit.mjs';
 import {caseReuse} from './phase25-case-reuse.mjs';
 import {commonCalendar,shiftedCalendars} from './phase25-common-calendar.mjs';
@@ -153,6 +153,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  if(scaled){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
   if(bridge){
+   scoped.set('usdkrw',weeklyFx(scoped.get('usdkrw'),full));
    report[symbol]=horizons.map(h=>inputBridge(symbol,recent,full,items,h,run));
    continue;
   }

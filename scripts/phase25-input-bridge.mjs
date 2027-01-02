@@ -68,3 +68,27 @@ function score(samples,i){
  }
  return {n,hits,up,error:n?+(error/n).toFixed(4):null,hold:n?+(hold/n).toFixed(4):null,direct:[...direct]};
 }
+
+// Research only. Dates are exchange sessions, not verified Fed release dates.
+// Use the same weekly cutoff at the forecast origin and at every matched end.
+export function weeklyFx(read,history){
+ const day=86400000,iso=t=>new Date(t).toISOString().slice(0,10);
+ const pairs=new Map();
+ let monday,count=0;
+ for(const {date} of history){
+  const t=Date.parse(date),start=t-((new Date(t).getUTCDay()+6)%7)*day;
+  if(start!==monday){monday=start;count=0;}
+  // The exchange can open on Monday federal holidays. Do not count
+  // Columbus Day or Veterans Day (including Sunday observance) as a release day.
+  const md=iso(start).slice(5);
+  if(t===start&&((md>='10-08'&&md<='10-14')||md==='11-11'||md==='11-12'))continue;
+  if(++count<2)continue;
+  // Last reported pair ending on Friday, or Thursday in a shortened week.
+  const pair=read(iso(start-3*day))??read(iso(start-4*day));
+  if(!pair||pair.estimated||pair.source!=='Federal Reserve H.10 DEXKOUS'||
+     pair.previousDate<iso(start-7*day)||pair.previousDate>=pair.date||
+     pair.date>=iso(start)||pair.date<iso(start-4*day))continue;
+  pairs.set(date,{...pair,source:pair.source+' · 전주 마지막 관측 쌍, 다음 주 두 번째 지수 거래일부터 사용 가정(연방 휴일 월요일 제외)'});
+ }
+ return date=>pairs.get(date);
+}
