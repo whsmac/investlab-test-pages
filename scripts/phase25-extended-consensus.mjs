@@ -79,6 +79,7 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
+ readers.set('fear_greed',sentimentPairs(read('sentiment-241')));
  readers.set('btc',utcClosePairs(read('PriceUSD-240'),PUBLIC_BTC_ROWS));
  for(const id of ['fed_assets','bank_reserves','tga','fed_treasuries']){
   const rows=readFileSync(dir+'/'+id+'-weekly.csv','utf8').trim().split(/\r?\n/).map(line=>{
@@ -152,12 +153,25 @@ export function utcClosePairs(archive,retained){
   }
  }
  if(!shared||shared===blocked.size)throw Error('PriceUSD 공통 관측값 확인');
+ return priorDailyPairs(quotes,blocked,PUBLIC_BTC_SOURCE);
+}
+
+export function sentimentPairs(rows){
+ const quotes=new Map();
+ for(const {date,value} of rows){
+  if(!validDay(date)||quotes.has(date)||!Number.isInteger(value)||value<0||value>100)throw Error('Alternative.me 보고값 확인');
+  quotes.set(date,value);
+ }
+ return priorDailyPairs(quotes,new Set(),'Alternative.me');
+}
+
+function priorDailyPairs(quotes,blocked,source){
  const offset=(day,n)=>new Date(Date.parse(day)-n*86400000).toISOString().slice(0,10);
  return day=>{
   const date=offset(day,1),previousDate=offset(day,2);
   if(!quotes.has(date)||!quotes.has(previousDate)||blocked.has(date)||blocked.has(previousDate))return;
   const value=quotes.get(date);
-  return {date,previousDate,source:PUBLIC_BTC_SOURCE,estimated:false,fields:[value],
+  return {date,previousDate,source,estimated:false,fields:[value],
    signs:[Math.sign(value-quotes.get(previousDate))]};
  };
 }

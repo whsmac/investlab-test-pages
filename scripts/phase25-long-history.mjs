@@ -49,13 +49,21 @@ for(const [symbol,recent] of indices){
  for(const h of [20,60,120,240]){
   const participation=new Map();
   const v3={id:'consensus',horizon:h,samples:[]};
+  const recentInputs=new Map();
+  const recentV3={id:'consensus',horizon:h,samples:[]};
   const comparison=candidates.map(id=>({id,horizon:h,samples:[]}));
   const series=candidates.map(id=>({id,horizon:h,samples:[]}));
   const full=prefix.concat(rows);
-  const first=full.length-1-(h===240?6000:5280);
+  // Keep the latest maturity fixed and reserve at least ten 20+240 session windows plus the query.
+  const first=full.length-1-(h===240?Math.floor((full.length-1-2620)/h)*h:5280);
   for(let i=first;i+h<full.length;i+=h){
    const longRows=full.slice(0,i+1);
    const history=longRows.slice(prefix.length);
+   if(i>=prefix.length+start){
+    const {predicted,inputs}=replayConsensus(history,h,readers);
+    if(predicted!==null)recentInputs.set(full[i].date,new Set(inputs.map(r=>r.id)));
+    if(predicted!==null)recentV3.samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted});
+   }
    const {predicted,inputs}=replayConsensus(longRows,h,readers);
    if(predicted!==null)participation.set(full[i].date,new Set(inputs.map(r=>r.id)));
    if(predicted!==null)v3.samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted});
@@ -70,6 +78,13 @@ for(const [symbol,recent] of indices){
   const common=commonSample(series,candidates,h);
   const up=series[0].samples.filter(s=>s.actual>s.base&&series.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length;
   const {predicted,...current}=replayConsensus(full,h,readers,true);
+  const {inputs,held,cases,minimum,predicted:estimate}=replayConsensus(rows,h,readers,true);
+  const recentCheck=commonSample([...series,recentV3],[...candidates,'consensus'],h);
+  const recentMatched=recentV3.samples.filter(s=>series.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
+  if(recentMatched.length!==recentCheck.n)throw Error('2010년 이후 공통 표본 불일치');
+  const recentStudy={cases,minimum,ready:estimate!==null,inputs,held,validation:recentCheck,
+   counts:Object.fromEntries([...readers.keys()].map(id=>[id,recentMatched.filter(s=>recentInputs.get(s.asOf).has(id)).length])),
+   up:recentMatched.filter(s=>s.actual>s.base).length};
   const validation=commonSample([...comparison,v3],[...candidates,'consensus'],h);
   const matched=v3.samples.filter(s=>comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
   if(matched.length!==validation.n)throw Error('장기 공통 표본 불일치');
@@ -79,6 +94,8 @@ for(const [symbol,recent] of indices){
   // Each shifted cohort is internally disjoint but overlaps other cohorts.
   // Keep the original four-model comparison untouched.
   if(h===240){
+   consensus.indexOnly={...commonSample(comparison,candidates,h),
+    up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};
    consensus.shifted=[];
    for(const shift of [60,120,180]){
     const samples=[];
@@ -91,7 +108,7 @@ for(const [symbol,recent] of indices){
      up:samples.filter(v=>v.actual>v.base).length,...check.scores?.[0]});
    }
   }
-  study[symbol].periods[h]={...common,up,slots:2880/h,consensus};
+  study[symbol].periods[h]={...common,up,slots:2880/h,recentStudy,consensus};
  }
 }
 console.log('// Independent long-window diagnostic, excluded from ranking.\nexport const longHistory='+JSON.stringify(study,null,1)+';');

@@ -27,6 +27,174 @@ export const longHistory={
     ],
     "up": 92,
     "slots": 144,
+    "recentStudy": {
+     "cases": 30,
+     "minimum": 15,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "sofr",
+       "comparable": 16,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
+      },
+      {
+       "id": "fed_assets",
+       "comparable": 29,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 29,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 16,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      }
+     ],
+     "held": [
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      }
+     ],
+     "validation": {
+      "h": 20,
+      "n": 142,
+      "hold": 4.0995,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 92,
+        "error": 4.1754
+       },
+       {
+        "id": "path",
+        "hits": 87,
+        "error": 4.0866
+       },
+       {
+        "id": "trend",
+        "hits": 91,
+        "error": 4.283
+       },
+       {
+        "id": "consensus",
+        "hits": 87,
+        "error": 4.1211
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 141,
+      "sofr": 6,
+      "us10y": 142,
+      "wti": 142,
+      "usdkrw": 140,
+      "hy_spread": 142,
+      "nasdaq100": 142,
+      "sp500": 142,
+      "vix": 142,
+      "sox": 142,
+      "nasdaq": 142,
+      "dow": 142,
+      "fear_greed": 6,
+      "btc": 142,
+      "fed_assets": 141,
+      "bank_reserves": 141,
+      "tga": 141,
+      "fed_treasuries": 141
+     },
+     "up": 92
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 264,
@@ -43,6 +211,7 @@ export const longHistory={
       "sox": 262,
       "nasdaq": 113,
       "dow": 113,
+      "fear_greed": 0,
       "btc": 73,
       "fed_assets": 83,
       "bank_reserves": 100,
@@ -62,6 +231,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 8,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        }
       ],
       "cases": 30,
@@ -218,6 +394,174 @@ export const longHistory={
     ],
     "up": 36,
     "slots": 48,
+    "recentStudy": {
+     "cases": 30,
+     "minimum": 15,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "sofr",
+       "comparable": 15,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
+      },
+      {
+       "id": "fed_assets",
+       "comparable": 27,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 29,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 16,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      }
+     ],
+     "held": [
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      }
+     ],
+     "validation": {
+      "h": 60,
+      "n": 48,
+      "hold": 6.9437,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 35,
+        "error": 6.5405
+       },
+       {
+        "id": "path",
+        "hits": 36,
+        "error": 6.3729
+       },
+       {
+        "id": "trend",
+        "hits": 36,
+        "error": 6.8094
+       },
+       {
+        "id": "consensus",
+        "hits": 36,
+        "error": 6.5105
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 47,
+      "sofr": 1,
+      "us10y": 48,
+      "wti": 48,
+      "usdkrw": 47,
+      "hy_spread": 48,
+      "nasdaq100": 48,
+      "sp500": 48,
+      "vix": 48,
+      "sox": 48,
+      "nasdaq": 48,
+      "dow": 48,
+      "fear_greed": 1,
+      "btc": 48,
+      "fed_assets": 46,
+      "bank_reserves": 48,
+      "tga": 48,
+      "fed_treasuries": 48
+     },
+     "up": 36
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 88,
@@ -234,6 +578,7 @@ export const longHistory={
       "sox": 88,
       "nasdaq": 33,
       "dow": 33,
+      "fear_greed": 0,
       "btc": 16,
       "fed_assets": 18,
       "bank_reserves": 31,
@@ -253,6 +598,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 8,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        }
       ],
       "cases": 30,
@@ -409,6 +761,176 @@ export const longHistory={
     ],
     "up": 17,
     "slots": 24,
+    "recentStudy": {
+     "cases": 23,
+     "minimum": 12,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "fed_assets",
+       "comparable": 21,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 23,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 23,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 23,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 22,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 23,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      }
+     ],
+     "held": [
+      {
+       "id": "sofr",
+       "comparable": 11,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 11,
+       "previousDate": "2026-12-27",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      }
+     ],
+     "validation": {
+      "h": 120,
+      "n": 19,
+      "hold": 10.4973,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 14,
+        "error": 8.8326
+       },
+       {
+        "id": "path",
+        "hits": 14,
+        "error": 9.5914
+       },
+       {
+        "id": "trend",
+        "hits": 14,
+        "error": 8.3976
+       },
+       {
+        "id": "consensus",
+        "hits": 14,
+        "error": 9.9374
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 18,
+      "sofr": 2,
+      "us10y": 19,
+      "wti": 19,
+      "usdkrw": 18,
+      "hy_spread": 19,
+      "nasdaq100": 19,
+      "sp500": 19,
+      "vix": 19,
+      "sox": 19,
+      "nasdaq": 19,
+      "dow": 19,
+      "fear_greed": 2,
+      "btc": 19,
+      "fed_assets": 16,
+      "bank_reserves": 19,
+      "tga": 19,
+      "fed_treasuries": 19
+     },
+     "up": 14
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 44,
@@ -425,6 +947,7 @@ export const longHistory={
       "sox": 44,
       "nasdaq": 13,
       "dow": 13,
+      "fear_greed": 0,
       "btc": 4,
       "fed_assets": 6,
       "bank_reserves": 11,
@@ -444,6 +967,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 8,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        }
       ],
       "cases": 30,
@@ -600,9 +1130,179 @@ export const longHistory={
     ],
     "up": 10,
     "slots": 12,
+    "recentStudy": {
+     "cases": 12,
+     "minimum": 10,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "fed_assets",
+       "comparable": 11,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 11,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      }
+     ],
+     "held": [
+      {
+       "id": "sofr",
+       "comparable": 6,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 6,
+       "previousDate": "2026-12-27",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      }
+     ],
+     "validation": {
+      "h": 240,
+      "n": 2,
+      "hold": 11.8958,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 2,
+        "error": 8.3704
+       },
+       {
+        "id": "path",
+        "hits": 2,
+        "error": 6.1957
+       },
+       {
+        "id": "trend",
+        "hits": 2,
+        "error": 4.0946
+       },
+       {
+        "id": "consensus",
+        "hits": 2,
+        "error": 4.6351
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 2,
+      "sofr": 0,
+      "us10y": 2,
+      "wti": 2,
+      "usdkrw": 2,
+      "hy_spread": 2,
+      "nasdaq100": 2,
+      "sp500": 2,
+      "vix": 2,
+      "sox": 2,
+      "nasdaq": 2,
+      "dow": 2,
+      "fear_greed": 0,
+      "btc": 2,
+      "fed_assets": 2,
+      "bank_reserves": 2,
+      "tga": 2,
+      "fed_treasuries": 2
+     },
+     "up": 2
+    },
     "consensus": {
-     "from": "2003-02-24",
-     "slots": 25,
+     "from": "2001-03-22",
+     "slots": 27,
      "counts": {
       "us2y": 25,
       "sofr": 0,
@@ -616,6 +1316,7 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 3,
       "dow": 3,
+      "fear_greed": 0,
       "btc": 0,
       "fed_assets": 0,
       "bank_reserves": 3,
@@ -635,6 +1336,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 6,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "btc",
@@ -767,9 +1475,32 @@ export const longHistory={
       ]
      },
      "up": 22,
+     "indexOnly": {
+      "h": 240,
+      "n": 26,
+      "hold": 19.4145,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 22,
+        "error": 17.858
+       },
+       {
+        "id": "path",
+        "hits": 22,
+        "error": 18.7755
+       },
+       {
+        "id": "trend",
+        "hits": 22,
+        "error": 18.0936
+       }
+      ],
+      "up": 22
+     },
      "shifted": [
       {
-       "from": "2003-05-20",
+       "from": "2001-06-18",
        "shift": 60,
        "n": 24,
        "hold": 16.7589,
@@ -779,7 +1510,7 @@ export const longHistory={
        "error": 14.5411
       },
       {
-       "from": "2003-08-14",
+       "from": "2001-09-18",
        "shift": 120,
        "n": 23,
        "hold": 16.6398,
@@ -789,7 +1520,7 @@ export const longHistory={
        "error": 13.3231
       },
       {
-       "from": "2003-11-07",
+       "from": "2001-12-12",
        "shift": 180,
        "n": 23,
        "hold": 16.2913,
@@ -830,6 +1561,175 @@ export const longHistory={
     ],
     "up": 93,
     "slots": 144,
+    "recentStudy": {
+     "cases": 30,
+     "minimum": 15,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "fed_assets",
+       "comparable": 28,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 29,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 30,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 15,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      }
+     ],
+     "held": [
+      {
+       "id": "sofr",
+       "comparable": 14,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      }
+     ],
+     "validation": {
+      "h": 20,
+      "n": 143,
+      "hold": 3.0308,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 87,
+        "error": 3.0049
+       },
+       {
+        "id": "path",
+        "hits": 82,
+        "error": 3.0726
+       },
+       {
+        "id": "trend",
+        "hits": 92,
+        "error": 3.0954
+       },
+       {
+        "id": "consensus",
+        "hits": 83,
+        "error": 3.0349
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 142,
+      "sofr": 4,
+      "us10y": 143,
+      "wti": 143,
+      "usdkrw": 141,
+      "hy_spread": 143,
+      "nasdaq100": 143,
+      "sp500": 143,
+      "vix": 143,
+      "sox": 143,
+      "nasdaq": 143,
+      "dow": 143,
+      "fear_greed": 7,
+      "btc": 143,
+      "fed_assets": 142,
+      "bank_reserves": 142,
+      "tga": 142,
+      "fed_treasuries": 142
+     },
+     "up": 93
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 264,
@@ -846,6 +1746,7 @@ export const longHistory={
       "sox": 259,
       "nasdaq": 70,
       "dow": 70,
+      "fear_greed": 0,
       "btc": 37,
       "fed_assets": 36,
       "bank_reserves": 58,
@@ -865,6 +1766,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 5,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "btc",
@@ -1023,6 +1931,174 @@ export const longHistory={
     ],
     "up": 35,
     "slots": 48,
+    "recentStudy": {
+     "cases": 30,
+     "minimum": 15,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "sofr",
+       "comparable": 15,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
+      },
+      {
+       "id": "fed_assets",
+       "comparable": 27,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 30,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 29,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 29,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 30,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 16,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      }
+     ],
+     "held": [
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      }
+     ],
+     "validation": {
+      "h": 60,
+      "n": 48,
+      "hold": 5.2444,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 34,
+        "error": 4.6112
+       },
+       {
+        "id": "path",
+        "hits": 35,
+        "error": 4.7791
+       },
+       {
+        "id": "trend",
+        "hits": 35,
+        "error": 4.6661
+       },
+       {
+        "id": "consensus",
+        "hits": 34,
+        "error": 4.8807
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 47,
+      "sofr": 2,
+      "us10y": 48,
+      "wti": 48,
+      "usdkrw": 47,
+      "hy_spread": 48,
+      "nasdaq100": 48,
+      "sp500": 48,
+      "vix": 48,
+      "sox": 48,
+      "nasdaq": 48,
+      "dow": 48,
+      "fear_greed": 2,
+      "btc": 48,
+      "fed_assets": 44,
+      "bank_reserves": 48,
+      "tga": 48,
+      "fed_treasuries": 48
+     },
+     "up": 35
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 88,
@@ -1039,6 +2115,7 @@ export const longHistory={
       "sox": 87,
       "nasdaq": 21,
       "dow": 21,
+      "fear_greed": 0,
       "btc": 7,
       "fed_assets": 7,
       "bank_reserves": 16,
@@ -1058,6 +2135,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 6,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "btc",
@@ -1216,6 +2300,174 @@ export const longHistory={
     ],
     "up": 17,
     "slots": 24,
+    "recentStudy": {
+     "cases": 22,
+     "minimum": 11,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "sofr",
+       "comparable": 12,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-24"
+      },
+      {
+       "id": "fed_assets",
+       "comparable": 20,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 22,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 22,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 22,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 21,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 22,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 12,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      }
+     ],
+     "held": [
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      }
+     ],
+     "validation": {
+      "h": 120,
+      "n": 19,
+      "hold": 7.3305,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 13,
+        "error": 6.4973
+       },
+       {
+        "id": "path",
+        "hits": 13,
+        "error": 6.4468
+       },
+       {
+        "id": "trend",
+        "hits": 13,
+        "error": 6.0432
+       },
+       {
+        "id": "consensus",
+        "hits": 13,
+        "error": 6.7617
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 18,
+      "sofr": 0,
+      "us10y": 19,
+      "wti": 19,
+      "usdkrw": 18,
+      "hy_spread": 19,
+      "nasdaq100": 19,
+      "sp500": 19,
+      "vix": 19,
+      "sox": 19,
+      "nasdaq": 19,
+      "dow": 19,
+      "fear_greed": 0,
+      "btc": 18,
+      "fed_assets": 16,
+      "bank_reserves": 19,
+      "tga": 19,
+      "fed_treasuries": 19
+     },
+     "up": 13
+    },
     "consensus": {
      "from": "2005-12-30",
      "slots": 44,
@@ -1232,6 +2484,7 @@ export const longHistory={
       "sox": 43,
       "nasdaq": 11,
       "dow": 11,
+      "fear_greed": 0,
       "btc": 3,
       "fed_assets": 3,
       "bank_reserves": 9,
@@ -1251,6 +2504,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 7,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "btc",
@@ -1409,9 +2669,179 @@ export const longHistory={
     ],
     "up": 9,
     "slots": 12,
+    "recentStudy": {
+     "cases": 12,
+     "minimum": 10,
+     "ready": true,
+     "inputs": [
+      {
+       "id": "fed_assets",
+       "comparable": 11,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "fed_treasuries",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "bank_reserves",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "tga",
+       "comparable": 12,
+       "date": "2026-12-23",
+       "previousDate": "2026-12-16",
+       "published": "2026-12-28"
+      },
+      {
+       "id": "us2y",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "us10y",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "wti",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "btc",
+       "comparable": 11,
+       "date": "2026-12-28",
+       "previousDate": "2026-12-27"
+      },
+      {
+       "id": "sp500",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "dow",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "nasdaq100",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "sox",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "hy_spread",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      },
+      {
+       "id": "vix",
+       "comparable": 12,
+       "date": "2026-12-29",
+       "previousDate": "2026-12-28"
+      }
+     ],
+     "held": [
+      {
+       "id": "sofr",
+       "comparable": 6,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "usdkrw",
+       "comparable": 0,
+       "reason": "기준일 관측 쌍 없음"
+      },
+      {
+       "id": "fear_greed",
+       "comparable": 6,
+       "previousDate": "2026-12-27",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      }
+     ],
+     "validation": {
+      "h": 240,
+      "n": 3,
+      "hold": 12.099,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 3,
+        "error": 5.1186
+       },
+       {
+        "id": "path",
+        "hits": 3,
+        "error": 6.0747
+       },
+       {
+        "id": "trend",
+        "hits": 3,
+        "error": 6.1387
+       },
+       {
+        "id": "consensus",
+        "hits": 3,
+        "error": 5.9116
+       }
+      ]
+     },
+     "counts": {
+      "us2y": 3,
+      "sofr": 0,
+      "us10y": 3,
+      "wti": 3,
+      "usdkrw": 3,
+      "hy_spread": 3,
+      "nasdaq100": 3,
+      "sp500": 3,
+      "vix": 3,
+      "sox": 3,
+      "nasdaq": 3,
+      "dow": 3,
+      "fear_greed": 0,
+      "btc": 2,
+      "fed_assets": 1,
+      "bank_reserves": 3,
+      "tga": 3,
+      "fed_treasuries": 3
+     },
+     "up": 3
+    },
     "consensus": {
-     "from": "2003-02-24",
-     "slots": 25,
+     "from": "2001-03-22",
+     "slots": 27,
      "counts": {
       "us2y": 23,
       "sofr": 0,
@@ -1425,6 +2855,7 @@ export const longHistory={
       "sox": 18,
       "nasdaq": 2,
       "dow": 2,
+      "fear_greed": 0,
       "btc": 0,
       "fed_assets": 1,
       "bank_reserves": 2,
@@ -1444,6 +2875,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "fear_greed",
+        "comparable": 6,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "btc",
@@ -1577,9 +3015,32 @@ export const longHistory={
       ]
      },
      "up": 19,
+     "indexOnly": {
+      "h": 240,
+      "n": 26,
+      "hold": 14.0105,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 21,
+        "error": 12.7965
+       },
+       {
+        "id": "path",
+        "hits": 21,
+        "error": 12.5177
+       },
+       {
+        "id": "trend",
+        "hits": 21,
+        "error": 12.5671
+       }
+      ],
+      "up": 21
+     },
      "shifted": [
       {
-       "from": "2003-05-20",
+       "from": "2001-06-18",
        "shift": 60,
        "n": 24,
        "hold": 13.5063,
@@ -1589,7 +3050,7 @@ export const longHistory={
        "error": 11.4182
       },
       {
-       "from": "2003-08-14",
+       "from": "2001-09-18",
        "shift": 120,
        "n": 24,
        "hold": 13.4881,
@@ -1599,7 +3060,7 @@ export const longHistory={
        "error": 11.4518
       },
       {
-       "from": "2003-11-07",
+       "from": "2001-12-12",
        "shift": 180,
        "n": 23,
        "hold": 12.6673,

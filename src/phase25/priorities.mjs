@@ -43,6 +43,22 @@ export function priorities(host,market,symbol){
   el(section,'p','항상 상승 예상 시 '+extra.up+'/'+extra.n+' 적중 · 종가 유지 평균 절대 오차율 '+fmt(extra.hold)+'%');
   for(const r of extra.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+extra.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
   if(extra.scores.every(v=>v.hits===extra.up))el(section,'small','세 모델 모두 항상 상승을 예상한 경우와 적중 건수가 같습니다. 방향 예측 우위는 확인되지 않았습니다.');
+  const recent=extra.recentStudy;
+  if(recent){
+   const detail=fold(section,'같은 2010년 이후 이력으로 v3 대조 · 공통 '+recent.validation.n+'건');
+   el(detail,'small','1990년 이후 대조와 시작일이 달라 선택되는 유사사례가 다릅니다. 표본은 합산하지 않습니다.');
+   if(recent.validation.n<5)el(detail,'small','공통 표본 5건 미만 · 우열 판단 보류');
+   if(recent.validation.n){
+    el(detail,'p','항상 상승 '+recent.up+'건 · 종가 유지 오차 '+fmt(recent.validation.hold)+'%');
+    for(const r of recent.validation.scores)el(detail,'p',models[r.id]+' · 방향 '+r.hits+'/'+recent.validation.n+' · 오차 '+fmt(r.error)+'%');
+   }
+   el(detail,'strong',extended.asOf+' 사후 모의 · '+(recent.ready?'직접 입력 '+recent.inputs.length+'개':'입력 보류'));
+   el(detail,'small','유사사례 '+recent.cases+'건 · 최소 '+recent.minimum+'건 · 자료 출처와 시차는 아래 v3 장기 대조와 동일');
+   for(const r of [...recent.inputs,...recent.held]){
+    const label=trackerDefinitions.find(t=>t.id===r.id).label;
+    el(detail,'p',label+' · '+(r.reason?'보류 · '+r.reason:recent.ready?'직접 입력':'보류')+' · 비교 '+r.comparable+'건 · 과거 입력 '+recent.counts[r.id]+'/'+recent.validation.n+'건'+(r.date?' · '+r.previousDate+' → '+r.date:''));
+   }
+  }
   const link=el(section,'a',symbol+' 과거 종가 재게시 자료 ↗');
   link.href=symbol==='NDX'?'https://github.com/Yizhan-Oliver-Shu/jump-models/blob/d0fa00ce10126791695a259a45c5ddd41fbced80/examples/nasdaq/data/NDX.csv':'https://github.com/akacmazz/sp500-forecasting-audit/blob/004cc567d2668d3d01c6fd1a866c3339c4c57a96/data/gspc.csv';
   link.target='_blank';link.rel='noopener noreferrer';
@@ -56,6 +72,13 @@ export function priorities(host,market,symbol){
    for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
    if(v.scores.every(r=>r.hits===up))el(section,'small','항상 상승 예상과 적중 건수가 같아 방향 우위는 확인되지 않았습니다.');
   }
+  const indexOnly=extra.consensus.indexOnly;
+  if(indexOnly?.n){
+   const three=fold(section,'세 후보만 비교 · 1년 공통 '+indexOnly.n+'건');
+   el(three,'small','v3 보류일도 세 후보 모두 추정값이 있으면 포함 · 위 공통 표본과 중복 · 합산 제외');
+   el(three,'p','항상 상승 '+indexOnly.up+'건 · 종가 유지 오차 '+fmt(indexOnly.hold)+'%');
+   for(const r of indexOnly.scores)el(three,'p',models[r.id]+' · 방향 '+r.hits+'/'+indexOnly.n+' · 오차 '+fmt(r.error)+'%');
+  }
   if(extra.consensus.shifted){
    const shifts=fold(section,'v3 · 1년 평가 시작일을 바꾼 결과');
    el(shifts,'small','각 시작일에서 240거래일씩 이동했습니다. 시작일 간 평가 구간이 겹치므로 공통 표본에 합산하지 않습니다.');
@@ -67,10 +90,11 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. 비트코인은 직전 UTC 일말까지, 나머지는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. 비트코인과 가상자산 심리지수는 전날까지, 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
+  el(info,'small','가상자산 공포·탐욕 · Alternative.me 보고값 · 1.5 및 ayusingh-54 재게시 · 전날까지 적용 · 최초 발표 시각 미확인');
   el(info,'small','Coin Metrics, Inc. Community PriceUSD · CC BY-NC 4.0 · 개인 비상업 연구용 · 거래소 종가 대안 · 불일치 관측 제외');
   el(info,'small','연준 H.4.1 수요일 잔액 · 1.5 보관 보고값 및 FRED TREAST 재게시 · ALFRED 발표 이력 및 공개 발표일 자료 대조 · 주평균 제외');
   for(const r of current.inputs){

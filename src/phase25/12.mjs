@@ -29,6 +29,8 @@ export function render(root,market){
  const area=el(root,'section');
  const receipts=fold(root,'실제 발행 · 최초 확인한 만기 종가');
  try{
+  const focus=sessionStorage.getItem('phase25.maturityFocus');
+  sessionStorage.removeItem('phase25.maturityFocus');
   const list=settleIssues(localStorage,all,market.indices);
   const settled=new Set(list.map(v=>v.record));
   const pending=pendingMaturities(all.filter(r=>!settled.has(r)),market.indices);
@@ -41,6 +43,20 @@ export function render(root,market){
     el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
     el(item,'p',[...g.models].join(' · '));
    }
+  }
+  const schedule=calendar.querySelector('details');
+  let missing;
+  for(const r of all){
+   if(settled.has(r))continue;
+   const gap=maturityGap(r,market.indices.get(r.symbol));
+   if(!gap)continue;
+   missing??=fold(calendar,'보고 종가 연속성 확인 · 만기 평가 보류');
+   el(missing,'p',gap+'부터 확인 · '+r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준');
+  }
+  const target=focus==='receipts'?receipts:focus==='schedule'?schedule:focus==='gap'?missing:null;
+  if(target){
+   target.open=true;
+   requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
   }
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
@@ -73,6 +89,13 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(r.revisions.length){
+    const log=fold(detail,'만기 보고 종가 변경 이력 '+r.revisions.length+'건');
+    el(log,'small','기기에서 확인한 시각 기준 · 최초 종가 성과 유지 · 재확인 전 중간 변경은 알 수 없음');
+    for(const v of r.revisions){
+     el(log,'p',v.checked+' · 보고 '+fmt(v.close)+' · 추정 대비 절대 오차 '+fmt(100*Math.abs(r.predicted/v.close-1))+'%');
+    }
+   }
    el(detail,'p','기준일 '+issue.date+' · 발행 '+issue.created+' · 최초 확인 '+r.checked);
    el(detail,'p','추정 '+fmt(r.predicted)+' · 보고 '+fmt(r.close)+' · 절대 오차 '+fmt(100*Math.abs(r.predicted/r.close-1))+'%');
   }

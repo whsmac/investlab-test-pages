@@ -386,6 +386,9 @@ async function refresh(){
     const held=settled.filter(v=>v.status==='재대조 보류').length;
     if(due||revised||upcoming||gaps||held){
       notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+      notice.onclick=()=>{
+        try{sessionStorage.setItem('phase25.maturityFocus',revised||held?'receipts':gaps?'gap':upcoming?'schedule':'receipts');}catch{}
+      };
       notice.hidden=false;
     }
   }catch{

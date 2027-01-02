@@ -252,7 +252,24 @@ export function settleIssues(store,records,indices,now=new Date()){
   }
   const frozen=results[id];
   if(!frozen||!validDay(frozen.date)||!price(frozen.close)||!Number.isFinite(Date.parse(frozen.checked)))continue;
-  list.push({record:r,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  // Keep the first receipt immutable. Only record a change observed at the
+  // same maturity, including a return to the original quote.
+  const revisions=frozen.revisions??[];
+  if(!Array.isArray(revisions))throw Error('만기 변경 이력 확인 필요');
+  let previous=frozen;
+  for(const revision of revisions){
+   if(!price(revision?.close)||typeof revision.checked!=='string'||
+      !Number.isFinite(Date.parse(revision.checked))||revision.checked<previous.checked)
+    throw Error('만기 변경 시각·종가 확인 필요');
+   previous=revision;
+  }
+  if(last?.i===r.horizon&&last.date===frozen.date&&last.close!==previous.close&&
+     now.toISOString()>=previous.checked){
+   revisions.push({close:last.close,checked:now.toISOString()});
+   frozen.revisions=revisions;
+   changed=true;
+  }
+  list.push({record:r,revisions,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed)store.setItem(key,JSON.stringify(results));

@@ -267,3 +267,40 @@ test('pending calendar groups eligible issues and skips gaps and completed forec
  assert.deepEqual(schedule(rows),[]);
  assert.deepEqual(schedule(rows.filter((_,i)=>i!==5)),[]);
 });
+
+import {sentimentPairs} from '../scripts/phase25-extended-consensus.mjs';
+test('sentiment uses prior calendar dates only and skips missing days',()=>{
+ const read=sentimentPairs([0,25,50,null,60].flatMap((value,i)=>value===null?[]:[{date:'2025-03-0'+(i+1),value}]));
+ assert.deepEqual(read('2025-03-03').fields,[25]);
+ assert.equal(read('2025-03-05'),undefined);
+ assert.equal(read('2025-03-06'),undefined);
+ assert.throws(()=>sentimentPairs([{date:'2025-03-02',value:101}]));
+});
+test('same maturity corrections survive reload and a return to the original close',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const settle=close=>settleIssues(store,[record],new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]]),new Date('2026-06-01'))[0];
+ settle(100);settle(112);settle(112);
+ const result=settle(100);
+ assert.equal(result.close,100);
+ assert.deepEqual(result.revisions.map(r=>r.close),[112,100]);
+ assert.equal(result.status,'일치');
+});
+
+import {longHistory as replayHistory} from '../src/analysis/long-history.mjs';
+test('each replay uses common samples within its own history and respects minimum coverage',()=>{
+ for(const study of Object.values(replayHistory)){
+  for(const period of Object.values(study.periods)){
+   const {recentStudy,consensus}=period;
+   assert.ok(recentStudy.validation.n<=period.n);
+   if(period.h===240)assert.ok(consensus.indexOnly.n>=consensus.validation.n);
+   for(const sample of [recentStudy,consensus]){
+    const current=sample.current??sample;
+    assert.equal(sample.validation.h,period.h);
+    assert.ok(Object.values(sample.counts).every(n=>n>=0&&n<=sample.validation.n));
+    assert.ok(current.inputs.every(v=>v.comparable>=current.minimum));
+    const sentiment=current.inputs.find(r=>r.id==='fear_greed');
+    if(sentiment)assert.ok(sentiment.previousDate<sentiment.date&&sentiment.date<study.asOf);
+   }
+  }
+ }
+});
