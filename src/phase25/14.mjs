@@ -177,13 +177,18 @@ export function render(root,market){
  const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
  function refresh(){
   list.replaceChildren();
-  const {records,conflicts,receiptError}=readStoredIssues(localStorage);
+  const {records,conflicts,receiptError,unmatched=[]}=readStoredIssues(localStorage);
   const early=new Set(beforeCloseIssues(records));
   const issues=records.filter(r=>!early.has(r));
   if(early.size){
    const link=el(list,'a','장 마감 전 발행 '+early.size+'건 · 성과와 발행 알람 제외 · 화면 12에서 확인 →');
    link.href='#12';
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','timing');
+  }
+  if(unmatched.length){
+   const link=el(list,'a','만기 기록에 대응하는 발행 원본 확인 필요 '+unmatched.length+'건 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','unmatched');
   }
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){

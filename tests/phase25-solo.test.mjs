@@ -3206,3 +3206,52 @@ test('earlier and later nine-candidate samples keep distinct outcome windows and
   }
  }
 });
+
+import {bridgeStudy} from '../src/analysis/input-bridge.mjs';
+test('v3 저장본과 보강 모의의 지표 근거 및 공통 만기 일치',()=>{
+ for(const symbol of ['NDX','SPX']){
+  const periods=bridgeStudy[symbol];
+  assert.deepEqual(periods.map(p=>p.h),[20,60,120,240]);
+  for(const p of periods){
+   const [local,extra]=p.latest;
+   assert.equal(local.cases,extra.cases);
+   assert.deepEqual(Object.keys(local.evidence).sort(),trackerDefinitions.map(x=>x.id).sort());
+   assert.equal(Object.keys(local.evidence).length,47);
+   for(const v of p.latest){
+    assert.equal(new Set(v.direct).size,v.direct.length);
+    for(const id of v.direct)assert.ok(v.evidence[id]);
+   }
+   for(const v of p.common){
+    for(const key of ['n','up','hold'])assert.equal(v[key],p.common[0][key]);
+    assert.equal(v.error===null,!v.n);
+   }
+   if(p.origin==='2026-12-29'){
+    assert.equal(local.direct.length,p.h===20?5:p.h===60?3:0);
+    if(p.h<=60)assert.ok(extra.direct.length>local.direct.length);
+    else assert.equal(p.common[0].n,0);
+   }
+  }
+ }
+});
+
+test('발행 누락 만기만 별도 표시하고 원본 복구 전까지 집계하지 않음',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const r={...record,model:models.trend};
+ const save=items=>m.set(receiptArchive,JSON.stringify(items));
+ const read=()=>readStoredIssues(store);
+ const run=()=>settleIssues(store,read().records,new Map([['NDX',rows]]),new Date('2026-06-01'));
+ save([r]);
+ assert.equal(run().length,1);
+ const raw=m.get(receiptArchive+'.maturity');
+ save([]);
+ const {symbol,model,date,horizon,created}=r;
+ assert.deepEqual(read().unmatched,[{symbol,model,date,horizon,created}]);
+ assert.equal(run().length,0);
+ save([{...r,created:date+'T23:00:00.000Z'}]);
+ assert.equal(read().conflicts.length,1);
+ assert.equal(read().unmatched,undefined);
+ save([r]);
+ assert.equal(read().unmatched,undefined);
+ assert.equal(run().length,1);
+ assert.equal(m.get(receiptArchive+'.maturity'),raw);
+});

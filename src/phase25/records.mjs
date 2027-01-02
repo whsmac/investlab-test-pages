@@ -209,7 +209,16 @@ export function readStoredIssues(store){
    records.push(r);
   }
  }
- return {...parsed,records,conflicts,legacyReceipts};
+ // Missing issues cannot be reconstructed from the outcome alone.
+ const known=new Set(parsed.records.map(issueGroup)),unmatched=[];
+ for(const [group,dates] of times){
+  if(known.has(group))continue;
+  const [symbol,model,date,horizon]=JSON.parse(group);
+  if(!['NDX','SPX'].includes(symbol)||!Object.values(models).includes(model)||
+     typeof date!=='string'||!validDay(date)||!horizons.includes(horizon))continue;
+  for(const created of dates)unmatched.push({symbol,model,date,horizon,created});
+ }
+ return {...parsed,records,conflicts,legacyReceipts,...(unmatched.length?{unmatched}:{})};
 }
 
 // JSON object key order can change on backup. Preserve array order, since

@@ -54,7 +54,7 @@ export function render(root,market){
  // while reading model and horizon from the live selection on every redraw.
  const selection=market;
  market=Object.assign(Object.create(selection),{indices:closed});
- const {records,rejected,duplicates,conflicts,receiptError,legacyReceipts}=readStoredIssues(localStorage);
+ const {records,rejected,duplicates,conflicts,receiptError,legacyReceipts,unmatched=[]}=readStoredIssues(localStorage);
  const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
  sessionStorage.removeItem('phase25.issueDate');
@@ -73,6 +73,13 @@ export function render(root,market){
  try{
   const focus=sessionStorage.getItem('phase25.maturityFocus');
   sessionStorage.removeItem('phase25.maturityFocus');
+  if(unmatched.length){
+   const log=fold(root,'발행 원본과 연결되지 않은 만기 기록 '+unmatched.length+'건');
+   calendar.before(log);
+   el(log,'small','성과 집계 제외 · 백업에서 같은 발행 시각의 원본을 확인하세요. 만기값으로 발행 내역을 복원하지 않습니다.');
+   for(const r of unmatched)el(log,'small',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · 기준일 '+r.date+' · 발행 '+r.created);
+   if(focus==='unmatched'){log.open=true;requestAnimationFrame(()=>log.scrollIntoView({block:'center'}));}
+  }
   const list=settleIssues(localStorage,all,market.indices);
   const conflictsByPath=pathConflicts(list);
   for(const v of list)firstReceipts.set(v.record,v);

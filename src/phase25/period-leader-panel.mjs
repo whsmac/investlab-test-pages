@@ -1,3 +1,4 @@
+import {bridgeStudy} from '../analysis/input-bridge.mjs';
 import {splitNine} from '../analysis/split-nine.mjs';
 import {pairedDepth} from '../analysis/paired-depth.mjs';
 import {sparseStudy} from '../analysis/sparse-audit.mjs';
@@ -31,7 +32,7 @@ import {dipLabel,dipLimit} from './leader-dip.mjs';
 import {archiveLeaders} from '../analysis/archive-leaders.mjs';
 import {leaderReplay} from '../analysis/leader-replay.mjs';
 import {study} from '../analysis/forecast-study.mjs';
-import {trackerDefinitions} from './tracker-model.mjs';
+import {trackerDefinitions,minimumComparisons} from './tracker-model.mjs';
 import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from '../market/phase15-gpu-offer-local-history.mjs';
 import {leaderPreview,saveLeaders} from './period-leaders.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
@@ -831,6 +832,35 @@ function showWeights(host,symbol,h){
  }
 }
 
+function showBridge(host,symbol,h){
+ const p=bridgeStudy[symbol]?.find(v=>v.h===h&&v.origin===study.asOf);
+ if(!p)return;
+ const [local,extra]=p.latest;
+ const box=fold(host,'v3 발행용 입력 '+local.direct.length+'종 · 보관 자료로 재현한 입력 대조');
+ el(box,'small',p.origin+' 저장본 기준 · 720거래일 사후 모의 · 실제 발행·기본 순위 제외 · 종가 유지와 항상 상승 기준');
+ const labels=['1.5 발행용 자료','같은 지수 구간에 보관 자료 적용','지수 이력도 1990년부터 사용'];
+ for(const [i,v] of p.latest.entries()){
+  const g=p.totals[i],c=p.common[i];
+  const line=fold(box,labels[i]+' · '+(v.direct.length?'직접 '+v.direct.length+'종':'산출 보류')+' · 사례 '+v.cases+'건');
+  el(line,'p','과거 산출 '+g.n+'/'+p.scheduled+'건 · 누적 직접 '+g.direct.length+'종');
+  if(g.n)el(line,'small','방향 적중 '+g.hits+' 대 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% 대 '+g.hold+'%');
+  if(c.n)el(line,'p','세 조건의 공통 만기 '+c.n+'건 · 적중 '+c.hits+' 대 '+c.up+'건 · 오차율 '+c.error+'% 대 '+c.hold+'%');
+  else el(line,'small','공통 만기 없음 · 조건 간 성과 비교 보류');
+ }
+ const delta=extra.direct.filter(id=>!local.direct.includes(id));
+ const lost=trackerDefinitions.filter(x=>local.direct.includes(x.id)&&!extra.direct.includes(x.id));
+ if(local.cases<minimumComparisons(local.cases))el(box,'small','지표별 비교 최소 '+minimumComparisons(local.cases)+'건 미달 · 지수 이력 확대 전 산출 보류');
+ else el(box,'small','동일 사례에서 추가 사용 '+delta.length+'종 · 제외 '+lost.length+'종 '+lost.map(x=>x.label).join(', ')+' · 비교 이력과 발표 시점 검증 전에는 발행 자료에 자동 반영하지 않습니다.');
+ const roles=fold(box,'47개 지표별 근거 · 발행용 / 지표 보강 / 장기 이력');
+ for(const {id,label} of trackerDefinitions){
+  const row=fold(roles,label+' · '+p.latest.map(v=>v.direct.includes(id)?'직접':!v.direct.length?'보류':v===local?v.evidence[id].role:v.evidence[id]?'참고':'보류').join(' / '));
+  for(const [i,v] of p.latest.entries()){
+   const reason=i?v.evidence[id]??(id==='usdkrw'?'연준 H.10 DEXKOUS 동일 출처 관측 쌍 부족 · 다른 출처 환율 미연결':archiveRequirement(id)):v.evidence[id].text;
+   el(row,'small',labels[i]+' · '+reason);
+  }
+ }
+}
+
 function showSplitNine(host,symbol,h){
  const {periods}=splitNine[symbol].find(x=>x.h===h);
  const [before,after]=periods;
@@ -932,6 +962,7 @@ function showWidth(panel,symbol,h,baseWidth){
  el(box,'small','사례 수 부족 '+w.caseShort+'건 · 비교 지표 또는 독립 지표군 부족 '+w.inputShort+'건 · 전체 이력으로 추가 산출 '+w.restored.n+'건 · 남은 보류 '+w.unresolved+'건');
  if(w.common.n)el(box,'p','같은 만기 '+w.common.n+'건의 오차율 · 고정 길이 '+w.common.error+'% / 전체 이력 '+w.extended.error+'%');
  showOffsetStudy(box,symbol,h);
+ showBridge(box,symbol,h);
  showSplitNine(box,symbol,h);
  showPairedDepth(box,symbol,h);
  const roles=fold(box,'고정 길이에서 누적 직접 입력 '+Object.keys(g.direct).length+'/47종');

@@ -1,3 +1,4 @@
+import {inputBridge} from './phase25-input-bridge.mjs';
 import {sparseAudit} from './phase25-sparse-audit.mjs';
 import {caseReuse} from './phase25-case-reuse.mjs';
 import {commonCalendar,shiftedCalendars} from './phase25-common-calendar.mjs';
@@ -110,7 +111,8 @@ const shift=Number(process.argv[5]??0);
 const annual=process.argv[4]==='--annual-depth';
 const sparse=process.argv[4]==='--sparse-audit';
 const paired=process.argv[4]==='--paired-depth';
-const scaled=split||sparse||paired||annual||process.argv[4]==='--history-width';
+const bridge=process.argv[4]==='--input-bridge';
+const scaled=bridge||split||sparse||paired||annual||process.argv[4]==='--history-width';
 const pastCnn=scaled?earlyCnn(process.argv[3],[...extended.SPX.keys()]):null;
 if(pastCnn)readers.set('cnn_fear_greed',day=>pastCnn.pairs.get(day)??cnn.pairs.get(day));
 if(scaled||consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
@@ -150,6 +152,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(scaled){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  if(bridge){
+   report[symbol]=horizons.map(h=>inputBridge(symbol,recent,full,items,h,run));
+   continue;
+  }
   if(split){
    report[symbol]=horizons.map(h=>{
     const periods=[2400,0].map(offset=>{
@@ -403,6 +409,7 @@ if(outlook){
  p.trail=terms[i].slice(0,-1);
 }`);
 }
+else if(bridge)console.log('export const bridgeStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(split)console.log('export const splitNine='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(sparse||paired)console.log('export const '+(sparse?'sparseStudy':'pairedDepth')+'='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(annual)console.log('export const annualDepth='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
