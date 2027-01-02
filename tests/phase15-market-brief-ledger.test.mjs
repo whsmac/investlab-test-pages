@@ -17,6 +17,17 @@ test('summary single graph and actual comparable endpoints across six selections
   assert.match(html,/<details class="tracker-details summary-evidence">/);
  }
 });
+test('market and policy highlights survive recent semiconductor headlines; larger chart overrides shared compact CSS',()=>{
+ const dates=['2026-11-30','2026-12-30'];
+ const pair=compareIndices(model(dates,[100,110]),model(dates,[100,90]));
+ const html=marketBrief(pair,null,'1m',[{date:'2026-12-29',to:'hbm',title:'HBM'},{date:'2026-12-28',to:'inventory',title:'재고'},{date:'2026-12-27',to:'chips',title:'가격'},{date:'2026-12-20',to:'close',title:'시장'},{date:'2026-12-09',to:'fed',title:'FOMC'}]);
+ const preview=html.split('<details')[0];
+ assert.match(preview,/시장.*FOMC.*HBM/s);assert.doesNotMatch(preview,/재고|>가격</);
+ assert.match(html.split('<details')[1],/재고/);
+ const css=readFileSync(new URL('../src/ui/phase15-overview.css',import.meta.url),'utf8');
+ assert.match(css,/summary-brief \.summary-chart-card \.mb-chart\{[^}]*max-width:540px;max-height:332px/);
+ assert.match(css,/summary-brief \.summary-chart-card \.mb-chart\{max-width:100%;max-height:none/);
+});
 test('different observation endpoints keep individually dated values rather than fabricated pair',()=>{
  const a=model(['2026-12-01','2026-12-29'],[100,120]),b=model(['2026-12-01','2026-12-30'],[100,95]);
  assert.equal(compareIndices(a,b),null);

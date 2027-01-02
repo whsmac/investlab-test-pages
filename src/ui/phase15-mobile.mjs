@@ -63,7 +63,10 @@ export function marketBrief(pair,rate,period,news=[],models=new Map()){
  }
  const events=summaryEvents(news,pair?.start,pair?.end);
  const unique=events.filter((r,i)=>i===events.findIndex(v=>v.to===r.to));
- const visible=unique.slice(0,3);
+ // Preserve the established market/policy emphasis before filling the
+ // remaining preview from the newest other topic. All events remain in details.
+ const priority=['close','fed'].map(k=>unique.find(r=>r.to===k)).filter(Boolean);
+ const visible=[...priority,...unique.filter(r=>!priority.includes(r))].slice(0,3);
  const eventHtml=visible.length?'<div class="summary-events"><h3>기간 주요 소식</h3><div class="summary-event-list">'+visible.map(r=>btn(r.to,'<time>'+safe(r.date.slice(5))+'</time><span>'+safe(r.title)+'</span>','summary-event')).join('')+'</div></div>':'';
  const detailed=events.length?'<h4>기간 주요 발표·보도</h4>'+events.map(r=>'<p>'+safe(r.date+' · '+r.title+' · '+(r.desc||''))+(r.url?' '+link(r.url,'원문'):'')+(r.text?'<small>'+safe(r.text)+'</small>':'')+'</p>').join(''):'<p>선택 기간에 연결된 별도 발표·보도 없음</p>';
  const note='<details class="tracker-details summary-evidence"><summary>기간 해석 · 주요 소식 출처 및 관측 기준</summary>'+(pair?marketFacts(pair,rate):'<p>공통 시작·종료일과 연속 이력이 일치할 때만 두 지수를 직접 비교합니다.</p>')+detailed+'</details>';
