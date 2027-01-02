@@ -1,3 +1,4 @@
+import {observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
 import {observationTiming,observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
 import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
@@ -192,6 +193,12 @@ export function render(root,market){
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
    el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
+   if(result.reboundObservation){
+    try{
+     const first=observeRebound(localStorage,result);
+     if(first)el(row,'small','이 기기 최초 확인 '+new Date(first.checked).toLocaleString('ko-KR')+' · '+first.day+' 보고 종가 '+first.close.toFixed(2)+' · '+observationTiming(first.day,first.checked));
+    }catch{el(row,'small','반등 전망 알람 저장소 확인 필요');}
+   }else if(hit&&condition.kind==='reboundDrop')el(row,'small','발행 당시 설정 또는 관측 시각 불일치 · 실제 기록 제외');
    if(result.observation){
     try{
      const first=observeFloor(localStorage,result);

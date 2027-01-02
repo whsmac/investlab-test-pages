@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
 import {historicalReaders,replayConsensus,releaseMoney,agreedAssets} from './phase25-extended-consensus.mjs';
+import {esPairs} from './phase25-tff-pairs.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
@@ -19,6 +20,11 @@ readers.set('fed_assets',agreedAssets(readers.get('fed_assets'),directions));
 const report={asOf:study.asOf,from:study.from};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
+ const scoped=new Map(readers);
+ if(symbol==='SPX'){
+  const data=JSON.parse(readFileSync(process.argv[3]+'/tff252/updates261.json','utf8'));
+  scoped.set('institutional_buying',esPairs(data.rows));
+ }
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
  report[symbol]={};
@@ -28,7 +34,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const short=recent.slice(0,-offset),base=short.at(-1),end=recent.at(h-offset-1);
    const data=new Map([...items].map(([key,v])=>[key,{...v,rows:(v.rows??[]).filter(r=>r.date<=base.date)}]));
    const f=forecast(short,'consensus',data,true,h);
-   const same=replayConsensus(short,h,readers),long=replayConsensus(full.slice(0,-offset),h,readers);
+   const same=replayConsensus(short,h,scoped),long=replayConsensus(full.slice(0,-offset),h,scoped);
    if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
    function add(group,predicted,ids){
     if(predicted==null)return;

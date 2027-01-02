@@ -8,7 +8,7 @@ import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from 
 import {btcReview} from './btc-daily.mjs';
 import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {verifiedEtfTotals,etfSessions,verifiedEtfReads} from './etf-reconciliation.mjs';
-import {cftcWeeklyUrl,cftcArchive,cftcCurrentUrl,earlierGpuOffer} from './archived-reports.mjs';
+import {esUpdatesUrl,tffSampleUrl,cftcWeeklyUrl,cftcArchive,cftcCurrentUrl,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
@@ -552,6 +552,8 @@ function referenceComparisons(id,asOf){
  if(id==='institutional_buying'){
   const source=cftcArchive.source;
   const current=cftcCurrentUrl;
+  if(asOf>'2026-12-10')reports.push({source:source+' · CFTC gpe5-46if 인용 테스트 자료',url:tffSampleUrl,
+   detail:'2026-12-01 기준 · 12-10 보관 · 자산운용사 순계약 보고값 기반 계산 ES 931,356 · NQ 82,414 · 테스트 표본 단독 입력 제외 · NQ 원본 미확인'});
   const es=riskContext.SPX.annual,nq=riskContext.NDX.annual;
   if(asOf>es.checked&&asOf>nq.checked)reports.push({
    source:source+' · 공개 보고 보관판',url:es.extra,

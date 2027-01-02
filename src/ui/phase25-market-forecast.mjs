@@ -1,3 +1,4 @@
+import {observeRebound} from '../phase25/rebound-observations.mjs';
 import {observationTiming,observeFloor} from '../phase25/alert-observations.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from '../phase25/public-news.mjs';
@@ -349,6 +350,10 @@ function marketAlerts(market,archive,settlements=[]){
   let failed=false,delayed=false;
   const hits=conditions.filter(c=>{
    const result=decide(c,market,news,new Date(),issues,settlements);
+   if(result.reboundObservation)try{
+    const first=observeRebound(localStorage,result);
+    if(first&&observationTiming(first.day,first.checked)==='지연 확인')delayed=true;
+   }catch{failed=true;}
    if(result.observation)try{
     const first=observeFloor(localStorage,result);
     if(observationTiming(first.day,first.checked)==='지연 확인')delayed=true;

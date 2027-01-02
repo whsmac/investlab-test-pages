@@ -1,3 +1,4 @@
+import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
 import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
@@ -227,6 +228,21 @@ export function render(root,market){
    el(summary,'small','발행 당시 직접 입력을 1.5 지표군 기준으로 분류합니다.');
    for(const row of usage.rows)el(summary,'p',row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
   }
+  try{
+   const seen=reboundOutcomes(records,firstReceipts,market.indices.get(ticker.value)??[],reboundObservations(localStorage));
+   if(seen.length){
+    const details=fold(area,'이 기기에서 확인한 반등 전망 추가 하락 알람 · '+seen.length+'건');
+    el(details,'small','발행 당시 설정과 일치한 조건별 첫 관측 · 미접속일 제외 · 기간 중복 가능 · 보고 종가 재현과 별도');
+    for(const g of observedSummary(seen)){
+     el(details,'strong',g.threshold+'% · '+g.timing+' · 비중복 만기 '+g.n+'건');
+     el(details,'p','발행 기준 회복 '+g.recovered+'건 · 관측 종가보다 추가 하락 '+g.belowSignal+'건 · 중복 제외 '+g.overlap+'건');
+    }
+    for(const {first:v,status,timing} of seen.reverse()){
+     el(details,'p',v.date+' 전망 · '+v.threshold+'% 기준 · '+v.day+' 보고 종가 '+fmt(v.close)+' · '+status);
+     el(details,'small',new Date(v.checked).toLocaleString('ko-KR')+' 최초 확인 · '+timing);
+    }
+   }
+  }catch{el(area,'small','반등 전망 알람 기록 확인 필요');}
   const falling=fallingOutcomes(records,firstReceipts);
   if(falling.n){
    const review=fold(area,'발행 전 20거래일 하락 · 실제 만기 '+falling.n+'건');

@@ -48,3 +48,6 @@ export function priorReview(id,asOf){
    note:'일별 순유입 보고 · 최초 게시일 미확인 · 수치 제외'};
  }
 }
+
+export const esUpdatesUrl='https://api.github.com/repos/laubonghaudoi/bubble/git/blobs/a78b7dc56ce1027629892a6e6852f479ce2571c0';
+export const tffSampleUrl='https://api.github.com/repos/y0ngha/siglens/git/blobs/fe7713faeee5512bd23a9b00fc6f01d4e2d2f1a8';

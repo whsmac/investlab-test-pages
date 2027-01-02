@@ -875,3 +875,39 @@ test('older archive windows and CFTC reference dates stay separated',()=>{
   }
  }
 });
+
+import {esPairs} from '../scripts/phase25-tff-pairs.mjs';
+import {observeRebound,reboundObservations,reboundOutcomes} from '../src/phase25/rebound-observations.mjs';
+test('SPX simulation uses adjacent ES net reports only after both PRE updates',()=>{
+ const first={date:'2026-11-24',updated:'2026-11-30T20:30:29Z',net:916550};
+ const next={date:'2026-12-01',updated:'2026-12-04T20:30:08Z',net:931356};
+ const read=esPairs([first,next]);
+ assert.equal(read('2026-12-04'),undefined);
+ assert.deepEqual(read('2026-12-07').signs,[1]);
+ assert.equal(read('2026-12-07').estimated,true);
+ assert.equal(read('2026-12-12'),undefined);
+ assert.equal(esPairs([{...first,updated:null},next])('2026-12-07'),undefined);
+ assert.equal(archiveWindow.NDX[20].periods[1].frequency.institutional_buying,undefined);
+ assert.equal(archiveWindow.SPX[20].periods[1].frequency.institutional_buying,10);
+});
+test('only observed rebound alerts at frozen thresholds survive into the maturity review',()=>{
+ const map=new Map(),store={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const r={...record,trend20:{date:'2026-02-02',close:120},reboundThresholds:[5]};
+ const prices=rows.map((v,i)=>i>1?{...v,close:95}:v);
+ const check=(day,threshold=5)=>decide({kind:'reboundDrop',symbol:'NDX',horizon:20,model:'A',threshold},
+  {indices:new Map([['NDX',prices.slice(0,day+1)]])},[],new Date(prices[day].date+'T22:00:00Z'),[r]);
+ assert.equal(check(2,4).reboundObservation,undefined);
+ for(const i of [2,3])observeRebound(store,check(i),new Date(prices[i].date+'T22:00:00Z'));
+ const seen=reboundObservations(store);
+ assert.equal(seen.length,1);
+ assert.equal(seen[0].day,prices[2].date);
+ const receipt=new Map([[r,{date:rows.at(-1).date,close:95,status:'일치'}]]);
+ const outcomes=()=>reboundOutcomes([r],receipt,prices,seen);
+ const status=()=>outcomes()[0].status;
+ assert.equal(observedSummary(outcomes())[0].belowBase,1);
+ assert.match(status(),/만기 .*하락/);
+ prices[2].close=94;
+ assert.match(status(),/변경/);
+ assert.deepEqual(observedSummary(outcomes()),[]);
+ assert.equal(observeRebound(store,check(3),new Date(rows.at(-1).date+'T17:00:00Z')),undefined);
+});

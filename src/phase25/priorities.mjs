@@ -1,3 +1,4 @@
+import {esUpdatesUrl} from './archived-reports.mjs';
 import {reboundText} from './issue-trend.mjs';
 import {breadthText} from './input-breadth.mjs';
 import {archiveWindow} from '../analysis/archive-window.mjs';
@@ -64,6 +65,11 @@ export function priorities(host,market,symbol){
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
   el(section,'p','지표 보강은 같은 지수 구간에서 보관 지표를 사용하고, 이력 보강은 1990년부터 지수 사례를 찾습니다.');
   el(section,'small','M2는 연준 H.6 M2SL의 ALFRED 재게시 보고값(2000년 1월~2026년 6월)을 발표 다음 날부터 적용한 방향 추정입니다. 수정판과 연결하지 않았습니다.');
+  if(symbol==='SPX'){
+   const note=el(section,'small','기관 수급은 CFTC ES 13874A 자산운용사 순계약의 주간 증감 방향입니다. 2023-07-11~2026-12-08 보고값을 2027-01-02 재게시판과 대조했습니다. PRE 갱신 다음 날부터 적용한 사후 추정이며 최초 공표 시각 미확인으로 실제 발행에서 제외합니다. ');
+   const link=el(note,'a','갱신 시각 출처 ↗');
+   link.href=esUpdatesUrl;link.target='_blank';link.rel='noopener noreferrer';
+  }
   for(const {id,n,frequency,breadth} of periods){
    const count=Object.keys(frequency).length;
    const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
@@ -71,7 +77,7 @@ export function priorities(host,market,symbol){
    const inputs=panel(section,'archive-'+id,title+' · 누적 지표 '+count+'/47개');
    el(inputs,'p',breadthText(breadth));
    el(inputs,'small','각 지표가 직접 쓰인 모의 표본 수 · 같은 날 모두 쓰인 수와 다를 수 있습니다.');
-   for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',def.label+' · '+frequency[def.id]+'/'+n+'건');
+   for(const def of trackerDefinitions)if(frequency[def.id])el(inputs,'p',(def.id==='institutional_buying'?'기관 수급 · ES 순계약 방향 추정':def.label)+' · '+frequency[def.id]+'/'+n+'건');
   }
   for(const [title,v] of [['같은 지수 구간',same],['지수 이력 확대 전후',depth],['장기 이력 전체 표본',long]]){
    if(!v.n)continue;

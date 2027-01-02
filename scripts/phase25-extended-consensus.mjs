@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {hostedIndexReference,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from '../src/market/phase15-index-public-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {trackerAges,minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
-import {forecast,agreement} from '../src/analysis/phase25-market-forecast.mjs';
+import {forecast,agreement,minimumCases} from '../src/analysis/phase25-market-forecast.mjs';
 
 export function prepend(past,recent,key){
  const boundary=recent[0].date;
@@ -119,7 +119,7 @@ export function replayConsensus(history,h,readers,explain=false){
  const base=history.at(-1);
  if(cases.some(c=>c.outcomeEnd>=actual[0].date||c.futurePathPct.length!==h))throw Error('비교기간 중복');
  const {groups,used,weights}=scoreDirections(new Map(),cases,base.date,true,readers);
- const ready=groups>=2&&used.length>=2;
+ const ready=cases.length>=minimumCases[h]&&groups>=2&&used.length>=2;
  const outcomes=cases.map(c=>c.futurePathPct.at(-1));
  const predicted=ready?base.close*(1+weightedMedian(outcomes,weights)*agreement(outcomes,weights)/100):null;
  const held=[];

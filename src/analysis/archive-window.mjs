@@ -152,31 +152,31 @@ export const archiveWindow={
     },
     {
      "id": "archive",
-     "n": 36,
+     "n": 30,
      "frequency": {
-      "sofr": 36,
-      "fed_assets": 36,
-      "fed_treasuries": 36,
-      "bank_reserves": 36,
-      "tga": 36,
-      "m2": 32,
-      "us2y": 36,
-      "us10y": 36,
-      "usdkrw": 36,
-      "wti": 36,
-      "btc": 36,
-      "nasdaq100_futures": 35,
-      "sp500": 36,
-      "dow": 36,
-      "nasdaq": 36,
-      "nasdaq100": 36,
-      "sox": 36,
-      "hy_spread": 36,
-      "vix": 36,
-      "fear_greed": 36,
-      "margin_debt": 36,
-      "ppi_headline": 29,
-      "ppi_core": 29,
+      "sofr": 30,
+      "fed_assets": 30,
+      "fed_treasuries": 30,
+      "bank_reserves": 30,
+      "tga": 30,
+      "m2": 26,
+      "us2y": 30,
+      "us10y": 30,
+      "usdkrw": 30,
+      "wti": 30,
+      "btc": 30,
+      "nasdaq100_futures": 30,
+      "sp500": 30,
+      "dow": 30,
+      "nasdaq": 30,
+      "nasdaq100": 30,
+      "sox": 30,
+      "hy_spread": 30,
+      "vix": 30,
+      "fear_greed": 30,
+      "margin_debt": 30,
+      "ppi_headline": 27,
+      "ppi_core": 27,
       "pce_headline": 23,
       "pce_core": 23,
       "cpi_headline": 12,
@@ -185,10 +185,10 @@ export const archiveWindow={
       "btc_etf": 9
      },
      "breadth": {
-      "n": 36,
+      "n": 30,
       "inputs": [
        21,
-       25,
+       25.5,
        28
       ],
       "groups": [
@@ -278,35 +278,35 @@ export const archiveWindow={
    },
    "depth": {
     "h": 20,
-    "n": 36,
-    "hold": 3.7211,
+    "n": 30,
+    "hold": 3.4544,
     "scores": [
      {
       "id": "archive",
-      "hits": 26,
-      "error": 3.5864
+      "hits": 21,
+      "error": 3.3436
      },
      {
       "id": "extended",
-      "hits": 23,
-      "error": 3.6165
+      "hits": 19,
+      "error": 3.3583
      }
     ],
-    "up": 25,
+    "up": 21,
     "declines": {
      "h": 20,
-     "n": 11,
-     "hold": 4.2957,
+     "n": 9,
+     "hold": 3.497,
      "scores": [
       {
        "id": "archive",
-       "hits": 3,
-       "error": 5.1365
+       "hits": 2,
+       "error": 4.4437
       },
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.9292
+       "error": 4.2172
       }
      ]
     }
@@ -1327,44 +1327,45 @@ export const archiveWindow={
     },
     {
      "id": "archive",
-     "n": 36,
+     "n": 30,
      "frequency": {
-      "sofr": 36,
-      "fed_assets": 36,
-      "fed_treasuries": 36,
-      "bank_reserves": 36,
-      "tga": 36,
-      "m2": 32,
-      "us2y": 36,
-      "us10y": 36,
-      "usdkrw": 36,
-      "wti": 36,
-      "btc": 36,
-      "sp500": 36,
-      "dow": 36,
-      "nasdaq": 36,
-      "nasdaq100": 36,
-      "sox": 36,
-      "hy_spread": 36,
-      "vix": 36,
-      "fear_greed": 36,
-      "margin_debt": 36,
-      "nasdaq100_futures": 35,
-      "ppi_headline": 29,
-      "ppi_core": 29,
+      "sofr": 30,
+      "fed_assets": 30,
+      "fed_treasuries": 30,
+      "bank_reserves": 30,
+      "tga": 30,
+      "m2": 26,
+      "us2y": 30,
+      "us10y": 30,
+      "usdkrw": 30,
+      "wti": 30,
+      "btc": 30,
+      "nasdaq100_futures": 30,
+      "sp500": 30,
+      "dow": 30,
+      "nasdaq": 30,
+      "nasdaq100": 30,
+      "sox": 30,
+      "hy_spread": 30,
+      "vix": 30,
+      "fear_greed": 30,
+      "margin_debt": 30,
+      "ppi_headline": 27,
+      "ppi_core": 27,
       "pce_headline": 24,
       "pce_core": 24,
       "cpi_headline": 12,
       "cpi_core": 12,
+      "institutional_buying": 10,
       "fed_target_range": 1,
       "btc_etf": 10
      },
      "breadth": {
-      "n": 36,
+      "n": 30,
       "inputs": [
-       20,
-       25,
-       28
+       21,
+       26,
+       29
       ],
       "groups": [
        5,
@@ -1429,7 +1430,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6553
+      "error": 2.6574
      }
     ],
     "up": 18,
@@ -1446,42 +1447,42 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0454
+       "error": 3.0513
       }
      ]
     }
    },
    "depth": {
     "h": 20,
-    "n": 36,
-    "hold": 2.7342,
+    "n": 30,
+    "hold": 2.6715,
     "scores": [
      {
       "id": "archive",
-      "hits": 17,
-      "error": 2.7094
+      "hits": 15,
+      "error": 2.6574
      },
      {
       "id": "extended",
-      "hits": 23,
-      "error": 2.7214
+      "hits": 18,
+      "error": 2.6918
      }
     ],
-    "up": 23,
+    "up": 18,
     "declines": {
      "h": 20,
-     "n": 13,
-     "hold": 2.367,
+     "n": 12,
+     "hold": 2.5202,
      "scores": [
       {
        "id": "archive",
        "hits": 3,
-       "error": 2.8528
+       "error": 3.0513
       },
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.7807
+       "error": 2.9308
       }
      ]
     }
