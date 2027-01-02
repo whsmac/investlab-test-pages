@@ -442,6 +442,11 @@ export function render(root,market){
    if(over.lost)el(detail,'small','방향 적중 · 변동폭 과대 예측 · 최초 만기 종가 기준 종가 유지 대비 초과 오차 '+over.excess.toFixed(3)+'%p');
    if(r.interim){
     const path=r.interim;
+    if(path.belowDays!==undefined){
+     const describe=v=>'기준 미만 '+v.belowDays+'거래일'+(v.firstRecovery?' · 첫 회복 '+v.firstRecovery:'')+(v.firstRelapse?' · 첫 재하회 '+v.firstRelapse:'');
+     el(detail,'small','만기 전 최초 대조 · '+describe(path));
+     if(r.changedInterim&&describe(r.changedInterim)!==describe(path))el(detail,'small','현재 보고 종가 · '+describe(r.changedInterim));
+    }
     if(path.firstBelow!==undefined)el(detail,'small',path.firstBelow?
      '최초 대조 · 만기 전 첫 기준가 하회 '+path.firstBelow+' · '+(r.close>=r.record.values[0]?'만기 기준 회복':'만기 기준 미만'):
      '최초 대조 · 만기 전 기준가 하회 없음');

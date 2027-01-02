@@ -1,3 +1,4 @@
+import {baselinePath} from './leader-dip.mjs';
 import {inputDepth} from './input-depth.mjs';
 import {weightWarning,caseWeights} from './weighted-cases.mjs';
 import {freezeBlockRank} from './block-rank.mjs';
@@ -488,11 +489,18 @@ function interimErrors(r,points){
   hold+=100*Math.abs(r.values[0]/v.close-1);
   if(Math.abs(v.error)>Math.abs(worst.error))worst=v;
  }
- return {n:path.length,firstBelow:path.find(v=>v.close<r.values[0])?.date??null,
+ return {n:path.length,...baselinePath(r.values[0],path),
   error:total/path.length,hold:hold/path.length,
   date:worst.date,close:worst.close,predicted:worst.predicted};
 }
 function validInterim(r,v){
+ if(v&&v.belowDays!==undefined){
+  if(!Number.isInteger(v.belowDays)||v.belowDays<0||v.belowDays>r.horizon-1||
+     (v.belowDays===0?v.firstBelow!==null:!validDay(v.firstBelow)))return false;
+  const end=maturityDay(r);
+  if(v.firstRecovery!==null&&!(v.firstBelow&&validDay(v.firstRecovery)&&v.firstRecovery>v.firstBelow&&v.firstRecovery<end))return false;
+  if(v.firstRelapse!==null&&!(v.firstRecovery&&validDay(v.firstRelapse)&&v.firstRelapse>v.firstRecovery&&v.firstRelapse<end&&v.belowDays>=2))return false;
+ }
  return v&&(v.firstBelow==null||validDay(v.firstBelow)&&v.firstBelow>r.date&&v.firstBelow<maturityDay(r))&&v.n===r.horizon-1&&price(v.close)&&price(v.predicted)&&
   validDay(v.date)&&v.date>r.date&&v.date<maturityDay(r)&&
   [v.error,v.hold].every(x=>Number.isFinite(x)&&x>=0);

@@ -1,3 +1,4 @@
+import {baselinePath} from '../src/phase25/leader-dip.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {minimumCases} from '../src/analysis/forecast-periods.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -33,7 +34,7 @@ export function commonCalendar(rows,symbol,replay,span=5760){
     if(x.id!==index)evidence.push({id:x.id,date:x.date,source:x.source,estimated:x.estimated,published:x.published});
    }
    for(const x of r.held)if(x.date&&ids.has(x.id)&&!direct.has(x.id))reference.add(x.id);
-   return {date,base,predicted:r.predicted,direct,reference,evidence,
+   return {date,base,predicted:r.predicted,direct,reference,evidence,path:baselinePath(base,rows.slice(origin+1,end)),
     short:r.held.filter(x=>x.date&&!direct.has(x.id)&&ids.has(x.id)&&x.comparable<r.minimum)
      .map(x=>({id:x.id,date:x.date,source:x.source,estimated:x.estimated,published:x.published,comparable:x.comparable,minimum:r.minimum}))};
   });
@@ -43,7 +44,7 @@ export function commonCalendar(rows,symbol,replay,span=5760){
    skipped.push({date,missing});
    continue;
   }
-  const firstBelow=rows.slice(end-239,end).find(r=>r.close<points.at(-1).base)?.date??null;
+  const {firstBelow}=points.at(-1).path;
   windows.push({date,close,points,firstBelow});
  }
  const summarize=(h,j,sample)=>{
@@ -74,9 +75,13 @@ export function commonCalendar(rows,symbol,replay,span=5760){
   const extra=cases.filter(c=>!windows.some(v=>v.date===c.date)).map(c=>{
    const p=available.find(v=>v.date===c.date).points[j];
    return {...c,inputs:[{id:index,date:p.date,source:'1.5 및 보관 지수 종가',estimated:false},...p.evidence],
-    reference:[...p.reference]};
+    reference:[...p.reference],short:p.short};
   });
-  return {h,n,hits,up,falls,fallHits,error,hold,direct,reference,extra};
+  const paths=available.filter(v=>v.points[j]).map(({points,date,close})=>{
+   const p=points[j];
+   return {from:p.date,date,...p.path,declined:close<p.base};
+  });
+  return {h,n,hits,up,falls,fallHits,error,hold,direct,reference,extra,paths};
  });
  // Fixed annual baseline for later estimates of the same closing level.
  // Retain every origin, including false warnings and unremarkable years.

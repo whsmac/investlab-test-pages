@@ -125,6 +125,18 @@ function showIndependent(panel,study){
   const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
   el(term,'p','항상 상승 '+p.up+'건 · 종가 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
   el(term,'small','공통 평가에서 빠진 만기 '+p.extra.length+'건 · 해당 기간 산출 보류 '+(study.scheduled-p.n)+'건');
+  const dips=p.paths.filter(v=>v.firstBelow);
+  const recovered=dips.filter(v=>v.firstRecovery);
+  const relapsed=recovered.filter(v=>v.firstRelapse);
+  const path=fold(term,'만기 전 기준가 하회 '+dips.length+'건 · 회복 '+recovered.length+'건 · 재하회 '+relapsed.length+'건');
+  el(path,'small','발행 기준가로 비교 · 만기일 제외 · 재하회 후 만기에도 기준 미만 '+relapsed.filter(v=>v.declined).length+'건');
+  path.ontoggle=()=>{
+   if(!path.open||path.querySelector('p'))return;
+   for(const v of [...p.paths].reverse()){
+    el(path,'p',v.from+' → '+v.date+' · 기준 미만 '+v.belowDays+'거래일 · 만기 '+(v.declined?'기준 미만':'기준 이상'));
+    if(v.firstBelow)el(path,'small','첫 하회 '+v.firstBelow+(v.firstRecovery?' · 첫 회복 '+v.firstRecovery:' · 만기 전 회복 없음')+(v.firstRelapse?' · 첫 재하회 '+v.firstRelapse:''));
+   }
+  };
   for(const v of p.extra){
    const row=fold(term,v.from+' → '+v.date+' · '+(v.hit?'적중':'미적중')+' · 오차 '+v.error+'% / 유지 '+v.hold+'%');
    row.ontoggle=()=>{
@@ -134,7 +146,13 @@ function showIndependent(panel,study){
     for(const {id,label} of trackerDefinitions){
      const x=direct.get(id);
      if(x)el(row,'p',label+' · 직접 · '+x.source+' · '+x.date+' 관측'+(x.published?' · '+x.published+' 사용 기준':'')+' · '+(x.estimated?'추정':'보고'));
-     else el(row,'small',label+(v.reference.includes(id)?' · 참고 · 같은 자료의 비교 수 부족':' · 보류 · 당시 사용 가능한 관측 쌍 없음'));
+     else{
+      const s=v.short.find(x=>x.id===id);
+      if(s){
+       el(row,'p',label+' · 참고 · 비교 '+s.comparable+'건 / 필요 '+s.minimum+'건');
+       el(row,'small',s.source+' · '+s.date+' 관측'+(s.published?' · '+s.published+' 사용 기준':'')+' · '+(s.estimated?'추정':'보고'));
+      }else el(row,'small',label+' · 보류 · 당시 비교 가능한 관측 쌍 없음 · '+archiveRequirement(id));
+     }
     }
    };
   }

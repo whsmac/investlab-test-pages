@@ -27,3 +27,17 @@ export function recoveryPath(base,points){
  if(index<0)return {first};
  return {first,recovered:points[index].date,sessions:index-start};
 }
+
+// Unlike the 5% leader alert, compare every intermediate close with the
+// original issue price. The caller excludes both the base and the maturity.
+export function baselinePath(base,points){
+ let firstBelow=null,firstRecovery=null,firstRelapse=null,belowDays=0;
+ for(const {date,close} of points){
+  if(close<base){
+   belowDays++;
+   firstBelow??=date;
+   if(firstRecovery)firstRelapse??=date;
+  }else if(firstBelow)firstRecovery??=date;
+ }
+ return {firstBelow,firstRecovery,firstRelapse,belowDays};
+}

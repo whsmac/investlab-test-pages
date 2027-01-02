@@ -217,6 +217,9 @@ export function render(root,market){
   }
   const changedPaths=settlements.filter(r=>r.changedInterim);
   if(changedPaths.length){
+   const revised=changedPaths.filter(({interim:a,changedInterim:b})=>a.belowDays!==undefined&&
+    (a.firstRecovery!==b.firstRecovery||a.firstRelapse!==b.firstRelapse||a.belowDays!==b.belowDays));
+   if(revised.length)el(list,'small','기준 미만 일수 또는 회복·재하회 기록 변경 '+revised.length+'건 · 최초 대조 유지');
    const moved=changedPaths.filter(v=>v.interim.firstBelow!==undefined&&v.interim.firstBelow!==v.changedInterim.firstBelow);
    if(moved.length)el(list,'small','보고 종가 재대조 · 첫 기준가 하회일 변경 '+moved.length+'건 · 최초 기록 유지');
    const link=el(list,'a','중간 경로 대조값 변경 '+changedPaths.length+'건 · 화면 12에서 확인 →');

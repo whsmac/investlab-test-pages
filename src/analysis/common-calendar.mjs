@@ -3918,7 +3918,8 @@ export const commonStudy={
         "published": "1993-07-14"
        }
       ],
-      "reference": []
+      "reference": [],
+      "short": []
      },
      {
       "from": "1994-06-28",
@@ -3992,6 +3993,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1994-06-28",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 11
+       }
       ]
      },
      {
@@ -4046,6 +4057,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1995-06-09",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 13
+       }
       ]
      },
      {
@@ -4108,6 +4129,34 @@ export const commonStudy={
        "sox",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1996-05-21",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1996-04-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1996-05-14",
+        "comparable": 9,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_core",
+        "date": "1996-04-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1996-05-14",
+        "comparable": 9,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4166,6 +4215,50 @@ export const commonStudy={
        "sox",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-03-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1997-05-02",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "sox",
+        "date": "1997-05-02",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1997-03-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1997-04-15",
+        "comparable": 10,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_core",
+        "date": "1997-03-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1997-04-15",
+        "comparable": 10,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4241,6 +4334,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-02-28",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-04-16",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4322,6 +4433,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-01-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-03-30",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4383,6 +4512,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-01-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-03-10",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 11,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4469,6 +4616,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2001-02-22",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-02-22",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2001-02-21",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2000-12-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-02-01",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2000-12-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-02-01",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2001-01-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-02-15",
+        "comparable": 3,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4541,6 +4749,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2002-02-11",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-02-11",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 11,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-02-08",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-12-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-01-31",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-12-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-01-31",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2001-12-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-01-10",
+        "comparable": 3,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -4621,7 +4890,394 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2003-01-24",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2003-01-24",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2003-01-23",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-11-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-12-23",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-11-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-12-23",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2002-12-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2003-01-16",
+        "comparable": 2,
+        "minimum": 15
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1993-07-16",
+      "date": "1993-08-13",
+      "firstBelow": "1993-07-19",
+      "firstRecovery": "1993-07-20",
+      "firstRelapse": "1993-07-22",
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "1994-06-28",
+      "date": "1994-07-27",
+      "firstBelow": "1994-06-30",
+      "firstRecovery": "1994-07-13",
+      "firstRelapse": "1994-07-20",
+      "belowDays": 9,
+      "declined": true
+     },
+     {
+      "from": "1995-06-09",
+      "date": "1995-07-10",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1996-05-21",
+      "date": "1996-06-19",
+      "firstBelow": "1996-05-28",
+      "firstRecovery": "1996-05-31",
+      "firstRelapse": "1996-06-06",
+      "belowDays": 7,
+      "declined": true
+     },
+     {
+      "from": "1997-05-02",
+      "date": "1997-06-02",
+      "firstBelow": "1997-05-07",
+      "firstRecovery": "1997-05-08",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "1998-04-16",
+      "date": "1998-05-14",
+      "firstBelow": "1998-04-27",
+      "firstRecovery": "1998-04-29",
+      "firstRelapse": "1998-05-07",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "1999-03-30",
+      "date": "1999-04-28",
+      "firstBelow": "1999-03-31",
+      "firstRecovery": "1999-04-01",
+      "firstRelapse": "1999-04-14",
+      "belowDays": 6,
+      "declined": false
+     },
+     {
+      "from": "2000-03-10",
+      "date": "2000-04-07",
+      "firstBelow": "2000-03-13",
+      "firstRecovery": "2000-03-22",
+      "firstRelapse": "2000-03-28",
+      "belowDays": 15,
+      "declined": true
+     },
+     {
+      "from": "2001-02-22",
+      "date": "2001-03-22",
+      "firstBelow": "2001-02-27",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 17,
+      "declined": true
+     },
+     {
+      "from": "2002-02-11",
+      "date": "2002-03-12",
+      "firstBelow": "2002-02-12",
+      "firstRecovery": "2002-02-13",
+      "firstRelapse": "2002-02-14",
+      "belowDays": 12,
+      "declined": false
+     },
+     {
+      "from": "2003-01-24",
+      "date": "2003-02-24",
+      "firstBelow": "2003-01-27",
+      "firstRecovery": "2003-01-28",
+      "firstRelapse": "2003-01-30",
+      "belowDays": 13,
+      "declined": true
+     },
+     {
+      "from": "2004-01-07",
+      "date": "2004-02-05",
+      "firstBelow": "2004-01-28",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 6,
+      "declined": true
+     },
+     {
+      "from": "2004-12-20",
+      "date": "2005-01-19",
+      "firstBelow": "2005-01-04",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 10,
+      "declined": true
+     },
+     {
+      "from": "2005-12-01",
+      "date": "2005-12-30",
+      "firstBelow": "2005-12-05",
+      "firstRecovery": "2005-12-13",
+      "firstRelapse": "2005-12-14",
+      "belowDays": 17,
+      "declined": true
+     },
+     {
+      "from": "2006-11-14",
+      "date": "2006-12-13",
+      "firstBelow": "2006-11-27",
+      "firstRecovery": "2006-11-29",
+      "firstRelapse": "2006-12-01",
+      "belowDays": 6,
+      "declined": true
+     },
+     {
+      "from": "2007-10-30",
+      "date": "2007-11-28",
+      "firstBelow": "2007-11-01",
+      "firstRecovery": "2007-11-02",
+      "firstRelapse": "2007-11-05",
+      "belowDays": 16,
+      "declined": true
+     },
+     {
+      "from": "2008-10-13",
+      "date": "2008-11-10",
+      "firstBelow": "2008-10-14",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 19,
+      "declined": true
+     },
+     {
+      "from": "2009-09-25",
+      "date": "2009-10-23",
+      "firstBelow": "2009-10-01",
+      "firstRecovery": "2009-10-06",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2010-09-09",
+      "date": "2010-10-07",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2011-08-22",
+      "date": "2011-09-20",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2012-08-03",
+      "date": "2012-08-31",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2013-07-22",
+      "date": "2013-08-19",
+      "firstBelow": "2013-07-23",
+      "firstRecovery": "2013-07-25",
+      "firstRelapse": null,
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "2014-07-03",
+      "date": "2014-08-01",
+      "firstBelow": "2014-07-07",
+      "firstRecovery": "2014-07-14",
+      "firstRelapse": "2014-07-15",
+      "belowDays": 8,
+      "declined": true
+     },
+     {
+      "from": "2015-06-17",
+      "date": "2015-07-16",
+      "firstBelow": "2015-06-29",
+      "firstRecovery": "2015-07-13",
+      "firstRelapse": null,
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2016-05-31",
+      "date": "2016-06-28",
+      "firstBelow": "2016-06-01",
+      "firstRecovery": "2016-06-02",
+      "firstRelapse": "2016-06-03",
+      "belowDays": 18,
+      "declined": true
+     },
+     {
+      "from": "2017-05-12",
+      "date": "2017-06-12",
+      "firstBelow": "2017-05-17",
+      "firstRecovery": "2017-05-22",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2018-04-26",
+      "date": "2018-05-24",
+      "firstBelow": "2018-04-30",
+      "firstRecovery": "2018-05-01",
+      "firstRelapse": "2018-05-02",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2019-04-10",
+      "date": "2019-05-09",
+      "firstBelow": "2019-04-11",
+      "firstRecovery": "2019-04-12",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": true
+     },
+     {
+      "from": "2020-03-24",
+      "date": "2020-04-22",
+      "firstBelow": "2020-03-25",
+      "firstRecovery": "2020-03-26",
+      "firstRelapse": "2020-04-01",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2021-03-08",
+      "date": "2021-04-06",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2022-02-16",
+      "date": "2022-03-17",
+      "firstBelow": "2022-02-17",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 19,
+      "declined": true
+     },
+     {
+      "from": "2023-02-01",
+      "date": "2023-03-02",
+      "firstBelow": "2023-02-10",
+      "firstRecovery": "2023-02-13",
+      "firstRelapse": "2023-02-17",
+      "belowDays": 9,
+      "declined": true
+     },
+     {
+      "from": "2024-01-17",
+      "date": "2024-02-14",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2024-12-30",
+      "date": "2025-01-30",
+      "firstBelow": "2024-12-31",
+      "firstRecovery": "2025-01-03",
+      "firstRelapse": "2025-01-07",
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2025-12-15",
+      "date": "2026-01-14",
+      "firstBelow": "2025-12-17",
+      "firstRecovery": "2025-12-19",
+      "firstRelapse": null,
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "2026-11-30",
+      "date": "2026-12-29",
+      "firstBelow": "2026-12-04",
+      "firstRecovery": "2026-12-17",
+      "firstRelapse": null,
+      "belowDays": 9,
+      "declined": false
      }
     ]
    },
@@ -4749,6 +5405,34 @@ export const commonStudy={
        "dow",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "dow",
+        "date": "1994-05-02",
+        "source": "DJI",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1994-03-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1994-04-13",
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_core",
+        "date": "1994-03-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1994-04-13",
+        "comparable": 4,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -4803,6 +5487,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1995-04-12",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -4857,6 +5551,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1996-03-25",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -4918,6 +5622,24 @@ export const commonStudy={
       "reference": [
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "hy_spread",
+        "date": "1997-03-06",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1997-03-06",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -4974,6 +5696,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-02-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1998-02-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5049,6 +5797,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-02-01",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5110,6 +5876,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 11
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-01-12",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 11
+       }
       ]
      },
      {
@@ -5196,6 +5980,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-10-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 11
+       },
+       {
+        "id": "wti",
+        "date": "2000-12-22",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-12-22",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 11
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2000-12-21",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "pce_headline",
+        "date": "2000-10-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2000-11-30",
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "pce_core",
+        "date": "2000-10-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2000-11-30",
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "m2",
+        "date": "2000-11-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2000-12-14",
+        "comparable": 2,
+        "minimum": 11
+       }
       ]
      },
      {
@@ -5268,6 +6113,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-10-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 13
+       },
+       {
+        "id": "wti",
+        "date": "2001-12-12",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 13
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-12-12",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 13
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2001-12-11",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 13
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-10-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-12-03",
+        "comparable": 2,
+        "minimum": 13
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-10-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-12-03",
+        "comparable": 2,
+        "minimum": 13
+       },
+       {
+        "id": "m2",
+        "date": "2001-10-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-11-15",
+        "comparable": 3,
+        "minimum": 13
+       }
       ]
      },
      {
@@ -5354,7 +6260,385 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2002-11-25",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-11-25",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-11-22",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-09-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-11-01",
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-09-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-11-01",
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2002-10-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-11-14",
+        "comparable": 6,
+        "minimum": 15
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1994-05-02",
+      "date": "1994-07-27",
+      "firstBelow": "1994-05-03",
+      "firstRecovery": "1994-06-02",
+      "firstRelapse": "1994-06-08",
+      "belowDays": 55,
+      "declined": true
+     },
+     {
+      "from": "1995-04-12",
+      "date": "1995-07-10",
+      "firstBelow": "1995-04-18",
+      "firstRecovery": "1995-04-25",
+      "firstRelapse": null,
+      "belowDays": 5,
+      "declined": false
+     },
+     {
+      "from": "1996-03-25",
+      "date": "1996-06-19",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1997-03-06",
+      "date": "1997-06-02",
+      "firstBelow": "1997-03-07",
+      "firstRecovery": "1997-03-10",
+      "firstRelapse": "1997-03-11",
+      "belowDays": 35,
+      "declined": false
+     },
+     {
+      "from": "1998-02-18",
+      "date": "1998-05-14",
+      "firstBelow": "1998-03-05",
+      "firstRecovery": "1998-03-06",
+      "firstRelapse": "1998-03-09",
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "1999-02-01",
+      "date": "1999-04-28",
+      "firstBelow": "1999-02-02",
+      "firstRecovery": "1999-03-29",
+      "firstRelapse": "1999-03-30",
+      "belowDays": 45,
+      "declined": false
+     },
+     {
+      "from": "2000-01-12",
+      "date": "2000-04-07",
+      "firstBelow": "2000-01-28",
+      "firstRecovery": "2000-01-31",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2000-12-22",
+      "date": "2001-03-22",
+      "firstBelow": "2000-12-26",
+      "firstRecovery": "2000-12-27",
+      "firstRelapse": "2000-12-29",
+      "belowDays": 37,
+      "declined": true
+     },
+     {
+      "from": "2001-12-12",
+      "date": "2002-03-12",
+      "firstBelow": "2001-12-13",
+      "firstRecovery": "2002-01-04",
+      "firstRelapse": "2002-01-07",
+      "belowDays": 58,
+      "declined": true
+     },
+     {
+      "from": "2002-11-25",
+      "date": "2003-02-24",
+      "firstBelow": "2002-11-26",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 59,
+      "declined": true
+     },
+     {
+      "from": "2003-11-07",
+      "date": "2004-02-05",
+      "firstBelow": "2003-11-10",
+      "firstRecovery": "2003-11-12",
+      "firstRelapse": "2003-11-14",
+      "belowDays": 27,
+      "declined": false
+     },
+     {
+      "from": "2004-10-22",
+      "date": "2005-01-19",
+      "firstBelow": "2004-10-25",
+      "firstRecovery": "2004-10-26",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2005-10-05",
+      "date": "2005-12-30",
+      "firstBelow": "2005-10-06",
+      "firstRecovery": "2005-10-24",
+      "firstRelapse": "2005-10-27",
+      "belowDays": 14,
+      "declined": false
+     },
+     {
+      "from": "2006-09-19",
+      "date": "2006-12-13",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2007-09-04",
+      "date": "2007-11-28",
+      "firstBelow": "2007-09-05",
+      "firstRecovery": "2007-09-18",
+      "firstRelapse": "2007-11-12",
+      "belowDays": 12,
+      "declined": false
+     },
+     {
+      "from": "2008-08-15",
+      "date": "2008-11-10",
+      "firstBelow": "2008-08-18",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 59,
+      "declined": true
+     },
+     {
+      "from": "2009-07-30",
+      "date": "2009-10-23",
+      "firstBelow": "2009-07-31",
+      "firstRecovery": "2009-08-03",
+      "firstRelapse": "2009-08-06",
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2010-07-14",
+      "date": "2010-10-07",
+      "firstBelow": "2010-07-16",
+      "firstRecovery": "2010-07-22",
+      "firstRelapse": "2010-08-11",
+      "belowDays": 21,
+      "declined": false
+     },
+     {
+      "from": "2011-06-24",
+      "date": "2011-09-20",
+      "firstBelow": "2011-08-04",
+      "firstRecovery": "2011-08-29",
+      "firstRelapse": "2011-09-02",
+      "belowDays": 22,
+      "declined": false
+     },
+     {
+      "from": "2012-06-07",
+      "date": "2012-08-31",
+      "firstBelow": "2012-06-11",
+      "firstRecovery": "2012-06-12",
+      "firstRelapse": "2012-06-13",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2013-05-23",
+      "date": "2013-08-19",
+      "firstBelow": "2013-05-24",
+      "firstRecovery": "2013-05-28",
+      "firstRelapse": "2013-05-31",
+      "belowDays": 27,
+      "declined": false
+     },
+     {
+      "from": "2014-05-07",
+      "date": "2014-08-01",
+      "firstBelow": "2014-05-08",
+      "firstRecovery": "2014-05-09",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2015-04-21",
+      "date": "2015-07-16",
+      "firstBelow": "2015-04-30",
+      "firstRecovery": "2015-05-01",
+      "firstRelapse": "2015-05-05",
+      "belowDays": 18,
+      "declined": false
+     },
+     {
+      "from": "2016-04-04",
+      "date": "2016-06-28",
+      "firstBelow": "2016-04-05",
+      "firstRecovery": "2016-04-06",
+      "firstRelapse": "2016-04-07",
+      "belowDays": 43,
+      "declined": true
+     },
+     {
+      "from": "2017-03-16",
+      "date": "2017-06-12",
+      "firstBelow": "2017-03-17",
+      "firstRecovery": "2017-03-20",
+      "firstRelapse": "2017-03-21",
+      "belowDays": 13,
+      "declined": false
+     },
+     {
+      "from": "2018-02-28",
+      "date": "2018-05-24",
+      "firstBelow": "2018-03-01",
+      "firstRecovery": "2018-03-05",
+      "firstRelapse": "2018-03-21",
+      "belowDays": 36,
+      "declined": false
+     },
+     {
+      "from": "2019-02-12",
+      "date": "2019-05-09",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2020-01-27",
+      "date": "2020-04-22",
+      "firstBelow": "2020-02-25",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 40,
+      "declined": true
+     },
+     {
+      "from": "2021-01-07",
+      "date": "2021-04-06",
+      "firstBelow": "2021-01-11",
+      "firstRecovery": "2021-01-13",
+      "firstRelapse": "2021-01-14",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2021-12-20",
+      "date": "2022-03-17",
+      "firstBelow": "2022-01-07",
+      "firstRecovery": "2022-01-11",
+      "firstRelapse": "2022-01-13",
+      "belowDays": 45,
+      "declined": true
+     },
+     {
+      "from": "2022-12-02",
+      "date": "2023-03-02",
+      "firstBelow": "2022-12-05",
+      "firstRecovery": "2023-01-26",
+      "firstRelapse": "2023-01-30",
+      "belowDays": 38,
+      "declined": false
+     },
+     {
+      "from": "2023-11-16",
+      "date": "2024-02-14",
+      "firstBelow": "2023-12-06",
+      "firstRecovery": "2023-12-07",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2024-10-31",
+      "date": "2025-01-30",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2025-10-17",
+      "date": "2026-01-14",
+      "firstBelow": "2025-11-17",
+      "firstRecovery": "2025-11-24",
+      "firstRelapse": "2025-12-17",
+      "belowDays": 6,
+      "declined": false
+     },
+     {
+      "from": "2026-10-02",
+      "date": "2026-12-29",
+      "firstBelow": "2026-10-08",
+      "firstRecovery": "2026-10-09",
+      "firstRelapse": "2026-10-12",
+      "belowDays": 55,
+      "declined": true
      }
     ]
    },
@@ -5480,6 +6764,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1996-12-09",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5538,6 +6832,50 @@ export const commonStudy={
        "sox",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1997-11-19",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1997-11-19",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1997-10-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1997-11-18",
+        "comparable": 5,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_core",
+        "date": "1997-10-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1997-11-18",
+        "comparable": 5,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5595,6 +6933,40 @@ export const commonStudy={
        "hy_spread",
        "sox",
        "dow"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-11-03",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1998-11-03",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       },
+       {
+        "id": "dow",
+        "date": "1998-11-03",
+        "source": "DJI",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5651,6 +7023,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-08-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-10-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1999-10-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5711,6 +7109,65 @@ export const commonStudy={
        "sox",
        "dow",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-07-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2000-09-28",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-09-28",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2000-09-27",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "2000-09-28",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "dow",
+        "date": "2000-09-28",
+        "source": "DJI",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2000-08-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2000-09-14",
+        "comparable": 0,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5777,6 +7234,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-07-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2001-09-18",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-09-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "2001-09-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-07-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-08-30",
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-07-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-08-30",
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2001-08-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-09-13",
+        "comparable": 2,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -5858,7 +7376,366 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-06-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2002-08-30",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-08-30",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-08-29",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "dow",
+        "date": "2002-08-30",
+        "source": "DJI",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-06-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-08-02",
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-06-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-08-02",
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2002-07-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-08-15",
+        "comparable": 3,
+        "minimum": 10
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1996-12-09",
+      "date": "1997-06-02",
+      "firstBelow": "1996-12-10",
+      "firstRecovery": "1997-01-07",
+      "firstRelapse": "1997-01-08",
+      "belowDays": 60,
+      "declined": false
+     },
+     {
+      "from": "1997-11-19",
+      "date": "1998-05-14",
+      "firstBelow": "1997-11-24",
+      "firstRecovery": "1997-11-26",
+      "firstRelapse": "1997-12-10",
+      "belowDays": 34,
+      "declined": false
+     },
+     {
+      "from": "1998-11-03",
+      "date": "1999-04-28",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1999-10-18",
+      "date": "2000-04-07",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2000-09-28",
+      "date": "2001-03-22",
+      "firstBelow": "2000-09-29",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 119,
+      "declined": true
+     },
+     {
+      "from": "2001-09-18",
+      "date": "2002-03-12",
+      "firstBelow": "2001-09-19",
+      "firstRecovery": "2001-10-03",
+      "firstRelapse": null,
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2002-08-30",
+      "date": "2003-02-24",
+      "firstBelow": "2002-09-03",
+      "firstRecovery": "2002-09-10",
+      "firstRelapse": "2002-09-12",
+      "belowDays": 29,
+      "declined": false
+     },
+     {
+      "from": "2003-08-14",
+      "date": "2004-02-05",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2004-07-29",
+      "date": "2005-01-19",
+      "firstBelow": "2004-08-03",
+      "firstRecovery": "2004-09-10",
+      "firstRelapse": "2004-09-27",
+      "belowDays": 29,
+      "declined": false
+     },
+     {
+      "from": "2005-07-12",
+      "date": "2005-12-30",
+      "firstBelow": "2005-10-06",
+      "firstRecovery": "2005-10-07",
+      "firstRelapse": "2005-10-10",
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2006-06-23",
+      "date": "2006-12-13",
+      "firstBelow": "2006-06-27",
+      "firstRecovery": "2006-06-29",
+      "firstRelapse": "2006-07-07",
+      "belowDays": 31,
+      "declined": false
+     },
+     {
+      "from": "2007-06-08",
+      "date": "2007-11-28",
+      "firstBelow": "2007-06-11",
+      "firstRecovery": "2007-06-13",
+      "firstRelapse": "2007-08-14",
+      "belowDays": 8,
+      "declined": false
+     },
+     {
+      "from": "2008-05-21",
+      "date": "2008-11-10",
+      "firstBelow": "2008-06-11",
+      "firstRecovery": "2008-06-13",
+      "firstRelapse": "2008-06-18",
+      "belowDays": 100,
+      "declined": true
+     },
+     {
+      "from": "2009-05-05",
+      "date": "2009-10-23",
+      "firstBelow": "2009-05-07",
+      "firstRecovery": "2009-05-29",
+      "firstRelapse": "2009-07-07",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2010-04-19",
+      "date": "2010-10-07",
+      "firstBelow": "2010-04-27",
+      "firstRecovery": "2010-04-29",
+      "firstRelapse": "2010-04-30",
+      "belowDays": 110,
+      "declined": true
+     },
+     {
+      "from": "2011-03-30",
+      "date": "2011-09-20",
+      "firstBelow": "2011-04-04",
+      "firstRecovery": "2011-04-20",
+      "firstRelapse": "2011-05-23",
+      "belowDays": 74,
+      "declined": true
+     },
+     {
+      "from": "2012-03-13",
+      "date": "2012-08-31",
+      "firstBelow": "2012-04-10",
+      "firstRecovery": "2012-04-11",
+      "firstRelapse": "2012-04-16",
+      "belowDays": 71,
+      "declined": false
+     },
+     {
+      "from": "2013-02-27",
+      "date": "2013-08-19",
+      "firstBelow": "2013-02-28",
+      "firstRecovery": "2013-03-01",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2014-02-10",
+      "date": "2014-08-01",
+      "firstBelow": "2014-03-27",
+      "firstRecovery": "2014-03-31",
+      "firstRelapse": "2014-04-04",
+      "belowDays": 22,
+      "declined": false
+     },
+     {
+      "from": "2015-01-23",
+      "date": "2015-07-16",
+      "firstBelow": "2015-01-26",
+      "firstRecovery": "2015-02-10",
+      "firstRelapse": null,
+      "belowDays": 11,
+      "declined": false
+     },
+     {
+      "from": "2016-01-06",
+      "date": "2016-06-28",
+      "firstBelow": "2016-01-07",
+      "firstRecovery": "2016-03-29",
+      "firstRelapse": "2016-04-27",
+      "belowDays": 84,
+      "declined": true
+     },
+     {
+      "from": "2016-12-16",
+      "date": "2017-06-12",
+      "firstBelow": "2016-12-30",
+      "firstRecovery": "2017-01-04",
+      "firstRelapse": null,
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "2017-11-30",
+      "date": "2018-05-24",
+      "firstBelow": "2017-12-01",
+      "firstRecovery": "2017-12-11",
+      "firstRelapse": "2018-02-08",
+      "belowDays": 7,
+      "declined": false
+     },
+     {
+      "from": "2018-11-13",
+      "date": "2019-05-09",
+      "firstBelow": "2018-11-14",
+      "firstRecovery": "2018-11-15",
+      "firstRelapse": "2018-11-19",
+      "belowDays": 44,
+      "declined": false
+     },
+     {
+      "from": "2019-10-29",
+      "date": "2020-04-22",
+      "firstBelow": "2020-03-09",
+      "firstRecovery": "2020-03-10",
+      "firstRelapse": "2020-03-11",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2020-10-12",
+      "date": "2021-04-06",
+      "firstBelow": "2020-10-13",
+      "firstRecovery": "2020-11-06",
+      "firstRelapse": "2020-11-09",
+      "belowDays": 30,
+      "declined": false
+     },
+     {
+      "from": "2021-09-24",
+      "date": "2022-03-17",
+      "firstBelow": "2021-09-27",
+      "firstRecovery": "2021-10-19",
+      "firstRelapse": "2022-01-18",
+      "belowDays": 57,
+      "declined": true
+     },
+     {
+      "from": "2022-09-08",
+      "date": "2023-03-02",
+      "firstBelow": "2022-09-13",
+      "firstRecovery": "2023-02-01",
+      "firstRelapse": "2023-02-10",
+      "belowDays": 105,
+      "declined": true
+     },
+     {
+      "from": "2023-08-23",
+      "date": "2024-02-14",
+      "firstBelow": "2023-08-24",
+      "firstRecovery": "2023-08-29",
+      "firstRelapse": "2023-09-20",
+      "belowDays": 33,
+      "declined": false
+     },
+     {
+      "from": "2024-08-07",
+      "date": "2025-01-30",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2025-07-24",
+      "date": "2026-01-14",
+      "firstBelow": "2025-07-31",
+      "firstRecovery": "2025-08-06",
+      "firstRelapse": "2025-08-21",
+      "belowDays": 5,
+      "declined": false
+     },
+     {
+      "from": "2026-07-09",
+      "date": "2026-12-29",
+      "firstBelow": "2026-07-13",
+      "firstRecovery": "2026-08-04",
+      "firstRelapse": "2026-08-05",
+      "belowDays": 92,
+      "declined": true
      }
     ]
    },
@@ -5931,7 +7808,234 @@ export const commonStudy={
      "dram_price": 2,
      "srf": 1
     },
-    "extra": []
+    "extra": [],
+    "paths": [
+     {
+      "from": "2003-02-24",
+      "date": "2004-02-05",
+      "firstBelow": "2003-02-26",
+      "firstRecovery": "2003-02-27",
+      "firstRelapse": "2003-03-03",
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2004-02-05",
+      "date": "2005-01-19",
+      "firstBelow": "2004-02-23",
+      "firstRecovery": "2004-02-25",
+      "firstRelapse": "2004-03-08",
+      "belowDays": 132,
+      "declined": false
+     },
+     {
+      "from": "2005-01-19",
+      "date": "2005-12-30",
+      "firstBelow": "2005-01-20",
+      "firstRecovery": "2005-02-15",
+      "firstRelapse": "2005-02-16",
+      "belowDays": 119,
+      "declined": false
+     },
+     {
+      "from": "2005-12-30",
+      "date": "2006-12-13",
+      "firstBelow": "2006-03-09",
+      "firstRecovery": "2006-03-10",
+      "firstRelapse": "2006-05-12",
+      "belowDays": 95,
+      "declined": false
+     },
+     {
+      "from": "2006-12-13",
+      "date": "2007-11-28",
+      "firstBelow": "2006-12-20",
+      "firstRecovery": "2007-01-04",
+      "firstRelapse": "2007-01-22",
+      "belowDays": 35,
+      "declined": false
+     },
+     {
+      "from": "2007-11-28",
+      "date": "2008-11-10",
+      "firstBelow": "2007-11-30",
+      "firstRecovery": "2007-12-05",
+      "firstRelapse": "2007-12-11",
+      "belowDays": 228,
+      "declined": true
+     },
+     {
+      "from": "2008-11-10",
+      "date": "2009-10-23",
+      "firstBelow": "2008-11-11",
+      "firstRecovery": "2009-01-02",
+      "firstRelapse": "2009-01-07",
+      "belowDays": 87,
+      "declined": false
+     },
+     {
+      "from": "2009-10-23",
+      "date": "2010-10-07",
+      "firstBelow": "2009-10-26",
+      "firstRecovery": "2009-11-09",
+      "firstRelapse": "2010-01-29",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2010-10-07",
+      "date": "2011-09-20",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2011-09-20",
+      "date": "2012-08-31",
+      "firstBelow": "2011-09-21",
+      "firstRecovery": "2011-10-12",
+      "firstRelapse": "2011-11-17",
+      "belowDays": 39,
+      "declined": false
+     },
+     {
+      "from": "2012-08-31",
+      "date": "2013-08-19",
+      "firstBelow": "2012-09-04",
+      "firstRecovery": "2012-09-06",
+      "firstRelapse": "2012-10-09",
+      "belowDays": 96,
+      "declined": false
+     },
+     {
+      "from": "2013-08-19",
+      "date": "2014-08-01",
+      "firstBelow": "2013-08-27",
+      "firstRecovery": "2013-08-28",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2014-08-01",
+      "date": "2015-07-16",
+      "firstBelow": "2014-08-05",
+      "firstRecovery": "2014-08-08",
+      "firstRelapse": "2014-10-10",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2015-07-16",
+      "date": "2016-06-28",
+      "firstBelow": "2015-07-24",
+      "firstRecovery": "2015-07-30",
+      "firstRelapse": "2015-07-31",
+      "belowDays": 194,
+      "declined": true
+     },
+     {
+      "from": "2016-06-28",
+      "date": "2017-06-12",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2017-06-12",
+      "date": "2018-05-24",
+      "firstBelow": "2017-06-15",
+      "firstRecovery": "2017-06-19",
+      "firstRelapse": "2017-06-27",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2018-05-24",
+      "date": "2019-05-09",
+      "firstBelow": "2018-05-29",
+      "firstRecovery": "2018-05-30",
+      "firstRelapse": "2018-10-24",
+      "belowDays": 63,
+      "declined": false
+     },
+     {
+      "from": "2019-05-09",
+      "date": "2020-04-22",
+      "firstBelow": "2019-05-13",
+      "firstRecovery": "2019-06-18",
+      "firstRelapse": "2019-08-05",
+      "belowDays": 46,
+      "declined": false
+     },
+     {
+      "from": "2020-04-22",
+      "date": "2021-04-06",
+      "firstBelow": "2020-04-23",
+      "firstRecovery": "2020-04-24",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2021-04-06",
+      "date": "2022-03-17",
+      "firstBelow": "2021-05-04",
+      "firstRecovery": "2021-05-06",
+      "firstRelapse": "2021-05-10",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2022-03-17",
+      "date": "2023-03-02",
+      "firstBelow": "2022-04-11",
+      "firstRecovery": "2022-04-13",
+      "firstRelapse": "2022-04-14",
+      "belowDays": 221,
+      "declined": true
+     },
+     {
+      "from": "2023-03-02",
+      "date": "2024-02-14",
+      "firstBelow": "2023-03-09",
+      "firstRecovery": "2023-03-14",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2024-02-14",
+      "date": "2025-01-30",
+      "firstBelow": "2024-02-16",
+      "firstRecovery": "2024-02-22",
+      "firstRelapse": "2024-04-15",
+      "belowDays": 17,
+      "declined": false
+     },
+     {
+      "from": "2025-01-30",
+      "date": "2026-01-14",
+      "firstBelow": "2025-01-31",
+      "firstRecovery": "2025-02-04",
+      "firstRelapse": "2025-02-07",
+      "belowDays": 72,
+      "declined": false
+     },
+     {
+      "from": "2026-01-14",
+      "date": "2026-12-29",
+      "firstBelow": "2026-01-20",
+      "firstRecovery": "2026-01-22",
+      "firstRelapse": "2026-02-03",
+      "belowDays": 51,
+      "declined": false
+     }
+    ]
    }
   ],
   "from": "1990-10-09",
@@ -12466,7 +14570,8 @@ export const commonStudy={
         "estimated": false
        }
       ],
-      "reference": []
+      "reference": [],
+      "short": []
      },
      {
       "from": "1993-07-16",
@@ -12538,7 +14643,8 @@ export const commonStudy={
         "published": "1993-07-14"
        }
       ],
-      "reference": []
+      "reference": [],
+      "short": []
      },
      {
       "from": "1994-06-28",
@@ -12612,6 +14718,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1994-06-28",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -12666,6 +14782,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1995-06-09",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 14
+       }
       ]
      },
      {
@@ -12740,6 +14866,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1996-05-21",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -12810,6 +14946,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-03-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1997-05-02",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "sox",
+        "date": "1997-05-02",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -12885,6 +15047,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-02-28",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-04-16",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -12954,6 +15134,42 @@ export const commonStudy={
        "hy_spread",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-01-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-03-30",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1999-02-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1999-03-18",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_core",
+        "date": "1999-02-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1999-03-18",
+        "comparable": 14,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13015,6 +15231,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-01-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-03-10",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13101,6 +15335,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2001-02-22",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-02-22",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2001-02-21",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2000-12-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-02-01",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2000-12-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-02-01",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2001-01-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-02-15",
+        "comparable": 2,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13173,6 +15468,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 10,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2002-02-11",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-02-11",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 11,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-02-08",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-12-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-01-31",
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-12-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-01-31",
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2001-12-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-01-10",
+        "comparable": 4,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13253,6 +15609,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2003-01-24",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2003-01-24",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2003-01-23",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-11-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-12-23",
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-11-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-12-23",
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2002-12-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2003-01-16",
+        "comparable": 6,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13319,7 +15736,394 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2003-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2004-01-07",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2004-01-07",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2004-01-06",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2003-11-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2003-12-23",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2003-11-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2003-12-23",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2003-11-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2003-12-11",
+        "comparable": 4,
+        "minimum": 15
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1992-08-04",
+      "date": "1992-09-01",
+      "firstBelow": "1992-08-05",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 19,
+      "declined": true
+     },
+     {
+      "from": "1993-07-16",
+      "date": "1993-08-13",
+      "firstBelow": "1993-07-22",
+      "firstRecovery": "1993-07-23",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "1994-06-28",
+      "date": "1994-07-27",
+      "firstBelow": "1994-06-30",
+      "firstRecovery": "1994-07-01",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "1995-06-09",
+      "date": "1995-07-10",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1996-05-21",
+      "date": "1996-06-19",
+      "firstBelow": "1996-05-28",
+      "firstRecovery": "1996-06-05",
+      "firstRelapse": "1996-06-10",
+      "belowDays": 13,
+      "declined": true
+     },
+     {
+      "from": "1997-05-02",
+      "date": "1997-06-02",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1998-04-16",
+      "date": "1998-05-14",
+      "firstBelow": "1998-04-24",
+      "firstRecovery": "1998-04-30",
+      "firstRelapse": "1998-05-06",
+      "belowDays": 8,
+      "declined": false
+     },
+     {
+      "from": "1999-03-30",
+      "date": "1999-04-28",
+      "firstBelow": "1999-03-31",
+      "firstRecovery": "1999-04-05",
+      "firstRelapse": "1999-04-19",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2000-03-10",
+      "date": "2000-04-07",
+      "firstBelow": "2000-03-13",
+      "firstRecovery": "2000-03-16",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2001-02-22",
+      "date": "2001-03-22",
+      "firstBelow": "2001-02-23",
+      "firstRecovery": "2001-02-26",
+      "firstRelapse": "2001-02-28",
+      "belowDays": 14,
+      "declined": true
+     },
+     {
+      "from": "2002-02-11",
+      "date": "2002-03-12",
+      "firstBelow": "2002-02-12",
+      "firstRecovery": "2002-02-13",
+      "firstRelapse": "2002-02-15",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2003-01-24",
+      "date": "2003-02-24",
+      "firstBelow": "2003-01-27",
+      "firstRecovery": "2003-01-29",
+      "firstRelapse": "2003-01-30",
+      "belowDays": 18,
+      "declined": true
+     },
+     {
+      "from": "2004-01-07",
+      "date": "2004-02-05",
+      "firstBelow": "2004-01-09",
+      "firstRecovery": "2004-01-12",
+      "firstRelapse": "2004-01-13",
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "2004-12-20",
+      "date": "2005-01-19",
+      "firstBelow": "2005-01-04",
+      "firstRecovery": "2005-01-18",
+      "firstRelapse": null,
+      "belowDays": 9,
+      "declined": true
+     },
+     {
+      "from": "2005-12-01",
+      "date": "2005-12-30",
+      "firstBelow": "2005-12-05",
+      "firstRecovery": "2005-12-13",
+      "firstRelapse": "2005-12-19",
+      "belowDays": 12,
+      "declined": true
+     },
+     {
+      "from": "2006-11-14",
+      "date": "2006-12-13",
+      "firstBelow": "2006-11-27",
+      "firstRecovery": "2006-11-29",
+      "firstRelapse": null,
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "2007-10-30",
+      "date": "2007-11-28",
+      "firstBelow": "2007-11-01",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 18,
+      "declined": true
+     },
+     {
+      "from": "2008-10-13",
+      "date": "2008-11-10",
+      "firstBelow": "2008-10-14",
+      "firstRecovery": "2008-11-04",
+      "firstRelapse": "2008-11-05",
+      "belowDays": 18,
+      "declined": true
+     },
+     {
+      "from": "2009-09-25",
+      "date": "2009-10-23",
+      "firstBelow": "2009-10-01",
+      "firstRecovery": "2009-10-06",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2010-09-09",
+      "date": "2010-10-07",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2011-08-22",
+      "date": "2011-09-20",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2012-08-03",
+      "date": "2012-08-31",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2013-07-22",
+      "date": "2013-08-19",
+      "firstBelow": "2013-07-23",
+      "firstRecovery": "2013-08-01",
+      "firstRelapse": "2013-08-07",
+      "belowDays": 14,
+      "declined": true
+     },
+     {
+      "from": "2014-07-03",
+      "date": "2014-08-01",
+      "firstBelow": "2014-07-07",
+      "firstRecovery": "2014-07-23",
+      "firstRelapse": "2014-07-25",
+      "belowDays": 17,
+      "declined": true
+     },
+     {
+      "from": "2015-06-17",
+      "date": "2015-07-16",
+      "firstBelow": "2015-06-29",
+      "firstRecovery": "2015-07-14",
+      "firstRelapse": null,
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2016-05-31",
+      "date": "2016-06-28",
+      "firstBelow": "2016-06-10",
+      "firstRecovery": "2016-06-23",
+      "firstRelapse": "2016-06-24",
+      "belowDays": 11,
+      "declined": true
+     },
+     {
+      "from": "2017-05-12",
+      "date": "2017-06-12",
+      "firstBelow": "2017-05-17",
+      "firstRecovery": "2017-05-22",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2018-04-26",
+      "date": "2018-05-24",
+      "firstBelow": "2018-04-30",
+      "firstRecovery": "2018-05-07",
+      "firstRelapse": null,
+      "belowDays": 5,
+      "declined": false
+     },
+     {
+      "from": "2019-04-10",
+      "date": "2019-05-09",
+      "firstBelow": "2019-05-07",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 2,
+      "declined": true
+     },
+     {
+      "from": "2021-03-08",
+      "date": "2021-04-06",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2022-02-16",
+      "date": "2022-03-17",
+      "firstBelow": "2022-02-17",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 19,
+      "declined": true
+     },
+     {
+      "from": "2023-02-01",
+      "date": "2023-03-02",
+      "firstBelow": "2023-02-06",
+      "firstRecovery": "2023-02-07",
+      "firstRelapse": "2023-02-08",
+      "belowDays": 13,
+      "declined": true
+     },
+     {
+      "from": "2024-01-17",
+      "date": "2024-02-14",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2024-12-30",
+      "date": "2025-01-30",
+      "firstBelow": "2024-12-31",
+      "firstRecovery": "2025-01-03",
+      "firstRelapse": "2025-01-10",
+      "belowDays": 5,
+      "declined": false
+     },
+     {
+      "from": "2025-12-15",
+      "date": "2026-01-14",
+      "firstBelow": "2025-12-16",
+      "firstRecovery": "2025-12-19",
+      "firstRelapse": null,
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2026-11-30",
+      "date": "2026-12-29",
+      "firstBelow": "2026-12-04",
+      "firstRecovery": "2026-12-21",
+      "firstRelapse": "2026-12-22",
+      "belowDays": 12,
+      "declined": false
      }
     ]
    },
@@ -13444,6 +16248,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1995-04-12",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -13498,6 +16312,16 @@ export const commonStudy={
       ],
       "reference": [
        "sox"
+      ],
+      "short": [
+       {
+        "id": "sox",
+        "date": "1996-03-25",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -13559,6 +16383,24 @@ export const commonStudy={
       "reference": [
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "hy_spread",
+        "date": "1997-03-06",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1997-03-06",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -13615,6 +16457,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-02-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1998-02-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -13673,6 +16541,50 @@ export const commonStudy={
        "sox",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-12-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-02-01",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1999-02-01",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1998-12-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1999-01-14",
+        "comparable": 5,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_core",
+        "date": "1998-12-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1999-01-14",
+        "comparable": 5,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -13734,6 +16646,24 @@ export const commonStudy={
       "reference": [
        "margin_debt",
        "hy_spread"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-11-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 11
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-01-12",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 11
+       }
       ]
      },
      {
@@ -13820,6 +16750,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-10-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 13
+       },
+       {
+        "id": "wti",
+        "date": "2000-12-22",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 13
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-12-22",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 13
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2000-12-21",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 0,
+        "minimum": 13
+       },
+       {
+        "id": "pce_headline",
+        "date": "2000-10-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2000-11-30",
+        "comparable": 0,
+        "minimum": 13
+       },
+       {
+        "id": "pce_core",
+        "date": "2000-10-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2000-11-30",
+        "comparable": 0,
+        "minimum": 13
+       },
+       {
+        "id": "m2",
+        "date": "2000-11-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2000-12-14",
+        "comparable": 1,
+        "minimum": 13
+       }
       ]
      },
      {
@@ -13892,6 +16883,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-10-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 11,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2001-12-12",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-12-12",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2001-12-11",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-10-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-12-03",
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-10-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-12-03",
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2001-10-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-11-15",
+        "comparable": 4,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -13966,6 +17018,85 @@ export const commonStudy={
        "m2",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2002-11-25",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-11-25",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-11-22",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-09-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-11-01",
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-09-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-11-01",
+        "comparable": 4,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2002-10-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-11-14",
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-10-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2002-11-19",
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-10-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2002-11-19",
+        "comparable": 12,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -14032,6 +17163,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2003-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "wti",
+        "date": "2003-11-07",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "hy_spread",
+        "date": "2003-11-07",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2003-11-06",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "pce_headline",
+        "date": "2003-09-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2003-10-31",
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "pce_core",
+        "date": "2003-09-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2003-10-31",
+        "comparable": 5,
+        "minimum": 15
+       },
+       {
+        "id": "m2",
+        "date": "2003-09-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2003-10-16",
+        "comparable": 6,
+        "minimum": 15
+       }
       ]
      },
      {
@@ -14181,7 +17373,412 @@ export const commonStudy={
        "fed_assets",
        "cdx_hy",
        "sp500_forward_pe"
+      ],
+      "short": [
+       {
+        "id": "sofr",
+        "date": "2020-01-24",
+        "source": "NY Fed SOFR via FRED",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "ppi_headline",
+        "date": "2019-12-31",
+        "source": "BLS WPUFD4",
+        "estimated": false,
+        "published": "2020-01-15",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "ppi_core",
+        "date": "2019-12-31",
+        "source": "BLS WPUFD49104 대안",
+        "estimated": false,
+        "published": "2020-01-15",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2019-12-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2020-01-14",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "cpi_core",
+        "date": "2019-12-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2020-01-14",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "fed_target_range",
+        "date": "2019-10-31",
+        "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "fear_greed",
+        "date": "2020-01-26",
+        "source": "Alternative.me",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "btc",
+        "date": "2020-01-26",
+        "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+        "estimated": false,
+        "comparable": 13,
+        "minimum": 15
+       },
+       {
+        "id": "fed_assets",
+        "date": "2020-01-22",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2020-01-23",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "cdx_hy",
+        "date": "2020-01-24",
+        "source": "Markit 재게시 · CDX.NA.HY 5Y PX_MID 가격",
+        "estimated": true,
+        "published": "2020-01-27",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "sp500_forward_pe",
+        "date": "2020-01-23",
+        "source": "FactSet Earnings Insight · InversionRacional · S&P 500 선행 배수 추정",
+        "estimated": true,
+        "published": "2020-01-24",
+        "comparable": 2,
+        "minimum": 15
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1995-04-12",
+      "date": "1995-07-10",
+      "firstBelow": "1995-04-17",
+      "firstRecovery": "1995-04-21",
+      "firstRelapse": null,
+      "belowDays": 4,
+      "declined": false
+     },
+     {
+      "from": "1996-03-25",
+      "date": "1996-06-19",
+      "firstBelow": "1996-03-27",
+      "firstRecovery": "1996-04-01",
+      "firstRelapse": "1996-04-08",
+      "belowDays": 20,
+      "declined": false
+     },
+     {
+      "from": "1997-03-06",
+      "date": "1997-06-02",
+      "firstBelow": "1997-03-13",
+      "firstRecovery": "1997-04-30",
+      "firstRelapse": "1997-05-01",
+      "belowDays": 34,
+      "declined": false
+     },
+     {
+      "from": "1998-02-18",
+      "date": "1998-05-14",
+      "firstBelow": "1998-02-19",
+      "firstRecovery": "1998-02-20",
+      "firstRelapse": "1998-02-24",
+      "belowDays": 2,
+      "declined": false
+     },
+     {
+      "from": "1999-02-01",
+      "date": "1999-04-28",
+      "firstBelow": "1999-02-02",
+      "firstRecovery": "1999-03-05",
+      "firstRelapse": "1999-03-23",
+      "belowDays": 24,
+      "declined": false
+     },
+     {
+      "from": "2000-01-12",
+      "date": "2000-04-07",
+      "firstBelow": "2000-01-24",
+      "firstRecovery": "2000-02-08",
+      "firstRelapse": "2000-02-09",
+      "belowDays": 36,
+      "declined": false
+     },
+     {
+      "from": "2000-12-22",
+      "date": "2001-03-22",
+      "firstBelow": "2001-01-02",
+      "firstRecovery": "2001-01-03",
+      "firstRelapse": "2001-01-05",
+      "belowDays": 27,
+      "declined": true
+     },
+     {
+      "from": "2001-12-12",
+      "date": "2002-03-12",
+      "firstBelow": "2001-12-13",
+      "firstRecovery": "2001-12-18",
+      "firstRelapse": "2002-01-16",
+      "belowDays": 33,
+      "declined": false
+     },
+     {
+      "from": "2002-11-25",
+      "date": "2003-02-24",
+      "firstBelow": "2002-11-26",
+      "firstRecovery": "2002-11-27",
+      "firstRelapse": "2002-12-03",
+      "belowDays": 56,
+      "declined": true
+     },
+     {
+      "from": "2003-11-07",
+      "date": "2004-02-05",
+      "firstBelow": "2003-11-10",
+      "firstRecovery": "2003-11-12",
+      "firstRelapse": "2003-11-14",
+      "belowDays": 9,
+      "declined": false
+     },
+     {
+      "from": "2004-10-22",
+      "date": "2005-01-19",
+      "firstBelow": "2004-10-25",
+      "firstRecovery": "2004-10-26",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2005-10-05",
+      "date": "2005-12-30",
+      "firstBelow": "2005-10-06",
+      "firstRecovery": "2005-10-24",
+      "firstRelapse": "2005-10-26",
+      "belowDays": 14,
+      "declined": false
+     },
+     {
+      "from": "2006-09-19",
+      "date": "2006-12-13",
+      "firstBelow": "2006-09-22",
+      "firstRecovery": "2006-09-25",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2007-09-04",
+      "date": "2007-11-28",
+      "firstBelow": "2007-09-05",
+      "firstRecovery": "2007-09-18",
+      "firstRelapse": "2007-11-07",
+      "belowDays": 23,
+      "declined": true
+     },
+     {
+      "from": "2008-08-15",
+      "date": "2008-11-10",
+      "firstBelow": "2008-08-18",
+      "firstRecovery": "2008-08-28",
+      "firstRelapse": "2008-08-29",
+      "belowDays": 58,
+      "declined": true
+     },
+     {
+      "from": "2009-07-30",
+      "date": "2009-10-23",
+      "firstBelow": "2009-08-17",
+      "firstRecovery": "2009-08-18",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2010-07-14",
+      "date": "2010-10-07",
+      "firstBelow": "2010-07-16",
+      "firstRecovery": "2010-07-23",
+      "firstRelapse": "2010-08-11",
+      "belowDays": 23,
+      "declined": false
+     },
+     {
+      "from": "2011-06-24",
+      "date": "2011-09-20",
+      "firstBelow": "2011-08-02",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 34,
+      "declined": true
+     },
+     {
+      "from": "2012-06-07",
+      "date": "2012-08-31",
+      "firstBelow": "2012-06-11",
+      "firstRecovery": "2012-06-12",
+      "firstRelapse": "2012-06-13",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2013-05-23",
+      "date": "2013-08-19",
+      "firstBelow": "2013-05-24",
+      "firstRecovery": "2013-05-28",
+      "firstRelapse": "2013-05-29",
+      "belowDays": 27,
+      "declined": true
+     },
+     {
+      "from": "2014-05-07",
+      "date": "2014-08-01",
+      "firstBelow": "2014-05-08",
+      "firstRecovery": "2014-05-09",
+      "firstRelapse": "2014-05-15",
+      "belowDays": 4,
+      "declined": false
+     },
+     {
+      "from": "2015-04-21",
+      "date": "2015-07-16",
+      "firstBelow": "2015-04-30",
+      "firstRecovery": "2015-05-01",
+      "firstRelapse": "2015-05-05",
+      "belowDays": 20,
+      "declined": false
+     },
+     {
+      "from": "2016-04-04",
+      "date": "2016-06-28",
+      "firstBelow": "2016-04-05",
+      "firstRecovery": "2016-04-06",
+      "firstRelapse": "2016-04-07",
+      "belowDays": 21,
+      "declined": true
+     },
+     {
+      "from": "2017-03-16",
+      "date": "2017-06-12",
+      "firstBelow": "2017-03-17",
+      "firstRecovery": "2017-04-25",
+      "firstRelapse": "2017-05-17",
+      "belowDays": 28,
+      "declined": false
+     },
+     {
+      "from": "2018-02-28",
+      "date": "2018-05-24",
+      "firstBelow": "2018-03-01",
+      "firstRecovery": "2018-03-05",
+      "firstRelapse": "2018-03-19",
+      "belowDays": 40,
+      "declined": false
+     },
+     {
+      "from": "2019-02-12",
+      "date": "2019-05-09",
+      "firstBelow": "2019-03-08",
+      "firstRecovery": "2019-03-11",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2020-01-27",
+      "date": "2020-04-22",
+      "firstBelow": "2020-01-31",
+      "firstRecovery": "2020-02-03",
+      "firstRelapse": "2020-02-24",
+      "belowDays": 42,
+      "declined": true
+     },
+     {
+      "from": "2021-01-07",
+      "date": "2021-04-06",
+      "firstBelow": "2021-01-11",
+      "firstRecovery": "2021-01-13",
+      "firstRelapse": "2021-01-14",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2021-12-20",
+      "date": "2022-03-17",
+      "firstBelow": "2022-01-19",
+      "firstRecovery": "2022-02-02",
+      "firstRelapse": "2022-02-03",
+      "belowDays": 38,
+      "declined": true
+     },
+     {
+      "from": "2022-12-02",
+      "date": "2023-03-02",
+      "firstBelow": "2022-12-05",
+      "firstRecovery": "2023-01-31",
+      "firstRelapse": "2023-02-21",
+      "belowDays": 45,
+      "declined": true
+     },
+     {
+      "from": "2023-11-16",
+      "date": "2024-02-14",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2024-10-31",
+      "date": "2025-01-30",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2025-10-17",
+      "date": "2026-01-14",
+      "firstBelow": "2025-11-18",
+      "firstRecovery": "2025-11-24",
+      "firstRelapse": null,
+      "belowDays": 4,
+      "declined": false
+     },
+     {
+      "from": "2026-10-02",
+      "date": "2026-12-29",
+      "firstBelow": "2026-10-14",
+      "firstRecovery": "2026-10-15",
+      "firstRelapse": "2026-10-16",
+      "belowDays": 49,
+      "declined": true
      }
     ]
    },
@@ -14311,6 +17908,50 @@ export const commonStudy={
        "sox",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1997-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1997-11-19",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1997-11-19",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_headline",
+        "date": "1997-10-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "1997-11-18",
+        "comparable": 8,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_core",
+        "date": "1997-10-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "1997-11-18",
+        "comparable": 8,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14373,6 +18014,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1998-09-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1998-11-03",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1998-11-03",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14429,6 +18096,32 @@ export const commonStudy={
        "margin_debt",
        "hy_spread",
        "sox"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "1999-08-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "1999-10-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 4,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "1999-10-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14489,6 +18182,65 @@ export const commonStudy={
        "sox",
        "dow",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2000-07-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2000-09-28",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2000-09-28",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 5,
+        "minimum": 10
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2000-09-27",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 0,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "2000-09-28",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       },
+       {
+        "id": "dow",
+        "date": "2000-09-28",
+        "source": "DJI",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2000-08-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2000-09-14",
+        "comparable": 0,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14555,6 +18307,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2001-07-31",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2001-09-18",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2001-09-18",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 10
+       },
+       {
+        "id": "sox",
+        "date": "2001-09-18",
+        "source": "SOX",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "pce_headline",
+        "date": "2001-07-31",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2001-08-30",
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "pce_core",
+        "date": "2001-07-31",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2001-08-30",
+        "comparable": 1,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2001-08-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2001-09-13",
+        "comparable": 2,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14629,6 +18442,85 @@ export const commonStudy={
        "m2",
        "cpi_headline",
        "cpi_core"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2002-06-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2002-08-30",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2002-08-30",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2002-08-29",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "pce_headline",
+        "date": "2002-06-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2002-08-02",
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "pce_core",
+        "date": "2002-06-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2002-08-02",
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2002-07-31",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2002-08-15",
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_headline",
+        "date": "2002-07-01",
+        "source": "BLS / FRED CPIAUCNS",
+        "estimated": false,
+        "published": "2002-08-16",
+        "comparable": 7,
+        "minimum": 10
+       },
+       {
+        "id": "cpi_core",
+        "date": "2002-07-01",
+        "source": "BLS / FRED CPILFENS",
+        "estimated": false,
+        "published": "2002-08-16",
+        "comparable": 7,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14695,6 +18587,67 @@ export const commonStudy={
        "pce_headline",
        "pce_core",
        "m2"
+      ],
+      "short": [
+       {
+        "id": "margin_debt",
+        "date": "2003-06-30",
+        "source": "FINRA Margin Statistics",
+        "estimated": false,
+        "comparable": 8,
+        "minimum": 10
+       },
+       {
+        "id": "wti",
+        "date": "2003-08-14",
+        "source": "CL=F",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "hy_spread",
+        "date": "2003-08-14",
+        "source": "ICE BofA OAS via FRED",
+        "estimated": false,
+        "comparable": 9,
+        "minimum": 10
+       },
+       {
+        "id": "nasdaq100_futures",
+        "date": "2003-08-13",
+        "source": "Yahoo Finance NQ=F · 두 재게시본",
+        "estimated": true,
+        "comparable": 2,
+        "minimum": 10
+       },
+       {
+        "id": "pce_headline",
+        "date": "2003-06-30",
+        "source": "BEA PCEPI",
+        "estimated": false,
+        "published": "2003-08-01",
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "pce_core",
+        "date": "2003-06-30",
+        "source": "BEA PCEPILFE",
+        "estimated": false,
+        "published": "2003-08-01",
+        "comparable": 3,
+        "minimum": 10
+       },
+       {
+        "id": "m2",
+        "date": "2003-06-30",
+        "source": "Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시",
+        "estimated": false,
+        "published": "2003-07-10",
+        "comparable": 4,
+        "minimum": 10
+       }
       ]
      },
      {
@@ -14838,7 +18791,394 @@ export const commonStudy={
        "fed_treasuries",
        "cdx_hy",
        "sp500_forward_pe"
+      ],
+      "short": [
+       {
+        "id": "sofr",
+        "date": "2019-10-28",
+        "source": "NY Fed SOFR via FRED",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "ppi_headline",
+        "date": "2019-09-30",
+        "source": "BLS WPUFD4",
+        "estimated": false,
+        "published": "2019-10-08",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "ppi_core",
+        "date": "2019-09-30",
+        "source": "BLS WPUFD49104 대안",
+        "estimated": false,
+        "published": "2019-10-08",
+        "comparable": 3,
+        "minimum": 15
+       },
+       {
+        "id": "fed_target_range",
+        "date": "2019-09-19",
+        "source": "Federal Reserve Board / FRED DFEDTARL · DFEDTARU",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "fear_greed",
+        "date": "2019-10-28",
+        "source": "Alternative.me",
+        "estimated": false,
+        "comparable": 2,
+        "minimum": 15
+       },
+       {
+        "id": "btc",
+        "date": "2019-10-28",
+        "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+        "estimated": false,
+        "comparable": 12,
+        "minimum": 15
+       },
+       {
+        "id": "fed_assets",
+        "date": "2019-10-23",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-10-24",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "bank_reserves",
+        "date": "2019-10-23",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-10-24",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "tga",
+        "date": "2019-10-23",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-10-24",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "fed_treasuries",
+        "date": "2019-10-23",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-10-24",
+        "comparable": 14,
+        "minimum": 15
+       },
+       {
+        "id": "cdx_hy",
+        "date": "2019-10-28",
+        "source": "Markit 재게시 · CDX.NA.HY 5Y PX_MID 가격",
+        "estimated": true,
+        "published": "2019-10-29",
+        "comparable": 1,
+        "minimum": 15
+       },
+       {
+        "id": "sp500_forward_pe",
+        "date": "2019-10-24",
+        "source": "FactSet Earnings Insight · InversionRacional · S&P 500 선행 배수 추정",
+        "estimated": true,
+        "published": "2019-10-25",
+        "comparable": 3,
+        "minimum": 15
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "1997-11-19",
+      "date": "1998-05-14",
+      "firstBelow": "1997-12-23",
+      "firstRecovery": "1997-12-29",
+      "firstRelapse": "1998-01-09",
+      "belowDays": 5,
+      "declined": false
+     },
+     {
+      "from": "1998-11-03",
+      "date": "1999-04-28",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "1999-10-18",
+      "date": "2000-04-07",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2000-09-28",
+      "date": "2001-03-22",
+      "firstBelow": "2000-09-29",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 119,
+      "declined": true
+     },
+     {
+      "from": "2001-09-18",
+      "date": "2002-03-12",
+      "firstBelow": "2001-09-19",
+      "firstRecovery": "2001-09-28",
+      "firstRelapse": null,
+      "belowDays": 7,
+      "declined": false
+     },
+     {
+      "from": "2002-08-30",
+      "date": "2003-02-24",
+      "firstBelow": "2002-09-03",
+      "firstRecovery": "2002-11-06",
+      "firstRelapse": "2002-11-07",
+      "belowDays": 103,
+      "declined": true
+     },
+     {
+      "from": "2003-08-14",
+      "date": "2004-02-05",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2004-07-29",
+      "date": "2005-01-19",
+      "firstBelow": "2004-08-03",
+      "firstRecovery": "2004-08-25",
+      "firstRelapse": "2004-08-30",
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2005-07-12",
+      "date": "2005-12-30",
+      "firstBelow": "2005-07-18",
+      "firstRecovery": "2005-07-19",
+      "firstRelapse": "2005-08-16",
+      "belowDays": 48,
+      "declined": false
+     },
+     {
+      "from": "2006-06-23",
+      "date": "2006-12-13",
+      "firstBelow": "2006-06-27",
+      "firstRecovery": "2006-06-28",
+      "firstRelapse": "2006-07-13",
+      "belowDays": 6,
+      "declined": false
+     },
+     {
+      "from": "2007-06-08",
+      "date": "2007-11-28",
+      "firstBelow": "2007-06-12",
+      "firstRecovery": "2007-06-13",
+      "firstRelapse": "2007-06-22",
+      "belowDays": 61,
+      "declined": true
+     },
+     {
+      "from": "2008-05-21",
+      "date": "2008-11-10",
+      "firstBelow": "2008-05-23",
+      "firstRecovery": "2008-05-28",
+      "firstRelapse": "2008-06-02",
+      "belowDays": 114,
+      "declined": true
+     },
+     {
+      "from": "2009-05-05",
+      "date": "2009-10-23",
+      "firstBelow": "2009-05-13",
+      "firstRecovery": "2009-05-18",
+      "firstRelapse": "2009-05-20",
+      "belowDays": 17,
+      "declined": false
+     },
+     {
+      "from": "2010-04-19",
+      "date": "2010-10-07",
+      "firstBelow": "2010-04-27",
+      "firstRecovery": "2010-04-29",
+      "firstRelapse": "2010-04-30",
+      "belowDays": 112,
+      "declined": true
+     },
+     {
+      "from": "2011-03-30",
+      "date": "2011-09-20",
+      "firstBelow": "2011-03-31",
+      "firstRecovery": "2011-04-01",
+      "firstRelapse": "2011-04-08",
+      "belowDays": 81,
+      "declined": true
+     },
+     {
+      "from": "2012-03-13",
+      "date": "2012-08-31",
+      "firstBelow": "2012-03-14",
+      "firstRecovery": "2012-03-15",
+      "firstRelapse": "2012-03-22",
+      "belowDays": 81,
+      "declined": false
+     },
+     {
+      "from": "2013-02-27",
+      "date": "2013-08-19",
+      "firstBelow": "2013-02-28",
+      "firstRecovery": "2013-03-01",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2014-02-10",
+      "date": "2014-08-01",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2015-01-23",
+      "date": "2015-07-16",
+      "firstBelow": "2015-01-27",
+      "firstRecovery": "2015-02-05",
+      "firstRelapse": "2015-02-09",
+      "belowDays": 12,
+      "declined": false
+     },
+     {
+      "from": "2016-01-06",
+      "date": "2016-06-28",
+      "firstBelow": "2016-01-07",
+      "firstRecovery": "2016-03-03",
+      "firstRelapse": "2016-03-08",
+      "belowDays": 41,
+      "declined": false
+     },
+     {
+      "from": "2016-12-16",
+      "date": "2017-06-12",
+      "firstBelow": "2016-12-28",
+      "firstRecovery": "2017-01-04",
+      "firstRelapse": null,
+      "belowDays": 4,
+      "declined": false
+     },
+     {
+      "from": "2017-11-30",
+      "date": "2018-05-24",
+      "firstBelow": "2017-12-01",
+      "firstRecovery": "2017-12-08",
+      "firstRelapse": "2018-02-08",
+      "belowDays": 22,
+      "declined": false
+     },
+     {
+      "from": "2018-11-13",
+      "date": "2019-05-09",
+      "firstBelow": "2018-11-14",
+      "firstRecovery": "2018-11-15",
+      "firstRelapse": "2018-11-19",
+      "belowDays": 50,
+      "declined": false
+     },
+     {
+      "from": "2019-10-29",
+      "date": "2020-04-22",
+      "firstBelow": "2020-02-27",
+      "firstRecovery": "2020-03-02",
+      "firstRelapse": "2020-03-03",
+      "belowDays": 36,
+      "declined": true
+     },
+     {
+      "from": "2020-10-12",
+      "date": "2021-04-06",
+      "firstBelow": "2020-10-13",
+      "firstRecovery": "2020-11-09",
+      "firstRelapse": null,
+      "belowDays": 19,
+      "declined": false
+     },
+     {
+      "from": "2021-09-24",
+      "date": "2022-03-17",
+      "firstBelow": "2021-09-27",
+      "firstRecovery": "2021-10-15",
+      "firstRelapse": "2022-01-21",
+      "belowDays": 41,
+      "declined": true
+     },
+     {
+      "from": "2022-09-08",
+      "date": "2023-03-02",
+      "firstBelow": "2022-09-13",
+      "firstRecovery": "2022-11-23",
+      "firstRelapse": "2022-11-28",
+      "belowDays": 90,
+      "declined": true
+     },
+     {
+      "from": "2023-08-23",
+      "date": "2024-02-14",
+      "firstBelow": "2023-08-24",
+      "firstRecovery": "2023-08-29",
+      "firstRelapse": "2023-09-20",
+      "belowDays": 42,
+      "declined": false
+     },
+     {
+      "from": "2024-08-07",
+      "date": "2025-01-30",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2025-07-24",
+      "date": "2026-01-14",
+      "firstBelow": "2025-07-30",
+      "firstRecovery": "2025-08-08",
+      "firstRelapse": null,
+      "belowDays": 7,
+      "declined": false
+     },
+     {
+      "from": "2026-07-09",
+      "date": "2026-12-29",
+      "firstBelow": "2026-07-13",
+      "firstRecovery": "2026-07-15",
+      "firstRelapse": "2026-07-16",
+      "belowDays": 47,
+      "declined": true
      }
     ]
    },
@@ -15037,7 +19377,323 @@ export const commonStudy={
        "fed_treasuries",
        "cdx_hy",
        "sp500_forward_pe"
+      ],
+      "short": [
+       {
+        "id": "sofr",
+        "date": "2019-05-08",
+        "source": "NY Fed SOFR via FRED",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "ppi_headline",
+        "date": "2019-03-31",
+        "source": "BLS WPUFD4",
+        "estimated": false,
+        "published": "2019-04-11",
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "ppi_core",
+        "date": "2019-03-31",
+        "source": "BLS WPUFD49104 대안",
+        "estimated": false,
+        "published": "2019-04-11",
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "fear_greed",
+        "date": "2019-05-08",
+        "source": "Alternative.me",
+        "estimated": false,
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "btc",
+        "date": "2019-05-08",
+        "source": "Coin Metrics Community PriceUSD · UTC 일말 기준가격",
+        "estimated": false,
+        "comparable": 6,
+        "minimum": 11
+       },
+       {
+        "id": "fed_assets",
+        "date": "2019-05-01",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-05-02",
+        "comparable": 9,
+        "minimum": 11
+       },
+       {
+        "id": "bank_reserves",
+        "date": "2019-05-01",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-05-02",
+        "comparable": 9,
+        "minimum": 11
+       },
+       {
+        "id": "tga",
+        "date": "2019-05-01",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-05-02",
+        "comparable": 9,
+        "minimum": 11
+       },
+       {
+        "id": "fed_treasuries",
+        "date": "2019-05-01",
+        "source": "Federal Reserve Board H.4.1",
+        "estimated": false,
+        "published": "2019-05-02",
+        "comparable": 9,
+        "minimum": 11
+       },
+       {
+        "id": "cdx_hy",
+        "date": "2019-05-08",
+        "source": "Markit 재게시 · CDX.NA.HY 5Y PX_MID 가격",
+        "estimated": true,
+        "published": "2019-05-09",
+        "comparable": 0,
+        "minimum": 11
+       },
+       {
+        "id": "sp500_forward_pe",
+        "date": "2019-05-02",
+        "source": "FactSet Earnings Insight · InversionRacional · S&P 500 선행 배수 추정",
+        "estimated": true,
+        "published": "2019-05-03",
+        "comparable": 0,
+        "minimum": 11
+       }
       ]
+     }
+    ],
+    "paths": [
+     {
+      "from": "2004-02-05",
+      "date": "2005-01-19",
+      "firstBelow": "2004-03-10",
+      "firstRecovery": "2004-04-01",
+      "firstRelapse": "2004-04-14",
+      "belowDays": 124,
+      "declined": false
+     },
+     {
+      "from": "2005-01-19",
+      "date": "2005-12-30",
+      "firstBelow": "2005-01-20",
+      "firstRecovery": "2005-02-01",
+      "firstRelapse": "2005-02-22",
+      "belowDays": 54,
+      "declined": false
+     },
+     {
+      "from": "2005-12-30",
+      "date": "2006-12-13",
+      "firstBelow": "2006-06-12",
+      "firstRecovery": "2006-06-15",
+      "firstRelapse": "2006-06-19",
+      "belowDays": 14,
+      "declined": false
+     },
+     {
+      "from": "2006-12-13",
+      "date": "2007-11-28",
+      "firstBelow": "2006-12-22",
+      "firstRecovery": "2006-12-26",
+      "firstRelapse": "2007-01-05",
+      "belowDays": 23,
+      "declined": false
+     },
+     {
+      "from": "2007-11-28",
+      "date": "2008-11-10",
+      "firstBelow": "2007-12-04",
+      "firstRecovery": "2007-12-05",
+      "firstRelapse": "2007-12-14",
+      "belowDays": 224,
+      "declined": true
+     },
+     {
+      "from": "2008-11-10",
+      "date": "2009-10-23",
+      "firstBelow": "2008-11-11",
+      "firstRecovery": "2009-01-02",
+      "firstRelapse": "2009-01-07",
+      "belowDays": 147,
+      "declined": false
+     },
+     {
+      "from": "2009-10-23",
+      "date": "2010-10-07",
+      "firstBelow": "2009-10-26",
+      "firstRecovery": "2009-11-09",
+      "firstRelapse": "2010-01-29",
+      "belowDays": 53,
+      "declined": false
+     },
+     {
+      "from": "2010-10-07",
+      "date": "2011-09-20",
+      "firstBelow": "2011-08-08",
+      "firstRecovery": "2011-08-09",
+      "firstRelapse": "2011-08-10",
+      "belowDays": 6,
+      "declined": false
+     },
+     {
+      "from": "2011-09-20",
+      "date": "2012-08-31",
+      "firstBelow": "2011-09-21",
+      "firstRecovery": "2011-10-12",
+      "firstRelapse": "2011-10-17",
+      "belowDays": 22,
+      "declined": false
+     },
+     {
+      "from": "2012-08-31",
+      "date": "2013-08-19",
+      "firstBelow": "2012-09-04",
+      "firstRecovery": "2012-09-06",
+      "firstRelapse": "2012-11-07",
+      "belowDays": 16,
+      "declined": false
+     },
+     {
+      "from": "2013-08-19",
+      "date": "2014-08-01",
+      "firstBelow": "2013-08-21",
+      "firstRecovery": "2013-08-22",
+      "firstRelapse": "2013-08-27",
+      "belowDays": 6,
+      "declined": false
+     },
+     {
+      "from": "2014-08-01",
+      "date": "2015-07-16",
+      "firstBelow": "2014-08-05",
+      "firstRecovery": "2014-08-08",
+      "firstRelapse": "2014-10-10",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2015-07-16",
+      "date": "2016-06-28",
+      "firstBelow": "2015-07-21",
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 237,
+      "declined": true
+     },
+     {
+      "from": "2016-06-28",
+      "date": "2017-06-12",
+      "firstBelow": null,
+      "firstRecovery": null,
+      "firstRelapse": null,
+      "belowDays": 0,
+      "declined": false
+     },
+     {
+      "from": "2017-06-12",
+      "date": "2018-05-24",
+      "firstBelow": "2017-06-27",
+      "firstRecovery": "2017-06-28",
+      "firstRelapse": "2017-06-29",
+      "belowDays": 10,
+      "declined": false
+     },
+     {
+      "from": "2018-05-24",
+      "date": "2019-05-09",
+      "firstBelow": "2018-05-25",
+      "firstRecovery": "2018-06-01",
+      "firstRelapse": "2018-06-25",
+      "belowDays": 71,
+      "declined": false
+     },
+     {
+      "from": "2019-05-09",
+      "date": "2020-04-22",
+      "firstBelow": "2019-05-13",
+      "firstRecovery": "2019-05-16",
+      "firstRelapse": "2019-05-17",
+      "belowDays": 51,
+      "declined": true
+     },
+     {
+      "from": "2020-04-22",
+      "date": "2021-04-06",
+      "firstBelow": "2020-04-23",
+      "firstRecovery": "2020-04-24",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2021-04-06",
+      "date": "2022-03-17",
+      "firstBelow": "2021-05-12",
+      "firstRecovery": "2021-05-13",
+      "firstRelapse": null,
+      "belowDays": 1,
+      "declined": false
+     },
+     {
+      "from": "2022-03-17",
+      "date": "2023-03-02",
+      "firstBelow": "2022-04-12",
+      "firstRecovery": "2022-04-13",
+      "firstRelapse": "2022-04-14",
+      "belowDays": 219,
+      "declined": true
+     },
+     {
+      "from": "2023-03-02",
+      "date": "2024-02-14",
+      "firstBelow": "2023-03-09",
+      "firstRecovery": "2023-03-21",
+      "firstRelapse": "2023-03-22",
+      "belowDays": 13,
+      "declined": false
+     },
+     {
+      "from": "2024-02-14",
+      "date": "2025-01-30",
+      "firstBelow": "2024-02-20",
+      "firstRecovery": "2024-02-22",
+      "firstRelapse": "2024-04-19",
+      "belowDays": 3,
+      "declined": false
+     },
+     {
+      "from": "2025-01-30",
+      "date": "2026-01-14",
+      "firstBelow": "2025-01-31",
+      "firstRecovery": "2025-02-06",
+      "firstRelapse": "2025-02-07",
+      "belowDays": 92,
+      "declined": false
+     },
+     {
+      "from": "2026-01-14",
+      "date": "2026-12-29",
+      "firstBelow": "2026-01-20",
+      "firstRecovery": "2026-01-26",
+      "firstRelapse": "2026-02-03",
+      "belowDays": 49,
+      "declined": false
      }
     ]
    }

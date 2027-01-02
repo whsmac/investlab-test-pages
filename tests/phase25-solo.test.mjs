@@ -1474,7 +1474,7 @@ test('leader dip uses continuous pre-maturity closes and freezes the first low s
 });
 
 import {dailyInputs} from '../src/analysis/daily-inputs.mjs';
-import {recoveryPath} from '../src/phase25/leader-dip.mjs';
+import {recoveryPath,baselinePath} from '../src/phase25/leader-dip.mjs';
 test('daily input coverage and recovery groups reconcile without pooling outcomes',()=>{
  for(const [symbol,terms] of Object.entries(dailyInputs)){
   assert.deepEqual(terms.map(t=>t.h),[20,60,120,240]);
@@ -2680,4 +2680,41 @@ test('first interim breach excludes maturity and survives a revised earlier clos
  assert.equal(edited.interim.firstBelow,null);
  assert.equal(edited.changedInterim.firstBelow,rows[4].date);
  assert.equal(run(-1).changedInterim,null);
+});
+
+test('baseline recovery includes equality and keeps the first relapse across cycles',()=>{
+ const path=[100,90,100,95,105,80].map((close,i)=>({date:rows[i+1].date,close}));
+ assert.deepEqual(baselinePath(100,path),{firstBelow:rows[2].date,firstRecovery:rows[3].date,firstRelapse:rows[4].date,belowDays:3});
+});
+test('a revised recovery does not replace the original or backfill legacy receipts',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=close=>settleIssues(store,[record],new Map([['NDX',rows.map((v,i)=>({...v,close:i===3||i===5?90:i===4?close:100}))]]),new Date('2026-06-01'))[0];
+ const first=run(100),[key,snapshot]=[...m][0];
+ assert.equal(first.interim.firstRecovery,rows[4].date);
+ assert.equal(first.interim.firstRelapse,rows[5].date);
+ const revised=run(95);
+ assert.deepEqual(revised.interim,first.interim);
+ assert.equal(revised.changedInterim.firstRecovery,rows[6].date);
+ assert.equal(revised.changedInterim.firstRelapse,null);
+ assert.equal(m.get(key),snapshot);
+ const old=JSON.parse(snapshot);
+ for(const k of ['firstRecovery','firstRelapse','belowDays'])delete Object.values(old)[0].interim[k];
+ m.set(key,JSON.stringify(old));
+ const legacy=run(100);
+ assert.equal(legacy.changedInterim,null);
+ assert.equal(legacy.interim.firstRecovery,undefined);
+});
+test('independent paths exclude maturity and short samples retain dated evidence',()=>{
+ for(const study of Object.values(commonStudy))for(const p of study.independent){
+  assert.equal(p.paths.length,p.n);
+  for(const v of p.paths){
+   const dates=[v.from,v.firstBelow,v.firstRecovery,v.firstRelapse,v.date].filter(Boolean);
+   assert.ok(dates.every((d,i)=>!i||dates[i-1]<d));
+   assert.ok(v.belowDays>=0&&v.belowDays<p.h);
+  }
+  for(const v of p.extra){
+   assert.deepEqual(new Set(v.short.map(x=>x.id)),new Set(v.reference));
+   assert.ok(v.short.every(x=>x.date<=v.from&&(!x.published||x.published<=v.from)&&x.source&&typeof x.estimated==='boolean'&&x.comparable<x.minimum));
+  }
+ }
 });
