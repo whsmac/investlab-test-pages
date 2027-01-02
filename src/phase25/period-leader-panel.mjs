@@ -1,3 +1,6 @@
+import {leaderReplay} from '../analysis/leader-replay.mjs';
+import {study} from '../analysis/forecast-study.mjs';
+import {trackerDefinitions} from './tracker-model.mjs';
 import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from '../market/phase15-gpu-offer-local-history.mjs';
 import {leaderPreview,saveLeaders} from './period-leaders.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
@@ -6,6 +9,22 @@ import {scalarReferences} from './scalar-reference.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
 export function leaderPanel(host,symbol,rows,market){
+ if(leaderReplay.asOf===study.asOf&&rows.at(-1).date>=study.asOf){
+  const history=fold(host,'각 예측일에 다시 고른 기간별 1위 · 사후 모의');
+  el(history,'small',leaderReplay.from+' ~ '+leaderReplay.asOf+' · 1.5 Yahoo Finance 보고 종가 기반 추정 · 발표 당시 판본은 미확인 · 실제 발행 및 순위 배점 제외');
+  el(history,'small','직전 720거래일 중 만기가 끝난 표본만으로 순위를 계산하고 다음 구간에서 검증했습니다. 공동 1위와 산출 불가 구간은 제외합니다.');
+  for(const v of leaderReplay[symbol]){
+   const row=el(history,'article');
+   el(row,'strong',periodLabel(v.h)+' · 비중복 방향 적중 '+v.hits+'/'+v.n+'건 · 항상 상승 예상 시 '+v.up+'건');
+   if(v.n)el(row,'p','평균 절대 오차율 '+v.error+'% / 종가 유지 '+v.hold+'% · 종가 유지보다 큰 오차 '+v.losses+'건');
+   el(row,'small','후보 없음 '+v.held+'건 · 공동 1위 '+v.ties+'건'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
+   const detail=fold(row,'선택 모델과 직접 입력 '+Object.keys(v.usage).length+'/47개');
+   el(detail,'p',Object.entries(v.wins).map(([id,n])=>models[id]+' '+n+'건').join(' · '));
+   for(const d of trackerDefinitions)if(v.usage[d.id])el(detail,'small',d.label+' · '+v.usage[d.id]+'/'+v.n+'건 직접 입력');
+   const shifted=leaderReplay.rolling[symbol].find(r=>r.h===v.h);
+   if(shifted?.n)el(row,'small','20거래일 간격 별도 모의 · 기간 중복으로 합산 제외 · 방향 '+shifted.hits+'/'+shifted.n+'건 · 항상 상승 예상 시 '+shifted.up+'건 · 오차 '+shifted.error+'% / 종가 유지 '+shifted.hold+'%');
+  }
+ }
  const box=fold(host,'기간별 모의 1위 · 네 기간 전망과 47개 지표');
  box.ontoggle=()=>{
   if(!box.open||box.querySelector('article'))return;

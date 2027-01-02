@@ -1,7 +1,7 @@
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodRanks,issuedRank} from './period-rank.mjs';
-import {modelRoles,inputEvidence} from './model-roles.mjs';
+import {modelRoles,inputEvidence,issuedRoles} from './model-roles.mjs';
 import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
 
 // All eligible models, independently for each horizon. Never substitute the
@@ -40,7 +40,7 @@ export function firstRankOutcome(v){
  if(issuedRank(r)?.rank!==1||!validReceipt(v))return;
  const base=r.values[0],predicted=r.values.at(-1);
  const hold=Math.abs(base-v.close),error=Math.abs(predicted-v.close);
- return {lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
+ return {error:100*error/v.close,hold:100*hold/v.close,lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
 }
 
 export function firstRankSummary(list){
@@ -49,9 +49,16 @@ export function firstRankSummary(list){
   const result=firstRankOutcome(v);
   if(!result)continue;
   const r=v.record,key=JSON.stringify([r.symbol,r.horizon,r.model]);
-  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0};
+  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  g.up+=Number(v.close>r.values[0]);
+  const roles=issuedRoles(r);
+  if(roles){
+   g.roleCount++;
+   for(const row of roles)if(row.role==='직접 입력')g.usage.set(row.label,(g.usage.get(row.label)??0)+1);
+  }
+  g.error+=result.error;g.hold+=result.hold;
   g.changed+=Number(v.status!=='일치');g.through=v.date;
   groups.set(key,g);
  }

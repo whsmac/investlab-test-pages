@@ -1320,7 +1320,12 @@ test('overall horizon winner can be outside the three and never derives a rank f
  const check=()=>decide({symbol:'NDX',kind:'firstRankLoss',horizon:20},
   {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),[r],[receipt]);
  assert.equal(check().focusModel,models.consensus);
- assert.equal(firstRankSummary([receipt,receipt])[0].n,1);
+ const [summary]=firstRankSummary([receipt,receipt]);
+ assert.equal(summary.n,1);
+ assert.equal(summary.up,0);
+ assert.equal(summary.error,10);
+ assert.equal(summary.hold,0);
+ assert.equal(summary.roleCount,0);
  receipt.status='게시값 변경';
  assert.equal(check().hit,false);
  assert.equal(firstRankSummary([receipt])[0].changed,1);
@@ -1335,4 +1340,34 @@ test('personal winner preview cannot be saved on a different index or later sess
  const preview=[{ready:true,symbol:'NDX',day:rows[1].date}];
  assert.throws(()=>saveLeaders('SPX',rows.slice(0,2),null,{},preview),/재계산/);
  assert.throws(()=>saveLeaders('NDX',rows,null,{},preview),/재계산/);
+});
+
+import {priorLeader} from '../scripts/phase25-leader-replay.mjs';
+test('historical leaders exclude unclosed results, current holds and duplicate intervals',()=>{
+ const closed={asOf:'2026-01-02',date:'2026-02-02',correct:true,error:1,holdError:3};
+ const future={...closed,asOf:closed.date,date:'2026-03-03',error:100,correct:false};
+ const a={id:'risk',horizon:20,ready:true,samples:[closed,future]};
+ const b={...a,id:'path',samples:[{...closed,error:2}]};
+ const rank=()=>priorLeader([a,b],20,closed.asOf,closed.date);
+ assert.deepEqual(rank().map(r=>[r.id,r.n]),[['risk',1]]);
+ a.ready=false;
+ assert.equal(rank()[0].id,'path');
+ a.ready=true;
+ b.samples=[closed];
+ assert.equal(rank().length,2);
+ a.samples.push(closed);
+ assert.throws(rank,/중복/);
+});
+test('period winner due alert requires a frozen first place and the complete live path',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:'2026-03-02',rank:1,n:12,hits:8,points:70}};
+ const check=history=>decide({symbol:'NDX',kind:'firstRankDue',horizon:20},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),[r]);
+ const history=rows.slice(0,-1);
+ assert.equal(check(history).focusModel,models.consensus);
+ assert.equal(check(rows).hit,false);
+ assert.equal(check(history.filter((_,i)=>i!==4)).hit,false);
+ r.periodRank.rank=2;
+ assert.equal(check(history).hit,false);
+ delete r.periodRank;
+ assert.equal(check(history).hit,false);
 });

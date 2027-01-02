@@ -1,3 +1,4 @@
+import {periodScore} from './phase25-period-score.mjs';
 // Convert a frozen offline replay to a traceable research priority, never an issue.
 import {commonSample} from './phase25-common-sample.mjs';
 import {readFileSync} from 'node:fs';
@@ -15,12 +16,7 @@ const ranking=researchIds.map(id=>{
    if(!r&&id!=='institution')throw Error(id);
    const n=r?.samples.length??0,slots=720/h;
    if(r&&n+r.held.length!==slots)throw Error('표본 누락');
-   const hit=n?r.hits/n:0;
-   const accuracy=n&&r.holdMape>0?Math.max(0,1-r.mape/(2*r.holdMape)):0;
-   // Reduce the influence of a perfect hit on a single observation.
-   const reliability=Math.min(1,n/5);
-   const points=(30*hit+30*accuracy)*reliability+15*n/slots+(r?.ready?10:0)
-     +(r?10:0)+(r?5:0);
+   const points=periodScore(r,h);
    score+=points/8;
    return {h,n,up:r?.samples.filter(v=>v.actual>v.base).length??0,hits:r?.hits??0,error:n?round(r.mape):null,hold:n?round(r.holdMape):null,ready:!!r?.ready,points:round(points)};
   });

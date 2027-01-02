@@ -62,6 +62,8 @@ export function render(root,market){
     el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
     el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
     el(item,'p',[...g.models].join(' · '));
+    const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
+    if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
    }
   }
   const schedule=calendar.querySelector('details');
@@ -105,6 +107,12 @@ export function render(root,market){
    el(panel,'small','최초 확인 종가 · 공동 1위 포함 · 지수·모델·기간별 중복 구간 제외 · 순위 미기록분 제외');
    for(const g of leaders){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
+    el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
+    el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.roleCount){
+     const audit=fold(panel,'발행 당시 직접 입력 '+g.usage.size+'/47개 · 역할 기록 '+g.roleCount+'/'+g.n+'건');
+     for(const [label,n] of g.usage)el(audit,'small',label+' · '+n+'/'+g.roleCount+'건');
+    }
     if(g.changed)el(panel,'small','게시값 변경 또는 대조 보류 '+g.changed+'건 · 최초 종가 유지');
    }
   }

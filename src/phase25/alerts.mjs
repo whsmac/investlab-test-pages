@@ -1,5 +1,5 @@
 import {firstRankOutcome} from './period-leaders.mjs';
-import {leaderResult,rankLabel} from './period-rank.mjs';
+import {leaderResult,rankLabel,issuedRank} from './period-rank.mjs';
 import {overshoot} from './hold-loss.mjs';
 import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
@@ -239,9 +239,16 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   const {receipt,revision,impact}=changes[0];
   return {hit:true,issueDate:receipt.record.date,reason:'판정 변경 '+changes.length+'건 (방향 '+direction+'건 · 오차 우열 '+order+'건, 중복 가능) · 최근 확인 '+receipt.date+' 만기 Yahoo Finance 보고 종가 '+receipt.close.toFixed(2)+' → '+revision.close.toFixed(2)+' · '+impact.text+' · 최초 기록 유지'};
  }
- if(kind==='dueNext'){
+ if(kind==='dueNext'||kind==='firstRankDue'){
   const latest=rows?.at(-1)?.date;
   if(!latest||latest>now.toISOString().slice(0,10))return {hit:false,reason:'게시 종가 확인 대기'};
+  if(kind==='firstRankDue'){
+   const leaders=issues.filter(r=>r.symbol===symbol&&r.horizon===condition.horizon&&issuedRank(r)?.rank===1&&
+    r.created<=now.toISOString()&&!lateIssue(r)&&approachingMaturity(r,rows));
+   if(!leaders.length)return {hit:false,reason:'발행 당시 전체 후보 중 기간별 1위의 다음 거래일 만기 기록 없음'};
+   return {hit:true,focusModel:leaders[0].model,issueDate:leaders[0].date,
+    reason:latest+' 게시 종가 기준 · '+maturityDay(leaders[0])+' 만기 예정 · '+leaders.map(r=>r.model+' 추정 '+r.values.at(-1).toFixed(2)).join(' · ')+' · 종가 확인 전'};
+  }
   const due=issues.find(r=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon&&
    r.created<=now.toISOString()&&approachingMaturity(r,rows));
   return due?{hit:true,issueDate:due.date,reason:latest+' 게시 종가 기준 · '+due.date+' 전망 기준일 · 다음 거래일 '+maturityDay(due)+' 만기 예정 · 종가 확인 전'}:

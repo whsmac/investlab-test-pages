@@ -5,13 +5,13 @@ import {researchIds,forecast,horizons,models} from '../src/analysis/phase25-mark
 import {consecutiveIndexCloses,nextIndexSession} from '../src/phase25/index-sessions.mjs';
 import {pathToFileURL} from 'node:url';
 
-export function verifyHorizons(rows,items,rolling=false,symbol){
+export function verifyHorizons(rows,items,rolling=false,symbol,span=720){
  const results=[];
  const candidates=researchIds.filter(id=>id!=="institution");
  for(const horizon of rolling?[120,240]:horizons){
-  // Same trailing 720 sessions, non-overlapping outcomes within each horizon.
+  // Same trailing sessions, non-overlapping outcomes within each horizon.
   const series=candidates.map(model=>({id:model,model:models[model],horizon,ready:forecast(rows,model,items,false,horizon).estimates.length===horizon,samples:[],held:[]}));
-  for(let i=rows.length-721;i>=0&&i+horizon<rows.length;i+=rolling?20:horizon){
+  for(let i=rows.length-span-1;i>=0&&i+horizon<rows.length;i+=rolling?20:horizon){
    const history=rows.slice(0,i+1),base=rows[i],end=rows[i+horizon];
    const clean=rows.slice(i+1,i+1+horizon).every((v,j)=>consecutiveIndexCloses(rows[i+j],v,7)&&nextIndexSession(rows[i+j].date)===v.date);
    const through=new Map([...items].map(([id,item])=>[id,{...item,rows:(item.rows??[]).filter(r=>r.date<=base.date)}]));
