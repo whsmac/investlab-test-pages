@@ -1,0 +1,509 @@
+// Offline reference counts only. Never use to weight forecasts.
+export const riskContext={
+ "NDX": {
+  "asOf": "2026-12-29",
+  "periods": {
+   "20": {
+    "cases": 24,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 10,
+      "matched": 9
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 19,
+      "matched": 10
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 19,
+      "matched": 6
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 23,
+      "matched": 11
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 23,
+      "matched": 11
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 24,
+      "matched": 11
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 24,
+      "matched": 8
+     }
+    }
+   },
+   "60": {
+    "cases": 11,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 5,
+      "matched": 4
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 9,
+      "matched": 4
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 9,
+      "matched": 3
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 10,
+      "matched": 7
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 10,
+      "matched": 2
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 11,
+      "matched": 5
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 11,
+      "matched": 6
+     }
+    }
+   },
+   "120": {
+    "cases": 6,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 2,
+      "matched": 2
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 5,
+      "matched": 3
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 5,
+      "matched": 2
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 5,
+      "matched": 4
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 5,
+      "matched": 1
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 6,
+      "matched": 4
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 6,
+      "matched": 3
+     }
+    }
+   },
+   "240": {
+    "cases": 3,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 0,
+      "matched": 0
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 3,
+      "matched": 3
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 3,
+      "matched": 1
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 3,
+      "matched": 3
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 3,
+      "matched": 0
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 3,
+      "matched": 1
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 3,
+      "matched": 2
+     }
+    }
+   }
+  }
+ },
+ "SPX": {
+  "asOf": "2026-12-29",
+  "periods": {
+   "20": {
+    "cases": 23,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 10,
+      "matched": 9
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 19,
+      "matched": 10
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 19,
+      "matched": 7
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 20,
+      "matched": 9
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 20,
+      "matched": 8
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 23,
+      "matched": 8
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 23,
+      "matched": 9
+     }
+    }
+   },
+   "60": {
+    "cases": 12,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 5,
+      "matched": 5
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 11,
+      "matched": 7
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 11,
+      "matched": 4
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 11,
+      "matched": 8
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 11,
+      "matched": 4
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 12,
+      "matched": 6
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 12,
+      "matched": 6
+     }
+    }
+   },
+   "120": {
+    "cases": 6,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 2,
+      "matched": 2
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 6,
+      "matched": 4
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 6,
+      "matched": 2
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 6,
+      "matched": 4
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 6,
+      "matched": 2
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 6,
+      "matched": 5
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 6,
+      "matched": 3
+     }
+    }
+   },
+   "240": {
+    "cases": 3,
+    "from": "2026-12-01",
+    "signals": {
+     "m2": {
+      "source": "연준 H.6 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 1,
+      "matched": 1
+     },
+     "pce_headline": {
+      "source": "BEA PCEPI 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 3,
+      "matched": 2
+     },
+     "pce_core": {
+      "source": "BEA PCEPILFE 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 3,
+      "matched": 1
+     },
+     "ppi_headline": {
+      "source": "BLS WPUFD4 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 2,
+      "matched": 1
+     },
+     "ppi_core": {
+      "source": "BLS WPUFD49104 대안 보고 지수 · 수정 가능",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": 1,
+      "linked": 2,
+      "matched": 1
+     },
+     "margin_debt": {
+      "source": "FINRA 보고 잔고 · 공개 시차 추정",
+      "previous": "2026-10-31",
+      "date": "2026-11-30",
+      "sign": -1,
+      "linked": 3,
+      "matched": 1
+     },
+     "nasdaq100_futures": {
+      "source": "Yahoo Finance NQ=F · 두 재게시본",
+      "previous": "2026-12-24",
+      "date": "2026-12-28",
+      "sign": -1,
+      "linked": 3,
+      "matched": 1
+     }
+    }
+   }
+  }
+ }
+};

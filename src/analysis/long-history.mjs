@@ -1759,7 +1759,99 @@ export const longHistory={
         "error": 13.9388
        }
       ]
-     }
+     },
+     "shifted": [
+      {
+       "from": "2006-02-14",
+       "shift": 30,
+       "h": 120,
+       "n": 43,
+       "hold": 12.4087,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 32,
+         "error": 10.5858
+        },
+        {
+         "id": "path",
+         "hits": 32,
+         "error": 10.8099
+        },
+        {
+         "id": "trend",
+         "hits": 32,
+         "error": 10.299
+        },
+        {
+         "id": "consensus",
+         "hits": 32,
+         "error": 11.434
+        }
+       ],
+       "up": 32
+      },
+      {
+       "from": "2006-03-29",
+       "shift": 60,
+       "h": 120,
+       "n": 43,
+       "hold": 11.2919,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 35,
+         "error": 9.055
+        },
+        {
+         "id": "path",
+         "hits": 35,
+         "error": 9.4991
+        },
+        {
+         "id": "trend",
+         "hits": 35,
+         "error": 9.2161
+        },
+        {
+         "id": "consensus",
+         "hits": 35,
+         "error": 9.8619
+        }
+       ],
+       "up": 35
+      },
+      {
+       "from": "2006-05-11",
+       "shift": 90,
+       "h": 120,
+       "n": 43,
+       "hold": 11.5716,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 33,
+         "error": 10.126
+        },
+        {
+         "id": "path",
+         "hits": 33,
+         "error": 10.1227
+        },
+        {
+         "id": "trend",
+         "hits": 33,
+         "error": 9.3597
+        },
+        {
+         "id": "consensus",
+         "hits": 33,
+         "error": 10.584
+        }
+       ],
+       "up": 33
+      }
+     ]
     }
    },
    "240": {
@@ -2376,32 +2468,92 @@ export const longHistory={
       {
        "from": "2001-06-18",
        "shift": 60,
+       "h": 240,
        "n": 24,
        "hold": 16.7589,
-       "up": 20,
-       "id": "consensus",
-       "hits": 20,
-       "error": 14.7037
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 20,
+         "error": 14.7571
+        },
+        {
+         "id": "path",
+         "hits": 20,
+         "error": 14.0731
+        },
+        {
+         "id": "trend",
+         "hits": 20,
+         "error": 14.6233
+        },
+        {
+         "id": "consensus",
+         "hits": 20,
+         "error": 14.7037
+        }
+       ],
+       "up": 20
       },
       {
        "from": "2001-09-18",
        "shift": 120,
+       "h": 240,
        "n": 23,
        "hold": 16.6398,
-       "up": 20,
-       "id": "consensus",
-       "hits": 20,
-       "error": 13.3128
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 20,
+         "error": 13.2921
+        },
+        {
+         "id": "path",
+         "hits": 20,
+         "error": 13.9395
+        },
+        {
+         "id": "trend",
+         "hits": 20,
+         "error": 14.815
+        },
+        {
+         "id": "consensus",
+         "hits": 20,
+         "error": 13.3128
+        }
+       ],
+       "up": 20
       },
       {
        "from": "2001-12-12",
        "shift": 180,
+       "h": 240,
        "n": 23,
        "hold": 16.2913,
-       "up": 20,
-       "id": "consensus",
-       "hits": 20,
-       "error": 13.7824
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 20,
+         "error": 12.8871
+        },
+        {
+         "id": "path",
+         "hits": 20,
+         "error": 13.032
+        },
+        {
+         "id": "trend",
+         "hits": 20,
+         "error": 13.1991
+        },
+        {
+         "id": "consensus",
+         "hits": 20,
+         "error": 13.7824
+        }
+       ],
+       "up": 20
       }
      ]
     }
@@ -4170,7 +4322,99 @@ export const longHistory={
         "error": 10.8552
        }
       ]
-     }
+     },
+     "shifted": [
+      {
+       "from": "2006-02-14",
+       "shift": 30,
+       "h": 120,
+       "n": 43,
+       "hold": 9.5196,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 30,
+         "error": 8.8563
+        },
+        {
+         "id": "path",
+         "hits": 31,
+         "error": 9.087
+        },
+        {
+         "id": "trend",
+         "hits": 31,
+         "error": 8.9105
+        },
+        {
+         "id": "consensus",
+         "hits": 30,
+         "error": 9.4713
+        }
+       ],
+       "up": 31
+      },
+      {
+       "from": "2006-03-29",
+       "shift": 60,
+       "h": 120,
+       "n": 43,
+       "hold": 8.3835,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 32,
+         "error": 7.3066
+        },
+        {
+         "id": "path",
+         "hits": 32,
+         "error": 6.7462
+        },
+        {
+         "id": "trend",
+         "hits": 31,
+         "error": 6.6755
+        },
+        {
+         "id": "consensus",
+         "hits": 31,
+         "error": 7.4237
+        }
+       ],
+       "up": 32
+      },
+      {
+       "from": "2006-05-11",
+       "shift": 90,
+       "h": 120,
+       "n": 43,
+       "hold": 9.2068,
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 30,
+         "error": 7.8765
+        },
+        {
+         "id": "path",
+         "hits": 31,
+         "error": 7.988
+        },
+        {
+         "id": "trend",
+         "hits": 31,
+         "error": 8.0694
+        },
+        {
+         "id": "consensus",
+         "hits": 31,
+         "error": 8.5605
+        }
+       ],
+       "up": 31
+      }
+     ]
     }
    },
    "240": {
@@ -4788,32 +5032,92 @@ export const longHistory={
       {
        "from": "2001-06-18",
        "shift": 60,
+       "h": 240,
        "n": 24,
        "hold": 13.5063,
-       "up": 19,
-       "id": "consensus",
-       "hits": 19,
-       "error": 11.4083
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 19,
+         "error": 10.8781
+        },
+        {
+         "id": "path",
+         "hits": 19,
+         "error": 10.41
+        },
+        {
+         "id": "trend",
+         "hits": 19,
+         "error": 10.7192
+        },
+        {
+         "id": "consensus",
+         "hits": 19,
+         "error": 11.4083
+        }
+       ],
+       "up": 19
       },
       {
        "from": "2001-09-18",
        "shift": 120,
+       "h": 240,
        "n": 24,
        "hold": 13.4881,
-       "up": 20,
-       "id": "consensus",
-       "hits": 20,
-       "error": 11.4904
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 20,
+         "error": 9.5133
+        },
+        {
+         "id": "path",
+         "hits": 20,
+         "error": 10.0043
+        },
+        {
+         "id": "trend",
+         "hits": 20,
+         "error": 10.0798
+        },
+        {
+         "id": "consensus",
+         "hits": 20,
+         "error": 11.4904
+        }
+       ],
+       "up": 20
       },
       {
        "from": "2001-12-12",
        "shift": 180,
+       "h": 240,
        "n": 23,
        "hold": 12.6673,
-       "up": 19,
-       "id": "consensus",
-       "hits": 19,
-       "error": 11.0244
+       "scores": [
+        {
+         "id": "risk",
+         "hits": 19,
+         "error": 9.8381
+        },
+        {
+         "id": "path",
+         "hits": 19,
+         "error": 9.3247
+        },
+        {
+         "id": "trend",
+         "hits": 19,
+         "error": 9.3979
+        },
+        {
+         "id": "consensus",
+         "hits": 19,
+         "error": 11.0244
+        }
+       ],
+       "up": 19
       }
      ]
     }

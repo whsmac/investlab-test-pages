@@ -447,3 +447,52 @@ test('maximum absolute error retains the matching baseline and origin',()=>{
  const [g]=maturitySummary([receipt(earlier,rows[20].date,80),receipt(record,rows[21].date,110)]);
  assert.deepEqual(g.worst,{asOf:earlier.date,date:rows[20].date,error:37.5,hold:25});
 });
+
+import {inputChanges} from '../src/phase25/input-changes.mjs';
+import {reviewCandidates} from '../src/phase25/records.mjs';
+import {models,candidates} from '../src/analysis/phase25-market-forecast.mjs';
+import {freezeRoles,inputEvidence} from '../src/phase25/model-roles.mjs';
+import {longHistory} from '../src/analysis/long-history.mjs';
+import {riskContext} from '../src/phase25/risk-context.mjs';
+
+test('archived candidates and alerts use the immediate preceding saved roles, never a simulation',()=>{
+ function snapshot(i,key){
+  const roles=modelRoles('NDX','risk',{estimates:[1]}).map(v=>({...v,role:v.id===key?'직접 입력':'참고'}));
+  return {...record,model:models.consensus,date:rows[i].date,created:rows[i].date+'T22:00:00.000Z',
+   directIds:[key],roleSnapshot:freezeRoles(roles,new Map([[key,'보관 보고']]))};
+ }
+ const first=snapshot(0,'us10y'),current=snapshot(2,'wti');
+ const legacy={...snapshot(1,'us10y'),roleSnapshot:null};
+ const other={...legacy,symbol:'SPX'};
+ assert.deepEqual(reviewCandidates([]),candidates);
+ assert.ok(reviewCandidates([first]).includes('consensus'));
+ const changes=inputChanges([current,other,first],current);
+ assert.equal(changes.added[0].id,'wti');
+ assert.equal(changes.removed[0].id,'us10y');
+ assert.equal(inputChanges([first,legacy,current],current),null);
+ const check=(history,issues)=>decide({kind:'inputChange',symbol:'NDX',model:models.consensus,horizon:20},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),issues);
+ assert.ok(check(rows.slice(0,3),[first,current]).hit);
+ assert.ok(!check(rows,[first,current]).hit);
+ assert.ok(!check(rows.slice(0,3),[first,snapshot(2,'us10y')]).hit);
+ assert.ok(!check(rows.slice(0,3),[first,legacy,current]).hit);
+ const evidence=inputEvidence('NDX',{actual:rows,estimates:[1],model:'consensus',
+  coverage:{used:[{id:'wti',source:'공개',previousDate:rows[0].date,date:rows[1].date,estimated:true}]}},new Map());
+ assert.match(evidence.get('wti'),/추정$/);
+});
+test('shifted cohorts compare all candidates separately and reference counts stay within cases',()=>{
+ for(const symbol of ['NDX','SPX']){
+  for(const h of [120,240]){
+   const shifts=longHistory[symbol].periods[h].consensus.shifted;
+   assert.deepEqual(shifts.map(r=>r.shift),[h/4,h/2,3*h/4]);
+   for(const r of shifts){
+    assert.deepEqual(r.scores.map(s=>s.id),[...candidates,'consensus']);
+    assert.ok(r.n>0&&r.up<=r.n&&r.scores.every(s=>s.hits<=r.n&&s.error>=0));
+   }
+  }
+  for(const period of Object.values(riskContext[symbol].periods)){
+   assert.equal(Object.keys(period.signals).length,7);
+   for(const v of Object.values(period.signals))assert.ok(v.matched<=v.linked&&v.linked<=period.cases&&v.previous<v.date&&v.date<riskContext[symbol].asOf);
+  }
+ }
+});

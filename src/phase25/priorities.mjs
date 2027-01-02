@@ -1,3 +1,4 @@
+import {riskContext} from './risk-context.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
@@ -99,10 +100,14 @@ export function priorities(host,market,symbol){
    for(const r of indexOnly.scores)el(three,'p',models[r.id]+' · 방향 '+r.hits+'/'+indexOnly.n+' · 오차 '+fmt(r.error)+'%');
   }
   if(extra.consensus.shifted){
-   const shifts=fold(section,'v3 · 1년 평가 시작일을 바꾼 결과');
-   el(shifts,'small','각 시작일에서 240거래일씩 이동했습니다. 시작일 간 평가 구간이 겹치므로 공통 표본에 합산하지 않습니다.');
-   for(const r of extra.consensus.shifted)el(shifts,'p',r.from+'부터 · '+(r.n?
-    '방향 '+r.hits+'/'+r.n+' · 항상 상승 '+r.up+'건 적중 · 오차 '+fmt(r.error)+'% / 종가 유지 '+fmt(r.hold)+'%':'표본 부족'));
+   const shifts=fold(section,periodLabel(extra.h)+' · 평가 시작일별 네 후보 공통 비교');
+   el(shifts,'small','시작일별로 같은 만기와 종가를 사용합니다. 서로 겹치는 표본은 합산하지 않으며 실제 발행과 순위에서 제외합니다.');
+   for(const r of extra.consensus.shifted){
+    const group=fold(shifts,r.from+'부터 · 공통 '+r.n+'건');
+    if(!r.n)continue;
+    el(group,'small','항상 상승 '+r.up+'건 적중 · 종가 유지 오차 '+fmt(r.hold)+'%');
+    for(const score of r.scores)el(group,'p',models[score.id]+' · 방향 '+score.hits+'/'+r.n+' · 평균 절대 오차율 '+fmt(score.error)+'%');
+   }
   }
   const use=fold(section,'과거 모의에서 지표별 직접 입력 횟수');
   for(const [id,n] of Object.entries(counts)){
@@ -153,6 +158,24 @@ export function priorities(host,market,symbol){
    if(id==='macro')el(roles,'small','원달러는 연준 H.10 보고값만 사용 · 최초 공표 시각 미확인');
    if(id==='brother')el(roles,'small','원달러는 연준 H.10 보고값만 사용 · 관측일 기준이며 최초 공표 시각 미확인 · 지수 간 상대 방향은 한 번만 반영');
    if(id==='consensus')el(roles,'small','비중복 사례 '+result.matches+'건 · 지표당 최소 '+minimumComparisons(result.matches)+'건 · 독립 비교 축 2개 이상 필요');
+   const studyCase=riskContext[symbol]?.periods[market.horizon];
+   if(id==='risk'&&riskContext[symbol]?.asOf===day&&studyCase?.cases===result.matches&&studyCase.from===result.actual[0].date){
+    const context=fold(roles,'유사사례의 지표 방향 · 사후 참고');
+    el(context,'small','기준일과 각 사례 종료일의 직전 거래일 선물 방향 또는 월별 변화 방향 비교 · PPI·PCE는 전년동월비 변화 · 최초 발표판 미확인 · 전망 가중 제외');
+    for(const [key,v] of Object.entries(studyCase.signals)){
+     const label=trackerDefinitions.find(d=>d.id===key).label;
+     el(context,'p',label+' · '+['하락','보합','상승'][v.sign+1]+' · 비교 가능 '+v.linked+'/'+studyCase.cases+'건 · 같은 방향 '+v.matched+'건');
+     el(context,'small',v.previous+' → '+v.date+' · '+v.source+' · 방향 추정');
+    }
+   }
+   if(id==='consensus'&&extended?.asOf===day&&extra?.recentStudy?.ready){
+    const simulation=new Set(extra.recentStudy.inputs.map(v=>v.id));
+    const additional=entries.filter(v=>v.role!=='직접 입력'&&simulation.has(v.id));
+    const audit=fold(roles,'발행용 직접 입력 '+entries.filter(v=>v.role==='직접 입력').length+'개 · 2010년 이후 모의 입력 '+simulation.size+'개');
+    el(audit,'small','현재 기준일 산출 내역 · 실제 발행 여부는 저장 기록에서 확인 · 모의 자료는 발행에 사용하지 않습니다.');
+    if(result.matches<minimumComparisons(result.matches))el(audit,'p','지표별 최소 비교 건수까지 유사사례가 '+(minimumComparisons(result.matches)-result.matches)+'건 부족합니다. 독립 비교 축도 2개 이상 필요합니다.');
+    for(const v of additional)el(audit,'p',v.label+' · 모의 전용 · 발행용 '+v.role+' · '+v.reason);
+   }
    for(const role of ['직접 입력','참고','보류']){
     const group=entries.filter(v=>v.role===role);
     const section=el(roles,'article');
@@ -206,6 +229,14 @@ export function priorities(host,market,symbol){
    if(candidates.includes(id)){
     el(line,'button','실제 발행 기록 보기').onclick=()=>{market.choose(id,h);host.previousElementSibling.scrollIntoView();};
    }else{
+    const open=el(line,'button','저장한 전망 기록 보기');
+    open.hidden=!records.some(r=>r.symbol===symbol&&r.model===models[id]&&r.horizon===h);
+    open.onclick=()=>{
+     sessionStorage.setItem('phase25.candidate',id);
+     sessionStorage.setItem('phase25.horizon',String(h));
+     sessionStorage.setItem('phase25.index',symbol);
+     location.reload();
+    };
     const button=el(line,'button','현재 후보 전망 계산');
     button.onclick=()=>{
      const f=forecast(rows,id,market.items,false,h);
@@ -220,6 +251,7 @@ export function priorities(host,market,symbol){
        const ok=records.some(r=>r.symbol===symbol&&r.date===day&&r.model===models[id]&&r.horizon===h);
        save.textContent=status==='expired'?'발행 기한 경과 · 저장 제외':
         status==='recalculated'?'재계산값 제외 · 최초 전망 보존':ok?'최초 저장분 유지':'저장 보류';
+       if(ok)open.hidden=false;
        save.disabled=ok||status==='expired';
        scoreIssued();
       }catch{save.textContent='저장 공간 확인 필요';}

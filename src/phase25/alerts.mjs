@@ -1,3 +1,4 @@
+import {inputChanges,changeLabel} from './input-changes.mjs';
 import {approachingMaturity,evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
@@ -26,6 +27,14 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='inputChange'){
+  const latest=rows?.at(-1);
+  const current=latest&&issues.find(r=>r.symbol===symbol&&r.model===condition.model&&r.horizon===condition.horizon&&
+   r.date===latest.date&&r.values[0]===latest.close&&r.created<=now.toISOString());
+  const changes=inputChanges(issues,current);
+  if(!changes)return {hit:false,reason:'최신 종가와 일치하는 사전 발행 및 직전 발행의 지표 기록 대기'};
+  return {hit:changes.added.length+changes.removed.length>0,issueDate:current.date,reason:changeLabel(changes)};
+ }
  if(kind==='pathError'){
   const latest=rows?.at(-1)?.date;
   if(!latest||latest>now.toISOString().slice(0,10)||!horizons.includes(condition.horizon)||

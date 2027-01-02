@@ -346,7 +346,7 @@ function marketAlerts(market){
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
   const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues).hit);
-  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',pathError:'만기 전 경로 이탈',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',inputChange:'직접 입력 변경',pathError:'만기 전 경로 이탈',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
  }catch{console.warn('시장 알림 조건 확인 불가');}
 }
 async function refresh(){

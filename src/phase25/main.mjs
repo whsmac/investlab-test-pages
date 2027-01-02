@@ -25,6 +25,6 @@ try{
   readForecast({origin:location.href,context:+view.value<=13}).catch(()=>null)
  ]);
  status.textContent=market?'':'게시 지수 확인 불가 · 지수 기반 분석 보류';
- if(market&&+view.value<=12)selection(market,app,undefined,view.value==='09');
+ if(market&&+view.value<=12)selection(market,app,undefined,view.value==='09',false,view.value==='12'?screen.reviewOptions():undefined);
  await screen.render(app,market);
 }catch(e){status.textContent='화면을 열 수 없습니다. '+e.message;}

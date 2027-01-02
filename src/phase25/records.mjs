@@ -7,7 +7,7 @@ import {dramAvailableAt} from './dram-confirmation.mjs';
 import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
+import {models,forecast,horizons,researchIds,candidates} from '../analysis/phase25-market-forecast.mjs';
 export const archiveKey='investlab.25.issued.v1';
 const price=v=>Number.isFinite(v)&&v>0;
 function reviewStart(model){
@@ -54,6 +54,11 @@ export function readIssues(raw){
  const duplicates=eligible.length-records.length;
  return {records,rejected:data.length-eligible.length,...(duplicates?{duplicates}:{})};
 }
+export function reviewCandidates(records){
+ const stored=new Set(records.filter(r=>horizons.includes(r.horizon)&&!lateIssue(r)).map(r=>r.model));
+ return [...candidates,...researchIds.filter(id=>id!=='institution'&&!candidates.includes(id)&&stored.has(models[id]))];
+}
+
 export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={},items){
  return recordBatch(symbol,rows,now,[result],inputIssues,items)[0];
 }

@@ -1,3 +1,4 @@
+import {inputChanges,changeLabel} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -12,13 +13,16 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
+export function reviewOptions(){
+ return reviewCandidates(readIssues(localStorage.getItem(archiveKey)).records);
+}
 export function render(root,market){
  if(!market)return;
  const {records,rejected,duplicates}=readIssues(localStorage.getItem(archiveKey));
- const all=records.reverse();
+ const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
  sessionStorage.removeItem('phase25.issueDate');
  if(duplicates)el(root,'p','중복·상충 발행 '+duplicates+'건 제외 · 같은 지수·모델·기준일·기간은 최초 발행만 사용하며 최초 시각의 전망값이 다르면 해당 묶음 전체를 보류합니다.');
@@ -198,6 +202,12 @@ export function render(root,market){
    const roles=issuedRoles(r);
    if(roles){
     const audit=fold(box,'발행 당시 지표 '+roles.length+'개 · 역할과 출처');
+    const changes=inputChanges(records,r);
+    if(changes){
+     el(audit,'strong','직전 발행 대비 · '+changeLabel(changes));
+     for(const v of changes.removed)el(audit,'small',v.label+' · '+v.role+' · '+v.reason);
+     for(const v of changes.added)el(audit,'small',v.label+' · '+v.source);
+    }
     for(const role of ['직접 입력','참고','보류']){
      const group=roles.filter(v=>v.role===role);
      const section=fold(audit,role+' '+group.length+'개');
@@ -283,7 +293,7 @@ export function render(root,market){
   const totals=fold(area,'실제 발행 누적 성과 · 거래일별');
   el(totals,'small','제안 · 현재 게시 이력에서 기준일까지 20거래일의 지수 등락으로 구분합니다. 두 모델의 공통 표본은 기준일과 검증일이 모두 같은 실제 발행분입니다. 발행 시각은 다를 수 있습니다.');
   const trend=select(totals,'기준일까지 시장 흐름',{all:'전체',1:'상승',0:'보합','-1':'하락'});
-  const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value&&candidates.some(k=>models[k]===r.model)).map(r=>r.model))];
+  const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value&&options.some(k=>models[k]===r.model)).map(r=>r.model))];
   const peer=select(totals,'공통 표본 기준',{'':'선택 모델 전체',...Object.fromEntries(peers.map(m=>[m,m]))});
   const scope=select(totals,'제안 v71 · 발행 입력 대조',{all:'공통 기준일·검증일',same:'지표·출처·기준일·보고/추정 구분도 동일',exact:'제안 v117 · 47개 입력 표기 동일',single:'제안 v117 · 47개 중 한 항목만 다름'});
   const note=el(totals,'small','저장된 입력 목록과 판본 표기를 비교합니다. 입력 근거가 없는 기록은 동일 조건 대조에서 제외하며 수치 일치까지 확인하지 않습니다.');
@@ -319,7 +329,7 @@ export function render(root,market){
   swap.onclick=()=>{
    if(!peer.value)return;
    const previous=model.value,flow=trend.value;
-   const next=candidates.find(id=>models[id]===peer.value);
+   const next=options.find(id=>models[id]===peer.value);
    if(!next)return;
    market.choose(next,market.horizon);
    refresh(previous,flow,scope.value);

@@ -39,10 +39,11 @@ export function inputEvidence(symbol,result,items){
  if(!result?.estimates.length)return evidence;
  const start=result.actual[0].date,end=result.actual.at(-1).date;
  const index=symbol==='NDX'?'nasdaq100':'sp500';
- const cite=(key,from,to,source)=>evidence.set(key,from+' → '+to+' · '+source+' · 보고');
+ const cite=(key,from,to,source,kind='보고')=>evidence.set(key,from+' → '+to+' · '+source+' · '+kind);
  cite(index,start,end,'Yahoo Finance '+symbol);
  for(const v of result.coverage?.used??[]){
-  cite(v.id,v.previousDate,v.date,v.source);
+  const kind=v.scenario?'시나리오':v.estimated||v.reportEstimate?'추정':'보고';
+  cite(v.id,v.previousDate,v.date,v.source,kind);
  }
  factorVector(items,result.model)?.(start,end,0,(key,a,b)=>{
   const path=evidence.get(key);

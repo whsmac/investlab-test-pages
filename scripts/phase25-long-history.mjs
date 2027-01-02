@@ -110,16 +110,29 @@ for(const [symbol,recent] of indices){
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};
+  }
+  if(h===120||h===240){
    consensus.shifted=[];
-   for(const shift of [60,120,180]){
-    const samples=[];
+   for(const shift of h===120?[30,60,90]:[60,120,180]){
+    const models=[...candidates,'consensus'];
+    const cohorts=models.map(id=>({id,horizon:h,samples:[]}));
     for(let i=first+shift;i+h<full.length;i+=h){
-     const {predicted}=replayConsensus(full.slice(0,i+1),h,readers);
-     if(predicted!==null)samples.push({asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close,predicted});
+     const history=full.slice(0,i+1);
+     const {predicted}=replayConsensus(history,h,readers);
+     if(predicted===null)continue;
+     const point={asOf:full[i].date,date:full[i+h].date,base:full[i].close,actual:full[i+h].close};
+     const predictions=[...candidates.map(id=>{
+      const f=forecast(history,id,new Map(),true,h);
+      if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date))throw Error('이동 표본 비교기간 중복');
+      return f.estimates.length===h?f.estimates.at(-1).close:null;
+     }),predicted];
+     if(predictions.includes(null))continue;
+     cohorts.forEach((row,j)=>row.samples.push({...point,predicted:predictions[j]}));
     }
-    const check=commonSample([{id:'consensus',horizon:h,samples}],['consensus'],h);
-    consensus.shifted.push({from:full[first+shift].date,shift,n:check.n,hold:check.hold,
-     up:samples.filter(v=>v.actual>v.base).length,...check.scores?.[0]});
+    const check=commonSample(cohorts,models,h);
+    const samples=cohorts[0].samples;
+    consensus.shifted.push({from:full[first+shift].date,shift,...check,
+     up:samples.filter(v=>v.actual>v.base).length});
    }
   }
   study[symbol].periods[h]={...common,up,slots:2880/h,recentStudy,consensus};

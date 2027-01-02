@@ -1,7 +1,7 @@
 import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
 import {candidates,horizons,basis,models,minimumCases} from '../analysis/phase25-market-forecast.mjs';
 
-export function selection(target,host,model=document.createElement('select'),after=false,allowAll=false){
+export function selection(target,host,model=document.createElement('select'),after=false,allowAll=false,options=candidates){
  const h=document.createElement('select');
  model.id='algorithm';
  const panel=document.createElement('div');
@@ -16,11 +16,11 @@ export function selection(target,host,model=document.createElement('select'),aft
  panel.append(label,note);
  host.before(panel);
  if(allowAll)model.add(new Option("모두","all"));
- for(const id of candidates)model.add(new Option(models[id],id));
+ for(const id of options)model.add(new Option(models[id]+(candidates.includes(id)?'':' · 저장 후보'),id));
  for(const n of horizons)h.add(new Option(periodLabel(n),n));
  h.id='forecastHorizon';
  const saved=sessionStorage.getItem('phase25.candidate');
- model.value=candidates.includes(saved)?saved:candidates[0];
+ model.value=options.includes(saved)?saved:candidates[0];
  if(allowAll&&sessionStorage.getItem('phase25.compareAll')!=='false')model.value='all';
  const days=Number(sessionStorage.getItem('phase25.horizon'));
  h.value=horizons.includes(days)?days:horizons[0];
