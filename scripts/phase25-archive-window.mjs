@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
-import {historicalReaders,replayConsensus,releaseMoney} from './phase25-extended-consensus.mjs';
+import {historicalReaders,replayConsensus,releaseMoney,agreedAssets} from './phase25-extended-consensus.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
@@ -11,6 +11,9 @@ import {study} from '../src/analysis/forecast-study.mjs';
 const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[3]);
 const readers=historicalReaders(process.argv[3],items,extended);
 readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-dates.csv','utf8')));
+const directions=JSON.parse(readFileSync(process.argv[3]+'/walcl-directions-257.json','utf8'));
+if(!directions.length)throw Error('WALCL 대조 자료 누락');
+readers.set('fed_assets',agreedAssets(readers.get('fed_assets'),directions));
 const report={asOf:study.asOf,from:study.from};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
@@ -53,7 +56,19 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    if(declines.n!==down.length)throw Error('하락 표본 수 확인');
    return {...result,up:matched.filter(s=>s.actual>s.base).length,declines};
   };
-  report[symbol][h]={periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:compare(['extended'])};
+  // Older intervals end at the first origin of the recent window.
+  const earlier={id:'extended',horizon:h,samples:[]};
+  for(let offset=2880;offset>720;offset-=h){
+   const history=full.slice(0,-offset),base=history.at(-1),end=full.at(h-offset-1);
+   const r=replayConsensus(history,h,readers);
+   if(r.predicted===null)continue;
+   if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>study.from)throw Error('과거 평가 시점 확인');
+   earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted});
+  }
+  const previous={from:full.at(-2881).date,through:study.from,slots:2160/h,
+   ...commonSample([earlier],['extended'],h),
+   declines:commonSample([{...earlier,samples:earlier.samples.filter(v=>v.actual<v.base)}],['extended'],h)};
+  report[symbol][h]={previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:compare(['extended'])};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

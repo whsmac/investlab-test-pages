@@ -281,3 +281,21 @@ export function releaseMoney(csv){
  });
  return monthlyPairs(rows,'Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시');
 }
+
+// Only restore the sign when both reported editions independently agree.
+// Do not use a restated level or carry a direction beyond the next Wednesday.
+export function agreedAssets(original,rows){
+ const extra=new Map();
+ for(const [previousDate,date,published,sign] of rows){
+  const end=Date.parse(date)+7*86400000;
+  if(![previousDate,date,published].every(validDay)||Date.parse(date)-Date.parse(previousDate)!==7*86400000||
+    new Date(date).getUTCDay()!==3||published<=date||Date.parse(published)>=end||![-1,0,1].includes(sign))
+    throw Error('WALCL 보고판 대조 확인');
+  for(let t=Date.parse(published)+86400000;t<=end;t+=86400000){
+   const key=new Date(t).toISOString().slice(0,10);
+   if(extra.has(key))throw Error('WALCL 중복 발표');
+   extra.set(key,{previousDate,date,published,signs:[sign],source:'Federal Reserve Board H.4.1',estimated:false});
+  }
+ }
+ return day=>original(day)??extra.get(day);
+}

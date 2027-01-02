@@ -1,3 +1,4 @@
+import {nextIndexSession} from './index-sessions.mjs';
 // Local observations only. Never reconstruct an observation from earlier bars.
 import {validDay} from '../market/phase15-model.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
@@ -41,6 +42,14 @@ export function observeFloor(store,result,now=new Date()){
 import {evaluate} from './records.mjs';
 import {interimFloor,savedThresholds} from './issued-spread.mjs';
 
+// Same conservative UTC boundary as the issue archive, including short sessions.
+export function observationTiming(day,checked){
+ const next=nextIndexSession(day);
+ const stamp=Date.parse(checked);
+ if(!next||!Number.isFinite(stamp)||stamp<Date.parse(day+'T17:00:00Z'))return '시각 확인 필요';
+ return stamp<Date.parse(next+'T17:00:00Z')?'다음 거래일 기준시각 전':'지연 확인';
+}
+
 // Only count a rule once per issue. Never replace a revised first hit with a later hit.
 export function observedOutcomes(ranges,indices,seen){
  const batches=new Map(),results=[];
@@ -65,7 +74,7 @@ export function observedOutcomes(ranges,indices,seen){
     i>=v.days-1&&points[i].close===v.close&&interimFloor({peers},points[i])?.floor===v.floor&&
     (v.days===1||(v.previous?.day===points[i-1].date&&v.previous.close===points[i-1].close&&
      v.previous.floor===interimFloor({peers},points[i-1])?.floor));
-   results.push({first:v,date,close,base:r.values[0],match});
+   results.push({first:v,date,close,base:r.values[0],match,timing:observationTiming(v.day,v.checked)});
   }
  }
  return results;
@@ -74,10 +83,10 @@ export function observedOutcomes(ranges,indices,seen){
 // Group only observed hits. An absent log cannot prove the alert did not fire.
 export function observedSummary(outcomes){
  const groups=new Map();
- for(const {first:v,match,date,close,base} of [...outcomes].sort((a,b)=>a.date.localeCompare(b.date))){
-  if(!match)continue;
-  const key=JSON.stringify([v.symbol,v.horizon,v.days,v.threshold]);
-  if(!groups.has(key))groups.set(key,{symbol:v.symbol,horizon:v.horizon,days:v.days,threshold:v.threshold,
+ for(const {first:v,match,date,close,base,timing} of [...outcomes].sort((a,b)=>a.date.localeCompare(b.date))){
+  if(!match||timing==='시각 확인 필요')continue;
+  const key=JSON.stringify([v.symbol,v.horizon,v.days,v.threshold,timing]);
+  if(!groups.has(key))groups.set(key,{timing,symbol:v.symbol,horizon:v.horizon,days:v.days,threshold:v.threshold,
    n:0,overlap:0,belowBase:0,belowSignal:0,recovered:0});
   const g=groups.get(key);
   if(g.through&&v.date<g.through){g.overlap++;continue;}

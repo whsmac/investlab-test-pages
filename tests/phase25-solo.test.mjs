@@ -771,3 +771,36 @@ test('simultaneous breaches preserve every hitting origin once in a single write
  assert.throws(()=>observeFloor(store,{...result,otherHits:[{...result.observation,close:200}]},now));
  assert.equal(writes,1);
 });
+
+import {agreedAssets} from '../scripts/phase25-extended-consensus.mjs';
+import {observationTiming} from '../src/phase25/alert-observations.mjs';
+test('release agreement adds direction only after release, never replaces an existing report',()=>{
+ const tuple=['2011-07-13','2011-07-20','2011-07-21',-1];
+ const read=agreedAssets(d=>d==='2011-07-25'?{original:true}:undefined,[tuple]);
+ assert.equal(read('2011-07-21'),undefined);
+ assert.deepEqual(read('2011-07-22').signs,[-1]);
+ assert.equal(read('2011-07-25').original,true);
+ assert.equal(read('2011-07-28'),undefined);
+ assert.throws(()=>agreedAssets(()=>null,[tuple,tuple]));
+ assert.throws(()=>agreedAssets(()=>null,[['2011-07-06',...tuple.slice(1)]]));
+});
+test('earlier validation does not reuse recent returns and isolates realized declines',()=>{
+ for(const symbol of ['NDX','SPX'])for(const {previous:p} of Object.values(archiveWindow[symbol])){
+  assert.equal(p.through,archiveWindow.from);
+  assert.equal(p.h*p.slots,2160);
+  assert.ok(p.n<=p.slots&&p.declines.n<=p.n);
+  assert.ok(p.declines.scores[0].hits<=p.declines.n);
+ }
+});
+test('alert timing crosses closures and delays do not displace on-time observations',()=>{
+ const day='2026-12-24';
+ assert.equal(observationTiming(day,'2026-12-24T16:59:59Z'),'시각 확인 필요');
+ const early=observationTiming(day,'2026-12-28T16:59:59Z');
+ const delayed=observationTiming(day,'2026-12-28T17:00:00Z');
+ assert.equal(early,'다음 거래일 기준시각 전');
+ assert.equal(delayed,'지연 확인');
+ const first={symbol:'SPX',horizon:20,days:1,threshold:2,date:'2026-12-21'};
+ const sample={first,match:true,date:'2027-01-21',base:100,close:96};
+ const grouped=observedSummary([early,delayed,'시각 확인 필요'].map((timing,i)=>({...sample,timing,first:{...first,date:'2026-12-2'+i,close:98}})));
+ assert.deepEqual(grouped.map(g=>g.n),[1,1]);
+});

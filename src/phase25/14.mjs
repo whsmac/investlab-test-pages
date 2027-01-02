@@ -1,5 +1,5 @@
 import {settledRanges} from './issued-spread.mjs';
-import {observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
+import {observationTiming,observeFloor,observations,observedOutcomes,signalChange} from './alert-observations.mjs';
 import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -195,7 +195,7 @@ export function render(root,market){
    if(result.observation){
     try{
      const first=observeFloor(localStorage,result);
-     el(row,'small','이 기기에서 해당 종가 기준 최초 확인 '+new Date(first.checked).toLocaleString('ko-KR')+
+     el(row,'small',observationTiming(first.day,first.checked)+' · 이 기기에서 해당 종가 기준 최초 확인 '+new Date(first.checked).toLocaleString('ko-KR')+
       (first.close!==result.observation.close?' · 보고 종가 변경 · 최초 '+first.close.toFixed(2):''));
     }catch{el(row,'small','경로 알림 기록 저장소 확인 필요');}
    }
@@ -211,7 +211,7 @@ export function render(root,market){
      v.threshold===condition.threshold&&v.days===(condition.kind==='pathFloor2'?2:1));
     if(outcome){
      const {first:v,date,match}=outcome;
-     el(row,'small','최근 만기 대조 · '+v.day+' → '+date+' · '+(match?signalChange(outcome):'관측 근거 재확인 필요'));
+     el(row,'small','최근 만기 대조 · '+v.day+' → '+date+' · '+(match?outcome.timing+' · '+signalChange(outcome):'관측 근거 재확인 필요'));
     }
    }
    if(sourceUrl){

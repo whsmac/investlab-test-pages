@@ -3,6 +3,33 @@ export const archiveWindow={
  "from": "2024-02-14",
  "NDX": {
   "20": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 108,
+    "h": 20,
+    "n": 108,
+    "hold": 4.2783,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 66,
+      "error": 4.2594
+     }
+    ],
+    "declines": {
+     "h": 20,
+     "n": 39,
+     "hold": 4.3923,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 4,
+       "error": 4.9185
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -54,7 +81,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 36,
      "frequency": {
-      "fed_assets": 30,
+      "fed_assets": 32,
       "fed_treasuries": 32,
       "bank_reserves": 32,
       "tga": 32,
@@ -128,7 +155,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 3.6166
+      "error": 3.6165
      }
     ],
     "up": 25,
@@ -145,7 +172,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.9293
+       "error": 4.9292
       }
      ]
     }
@@ -158,7 +185,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 3.6166
+      "error": 3.6165
      }
     ],
     "up": 25,
@@ -170,13 +197,40 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 1,
-       "error": 4.9293
+       "error": 4.9292
       }
      ]
     }
    }
   },
   "60": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 36,
+    "h": 60,
+    "n": 36,
+    "hold": 6.8485,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 26,
+      "error": 6.2766
+     }
+    ],
+    "declines": {
+     "h": 60,
+     "n": 8,
+     "hold": 7.7842,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 10.0534
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -222,7 +276,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 12,
      "frequency": {
-      "fed_assets": 9,
+      "fed_assets": 10,
       "fed_treasuries": 11,
       "bank_reserves": 11,
       "tga": 11,
@@ -296,7 +350,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 1,
-      "error": 9.9621
+      "error": 9.9618
      }
     ],
     "up": 1,
@@ -313,7 +367,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.7331
+       "error": 7.7325
       }
      ]
     }
@@ -326,7 +380,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 6.7132
+      "error": 6.7141
      }
     ],
     "up": 8,
@@ -338,13 +392,40 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 7.5409
+       "error": 7.5404
       }
      ]
     }
    }
   },
   "120": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 18,
+    "h": 120,
+    "n": 18,
+    "hold": 10.4701,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 12,
+      "error": 10.1297
+     }
+    ],
+    "declines": {
+     "h": 120,
+     "n": 6,
+     "hold": 5.6955,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 11.3561
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -412,7 +493,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 7.6601
+      "error": 7.6619
      }
     ],
     "up": 5,
@@ -431,6 +512,33 @@ export const archiveWindow={
    }
   },
   "240": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 9,
+    "h": 240,
+    "n": 9,
+    "hold": 17.8026,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 7,
+      "error": 16.5243
+     }
+    ],
+    "declines": {
+     "h": 240,
+     "n": 2,
+     "hold": 12.1561,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 29.1265
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -466,7 +574,8 @@ export const archiveWindow={
       "dow": 2,
       "nasdaq": 2,
       "pce_headline": 1,
-      "pce_core": 1
+      "pce_core": 1,
+      "fed_assets": 1
      }
     }
    ],
@@ -496,7 +605,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 3,
-      "error": 7.2581
+      "error": 7.2752
      }
     ],
     "up": 3,
@@ -509,6 +618,33 @@ export const archiveWindow={
  },
  "SPX": {
   "20": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 108,
+    "h": 20,
+    "n": 107,
+    "hold": 3.1306,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 66,
+      "error": 3.0809
+     }
+    ],
+    "declines": {
+     "h": 20,
+     "n": 37,
+     "hold": 3.6866,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 1,
+       "error": 4.0835
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -560,7 +696,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 36,
      "frequency": {
-      "fed_assets": 21,
+      "fed_assets": 24,
       "fed_treasuries": 24,
       "bank_reserves": 24,
       "tga": 24,
@@ -634,7 +770,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 2.7215
+      "error": 2.7214
      }
     ],
     "up": 23,
@@ -651,7 +787,7 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.7811
+       "error": 2.7807
       }
      ]
     }
@@ -664,7 +800,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 23,
-      "error": 2.7215
+      "error": 2.7214
      }
     ],
     "up": 23,
@@ -676,13 +812,40 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 2.7811
+       "error": 2.7807
       }
      ]
     }
    }
   },
   "60": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 36,
+    "h": 60,
+    "n": 36,
+    "hold": 5.1344,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 27,
+      "error": 4.7329
+     }
+    ],
+    "declines": {
+     "h": 60,
+     "n": 9,
+     "hold": 5.928,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 6.64
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -728,7 +891,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 12,
      "frequency": {
-      "fed_assets": 6,
+      "fed_assets": 8,
       "fed_treasuries": 8,
       "bank_reserves": 8,
       "tga": 8,
@@ -802,7 +965,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 3,
-      "error": 4.2168
+      "error": 4.2132
      }
     ],
     "up": 3,
@@ -832,7 +995,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 8,
-      "error": 5.2631
+      "error": 5.2619
      }
     ],
     "up": 8,
@@ -844,13 +1007,40 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 5.3289
+       "error": 5.3283
       }
      ]
     }
    }
   },
   "120": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 18,
+    "h": 120,
+    "n": 18,
+    "hold": 7.3484,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 12,
+      "error": 7.181
+     }
+    ],
+    "declines": {
+     "h": 120,
+     "n": 6,
+     "hold": 4.5274,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 7.3771
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -866,6 +1056,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 6,
      "frequency": {
+      "fed_assets": 6,
       "fed_treasuries": 6,
       "bank_reserves": 6,
       "tga": 6,
@@ -887,7 +1078,6 @@ export const archiveWindow={
       "cpi_core": 4,
       "pce_headline": 4,
       "pce_core": 4,
-      "fed_assets": 3,
       "btc": 3
      }
     }
@@ -918,7 +1108,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 5,
-      "error": 5.7425
+      "error": 5.5139
      }
     ],
     "up": 5,
@@ -930,13 +1120,40 @@ export const archiveWindow={
       {
        "id": "extended",
        "hits": 0,
-       "error": 4.968
+       "error": 4.9496
       }
      ]
     }
    }
   },
   "240": {
+   "previous": {
+    "from": "2015-07-16",
+    "through": "2024-02-14",
+    "slots": 9,
+    "h": 240,
+    "n": 9,
+    "hold": 12.1249,
+    "scores": [
+     {
+      "id": "extended",
+      "hits": 6,
+      "error": 11.2473
+     }
+    ],
+    "declines": {
+     "h": 240,
+     "n": 3,
+     "hold": 5.8971,
+     "scores": [
+      {
+       "id": "extended",
+       "hits": 0,
+       "error": 12.6804
+      }
+     ]
+    }
+   },
    "periods": [
     {
      "id": "snapshot",
@@ -952,7 +1169,7 @@ export const archiveWindow={
      "id": "extended",
      "n": 3,
      "frequency": {
-      "fed_assets": 1,
+      "fed_assets": 2,
       "fed_treasuries": 2,
       "bank_reserves": 2,
       "tga": 2,
@@ -1003,7 +1220,7 @@ export const archiveWindow={
      {
       "id": "extended",
       "hits": 3,
-      "error": 8.7899
+      "error": 8.7836
      }
     ],
     "up": 3,

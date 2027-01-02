@@ -56,7 +56,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -82,6 +82,16 @@ export function priorities(host,market,symbol){
    }else el(card,'small','하락 표본이 없어 하락 예측력 판단 보류');
    el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
   }
+  const past=panel(section,'archive-before','이전 2,160거래일 · '+periodLabel(h)+' · '+previous.n+'/'+previous.slots+'건');
+  el(past,'small',previous.from+' ~ '+previous.through+' · 최근 구간과 만기 수익률 중복 없음 · 같은 지표·지수 이력 보강 기준의 사후 추정');
+  for(const [label,v] of [['전체',previous],['실제 하락',previous.declines]]){
+   if(!v.n){el(past,'p',label+' 표본 없음');continue;}
+   const score=v.scores[0];
+   el(past,'strong',label+' · 방향 적중 '+score.hits+'/'+v.n+'건');
+   el(past,'p','평균 절대 오차율 '+fmt(score.error)+'% · 종가 유지 '+fmt(v.hold)+'%');
+  }
+  el(past,'small','기존 장기 대조와 평가일이 겹치므로 합산하지 않습니다.');
+  el(section,'small','연준 H.4.1 총자산 · 2011~2013년 1.5 보관판과 ALFRED 재게시판의 금액이 다른 경우 발표일과 주간 방향이 일치한 구간만 방향 추정에 사용했습니다.');
   el(section,'small','각 비교 안에서 만기 구간 중복 제외 · 비교 간 합산 금지 · 최초 발표판 미확인 및 수정치 포함 가능 · 출처와 시차는 v3 장기 대조 참조');
  }
  const common=study.common[symbol].find(row=>row.h===market.horizon);
