@@ -473,6 +473,7 @@ export function render(root,market){
    if(r.revisions.length){
     const log=fold(detail,'만기 보고 종가 변경 이력 '+r.revisions.length+'건');
     el(log,'small','기기에서 확인한 시각 기준 · 최초 종가 성과 유지 · 재확인 전 중간 변경은 알 수 없음');
+    el(log,'small',r.revisionsChecked?'정정 순서·종가·확인 시각 저장값 일치':'기존 정정 이력 · 검사값 없음');
     for(const v of r.revisions){
      el(log,'p',v.checked+' · 보고 '+fmt(v.close)+' · 최초 대비 '+revisionImpact(r,v).text);
     }

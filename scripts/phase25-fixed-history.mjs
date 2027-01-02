@@ -3,7 +3,9 @@ import {minimumCases} from '../src/analysis/forecast-periods.mjs';
 
 // Keep the current 1.5 history length constant as the forecast origin moves.
 // Compare the same v3 rule with older observations available at that origin.
-export function fixedHistory(full,symbol,h,width,replay,span=5760){
+export function fixedHistory(full,symbol,h,width,replay,span=5760,details=false){
+ const gaps=[],nearest={};
+ const policy=[];
  const first=full.length-1-span;
  if(first<width-1||width<1||span%h)throw Error('이동 이력 범위 확인');
  const group=()=>({n:0,hits:0,up:0,falls:0,fallHits:0,error:0,hold:0,direct:{},ref:{},credit:[],partial:0,partialLoss:0,joint:{short:0,thin:0,cases:0,complete:0,all:0}});
@@ -44,7 +46,22 @@ export function fixedHistory(full,symbol,h,width,replay,span=5760){
    g.error+=100*Math.abs(v.predicted/actual-1);
    g.hold+=100*Math.abs(base/actual-1);
   }
+  if(details&&short.predicted!=null){
+   const target=short.inputs.find(x=>x.id==="fed_target_range");
+   if(target)policy.push({...target,origin:date,minimum:short.minimum});
+   for(const x of short.held){
+    if(!x.date||x.id===index)continue;
+    const missing=short.minimum-x.comparable;
+    if(missing<=0)throw Error('참고 지표 기준 확인 '+x.id);
+    if(!nearest[x.id]||nearest[x.id].missing>=missing)
+     nearest[x.id]={date,observed:x.date,missing,minimum:short.minimum,source:x.source,estimated:x.estimated};
+   }
+  }
   if(short.predicted==null){
+   if(details){
+    const counts=v=>({cases:v.cases,inputs:v.inputs.length,groups:v.groups});
+    gaps.push({date,end:full[i+h].date,limited:counts(short),all:counts(long),restored:long.predicted!=null});
+   }
    if(short.cases<minimumCases[h])caseShort++;else inputShort++;
    if(long.predicted==null)unresolved++;else add(restored,long);
   }else{
@@ -53,7 +70,7 @@ export function fixedHistory(full,symbol,h,width,replay,span=5760){
   }
  }
  for(const g of [fixed,common,extended,restored])for(const key of ['error','hold'])g[key]=g.n?+(g[key]/g.n).toFixed(4):null;
- return {h,width,from:full[first].date,through:full.at(-1).date,scheduled:span/h,caseShort,inputShort,unresolved,fixed,common,extended,restored};
+ return {...(details?{gaps,nearest,policy}:{}),h,width,from:full[first].date,through:full.at(-1).date,scheduled:span/h,caseShort,inputShort,unresolved,fixed,common,extended,restored};
 }
 
 // Check missing public comparisons on exactly the same historical cases.

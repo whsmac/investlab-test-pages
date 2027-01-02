@@ -115,10 +115,18 @@ function windowStamp(r){
 function maturityCheck(r,v){
  return pathCheck([receiptId(r),v.date,v.close,v.checked]);
 }
+// Bind the order as well as the quotes. Older logs remain unverified
+// until a new quote is observed, never on a read-only restore.
+function revisionCheck(r,v){
+ if(!Array.isArray(v.revisions))return;
+ return pathCheck([maturityCheck(r,v),v.revisions.map(x=>[x?.checked,x?.close])]);
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  if(receipt?.maturityCheck!==undefined&&receipt.maturityCheck!==maturityCheck(r,receipt))
   differences.push({label:'최초 만기일·종가·확인 시각 불일치'});
+ else if(receipt?.revisionCheck!==undefined&&receipt.revisionCheck!==revisionCheck(r,receipt))
+  differences.push({label:'만기 정정 이력 불일치'});
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
   const current=pathCheck(r.values);
   if(r.pathCheck!==undefined&&r.pathCheck!==current)
@@ -632,6 +640,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
      +now>=Date.parse(previous.checked)){
    revisions.push({close:last.close,checked:now.toISOString()});
    frozen.revisions=revisions;
+   frozen.revisionCheck=revisionCheck(r,frozen);
    changed=true;
   }
   const saved=frozen.low;
@@ -645,7 +654,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const current=interim&&interimErrors(r,points);
   const changedInterim=current&&Object.keys(current).some(k=>Object.hasOwn(interim,k)&&current[k]!==interim[k])?current:null;
   const observedChanged=interim?.observedCheck!==undefined&&!!current&&current.observedCheck!==interim.observedCheck;
-  list.push({record:r,maturityCheck:frozen.maturityCheck,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  list.push({record:r,revisionsChecked:frozen.revisionCheck!==undefined,maturityCheck:frozen.maturityCheck,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));

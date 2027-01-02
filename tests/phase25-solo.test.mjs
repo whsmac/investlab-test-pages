@@ -3036,3 +3036,69 @@ test('receipt close, time and date edits stay out of scores while published revi
  assert.equal(updated.status,'게시값 변경');
  assert.equal(updated.maturityCheck,first.maturityCheck);
 });
+test('restored revisions retain order, time and close even after a return to the first price',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const key=receiptArchive+'.maturity';
+ m.set(receiptArchive,JSON.stringify([record]));
+ const run=(delta,day)=>{
+  const prices=structuredClone(rows);
+  prices.at(-1).close+=delta;
+  return settleIssues(store,[record],new Map([['NDX',prices]]),new Date('2026-06-0'+day));
+ };
+ run(0,1);run(2,2);
+ const [back]=run(0,3);
+ assert.equal(back.status,'일치');
+ assert.equal(back.revisionsChecked,true);
+ const raw=m.get(key);
+ for(const change of [v=>v.reverse(),v=>v.pop(),v=>v[0].close++,v=>v[0].checked='2026-06-02T01:00:00Z',v=>v.length=0]){
+  const copy=JSON.parse(raw);
+  change(Object.values(copy)[0].revisions);
+  m.set(key,JSON.stringify(copy));
+  assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'만기 정정 이력 불일치');
+  assert.equal(run(0,4).length,0);
+  assert.equal(m.get(key),JSON.stringify(copy));
+ }
+ const old=JSON.parse(raw);
+ delete Object.values(old)[0].revisionCheck;
+ m.set(key,JSON.stringify(old));
+ assert.equal(run(0,4)[0].revisionsChecked,false);
+ assert.equal(m.get(key),JSON.stringify(old));
+});
+
+import {offsetStudy} from '../src/analysis/width-offsets.mjs';
+test('offset calendars reconcile with original origins and report only dated policy evidence',async()=>{
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const ids=new Set(trackerDefinitions.map(x=>x.id));
+ for(const k of ['NDX','SPX'])for(const p of offsetStudy[k]){
+  const base=widthStudy[k].find(x=>x.h===p.h);
+  assert.equal(p.gaps.length,base.scheduled-base.fixed.n);
+  assert.equal(p.gaps.filter(x=>!x.restored).length,base.unresolved);
+  assert.deepEqual(p.runs[0].direct,Object.keys(base.fixed.direct));
+  assert.deepEqual(p.runs.map(r=>r.offset),[0,1,2,3].map(i=>i*p.h/4));
+  for(const [i,r] of p.runs.entries()){
+   assert.ok(r.n<=p.scheduled&&r.n>=r.hits&&r.n>=r.up&&r.error>0&&r.hold>0);
+   assert.ok(r.direct.every(x=>ids.has(x)));
+   assert.ok(!i||r.through<p.runs[i-1].through);
+   for(const x of r.policy)assert.ok(x.previousDate<x.date&&x.date<x.origin&&x.origin<r.through&&x.comparable>=x.minimum&&!x.estimated);
+  }
+  for(const [id,x] of Object.entries(p.nearest))assert.ok(ids.has(id)&&x.missing>0&&x.date>=x.observed&&x.source&&typeof x.estimated==='boolean');
+ }
+});
+
+import {annualDepth} from '../src/analysis/annual-depth.mjs';
+test('longer annual windows reuse the same maturity grid with a separate denominator',()=>{
+ for(const k of ['SPX','NDX']){
+  const calendar=offsetStudy[k].find(v=>v.h===240);
+  for(const {base,extra,offset} of annualDepth[k]){
+   assert.equal(extra.width-base.width,260);
+   assert.equal(extra.from,base.from);
+   assert.equal(extra.through,base.through);
+   assert.equal(extra.through,calendar.runs.find(r=>r.offset===offset).through);
+   for(const r of [base,extra]){
+    assert.equal(r.n+new Set(r.held).size,20);
+    assert.ok(r.held.every(day=>day>=r.from&&day<r.through));
+    assert.ok(r.n>=r.hits&&r.n>=r.up&&r.error>0&&r.hold>0);
+   }
+  }
+ }
+});

@@ -1,3 +1,5 @@
+import {annualDepth} from '../analysis/annual-depth.mjs';
+import {offsetStudy} from '../analysis/width-offsets.mjs';
 import {widthStudy} from '../analysis/history-width.mjs';
 import {caseStudy} from '../analysis/case-reuse.mjs';
 import {balancedRanks,matchedLeaders} from './matched-leaders.mjs';
@@ -826,6 +828,42 @@ function showWeights(host,symbol,h){
  }
 }
 
+function showOffsetStudy(box,symbol,h){
+ const block=offsetStudy[symbol].find(v=>v.h===h);
+ const {runs,gaps,nearest}=block;
+ const wins=runs.filter(r=>r.hits>r.up&&r.error<r.hold).length;
+ const panel=fold(box,'평가일을 바꾼 모의 · 두 기준 동시 개선 '+wins+'/4');
+ el(panel,'small','만기를 전망 기간의 ¼씩 앞당겨 각각 재산출 · 구간이 겹쳐 합산 제외 · 적중은 항상 상승, 평균 절대 오차율은 종가 유지와 대조');
+ const names=new Map(trackerDefinitions.map(v=>[v.id,v.label]));
+ for(const r of runs){
+  const line=fold(panel,(r.offset?r.offset+'거래일 전':'기준')+' · '+r.through+' 만기까지 · 직접 '+r.direct.length+'종');
+  el(line,'p',r.from+' 시작 · 산출 '+r.n+'/'+block.scheduled+'건 · 적중 '+r.hits+' 대 '+r.up+'건 · 오차율 '+r.error+'% 대 '+r.hold+'%');
+  el(line,'small',r.direct.map(id=>names.get(id)).join(' · '));
+  for(const p of r.policy)el(line,'p','연준 목표범위 · '+p.origin+' 기준 · '+p.previousDate+' → '+p.date+' · 비교 '+p.comparable+'건 / 최소 '+p.minimum+'건 · '+p.source+' 보고');
+ }
+ for(const [id,x] of Object.entries(nearest)){
+  if(runs.some(r=>r.direct.includes(id)))continue;
+  el(panel,'p',names.get(id)+' · 최소 기준에 가장 가까운 날 '+x.date+' · 비교 '+(x.minimum-x.missing)+'/'+x.minimum+'건 · '+x.observed+' 관측 · '+x.source+(x.estimated?' 추정':' 보고'));
+ }
+ if(h===240){
+  const extraPanel=fold(panel,'1년 전망 · 260거래일 추가 대조');
+  el(extraPanel,'small','과거 패턴 20일과 이후 240일을 더 담아 최근 20개 만기를 재산출 · 산출 건수가 다르면 오차율 간 직접 비교 제외');
+  for(const {base,extra} of annualDepth[symbol]){
+   el(extraPanel,'p',extra.from+' ~ '+extra.through+' · 산출 '+base.n+' → '+extra.n+'건');
+   for(const r of [base,extra]){
+    el(extraPanel,'small',r.width+'거래일 · 적중 '+r.hits+' 대 항상 상승 '+r.up+'건 · 평균 절대 오차율 '+r.error+'% 대 종가 유지 '+r.hold+'%');
+    if(r.held.length)el(extraPanel,'p','보류 기준일 · '+r.held.join(' · '));
+   }
+  }
+ }
+ if(gaps.length){
+  const log=fold(panel,'기준 평가일의 산출 보류 '+gaps.length+'건');
+  el(log,'small','고정 길이 → 당시까지 전체 이력 · 유사사례 / 비교 지표 / 지표군 순서');
+  const counts=x=>[x.cases,x.inputs,x.groups].join(' / ');
+  for(const x of gaps)el(log,'p',x.date+' ~ '+x.end+' · '+counts(x.limited)+' → '+counts(x.all)+(x.restored?' · 산출 가능':' · 계속 보류'));
+ }
+}
+
 function showWidth(panel,symbol,h,baseWidth){
  const w=widthStudy[symbol]?.find(v=>v.h===h&&v.through===study.asOf);
  if(!w)return;
@@ -835,6 +873,7 @@ function showWidth(panel,symbol,h,baseWidth){
  el(box,'p','방향 적중 '+g.hits+'/'+g.n+'건 · 항상 상승 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% · 종가 유지 '+g.hold+'%');
  el(box,'small','사례 수 부족 '+w.caseShort+'건 · 비교 지표 또는 독립 지표군 부족 '+w.inputShort+'건 · 전체 이력으로 추가 산출 '+w.restored.n+'건 · 남은 보류 '+w.unresolved+'건');
  if(w.common.n)el(box,'p','같은 만기 '+w.common.n+'건의 오차율 · 고정 길이 '+w.common.error+'% / 전체 이력 '+w.extended.error+'%');
+ showOffsetStudy(box,symbol,h);
  const roles=fold(box,'고정 길이에서 누적 직접 입력 '+Object.keys(g.direct).length+'/47종');
  el(roles,'small','각 전망의 기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 해당 시점 관측 쌍 부족 · 다른 모의 및 실제 발행과 합산 제외');
  if(g.earlyCnn){

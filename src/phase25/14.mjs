@@ -187,6 +187,8 @@ export function render(root,market){
   }
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){
+   const edits=conflicts.filter(r=>r.differences.some(d=>d.label==='만기 정정 이력 불일치'));
+   if(edits.length)el(list,'small','만기 정정 이력 확인 필요 '+edits.length+'건 · 발행 기반 알람과 성과 제외');
    const altered=conflicts.filter(r=>r.differences.some(d=>d.label==='최초 만기일·종가·확인 시각 불일치'));
    if(altered.length)el(list,'small','최초 만기 기록 확인 필요 '+altered.length+'건 · 발행 기반 알람과 성과 제외');
    const cases=conflicts.filter(r=>r.differences.some(d=>d.label==='발행 당시 지표별 비교 사례 불일치'||d.label==='발행 당시 유사사례 기간 불일치'));
