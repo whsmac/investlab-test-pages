@@ -15,7 +15,7 @@ export function structuredChart(item,view){
  const wrap=el('div','phase15-chart'),actual=view.points||[],forecast=view.forecastPoints||[],points=[...actual,...forecast];
  if(!points.length){wrap.append(el('p','muted',item.kind==='range'?'확인된 상·하한 관측 자료 없음':'실적·전망 원천 자료 확인 대기'));return wrap;}
  const range=item.kind==='range',keys=range?['lower','upper']:['growth','margin'],colors=['#6dc8ff','#fac47d'],names=range?['하한','상한']:view.latest?.quarter?['매출 전년비','순이익률']:['성장률','이익률'];
- const ns='http://www.w3.org/2000/svg',W=400,H=180,L=50,R=12,T=16,B=29;
+ const ns='http://www.w3.org/2000/svg',W=400,H=190,L=68,R=16,T=18,B=32;
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',item.label+' · '+names.join(' 및 ')+' · '+(view.latest?.quarter?'구성사 공시 실적':range?'관측 사건':'실적 및 전망 구분'));
  const add=(tag,attrs,label)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;svg.append(n);return n;};
  const vals=points.flatMap(r=>keys.map(k=>r.value[k])),low=Math.min(...vals),high=Math.max(...vals),pad=(high-low)*.14||Math.max(Math.abs(low)*.07,.1),min=low-pad,max=high+pad;
