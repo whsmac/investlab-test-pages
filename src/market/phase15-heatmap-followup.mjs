@@ -1295,6 +1295,23 @@ function retrospectiveQqqFact(data,t,identity){
 // reviewed 2027-01-02. Existing 12/31 endpoints retained, no new time series.
 const longCloseFacts=Object.freeze({
  '2026-06-30':Object.freeze({
+  PSX:[169.05,'https://sg.finance.yahoo.com/quote/PSX/history/'],
+  WM:[222.88,'https://ca.finance.yahoo.com/quote/WM/history/'],
+  RCL:[317.53,'https://ca.finance.yahoo.com/quote/RCL/history/'],
+  DVN:[41.32,'https://ca.finance.yahoo.com/quote/DVN/history/'],
+  GRMN:[237.54,'https://finance.yahoo.com/quote/GRMN/history/'],
+  VST:[158.63,'https://finance.yahoo.com/quote/VST/history/'],
+  HUM:[397.22,'https://ca.finance.yahoo.com/quote/HUM/history/'],
+  LHX:[290.59,'https://finance-nimbus-production.finance.yahoo.com/quote/LHX/history/'],
+  VTR:[88.8,'https://ca.finance.yahoo.com/quote/VTR/history/'],
+  AMP:[458.76,'https://finance.yahoo.com/quote/AMP/history/'],
+  WAT:[375.04,'https://finance.yahoo.com/quote/WAT/history/'],
+  EBAY:[111.75,'https://uk.finance.yahoo.com/quote/EBAY/history/'],
+  COIN:[146.19,'https://finance.yahoo.com/quote/COIN/history/'],
+  NDAQ:[78.82,'https://finance-nimbus-production.finance.yahoo.com/quote/NDAQ/history/'],
+  RSG:[213.08,'https://ca.finance.yahoo.com/quote/RSG/history/'],
+  MSCI:[560.04,'https://finance-nimbus-production.finance.yahoo.com/quote/MSCI/history/'],
+  CMG:[34,'https://finance.yahoo.com/quote/CMG/history/'],
   DHR:[190.48,'https://finance-nimbus-production.finance.yahoo.com/quote/DHR/history/'],
   GLW:[255.43,'https://uk.finance.yahoo.com/quote/GLW/history/'],
   GD:[354.24,'https://finance.yahoo.com/quote/GD/history/'],
@@ -1446,6 +1463,30 @@ const longCloseFacts=Object.freeze({
   ASX:[45.12,'https://finance.yahoo.com/quote/ASX/history/' ]
  }),
  '2025-12-31':Object.freeze({
+  MCO:[510.85,'https://www.macrotrends.net/stocks/charts/MCO/moodys/stock-price-history'],
+  O:[56.37,'https://www.macrotrends.net/stocks/charts/O/realty-income/stock-price-history'],
+  PRU:[112.88,'https://www.macrotrends.net/stocks/charts/PRU/prudential-financial/stock-price-history'],
+  IBKR:[64.31,'https://www.macrotrends.net/stocks/charts/IBKR/interactive-brokers/stock-price-history'],
+  AIG:[85.55,'https://www.macrotrends.net/stocks/charts/AIG/american/stock-price-history'],
+  ADM:[57.49,'https://www.macrotrends.net/stocks/charts/ADM/archer-daniels-midland/stock-price-history/1000'],
+  CBRE:[160.79,'https://www.macrotrends.net/stocks/charts/CBRE/cbre/stock-price-history'],
+  DHI:[144.03,'https://www.macrotrends.net/stocks/charts/DHI/dr-horton/stock-price-history'],
+  BIIB:[175.99,'https://www.macrotrends.net/stocks/charts/BIIB/biogen/stock-price-history'],
+  IRM:[82.95,'https://www.macrotrends.net/stocks/charts/IRM/iron-mountain/stock-price-history'],
+  HIG:[137.8,'https://www.macrotrends.net/stocks/charts/HIG/hartford-insurance/stock-price-history'],
+  KMB:[100.89,'https://www.macrotrends.net/stocks/charts/KMB/kimberly-clark/stock-price-history'],
+  WEC:[105.46,'https://www.macrotrends.net/stocks/charts/WEC/wec-energy/stock-price-history'],
+  EME:[611.79,'https://www.macrotrends.net/stocks/charts/EME/emcor/stock-price-history'],
+  RMD:[240.87,'https://www.macrotrends.net/stocks/charts/RMD/resmed/stock-price-history'],
+  VMC:[285.22,'https://www.macrotrends.net/stocks/charts/VMC/vulcan-materials/stock-price-history'],
+  MTB:[201.48,'https://www.macrotrends.net/stocks/charts/MTB/m-t-bank/stock-price-history'],
+  ACGL:[95.92,'https://www.macrotrends.net/stocks/charts/ACGL/arch-capital-group/stock-price-history'],
+  CCL:[30.54,'https://www.macrotrends.net/stocks/charts/CCL/carnival/stock-price-history'],
+  HBAN:[17.35,'https://www.macrotrends.net/stocks/charts/HBAN/huntington-bancshares/stock-price-history'],
+  COP:[93.61,'https://ca.finance.yahoo.com/quote/COP/history/'],
+  WDAY:[214.78,'https://www.digrin.com/stocks/detail/WDAY/price'],
+  CRWV:[71.61,'https://www.digrin.com/stocks/detail/CRWV/price'],
+  TRI:[131.89,'https://www.digrin.com/stocks/detail/TRI/price'],
   BKR:[45.54,'https://www.macrotrends.net/stocks/charts/BKR/baker-hughes/stock-price-history/1000'],
   ICE:[161.96,'https://www.macrotrends.net/stocks/charts/ICE/intercontinental-exchange/stock-price-history'],
   FER:[64.61,'https://www.macrotrends.net/stocks/charts/FER/ferrovial/stock-price-history'],
@@ -1693,6 +1734,32 @@ const longCloseFacts=Object.freeze({
   MRK:[105.26,'https://ca.finance.yahoo.com/quote/MRK/history/']
  }),
  '2023-12-29':Object.freeze({
+  MCO:[390.56,'https://www.macrotrends.net/stocks/charts/MCO/moodys/stock-price-history'],
+  O:[57.42,'https://www.macrotrends.net/stocks/charts/O/realty-income/stock-price-history'],
+  PRU:[103.71,'https://www.macrotrends.net/stocks/charts/PRU/prudential-financial/stock-price-history'],
+  IBKR:[20.725,'https://www.macrotrends.net/stocks/charts/IBKR/interactive-brokers/stock-price-history'],
+  AIG:[67.75,'https://www.macrotrends.net/stocks/charts/AIG/american/stock-price-history'],
+  ADM:[72.22,'https://www.macrotrends.net/stocks/charts/ADM/archer-daniels-midland/stock-price-history/1000'],
+  CBRE:[93.09,'https://www.macrotrends.net/stocks/charts/CBRE/cbre/stock-price-history'],
+  DHI:[151.98,'https://www.macrotrends.net/stocks/charts/DHI/dr-horton/stock-price-history'],
+  BIIB:[258.77,'https://www.macrotrends.net/stocks/charts/BIIB/biogen/stock-price-history'],
+  IRM:[69.98,'https://www.macrotrends.net/stocks/charts/IRM/iron-mountain/stock-price-history'],
+  HIG:[80.38,'https://www.macrotrends.net/stocks/charts/HIG/hartford-insurance/stock-price-history'],
+  KMB:[121.51,'https://www.macrotrends.net/stocks/charts/KMB/kimberly-clark/stock-price-history'],
+  WEC:[84.17,'https://www.macrotrends.net/stocks/charts/WEC/wec-energy/stock-price-history'],
+  EME:[215.43,'https://www.macrotrends.net/stocks/charts/EME/emcor/stock-price-history'],
+  RMD:[172.02,'https://www.macrotrends.net/stocks/charts/RMD/resmed/stock-price-history'],
+  VMC:[227.01,'https://www.macrotrends.net/stocks/charts/VMC/vulcan-materials/stock-price-history'],
+  MTB:[137.08,'https://www.macrotrends.net/stocks/charts/MTB/m-t-bank/stock-price-history'],
+  ACGL:[74.27,'https://www.macrotrends.net/stocks/charts/ACGL/arch-capital-group/stock-price-history'],
+  CCL:[18.54,'https://www.macrotrends.net/stocks/charts/CCL/carnival/stock-price-history'],
+  HBAN:[12.72,'https://www.macrotrends.net/stocks/charts/HBAN/huntington-bancshares/stock-price-history'],
+  COP:[116.07,'https://www.macrotrends.net/stocks/charts/COP/conocophillips/stock-price-history'],
+  WDAY:[276.06,'https://www.macrotrends.net/stocks/charts/WDAY/workday/stock-price-history'],
+  TRI:[146.22,'https://www.macrotrends.net/stocks/charts/TRI/thomson-reuters-corp/stock-price-history'],
+  SNPS:[514.91,'https://www.macrotrends.net/stocks/charts/SNPS/synopsys/stock-price-history'],
+  TMUS:[160.33,'https://www.macrotrends.net/stocks/charts/TMUS/t-mobile-us/stock-price-history'],
+  ARM:[75.15,'https://www.sec.gov/Archives/edgar/data/312070/000095010325002420/dp225289_424b2-6921ms.htm'],
   BKR:[34.18,'https://www.macrotrends.net/stocks/charts/BKR/baker-hughes/stock-price-history/1000'],
   AMT:[215.88,'https://www.macrotrends.net/stocks/charts/AMT/american-tower/stock-price-history'],
   ICE:[128.43,'https://www.macrotrends.net/stocks/charts/ICE/intercontinental-exchange/stock-price-history'],
@@ -2563,7 +2630,7 @@ export function supplementFilingPrices(data,trends){
   if(!primary&&current==='2026-12-31'&&lateCloseFacts[ticker]){
    const fact=lateCloseFacts[ticker],i=lateCloseDates.indexOf(baseline);
    if(qqqFact){
-    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='CVNA'&&baseline<='2025-12-31'?{note:'5:1 분할 반영 종가 (2026-05-08, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm'}:ticker==='NOW'&&baseline==='2023-12-29'?{note:'5:1 분할 반영 종가 (2025-12-18, 발행사 공시)',url:'https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx'}:ticker==='MRSH'&&baseline<='2025-12-31'?{note:'MMC → MRSH 단순 티커 변경 (2026-01-14, 발행사 공지)',url:'https://www.marsh.com/en/corp/about/news/marsh-mclennan-to-change-nyse-symbol-to-mrsh.html'}:ticker==='TEL'&&baseline==='2023-12-29'?{note:'1:1 법인 소재지 변경 (2024-09-30, 발행사 공지)',url:'https://www.te.com/en/about-te/news-center/corporate-news/2024/2024-09-30-te-connectivity-completes-change-in-place-of-incorporation-to-ireland.html'}:ticker==='BKNG'&&baseline<='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='KLAC'&&baseline<='2025-12-31'?{note:'10:1 분할 반영 종가 (2026-06-12, 발행사 공시)',url:'https://ir.kla.com/sec-filings/all-sec-filings/content/0000319201-26-000034/klac-20260930.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
+    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:ticker==='IBKR'&&baseline==='2023-12-29'?{note:'4:1 분할 반영 종가 (2025-06-18, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1381197/000138119725000043/ikr-8k_20250331er.htm'}:ticker==='ARM'&&baseline==='2023-12-29'?{note:'미국 ADS 분기말 종가 75.15 SEC 공개 증권신고서·StatMuse 일별 값 일치 (Digrin 75.14와 0.01 차이)',url:'https://www.statmuse.com/money/ask/arm-stock-price-december-2023'}:ticker==='CVNA'&&baseline<='2025-12-31'?{note:'5:1 분할 반영 종가 (2026-05-08, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm'}:ticker==='NOW'&&baseline==='2023-12-29'?{note:'5:1 분할 반영 종가 (2025-12-18, 발행사 공시)',url:'https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx'}:ticker==='MRSH'&&baseline<='2025-12-31'?{note:'MMC → MRSH 단순 티커 변경 (2026-01-14, 발행사 공지)',url:'https://www.marsh.com/en/corp/about/news/marsh-mclennan-to-change-nyse-symbol-to-mrsh.html'}:ticker==='TEL'&&baseline==='2023-12-29'?{note:'1:1 법인 소재지 변경 (2024-09-30, 발행사 공지)',url:'https://www.te.com/en/about-te/news-center/corporate-news/2024/2024-09-30-te-connectivity-completes-change-in-place-of-incorporation-to-ireland.html'}:ticker==='BKNG'&&baseline<='2025-12-31'?{note:'25:1 분할 반영 종가 (2026-04-06, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/bkng-20260630.htm'}:ticker==='KLAC'&&baseline<='2025-12-31'?{note:'10:1 분할 반영 종가 (2026-06-12, 발행사 공시)',url:'https://ir.kla.com/sec-filings/all-sec-filings/content/0000319201-26-000034/klac-20260930.htm'}:ticker==='CRWD'&&baseline<='2025-12-31'?{note:'4:1 분할 반영 종가 (2026-07-02, 발행사 공시)',url:'https://www.sec.gov/Archives/edgar/data/1535527/000153552726000022/crwd-20260603.htm'}:lateCloseCrossCheck[ticker]??null;
    }else if(i>=0&&i<3){
     // If we already have a 12/24 close, require agreement and reuse it.
     const saved=prices[ticker]?.[dates.indexOf(baseline)];

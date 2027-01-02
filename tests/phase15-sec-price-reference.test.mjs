@@ -387,3 +387,20 @@ test('second long-period gap pass verifies exact price pairs and preserves unkno
  const nee=view('SPY','3y','2023-12-29',p).tiles.find(x=>x.ticker==='NEE');assert.equal(nee.baselineClose,60.74);
  p.series.set('NEE',[{date:'2026-12-31',close:82.26}]);assert.equal(view('SPY','3y','2023-12-29',p).tiles.find(x=>x.ticker==='NEE').change,null);
 });
+
+test('ARM exact ADS period-end SEC report resolves the cent conflict; late listing exclusions remain',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView(id,{now}),null,period,{now,storedComparison:{date:'2026-12-31',baseline}}));
+ for(const id of ['SOXX','QQQ']){
+  const t=view(id,'3y','2023-12-29').tiles.find(t=>t.ticker==='ARM');
+  assert.equal(t.baselineClose,75.15);assert.equal(t.priceClose,171.56);assert.match(t.baselinePriceSourceUrl,/sec\.gov/);assert.match(t.priceCrossCheck.note,/75\.14/);
+ }
+ const soxx=view('SOXX','3y','2023-12-29');
+ for(const ticker of ['SKHY','ALAB','CBRS'])assert.equal(soxx.tiles.find(t=>t.ticker===ticker).change,null);
+ const q=view('QQQ','1y','2025-12-31');
+ for(const [ticker,start,end] of [['WDAY',214.78,167.44],['CRWV',71.61,51.57],['TRI',131.89,101.15]]){const t=q.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);}
+ const three=view('QQQ','3y','2023-12-29');
+ for(const [ticker,start,end] of [['SNPS',514.91,405.27],['TMUS',160.33,168.82]]){const t=three.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);}
+ assert.equal(view('SPY','3y','2023-12-29').tiles.find(t=>t.ticker==='IBKR').baselineClose,20.725);
+});
