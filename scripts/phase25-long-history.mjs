@@ -71,6 +71,20 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    score.upHits=issued.filter(s=>s.actual>s.base&&s.predicted>s.base).length;
    score.predictedDown=issued.filter(s=>s.predicted<s.base).length;
   }
+  // Evaluate the three original endpoints as a range on the same dates as v3.
+  const range=consensus.range={below:0,inside:0,above:0,down:0,downBelow:0};
+  for(const s of matched){
+   const endpoints=comparison.map(m=>m.samples.find(v=>v.asOf===s.asOf));
+   if(endpoints.length!==3||endpoints.some(p=>p.date!==s.date||p.base!==s.base||p.actual!==s.actual))
+    throw Error('세 후보의 모의 만기 기준 확인');
+   const values=endpoints.map(v=>v.predicted);
+   const below=s.actual<Math.min(...values);
+   range[below?'below':s.actual>Math.max(...values)?'above':'inside']++;
+   if(s.actual<s.base){
+    range.down++;
+    if(below)range.downBelow++;
+   }
+  }
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};

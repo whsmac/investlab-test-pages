@@ -93,6 +93,13 @@ export function priorities(host,market,symbol){
    }
    if(declines.n<5)el(detail,'small','하락 표본 5건 미만 · 우열 판단 보류');
   }
+  const range=extra.consensus.range;
+  if(range){
+   const panel=fold(section,'세 모델 전망 범위 · '+periodLabel(extra.h)+' 사후 모의');
+   el(panel,'small','v3와 세 후보의 공통 평가일 · 실제 발행 성과에서 제외 · 최저·최고 전망값은 신뢰구간을 의미하지 않습니다.');
+   el(panel,'p','만기 종가가 범위 내 '+range.inside+'건 · 하단 미만 '+range.below+'건 · 상단 초과 '+range.above+'건');
+   if(range.down)el(panel,'p','실제로 하락한 '+range.down+'건 중 세 모델이 모두 실제 종가보다 높게 예상한 경우 '+range.downBelow+'건');
+  }
   const indexOnly=extra.consensus.indexOnly;
   if(indexOnly?.n){
    const three=fold(section,'세 후보만 비교 · 1년 공통 '+indexOnly.n+'건');
@@ -120,6 +127,11 @@ export function priorities(host,market,symbol){
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
   el(info,'small','나스닥100 선물 · Yahoo NQ=F 두 재게시본의 직전 거래일 종가 방향 추정 · 공식 정산가와 월물 전환 기준 미확인 · 12월 24일 판본 차이 26포인트 감안');
+  el(info,'small','미국 현물 BTC ETF · Farside·Bitbo 재게시 순유입 보고값이 일치한 직전 두 거래일의 증감 방향 추정 · 최초 게시 시각 미확인 · 12월 29일 충돌 제외');
+  const flow=el(info,'a','2026-12-31 Farside 인용 자료 ↗');
+  flow.href='https://bitcoinversus.tech/2026/12/31/us-spot-bitcoin-etf-53-2-million-net-inflow-december-30-2026/';
+  flow.target='_blank';flow.rel='noopener noreferrer';
+  el(info,'small','12월 29일 보고값은 초기 재게시 +140만 달러, Bitbo 및 후속 인용 −1,270만 달러 · 사후 대조 전용');
   el(info,'small','FINRA 월말 고객 차변잔고 · 1.5 B235와 ndxbots·stock-index-engine 재게시 보고값 · 최초 게시일 미확인으로 다음 달 말 이후 사용 가정 · 2026년 11월은 BitsDay 12월 14일 보도 다음 날부터 · Z.1 제외');
   el(info,'small','PPI 최종수요 및 식품·에너지 제외 대안(잠정·수정값 포함) · BLS WPUFD4·WPUFD49104 보고 지수로 전년동월비 산출 · 1.5 및 ProfitsInflation 재게시 · econvitals 및 BLS 일정 재게시 기준 추정 · 발표일 충돌 3개월 및 별도 발표 취소 1개월 제외');
   el(info,'small','PCE 전체·근원과 M2 · BEA·연준 보고값 및 FRED 재게시 · 월말 기준, 발표 다음 날부터 적용 · 사후 수정 포함 가능 · PCE 발표일 추정 충돌 5개월, M2 값 불일치 34개월 제외');
@@ -182,7 +194,8 @@ export function priorities(host,market,symbol){
      el(panel,'small',day+' 기준 · 1.5 저장 종가와 보관 지표 보고값으로 재현한 추정 · 최초 발표판 미확인 · 입력 수는 발행 실적에서 제외');
      if(first)el(panel,'p','비교한 구간 중 1개월 직접 입력 범위로 산출 가능한 최단 구간은 '+first.from+'부터 · 사례 '+first.cases+'건 · 입력 '+first.restricted+'개');
      el(panel,'small','지수만 연장한 경우의 입력 수 / 1개월 직접 입력의 과거 이력 연결 / 전체 보관 지표 연결');
-     for(const s of samples)el(panel,'p',s.from+'부터 · 사례 '+s.cases+'건 · '+s.indexOnly+' / '+(s.restricted??'보류')+' / '+(s.inputs??'보류'));
+     el(panel,'small','BTC ETF · Farside·Bitbo 재게시 보고값 · 2026-12-24와 12-28 순유입의 증감 방향 추정 · 비교 가능 사례 수와 모의 반영 여부');
+     for(const s of samples)el(panel,'p',s.from+'부터 · 사례 '+s.cases+'건 · '+s.indexOnly+' / '+(s.restricted??'보류')+' / '+(s.inputs??'보류')+' · ETF '+s.etfPairs+'건 '+(s.etfUsed?'모의 입력':'보류'));
     }
     for(const v of additional)el(audit,'p',v.label+' · 모의 전용 · 발행용 '+v.role+' · '+v.reason);
    }

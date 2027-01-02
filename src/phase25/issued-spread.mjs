@@ -30,3 +30,49 @@ export function spreadOutcome({peers},receipts){
   close>peers[2].values.at(-1)?'최고 전망 초과':'전망 범위 내';
  return {date,close,position};
 }
+
+// Group by the frozen batch, not by today's ranking. Count one result per
+// issue and horizon even if the three peers arrived in arbitrary order.
+export function settledRanges(settlements){
+ const batches=new Map(),receipts=new Map();
+ for(const entry of settlements){
+  const r=entry.record;
+  if(!Array.isArray(r.lineup))continue;
+  receipts.set(r,entry);
+  const key=JSON.stringify([r.symbol,r.horizon,r.date,r.created]);
+  if(!batches.has(key))batches.set(key,new Set());
+  batches.get(key).add(r);
+ }
+ const ranges=[];
+ for(const batch of batches.values()){
+  const records=[...batch],record=records[0];
+  const spread=issuedSpread(records,record);
+  const result=spread&&spreadOutcome(spread,receipts);
+  if(!result)continue;
+  const low=spread.peers[0].values.at(-1),high=spread.peers[2].values.at(-1);
+  const side=result.close<low?-1:result.close>high?1:0;
+  ranges.push({record,...result,side,low,high});
+ }
+ return ranges.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+export function rangeSummary(ranges){
+ const groups=new Map();
+ for(const {record:r,side,date} of ranges){
+  const key=r.symbol+'-'+r.horizon;
+  if(!groups.has(key))groups.set(key,{symbol:r.symbol,horizon:r.horizon,total:0,below:0,inside:0,above:0});
+  const group=groups.get(key);
+  if(group.through&&r.date<group.through)continue;
+  group.total++;
+  group[side<0?'below':side>0?'above':'inside']++;
+  group.through=date;
+ }
+ return [...groups.values()];
+}
+
+// Use the path point for this session, never the horizon endpoint.
+export function interimFloor(spread,point){
+ if(!spread||!point||point.i<1||point.i>=spread.peers[0].horizon||!(point.close>0))return null;
+ const floor=Math.min(...spread.peers.map(r=>r.values[point.i]));
+ return {floor,shortfall:100*(floor-point.close)/floor};
+}

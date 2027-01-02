@@ -17,7 +17,8 @@ for(const [symbol,{recent,rows}] of histories){
    const original=forecast(history,'consensus',items,true,h);
    const replay=replayConsensus(history,h,readers,true);
    const limited=replayConsensus(history,h,restricted);
-   samples.push({from:history[0].date,cases:replay.cases,indexOnly:original.coverage.used.length,
+   const etf=[...replay.inputs,...replay.held].find(v=>v.id==='btc_etf');
+   samples.push({from:history[0].date,cases:replay.cases,etfPairs:etf.comparable,etfUsed:replay.inputs.includes(etf)&&replay.predicted!==null,indexOnly:original.coverage.used.length,
     restricted:limited.predicted==null?null:limited.inputs.length,
     inputs:replay.predicted==null?null:replay.inputs.length});
    if(original.cases.length!==replay.cases)throw Error('비교 구간 확인');

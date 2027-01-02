@@ -23,3 +23,17 @@ export function flowPairs(first,second,asOf){
  }
  return {quotes,conflicts};
 }
+
+// Retrospective only. Daily flows can be negative or zero. Require exact
+// consecutive prior sessions, without filling conflicting or missing totals.
+export function priorFlowDirection(quotes,sessions){
+ const previous=new Map(sessions.map((d,i)=>[d,sessions[i-1]]));
+ return day=>{
+  const date=previous.get(day),previousDate=previous.get(date);
+  if(!previousDate||!(previousDate<date&&date<day))return;
+  const a=quotes.get(previousDate),b=quotes.get(date);
+  if(!Number.isFinite(a)||!Number.isFinite(b))return;
+  return {previousDate,date,source:'Farside·Bitbo 재게시 일별 순유입 · 직전 거래일 적용 가정',
+   estimated:false,fields:[b],signs:[Math.sign(b-a)]};
+ };
+}

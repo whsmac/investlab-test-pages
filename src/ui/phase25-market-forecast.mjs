@@ -339,14 +339,14 @@ function compare(rows,items){
  // One available path provides the time axis only. No composite forecast is issued.
  return comparison.length?(selected.find(f=>f.estimates.length)||selected[0]):selected.find(f=>f.model===choice.model);
 }
-function marketAlerts(market){
+function marketAlerts(market,archive,settlements=[]){
  try{
   const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
   if(!conditions.length)return;
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
-  const issues=readIssues(localStorage.getItem(archiveKey)).records;
-  const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues).hit);
-  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',spread:'세 모델 전망 차이',inputChange:'직접 입력 변경',pathError:'만기 전 경로 이탈',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
+  const issues=archive??readIssues(localStorage.getItem(archiveKey)).records;
+  const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues,settlements).hit);
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',pathFloor:'세 모델 경로 하단 이탈',rangeExit:'만기 전망 범위 이탈',spread:'세 모델 전망 차이',inputChange:'직접 입력 변경',pathError:'만기 전 경로 이탈',dueNext:'다음 거래일 만기',excessError:'종가 유지 대비 초과 오차',maturity:'만기 오차',missedDrop:'예상 밖 하락',missedRise:'예상 밖 상승',regime:'국면 전환',event:'중요 이벤트',balanceRelease:'연준 H.4.1',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
  }catch{console.warn('시장 알림 조건 확인 불가');}
 }
 async function refresh(){
@@ -371,11 +371,13 @@ async function refresh(){
   choice.onSelection=()=>ticker.onchange();
   $('#status').hidden = true;
   ticker.onchange();
-  marketAlerts({indices});
+  let alertIssues,alertReceipts;
   const notice=$('#settlementAlert');
   try{
     const {records:issues,duplicates,rejected}=readIssues(localStorage.getItem(archiveKey));
+    alertIssues=issues;
     const settled=settleIssues(localStorage,issues,indices);
+    alertReceipts=settled;
     const revised=settled.filter(v=>v.status==='게시값 변경').length;
     const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
     const recorded=new Set(settled.map(v=>v.record));
@@ -395,6 +397,7 @@ async function refresh(){
     notice.textContent='만기 기록 저장소 확인 필요 · 12 성과 확인 →';
     notice.hidden=false;
   }
+  marketAlerts({indices},alertIssues,alertReceipts);
   try {
     const rules=JSON.parse(localStorage.getItem(ruleKey)||'[]');
     if(rules.length){

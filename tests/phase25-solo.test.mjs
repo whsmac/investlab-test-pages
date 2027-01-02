@@ -535,3 +535,54 @@ test('compare frozen range only with consistent first settlements',()=>{
  receipts.delete(peers[0]);
  assert.equal(outcome(),null);
 });
+
+import {priorFlowDirection} from '../scripts/phase25-flow-pairs.mjs';
+import {settledRanges,rangeSummary} from '../src/phase25/issued-spread.mjs';
+test('ETF replay reads only two preceding common sessions, including zero and outflows',()=>{
+ const days=['2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30','2026-12-31'];
+ const map=new Map(days.map((day,i)=>[day,[0,-2,0,undefined,99,20][i]]));
+ const read=priorFlowDirection(map,days);
+ assert.equal(read(days[2]).signs[0],-1);
+ assert.equal(read(days[3]).signs[0],1);
+ assert.equal(read(days[4]),undefined);
+ assert.equal(read(days[5]),undefined);
+ for(const study of Object.values(depthStudy)){
+  assert.equal(study.periods[20][0].etfUsed,true);
+  for(const h of [20,60,120,240])for(const s of study.periods[h]){
+   if(s.etfUsed)assert.ok(s.etfPairs>=Math.max(10,Math.ceil(s.cases/2)));
+  }
+ }
+});
+test('range alert requires all three first receipts on the latest market day',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,values:[100,...Array(20).fill(105+i)]}));
+ const receipts=peers.map(r=>({record:r,date:rows.at(-1).date,status:'일치',close:100}));
+ const check=(list,history=rows)=>decide({symbol:'NDX',kind:'rangeExit',horizon:20},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),peers,list);
+ assert.equal(check(receipts).hit,true);
+ assert.equal(check(receipts).issueDate,record.date);
+ assert.equal(check(receipts.slice(1)).hit,false);
+ assert.equal(check(receipts,rows.slice(0,-1)).hit,false);
+ const ranges=settledRanges([...receipts,...receipts]);
+ assert.equal(ranges.length,1);
+ assert.equal(rangeSummary([...ranges,...ranges])[0].below,1);
+ receipts[0].status='게시값 변경';
+ assert.equal(check(receipts).hit,false);
+});
+test('retrospective ranges exhaust common cohort without mixing overlapping runs',()=>{
+ for(const study of Object.values(longHistory))for(const p of Object.values(study.periods)){
+  const {validation,range}=p.consensus;
+  assert.equal(range.below+range.inside+range.above,validation.n);
+  assert.ok(range.downBelow<=range.below&&range.downBelow<=range.down);
+ }
+});
+test('pre-maturity floor uses synchronized daily paths, never endpoints or broken closes',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map((model,i)=>({...record,model,lineup,values:[100,110+i,...Array(19).fill(90)]}));
+ const check=history=>decide({symbol:'NDX',kind:'pathFloor',threshold:9,horizon:20},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),peers);
+ assert.equal(check(rows.slice(0,3)).hit,true);
+ assert.equal(check(rows.slice(0,4)).hit,false);
+ assert.equal(check([...rows.slice(0,2),rows[3]]).hit,false);
+ assert.equal(check(rows).hit,false);
+});

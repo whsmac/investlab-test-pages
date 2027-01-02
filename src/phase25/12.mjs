@@ -1,4 +1,4 @@
-import {issuedSpread,spreadLabel,spreadOutcome} from './issued-spread.mjs';
+import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {balanceLabel,holdComparison,worstLabel} from './direction-balance.mjs';
 import {issuedRoles,roleHistory} from './model-roles.mjs';
@@ -69,6 +69,16 @@ export function render(root,market){
   }
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
+  const ranges=settledRanges(list);
+  if(ranges.length){
+   const panel=fold(receipts,'세 모델 동시 발행 · 만기 종가와 전망 범위 비교');
+   el(panel,'small','최초 확인 종가와 현재 보고값이 일치한 발행분 · 지수·기간별 첫 만기부터 겹치는 구간 제외 · 경계값 포함');
+   for(const g of rangeSummary(ranges)){
+    el(panel,'p',g.symbol+' · '+periodLabel(g.horizon)+' · 범위 내 '+g.inside+'/'+g.total+'건 · 하단 미만 '+g.below+'건 · 상단 초과 '+g.above+'건');
+   }
+   const log=fold(panel,'전체 동시 발행 내역 · 중복 기간 포함');
+   for(const v of ranges.reverse())el(log,'p',v.record.symbol+' · '+periodLabel(v.record.horizon)+' · '+v.record.date+' 전망 '+fmt(v.low)+' ~ '+fmt(v.high)+' → '+v.date+' 보고 '+fmt(v.close)+' · '+v.position);
+  }
   const summaries=maturitySummary(list);
   if(summaries.length){
    const summary=fold(receipts,'최초 만기 종가 기준 · 모델별 성과');
@@ -224,6 +234,10 @@ export function render(root,market){
    if(spread){
     const comparison=fold(box,spreadLabel(spread));
     el(comparison,'small','발행 당시 세 모델 · (최고 전망 − 최저 전망) ÷ 기준 종가 · 전망은 추정값');
+    const point=results.at(-1);
+    const gap=point?.date===history.at(-1)?.date&&interimFloor(spread,point);
+    if(gap)el(comparison,'p',point.date+' 경로 하단 추정 '+fmt(gap.floor)+' · 보고 종가 '+fmt(point.close)+
+     (gap.shortfall>0?' · 하단 이탈 '+fmt(gap.shortfall)+'%':' · 하단 이상'));
     const outcome=spreadOutcome(spread,firstReceipts);
     el(comparison,'p',outcome?outcome.date+' 최초 확인 종가 '+fmt(outcome.close)+' · '+outcome.position:
      '세 모델의 동일 만기·종가 대조 대기');

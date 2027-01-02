@@ -1,4 +1,4 @@
-import {issuedSpread,spreadLabel} from './issued-spread.mjs';
+import {issuedSpread,spreadLabel,settledRanges,interimFloor} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
 import {approachingMaturity,evaluate,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
@@ -28,6 +28,40 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='pathFloor'){
+  const end=rows?.at(-1);
+  if(!end||end.date>now.toISOString().slice(0,10)||!Number.isFinite(threshold)||threshold<=0)
+   return {hit:false,reason:'보고 종가와 이탈률 기준 확인 필요'};
+  let worst;
+  const batches=new Map();
+  for(const r of issues){
+   if(!r.lineup||r.symbol!==symbol||r.horizon!==condition.horizon||r.date>=end.date||
+      r.created>now.toISOString()||maturityDay(r)<=end.date)continue;
+   if(!batches.has(r.date))batches.set(r.date,[]);
+   batches.get(r.date).push(r);
+  }
+  for(const batch of batches.values()){
+   const record=batch[0],spread=issuedSpread(batch,record);
+   if(!spread)continue;
+   const point=evaluate(record,rows).at(-1);
+   if(point?.date!==end.date)continue;
+   const gap=interimFloor(spread,point);
+   if(gap&&(!worst||gap.shortfall>worst.shortfall))worst={...gap,record};
+  }
+  if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
+  return {hit:worst.shortfall>=threshold,issueDate:worst.record.date,focusModel:worst.record.model,
+   reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
+    ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'};
+ }
+ if(kind==='rangeExit'){
+  const end=rows?.at(-1);
+  const v=end&&end.date<=now.toISOString().slice(0,10)&&settledRanges(settlements).find(s=>
+   s.record.symbol===symbol&&s.record.horizon===condition.horizon&&s.date===end.date&&s.close===end.close);
+  if(!v)return {hit:false,reason:'최근 거래일 만기의 세 모델 동시 발행 및 최초 보고 종가 일치 확인 대기'};
+  return {hit:v.side!==0,issueDate:v.record.date,focusModel:v.record.model,
+   reason:v.record.date+' 추정 '+v.low.toFixed(2)+' ~ '+v.high.toFixed(2)+' · '+v.date+
+    ' Yahoo Finance 보고 종가 '+v.close.toFixed(2)+' · '+v.position};
+ }
  if(kind==='spread'){
   const latest=rows?.at(-1);
   const current=latest&&issues.find(r=>r.symbol===symbol&&r.horizon===condition.horizon&&r.lineup&&

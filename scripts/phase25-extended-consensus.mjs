@@ -1,3 +1,4 @@
+import {flowPairs,priorFlowDirection} from './phase25-flow-pairs.mjs';
 import {nqDirections} from './phase25-nq-history.mjs';
 import {finraRows} from './phase25-finra-history.mjs';
 // Private, retrospective only. No quote arrays or simulated issues in app storage.
@@ -78,6 +79,9 @@ export function historicalReaders(dir,items,earlier){
  }
  // VIX can be quoted on exchange holidays. Never bridge a missing equity session.
  const sessions=[...new Set([...earlier.NDX.keys(),...items.get('nasdaq100').rows.map(r=>r.date)])].sort();
+ const mirror=name=>readFileSync(dir+'/btc-'+name+'-mirror.csv','utf8');
+ const {quotes}=flowPairs(mirror('farside'),mirror('bitbo'),sessions.at(-1));
+ readers.set('btc_etf',priorFlowDirection(quotes,sessions));
  const nq=name=>readFileSync(dir+'/nq-247/'+name+'.csv','utf8');
  readers.set('nasdaq100_futures',nqDirections(nq('market-data'),nq('free-ai'),sessions,nq('openbb')));
  const previous=new Map(sessions.map((day,i)=>[day,sessions[i-1]]));

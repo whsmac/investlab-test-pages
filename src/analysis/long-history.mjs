@@ -179,6 +179,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 5,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 14,
        "published": "2026-12-15",
@@ -249,6 +256,7 @@ export const longHistory={
       "hy_spread": 142,
       "nasdaq100": 142,
       "sp500": 142,
+      "btc_etf": 0,
       "nasdaq100_futures": 141,
       "vix": 142,
       "sox": 142,
@@ -284,6 +292,7 @@ export const longHistory={
       "hy_spread": 221,
       "nasdaq100": 262,
       "sp500": 262,
+      "btc_etf": 0,
       "nasdaq100_futures": 188,
       "vix": 262,
       "sox": 262,
@@ -317,6 +326,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 3,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -587,6 +603,13 @@ export const longHistory={
         "error": 5.007
        }
       ]
+     },
+     "range": {
+      "below": 107,
+      "inside": 36,
+      "above": 119,
+      "down": 90,
+      "downBelow": 85
      }
     }
    },
@@ -779,6 +802,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 6,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -833,6 +863,7 @@ export const longHistory={
       "hy_spread": 48,
       "nasdaq100": 48,
       "sp500": 48,
+      "btc_etf": 0,
       "nasdaq100_futures": 47,
       "vix": 48,
       "sox": 48,
@@ -868,6 +899,7 @@ export const longHistory={
       "hy_spread": 81,
       "nasdaq100": 88,
       "sp500": 88,
+      "btc_etf": 0,
       "nasdaq100_futures": 62,
       "vix": 88,
       "sox": 88,
@@ -901,6 +933,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 4,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -1171,6 +1210,13 @@ export const longHistory={
         "error": 10.8174
        }
       ]
+     },
+     "range": {
+      "below": 38,
+      "inside": 10,
+      "above": 40,
+      "down": 22,
+      "downBelow": 22
      }
     }
    },
@@ -1344,6 +1390,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 3,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 10,
        "published": "2026-12-15",
@@ -1421,6 +1474,7 @@ export const longHistory={
       "hy_spread": 19,
       "nasdaq100": 19,
       "sp500": 19,
+      "btc_etf": 0,
       "nasdaq100_futures": 19,
       "vix": 19,
       "sox": 19,
@@ -1456,6 +1510,7 @@ export const longHistory={
       "hy_spread": 44,
       "nasdaq100": 44,
       "sp500": 44,
+      "btc_etf": 0,
       "nasdaq100_futures": 29,
       "vix": 44,
       "sox": 44,
@@ -1489,6 +1544,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 2,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -1760,6 +1822,13 @@ export const longHistory={
        }
       ]
      },
+     "range": {
+      "below": 17,
+      "inside": 6,
+      "above": 21,
+      "down": 13,
+      "downBelow": 13
+     },
      "shifted": [
       {
        "from": "2006-02-14",
@@ -2024,6 +2093,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 1,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 5,
        "published": "2026-12-15",
@@ -2101,6 +2177,7 @@ export const longHistory={
       "hy_spread": 2,
       "nasdaq100": 2,
       "sp500": 2,
+      "btc_etf": 0,
       "nasdaq100_futures": 2,
       "vix": 2,
       "sox": 2,
@@ -2136,6 +2213,7 @@ export const longHistory={
       "hy_spread": 16,
       "nasdaq100": 25,
       "sp500": 25,
+      "btc_etf": 0,
       "nasdaq100_futures": 13,
       "vix": 25,
       "sox": 19,
@@ -2169,6 +2247,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 1,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -2440,6 +2525,13 @@ export const longHistory={
         "error": 49.2234
        }
       ]
+     },
+     "range": {
+      "below": 9,
+      "inside": 2,
+      "above": 14,
+      "down": 3,
+      "downBelow": 3
      },
      "indexOnly": {
       "h": 240,
@@ -2754,6 +2846,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 5,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -2808,6 +2907,7 @@ export const longHistory={
       "hy_spread": 143,
       "nasdaq100": 143,
       "sp500": 143,
+      "btc_etf": 0,
       "nasdaq100_futures": 142,
       "vix": 143,
       "sox": 143,
@@ -2843,6 +2943,7 @@ export const longHistory={
       "hy_spread": 217,
       "nasdaq100": 259,
       "sp500": 259,
+      "btc_etf": 0,
       "nasdaq100_futures": 169,
       "vix": 259,
       "sox": 259,
@@ -2876,6 +2977,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 2,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -3148,6 +3256,13 @@ export const longHistory={
         "error": 4.0497
        }
       ]
+     },
+     "range": {
+      "below": 102,
+      "inside": 34,
+      "above": 123,
+      "down": 91,
+      "downBelow": 91
      }
     }
    },
@@ -3326,6 +3441,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 5,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 14,
        "published": "2026-12-15",
@@ -3396,6 +3518,7 @@ export const longHistory={
       "hy_spread": 48,
       "nasdaq100": 48,
       "sp500": 48,
+      "btc_etf": 0,
       "nasdaq100_futures": 47,
       "vix": 48,
       "sox": 48,
@@ -3431,6 +3554,7 @@ export const longHistory={
       "hy_spread": 85,
       "nasdaq100": 87,
       "sp500": 87,
+      "btc_etf": 0,
       "nasdaq100_futures": 56,
       "vix": 87,
       "sox": 87,
@@ -3464,6 +3588,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 3,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -3736,6 +3867,13 @@ export const longHistory={
         "error": 7.2302
        }
       ]
+     },
+     "range": {
+      "below": 36,
+      "inside": 10,
+      "above": 41,
+      "down": 25,
+      "downBelow": 25
      }
     }
    },
@@ -3928,6 +4066,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 4,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -3982,6 +4127,7 @@ export const longHistory={
       "hy_spread": 19,
       "nasdaq100": 19,
       "sp500": 19,
+      "btc_etf": 0,
       "nasdaq100_futures": 19,
       "vix": 19,
       "sox": 19,
@@ -4017,6 +4163,7 @@ export const longHistory={
       "hy_spread": 43,
       "nasdaq100": 43,
       "sp500": 43,
+      "btc_etf": 0,
       "nasdaq100_futures": 30,
       "vix": 43,
       "sox": 43,
@@ -4050,6 +4197,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 2,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -4323,6 +4477,13 @@ export const longHistory={
        }
       ]
      },
+     "range": {
+      "below": 17,
+      "inside": 5,
+      "above": 21,
+      "down": 13,
+      "downBelow": 13
+     },
      "shifted": [
       {
        "from": "2006-02-14",
@@ -4587,6 +4748,13 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "btc_etf",
+       "comparable": 1,
+       "previousDate": "2026-12-24",
+       "date": "2026-12-28",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "ppi_headline",
        "comparable": 6,
        "published": "2026-12-15",
@@ -4664,6 +4832,7 @@ export const longHistory={
       "hy_spread": 3,
       "nasdaq100": 3,
       "sp500": 3,
+      "btc_etf": 0,
       "nasdaq100_futures": 3,
       "vix": 3,
       "sox": 3,
@@ -4699,6 +4868,7 @@ export const longHistory={
       "hy_spread": 17,
       "nasdaq100": 23,
       "sp500": 23,
+      "btc_etf": 0,
       "nasdaq100_futures": 12,
       "vix": 23,
       "sox": 18,
@@ -4732,6 +4902,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc_etf",
+        "comparable": 1,
+        "previousDate": "2026-12-24",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "ppi_headline",
@@ -5004,6 +5181,13 @@ export const longHistory={
         "error": 27.1601
        }
       ]
+     },
+     "range": {
+      "below": 10,
+      "inside": 2,
+      "above": 11,
+      "down": 4,
+      "downBelow": 4
      },
      "indexOnly": {
       "h": 240,
