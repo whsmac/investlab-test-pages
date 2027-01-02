@@ -1,3 +1,4 @@
+import {blockText,blockWarning} from './block-rank.mjs';
 import {startText,startWarning} from './start-risk.mjs';
 import {splitLabel,fallComparison,frozenPool,missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
@@ -87,6 +88,11 @@ export function render(root,market){
     const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
     if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
     for(const r of winners){
+     if(blockText(r))el(item,'small',r.model+' · '+blockText(r));
+     if(focus==='blockSplit'&&blockWarning(r)&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
+      schedule.open=true;
+      requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+     }
      const w=savedWindow(r);
      if(!w)continue;
      el(item,'small',r.model+' · '+windowText(w));
@@ -210,6 +216,7 @@ export function render(root,market){
     if(g.compared)el(panel,'small','발행 당시 두 모의 구간 모두 종가 유지보다 오차가 작았던 '+(g.bothBetter??0)+'/'+g.compared+'건 · 그중 실제 만기 오차가 더 컸던 경우 '+(g.bothReversed??0)+'건');
     if(g.weakFalls)el(panel,'small','발행 당시 종가 유지보다 전체 모의 오차는 작고 하락 시 오차는 컸던 전망 · 실제 하락 '+g.weakFalls+'건 중 종가 유지보다 오차가 큰 경우 '+g.weakLoss+'건');
     if(g.bothOutside)el(panel,'small','이전·기준 구간 각각 모의 오차 4위 이하 '+g.bothOutside+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+g.bothOutsideLoss+'건');
+    if(g.blockN)el(panel,'small','발행 당시 최근 720거래일 공통 표본 모의 4위 이하 '+(g.blockSplit??0)+'/'+g.blockN+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+(g.blockLoss??0)+'건');
     if(g.rankedLong)el(panel,'small','발행 당시 장기 비중복 모의 오차 4위 이하 '+(g.outside??0)+'/'+g.rankedLong+'건 · 그중 실제 오차가 종가 유지보다 큰 경우 '+(g.outsideLoss??0)+'건');
     if(g.unprovenFalls)el(panel,'small','발행 당시 비중복 모의에서 하락을 한 번도 맞히지 못한 경우 · 실제 하락 '+g.unprovenFalls+'건 중 '+g.repeatMiss+'건 미포착');
     if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
@@ -348,6 +355,7 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(blockText(issue))el(detail,'small','발행 당시 '+blockText(issue));
    if(startText(issue))el(detail,'small','발행 당시 '+startText(issue));
    if(r.beforeClose)el(detail,'small','장 마감 전 기록 '+r.beforeClose+' 제외 · 최초 마감 후 확인 '+r.checked);
    const frozen=issuedRank(issue);

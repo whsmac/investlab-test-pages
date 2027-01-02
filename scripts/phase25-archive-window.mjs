@@ -87,7 +87,8 @@ if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF ë
 readers.set('srf',srf.read);
 const shifted=process.argv[4]==='--shifted';
 const prior=process.argv[4]==='--prior-nine';
-const replays=prior||shifted||process.argv[4]==='--nine'?new Map():null;
+const blocks=process.argv[4]==='--blocks';
+const replays=blocks||prior||shifted||process.argv[4]==='--nine'?new Map():null;
 // Keep the earlier diagnostic editions reproducible. Only the common nine
 // comparison uses the independently reconciled index extension.
 const offsets=process.argv[4]==='--start-months';
@@ -258,8 +259,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
 }
 if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(replays){
- const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior);
- data.early=early;
- console.log((prior?'export const priorArchive=':shifted?'export const shiftedArchive=':'export const factorArchive=')+JSON.stringify(data,null,2)+';');
+ const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior,blocks);
+ if(!blocks)data.early=early;
+ console.log((blocks?'export const blocksStudy=':prior?'export const priorArchive=':shifted?'export const shiftedArchive=':'export const factorArchive=')+JSON.stringify(data,null,2)+';');
 }
 else console.log((dailyOnly?'export const dailyInputs=':leaders?'export const archiveLeaders=':'export const archiveWindow=')+JSON.stringify(report,null,1)+';');

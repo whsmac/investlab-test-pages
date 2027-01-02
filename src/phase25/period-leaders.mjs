@@ -1,3 +1,4 @@
+import {issuedBlock,blockWarning} from './block-rank.mjs';
 import {fallComparison,frozenPool,separateHistory,bothBetter,holdEvidence,savedWindow,splitTop} from './rank-window.mjs';
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
@@ -66,6 +67,14 @@ export function firstRankSummary(list){
   const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,priorBetter:0,reversed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,windows:0,split:0,splitLoss:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  const block=issuedBlock(r);
+  if(block&&block.asOf===issuedRank(r)?.asOf){
+   g.blockN=(g.blockN??0)+1;
+   if(blockWarning(r)){
+    g.blockSplit=(g.blockSplit??0)+1;
+    g.blockLoss=(g.blockLoss??0)+Number(result.lost);
+   }
+  }
   const window=savedWindow(r);
   if(window){
    g.windows++;

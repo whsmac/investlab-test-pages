@@ -1,3 +1,4 @@
+import {scoreBlock} from './phase25-blocks.mjs';
 import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
 import {commonSample} from './phase25-common-sample.mjs';
 
@@ -23,13 +24,15 @@ export function directionAudit(samples){
 
 // Use the intersection of the four factor candidates first. No imputation
 // when v3 or any index candidate has insufficient prior examples.
-export function compareNine(full,symbol,h,factors,replay){
+export function compareNine(full,symbol,h,factors,replay,blocks=false){
  const dates=factors.map(row=>new Set(row.samples.map(s=>s.asOf)));
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const ids=['risk','path','trend','wave','consensus'];
  const extra=ids.map(id=>({id,horizon:h,samples:[]}));
  const usage={},short={};
- for(let i=full.length-1-2880;i+h<full.length;i+=h){
+ const start=full.length-1-(blocks?5760:2880);
+ const periods=blocks?Array.from({length:8},()=>({usage:{},ref:{}})):null;
+ for(let i=start;i+h<full.length;i+=h){
   const {date:asOf,close:base}=full[i];
   if(!dates.every(d=>d.has(asOf)))continue;
   const history=full.slice(0,i+1);
@@ -46,12 +49,18 @@ export function compareNine(full,symbol,h,factors,replay){
   });
   if(estimates.includes(null))continue;
   const used=new Set([index,...v.inputs.map(x=>x.id)]);
+  if(blocks){
+   const p=periods[Math.floor((i-start)/720)];
+   for(const id of used)p.usage[id]=(p.usage[id]??0)+1;
+   for(const x of v.held)if(x.date&&!used.has(x.id))p.ref[x.id]=(p.ref[x.id]??0)+1;
+  }
   for(const id of used)usage[id]=(usage[id]??0)+1;
   for(const x of v.held)if(x.date&&!used.has(x.id))short[x.id]=(short[x.id]??0)+1;
   const {date,close:actual}=full[i+h];
   extra.forEach((r,j)=>r.samples.push({asOf,base,date,actual,downShare:shares[r.id],predicted:estimates[j]}));
  }
  const all=[...factors,...extra],names=all.map(r=>r.id);
+ if(blocks)return periods.map((p,i)=>scoreBlock(all,h,full[start+i*720].date,full[start+(i+1)*720].date,p.usage,p.ref));
  const stats=commonSample(all,names,h);
  const declines=commonSample(all.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),names,h);
  const included=new Set(extra[0].samples.map(s=>s.asOf));

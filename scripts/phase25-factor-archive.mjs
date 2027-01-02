@@ -12,7 +12,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {pathToFileURL} from 'node:url';
 import {compareNine,fallShare} from './phase25-nine.mjs';
 
-export function factorStudy({items,histories,extended},dir,replays,shifted=false,prior=false){
+export function factorStudy({items,histories,extended},dir,replays,shifted=false,prior=false,blocks=false){
 const data=new Map(items);
 function read(name,skip=0,column=1){
  const rows=readFileSync(dir+'/'+name+'.csv','utf8').trim().split(/\r?\n/).slice(skip).map(line=>{
@@ -58,11 +58,11 @@ for(const [symbol,{prefix,rows,recent}] of histories){
   // Earlier non-overlapping maturities end exactly at the base study's first origin.
   const full=prior?entire.slice(0,-2880):shifted?entire.slice(0,-h/2):entire,end=full.length-1;
   const series=ids.map(id=>({id,horizon:h,samples:[],inputs:[],primary:0}));
-  for(let i=end-2880;i+h<=end;i+=h){
+  for(let i=end-(blocks?5760:2880);i+h<=end;i+=h){
    const history=full.slice(0,i+1),{date:asOf,close:base}=full[i];
    for(const row of series){
     const id=row.id;
-    if(!prior&&!shifted&&i>=end-720&&forecast(recent.filter(v=>v.date<=asOf),id,items,false,h).estimates.length===h)row.primary++;
+    if(!blocks&&!prior&&!shifted&&i>=end-720&&forecast(recent.filter(v=>v.date<=asOf),id,items,false,h).estimates.length===h)row.primary++;
     const f=forecast(history,id,data,true,h);
     if(f.estimates.length!==h)continue;
     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==h))throw Error('구간 중첩');
@@ -76,7 +76,8 @@ for(const [symbol,{prefix,rows,recent}] of histories){
     row.samples.push({asOf,base,date:full[i+h].date,actual:full[i+h].close,downShare:fallShare(f.cases),predicted:f.estimates.at(-1).close});
    }
   }
-  const comparison=replays&&compareNine(full,symbol,h,series,replays.get(symbol));
+  const comparison=replays&&compareNine(full,symbol,h,series,replays.get(symbol),blocks);
+  if(blocks)return {h,comparison};
   if(prior||shifted)return {h,from:full[end-2880].date,asOf:full[end].date,comparison};
   const shared=commonSample(series,ids,h);
   const down=commonSample(series.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),ids,h);
@@ -84,7 +85,7 @@ for(const [symbol,{prefix,rows,recent}] of histories){
   const usage=series.map(r=>({id:r.id,inputs:r.inputs,primary:r.primary,extended:r.samples.filter(v=>v.asOf>=full[end-720].date).length,total:r.samples.length}));
   return {...shared,comparison,falls:down.n,usage,scores:shared.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits)};
  });
- report[symbol]=prior||shifted?{periods}:{from:entire.at(-2881).date,asOf:entire.at(-1).date,periods};
+ report[symbol]=prior||shifted?{periods}:{from:entire.at(blocks?-5761:-2881).date,asOf:entire.at(-1).date,periods};
 }
 return report;
 }

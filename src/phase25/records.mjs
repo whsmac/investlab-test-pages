@@ -1,3 +1,4 @@
+import {freezeBlockRank} from './block-rank.mjs';
 import {freezeStartRisk,startWarning} from './start-risk.mjs';
 import {closeBoundaryDay,timestampDay} from './observation-status.mjs';
 import {rankWindow} from './rank-window.mjs';
@@ -65,6 +66,8 @@ export function readIssues(raw){
    key=>JSON.stringify(r[key])!==JSON.stringify(entry.record[key]))){
    entry.record={...entry.record,directIds:undefined,roleSnapshot:undefined,inputs:undefined,evidence:undefined,inputConflict:true};
   }
+  if(entry&&r.created===entry.record.created&&JSON.stringify(r.blockRank)!==JSON.stringify(entry.record.blockRank))
+   entry.record={...entry.record,blockRank:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.startRisk)!==JSON.stringify(entry.record.startRisk))
    entry.record={...entry.record,startRisk:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.rankWindow)!==JSON.stringify(entry.record.rankWindow))
@@ -170,7 +173,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
- records.push({symbol,model,periodRank,startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,periodRank,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;

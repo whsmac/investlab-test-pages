@@ -1,3 +1,4 @@
+import {blockReview} from './block-rank.mjs';
 import {startStudy} from '../analysis/start-study.mjs';
 import {collateral} from '../analysis/srf-collateral.mjs';
 import {priorArchive} from '../analysis/prior-archive.mjs';
@@ -169,6 +170,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
  }
  for(const primary of dailyInputs[symbol]??[]){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
+  showBlocks(host,symbol,primary.h);
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
   const extra=primary.extended;
@@ -401,4 +403,32 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    }catch{status.textContent='저장하지 못했습니다. 기기 저장 공간과 발행 기록을 확인하세요.';}
   };
  };
+}
+function showBlocks(host,symbol,h){
+ const {blocks,checks}=blockReview(symbol,h);
+ const latest=blocks.at(-1);
+ if(!latest?.n||latest.through!==study.asOf)return;
+ const panel=fold(host,periodLabel(h)+' · 공통 표본 1위의 다음 구간 성과');
+ el(panel,'strong','다음 구간 3위 이내 '+checks.filter(v=>v.row.rank<=3).length+'/'+checks.length+'회 · 종가 유지보다 평균 절대 오차율이 작은 경우 '+checks.filter(v=>v.row.error<v.next.hold).length+'회');
+ el(panel,'small','1.5 저장 종가와 보관 자료로 재현한 모의 추정 · 720거래일씩 만기 비중복 · 아홉 후보의 기준일과 만기 종가가 같은 사례만 기존 기간별 점수로 비교 · 기관은 고정 만기 부족으로 제외 · 실제 성과와 주 화면 순위에 미반영');
+ const total=key=>checks.reduce((sum,v)=>sum+v.next[key],0);
+ if(checks.length)el(panel,"p","직전 1위의 다음 구간 방향 적중 "+checks.reduce((sum,v)=>sum+v.row.hits,0)+"/"+total("n")+"건 · 항상 상승 예상 "+total("up")+"건");
+ el(panel,'small','직전 구간 단독 1위를 다음 구간에서 평가 · 하락 여부는 만기 후 판정 · 소표본 주의');
+ for(const b of blocks.slice().reverse()){
+  const detail=fold(panel,b.from+' ~ '+b.through+' · '+b.n+'건'+(b.n?' · '+models[b.scores[0].id]+' 1위':''));
+  if(!b.n)continue;
+  const prior=checks.find(v=>v.next===b)?.row;
+  if(prior)el(detail,'strong','직전 1위 '+models[prior.id]+' → '+prior.rank+'위 · 오차 '+prior.error+'%');
+  el(detail,'small','종가 유지 오차 '+b.hold+'%'+(b.falls?' · 하락 '+b.falls+'건에서 '+b.fallHold+'%':' · 하락 사례 없음'));
+  for(const s of b.scores)el(detail,'p',s.rank+'위 '+models[s.id]+' · '+s.points+'점 · 방향 '+s.hits+'/'+b.n+'건 · 오차 '+s.error+'%'+(b.falls?' · 하락 적중 '+s.fallHits+'/'+b.falls+'건 · 하락 시 오차 '+s.fallError+'%':''));
+  const roles=fold(detail,'v3 · 47개 중 직접 입력 이력이 있는 지표 '+Object.keys(b.usage).length+'개');
+  roles.ontoggle=()=>{
+   if(!roles.open||roles.querySelector('p'))return;
+   el(roles,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 관측 쌍 부재 · 현재 입력과 구분');
+   for(const {id,label} of trackerDefinitions){
+    const n=b.usage[id]??0,ref=b.reference[id]??0;
+    el(roles,'p',label+' · 직접 입력 '+n+'건 · 참고 '+ref+'건 · 보류 '+(b.n-n-ref)+'건');
+   }
+  };
+ }
 }

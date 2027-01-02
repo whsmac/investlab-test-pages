@@ -2016,3 +2016,47 @@ test('v3 downside alert requires frozen evidence and maturity uses only original
  const [g]=maturitySummary([receipt,receipt],{nonOverlapping:true});
  assert.deepEqual([g.warned,g.warnedFalls,g.warnedLoss],[1,1,1]);
 });
+
+import {blockReview,blockWarning,freezeBlockRank} from '../src/phase25/block-rank.mjs';
+
+test('disjoint common blocks reconcile both archives and carry only the previous winner',()=>{
+ for(const symbol of ['NDX','SPX'])for(const h of [20,60,120,240]){
+  const {blocks,checks}=blockReview(symbol,h);
+  assert.equal(blocks.length,8);
+  for(const [i,source] of [priorArchive,factorArchive].entries()){
+   const c=source[symbol].periods.find(p=>p.h===h).comparison;
+   const group=blocks.slice(4*i,4*i+4);
+   assert.equal(group.reduce((a,b)=>a+b.up,0),c.scores[0].audit.up);
+   for(const key of ['n','falls'])assert.equal(group.reduce((a,b)=>a+b[key],0),c[key]);
+   for(const s of c.scores)for(const key of ['hits','fallHits'])
+    assert.equal(group.reduce((a,b)=>a+b.scores.find(v=>v.id===s.id)[key],0),s[key]);
+   for(const b of group){
+    assert.equal(b.scores.length,9);
+    assert.ok(b.n<=720/h);
+    for(const id of Object.keys(b.usage))assert.ok(b.usage[id]+(b.reference[id]??0)<=b.n);
+   }
+  }
+  for(const {next,row} of checks){
+   const prev=blocks[blocks.indexOf(next)-1];
+   assert.equal(prev.through,next.from);
+   assert.deepEqual(prev.scores.filter(s=>s.rank===1).map(s=>s.id),[row.id]);
+   assert.ok(next.scores.includes(row));
+  }
+ }
+});
+
+test('a saved common rank mismatch alerts before maturity and settles once',()=>{
+ const date='2026-12-29',path=[{date,close:100}];
+ while(path.length<=20)path.push({date:nextIndexSession(path.at(-1).date),close:90});
+ const snapshot=d=>freezeBlockRank('NDX',20,'consensus',d);
+ const r={...record,model:models.consensus,date,created:date+'T23:00:00.000Z',periodRank:freezeRank('NDX',20,'consensus',date),blockRank:snapshot(date)};
+ const hit=v=>decide({symbol:'NDX',kind:'blockSplit',horizon:20},{indices:new Map([['NDX',path.slice(0,1)]])},[],new Date(r.created),[v]).hit;
+ assert.equal(snapshot('2026-12-28'),undefined);
+ assert.equal(hit(r),true);
+ assert.equal(blockWarning({...r,blockRank:{...r.blockRank,asOf:'2026-12-30'}}),false);
+ const other={...r,blockRank:undefined};
+ for(const pair of [[r,other],[other,r]])assert.equal(hit(restoredIssues(JSON.stringify(pair)).records[0]),false);
+ const receipt={record:r,date:path.at(-1).date,close:90,checked:path.at(-1).date+'T23:00:00.000Z',status:'일치'};
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([s.blockN,s.blockSplit,s.blockLoss],[1,1,1]);
+});
