@@ -1,3 +1,4 @@
+import {showOutlook} from './archive-outlook.mjs';
 import {fixedStudy} from '../analysis/fixed-study.mjs';
 import {historyFloor} from './input-depth.mjs';
 import {weightStudy} from '../analysis/weight-study.mjs';
@@ -34,6 +35,7 @@ function showRestored(panel,s){
 }
 
 export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
+ showOutlook(host,symbol,rows.at(-1).date,archiveGaps);
  const archive=factorArchive[symbol];
  if(archive&&rows.at(-1)?.date>=archive.asOf){
   const panel=fold(host,'금 선물 보관 이력으로 확장한 네 모델 · 사후 모의');

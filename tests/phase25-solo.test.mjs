@@ -2153,3 +2153,58 @@ test('restored comparisons require both dates and the same reported series',()=>
  assert.equal(count({}),1);
  for(const x of [{previousDate:b},{estimated:true},{source:'spot'}])assert.equal(count(x),0);
 });
+
+import {outlookStudy} from '../src/analysis/outlook-study.mjs';
+import {archiveOutlook} from '../scripts/phase25-outlook.mjs';
+import {behindBoth,benchmarkText} from '../src/phase25/period-rank.mjs';
+test('stored v3 estimates independently account for 47 roles at each horizon without serializing personal quotes',()=>{
+ assert.equal(outlookStudy.asOf,startStudy.asOf);
+ for(const symbol of ['NDX','SPX']){
+  assert.deepEqual(outlookStudy[symbol].map(v=>v.h),[20,60,120,240]);
+  for(const v of outlookStudy[symbol]){
+   assert.ok(Number.isFinite(v.pct)&&v.groups>=2&&v.n>=v.minimum);
+   assert.equal(v.roles.length,47);
+   assert.equal(new Set(v.roles.map(x=>x.id)).size,47);
+   for(const x of v.roles){
+    assert.ok(['직접 입력','참고','보류'].includes(x.role)&&x.reason);
+    assert.ok(!('value' in x)&&!('fields' in x));
+    if(x.date)assert.ok(x.previous<x.date&&x.date<=outlookStudy.asOf&&x.source&&typeof x.estimated==='boolean');
+    if(x.published)assert.ok(x.published<=outlookStudy.asOf);
+    if(x.role==='직접 입력'&&x.date)assert.ok(x.comparable>=v.minimum);
+   }
+  }
+ }
+ const late={id:'srf',date:'2026-12-28',previousDate:'2026-12-24',published:'2026-12-30'};
+ assert.throws(()=>archiveOutlook('NDX',{date:outlookStudy.asOf},120,{inputs:[],held:[late],predicted:null}),/시점/);
+});
+
+test('both benchmark losses must be strict and original before alerting and counting a settled issue',()=>{
+ const periodRank={symbol:'NDX',horizon:20,rank:1,asOf:record.date,hits:17,n:30,up:18,error:2.694,hold:2.671,points:75};
+ const r={...record,periodRank};
+ const hit=v=>decide({symbol:'NDX',kind:'behindBoth',horizon:20},{indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(r.created),[v]).hit;
+ assert.ok(hit(r)&&behindBoth(r));
+ assert.match(benchmarkText(r),/17\/30/);
+ for(const part of [{rank:2},{up:17},{error:2.671},{up:undefined},{asOf:'2099-12-31'}])
+  assert.equal(hit({...r,periodRank:{...periodRank,...part}}),false);
+ const other={...r,periodRank:undefined};
+ for(const pair of [[r,other],[other,r]])assert.equal(hit(restoredIssues(JSON.stringify(pair)).records[0]),false);
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:90,checked:'2026-04-30T00:00:00.000Z'};
+ const [s]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([s.benchN,s.behindN,s.behindLoss,s.behindHits,s.behindUp],[1,1,1,0,0]);
+});
+
+import {priorInterval} from '../scripts/phase25-outlook.mjs';
+test('prior term replay cannot see the outcome, and a missing forecast is not filled',()=>{
+ const input=[{date:'2026-11-30',close:100}];
+ while(input.length<=20)input.push({date:nextIndexSession(input.at(-1).date),close:90});
+ assert.equal(priorInterval('NDX',[...input.slice(0,20),input[19]],20,()=>assert.fail()),null);
+ const out=priorInterval('NDX',input,20,(history,h)=>{
+  assert.equal(history.length,1);
+  assert.equal(h,20);
+  return {predicted:99,groups:2,cases:20,minimum:10,held:[],inputs:['nasdaq100','us10y'].map(id=>({
+   id,source:'test',estimated:false,date:'2026-11-30',previousDate:'2026-11-27',comparable:20
+  }))};
+ });
+ assert.deepEqual([out.pct,out.actual,out.hit,out.error],[-1,-10,true,10]);
+ assert.equal(priorInterval('SPX',input,20,()=>({predicted:null})),null);
+});

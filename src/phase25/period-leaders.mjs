@@ -3,7 +3,7 @@ import {fallComparison,frozenPool,separateHistory,bothBetter,holdEvidence,savedW
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
-import {periodRanks,issuedRank,rankBaseline} from './period-rank.mjs';
+import {behindBoth,periodRanks,issuedRank,rankBaseline} from './period-rank.mjs';
 import {modelRoles,inputEvidence,issuedRoles} from './model-roles.mjs';
 import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
 
@@ -67,6 +67,15 @@ export function firstRankSummary(list){
   const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,priorBetter:0,reversed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,windows:0,split:0,splitLoss:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  if(result.baseline){
+   g.benchN=(g.benchN??0)+1;
+   if(behindBoth(r)){
+    g.behindN=(g.behindN??0)+1;
+    g.behindHits=(g.behindHits??0)+Number(result.hit);
+    g.behindUp=(g.behindUp??0)+Number(v.close>r.values[0]);
+    g.behindLoss=(g.behindLoss??0)+Number(result.lost);
+   }
+  }
   const block=issuedBlock(r);
   if(block&&block.asOf===issuedRank(r)?.asOf){
    g.blockN=(g.blockN??0)+1;

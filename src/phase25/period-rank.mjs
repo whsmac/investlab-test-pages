@@ -49,3 +49,14 @@ export function leaderResult({peers,close}){
  const gap=Math.abs(r.values.at(-1)-close)-Math.abs(r.values[0]-close);
  return {r,s,lost:gap>0,excess:100*gap/close};
 }
+
+// Evaluate only the two benchmarks frozen with this issue, never today's standings.
+export function behindBoth(r){
+ const s=issuedRank(r);
+ return s?.rank===1&&!!rankBaseline(s)&&s.hits<s.up&&s.error>s.hold;
+}
+export function benchmarkText(r){
+ if(!behindBoth(r))return '';
+ const s=r.periodRank;
+ return s.asOf+' 기준 1위 모의 · 방향 '+s.hits+'/'+s.n+'건 / 항상 상승 '+s.up+'건 · 오차 '+s.error+'% / 종가 유지 '+s.hold+'%';
+}

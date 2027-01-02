@@ -1,7 +1,7 @@
 import {historyFloor} from './input-depth.mjs';
 import {cdxReference} from '../analysis/cdx-reference.mjs';
 import {leaderPanel} from './period-leader-panel.mjs';
-import {periodRanks} from './period-rank.mjs';
+import {rankBaseline,periodRanks} from './period-rank.mjs';
 import {lossText} from './hold-loss.mjs';
 import {recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
@@ -61,11 +61,16 @@ export function priorities(host,market,symbol){
  const links=new Map();
  const term=panel(box,'term-order',symbol+' · '+periodLabel(market.horizon)+' 모의 순위');
  el(term,'small','선택한 지수와 기간의 점수 순입니다. 현재 산출 가능하고 평가 표본이 있는 후보만 순위를 매깁니다. 동점은 공동 순위이며 화면 08은 종합 상위 세 후보를 유지합니다.');
- for(const row of periodRanks(symbol,market.horizon)){
+ const order=periodRanks(symbol,market.horizon);
+ const ahead=order.filter(r=>r.rank&&rankBaseline(r)&&r.hits>r.up&&r.error<r.hold);
+ el(term,'p','항상 상승보다 방향 적중이 많고 종가 유지보다 오차가 작은 후보 · '+(ahead.map(r=>models[r.id]+' ('+r.n+'건)').join(' · ')||'없음'));
+ el(term,'small','각 후보가 산출된 동일 만기에서 대조 · 후보마다 표본이 달라 기본 순위는 유지');
+ for(const row of order){
   const item=el(term,'article');
   el(item,'strong',(row.rank?row.rank+'위':'보류')+' · '+models[row.id]);
   if(row.rank)links.set(row.id,el(item,'button',candidates.includes(row.id)?'종합 상위 · 발행 기록으로':'후보 전망 계산·저장으로'));
   if(row.n)el(item,'p',row.points.toFixed(3)+'점 · 방향 적중 '+row.hits+'/'+row.n+'건 · 오차 '+row.error+'% / 종가 유지 '+row.hold+'%');
+  if(row.rank&&rankBaseline(row))el(item,'small','항상 상승 '+row.up+'/'+row.n+'건 · '+(row.hits<row.up&&row.error>row.hold?'두 기준 모두 열세':row.hits>row.up&&row.error<row.hold?'두 기준 모두 우세':'일부 동률 또는 기준별 결과 다름'));
   const need=row.id==='consensus'&&historyFloor(market.horizon,rows.length);
   if(need?.short)el(item,'small','현재 종가 이력으로는 최대 '+need.capacity+'건 비교 가능 · 최소 '+need.required+'건까지 '+need.short+'거래일 이상 추가 필요');
   if(!row.rank)el(item,'small',!row.n?'같은 만기 평가 표본 없음':'현재 전망 산출 보류');
