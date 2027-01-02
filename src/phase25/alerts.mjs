@@ -1,4 +1,4 @@
-import {missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
+import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {firstRankOutcome,rankContrast} from './period-leaders.mjs';
@@ -111,12 +111,12 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   if(!pair)return {hit:false,reason:'최신 보고 종가와 일치하는 기간별 1·2위 동시 저장 대기 · 다음 거래일 17시 UTC 이전'};
   return {hit:pair.direction==='opposite',reason:'Yahoo Finance 보고 종가 · '+predictionLabel(pair),focusModel:pair.lead.model,issueDate:pair.lead.date};
  }
- if(kind==='rankUpset'||kind==='pairFall'){
+ if(['rankUpset','pairFall','pairLoss'].includes(kind)){
   const end=rows?.at(-1),stamp=now.toISOString();
   const pair=end&&end.date<=stamp.slice(0,10)&&rankPairs(settlements.filter(v=>v.checked<=stamp&&v.record.created<=stamp))
    .find(v=>v.lead.symbol===symbol&&v.lead.horizon===condition.horizon&&v.date===end.date&&v.close===end.close);
   if(!pair)return {hit:false,reason:'최신 만기의 1·2위 동시 저장 기록과 최초 보고 종가 일치 확인 대기'};
-  if(kind==='pairFall')return {hit:missedFall(pair),reason:predictionLabel(pair)+' · '+pairLabel(pair),
+  if(kind!=='rankUpset')return {hit:kind==='pairLoss'?pairVsHold(pair).bothLost:missedFall(pair),reason:predictionLabel(pair)+' · '+pairLabel(pair),
    focusModel:pair.lead.model,issueDate:pair.lead.date};
   return {hit:pair.second<pair.first,reason:pairLabel(pair),focusModel:pair.lead.model,issueDate:pair.lead.date};
  }

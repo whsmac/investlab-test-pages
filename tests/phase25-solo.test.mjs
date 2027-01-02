@@ -1603,3 +1603,32 @@ test('archived factor study compares four candidates at shared disjoint maturiti
   }
  }
 });
+
+test('both ranked issues must strictly lose to the frozen base at maturity',()=>{
+ const receipts=[1,2].map(rank=>({record:{...record,model:rank===1?models.consensus:models.path,
+  periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank,n:12,hits:8,points:70-rank}},
+  status:'일치',date:rows.at(-1).date,close:103,checked:'2026-04-30T00:00:00.000Z'}));
+ const check=()=>decide({symbol:'NDX',kind:'pairLoss',horizon:20},
+  {indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close:103}]]])},[],new Date('2026-05-01'),[],receipts);
+ assert.equal(check().hit,true);
+ assert.equal(pairSummary(rankPairs(receipts))[0].bothLost,1);
+ receipts[1].record.values=[100,...Array(20).fill(106)];
+ assert.equal(check().hit,false);
+ assert.equal(pairSummary(rankPairs(receipts))[0].better2,0);
+ receipts[1].record.values[20]=105;
+ assert.equal(pairSummary(rankPairs(receipts))[0].better2,1);
+ receipts[1].status='게시값 변경';
+ assert.equal(rankPairs(receipts).length,0);
+ assert.equal(check().hit,false);
+});
+
+test('nine model comparison is a subset of four factor origins with shared index evidence',()=>{
+ for(const symbol of ['NDX','SPX'])for(const v of factorArchive[symbol].periods){
+  const c=v.comparison;
+  assert.ok(c.n>0&&c.n<=v.n&&c.falls<=v.falls);
+  assert.equal(new Set(c.scores.map(s=>s.id)).size,9);
+  assert.equal(c.usage[symbol==='NDX'?'nasdaq100':'sp500'],c.n);
+  assert.ok(Object.values(c.usage).every(n=>n>0&&n<=c.n));
+  assert.ok(c.scores.every((s,i)=>s.better<=c.n&&s.hits<=c.n&&s.fallHits<=c.falls&&(!i||s.error>=c.scores[i-1].error)));
+ }
+});

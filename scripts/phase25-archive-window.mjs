@@ -1,3 +1,4 @@
+import {factorStudy} from './phase25-factor-archive.mjs';
 import {dailyInputs} from './phase25-daily-inputs.mjs';
 import {archiveLeaders} from './phase25-archive-leaders.mjs';
 import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
@@ -82,6 +83,7 @@ const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>
  JSON.parse(readFileSync(process.argv[3]+'/ny271/90.json','utf8')),PUBLIC_SCALAR_HISTORY.srf);
 if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF 대조 누락');
 readers.set('srf',srf.read);
+const replays=process.argv[4]==='--nine'?new Map():null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -96,6 +98,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
+ if(replays){
+  replays.set(symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
+  continue;
+ }
  if(dailyOnly){
   const audit=(rows,h)=>dailyInputs(rows,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)));
   report[symbol]=horizons.map(h=>{
@@ -210,4 +216,5 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
-console.log((dailyOnly?'export const dailyInputs=':leaders?'export const archiveLeaders=':'export const archiveWindow=')+JSON.stringify(report,null,1)+';');
+if(replays)console.log('export const factorArchive='+JSON.stringify(factorStudy({items,histories,extended},process.argv[3],replays),null,2)+';');
+else console.log((dailyOnly?'export const dailyInputs=':leaders?'export const archiveLeaders=':'export const archiveWindow=')+JSON.stringify(report,null,1)+';');

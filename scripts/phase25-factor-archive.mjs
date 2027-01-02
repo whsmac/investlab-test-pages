@@ -8,8 +8,10 @@ import {factors,factorVector} from '../src/analysis/forecast-periods.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
-const dir=process.argv[3];
-const {items,histories,extended}=await loadArchive(process.argv[2],dir);
+import {pathToFileURL} from 'node:url';
+import {compareNine} from './phase25-nine.mjs';
+
+export function factorStudy({items,histories,extended},dir,replays){
 const data=new Map(items);
 function read(name,skip=0,column=1){
  const rows=readFileSync(dir+'/'+name+'.csv','utf8').trim().split(/\r?\n/).slice(skip).map(line=>{
@@ -68,12 +70,19 @@ for(const [symbol,{prefix,rows,recent}] of histories){
     row.samples.push({asOf,base,date:full[i+h].date,actual:full[i+h].close,predicted:f.estimates.at(-1).close});
    }
   }
+  const comparison=replays&&compareNine(full,symbol,h,series,replays.get(symbol));
   const shared=commonSample(series,ids,h);
   const down=commonSample(series.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),ids,h);
   for(const score of shared.scores??[])score.fallHits=down.scores?.find(s=>s.id===score.id)?.hits??0;
   const usage=series.map(r=>({id:r.id,inputs:r.inputs,primary:r.primary,extended:r.samples.filter(v=>v.asOf>=full[end-720].date).length,total:r.samples.length}));
-  return {...shared,falls:down.n,usage,scores:shared.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits)};
+  return {...shared,comparison,falls:down.n,usage,scores:shared.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits)};
  });
  report[symbol]={from:full[end-2880].date,asOf:full[end].date,periods};
 }
+return report;
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+const report=factorStudy(await loadArchive(process.argv[2],process.argv[3]),process.argv[3]);
 console.log('export const factorArchive='+JSON.stringify(report,null,2)+';');
+}

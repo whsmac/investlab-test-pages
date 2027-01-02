@@ -25,6 +25,22 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     el(detail,'small','종가 유지 오차 '+v.hold+'% · 동률은 방향 적중 건수 순');
     for(const [i,row] of v.scores.entries())el(detail,'p',(i+1)+'위 '+models[row.id]+' · 오차 '+row.error+'% · 방향 적중 '+row.hits+'/'+v.n+'건 · 하락 적중 '+row.fallHits+'/'+v.falls+'건');
    }
+   const c=v.comparison;
+   if(c?.n){
+    const nine=fold(detail,'지수 모델과 v3 포함 · 아홉 후보 공통 만기 '+c.n+'건');
+    el(nine,'small','평균 절대 오차율 순 · 종가 유지 '+c.hold+'% · 동률은 방향 적중 순 · 기관 목표는 고정 만기 별도 검증');
+    if(c.falls&&c.scores.every(r=>r.fallHits===0))
+     el(nine,'strong','주의 · 하락 '+c.falls+'건을 아홉 후보 모두 놓쳤습니다.');
+    for(const [i,r] of c.scores.entries()){
+     const card=el(nine,'article');
+     el(card,'strong',(i+1)+'위 '+models[r.id]+' · 오차 '+r.error+'%');
+     el(card,'p','방향 적중 '+r.hits+'/'+c.n+'건 · 하락 적중 '+r.fallHits+'/'+c.falls+'건');
+     el(card,'small','종가 유지보다 오차가 작은 경우 '+r.better+'/'+c.n+'건');
+    }
+    const direct=fold(nine,'공통 표본의 v3 직접 입력 '+Object.keys(c.usage).length+'/47개');
+    el(direct,'small','기준 지수 포함 · 각 전망 기준일에 직접 사용된 횟수 · 전체 기간 누적');
+    for(const {id,label} of trackerDefinitions)if(c.usage[id])el(direct,'p',label+' · '+c.usage[id]+'/'+c.n+'건');
+   }
    const coverage=fold(detail,'최근 720거래일 · 1.5 단독과 보관 이력 추가 비교');
    for(const row of v.usage){
     const labels=trackerDefinitions.filter(d=>row.inputs.includes(d.id)).map(d=>d.label);
