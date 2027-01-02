@@ -67,11 +67,12 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용하고 나머지는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. 비트코인은 직전 UTC 일말까지, 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
-  el(info,'small','연준 H.4.1 수요일 잔액 · 1.5 보관 보고값 · ALFRED 발표 이력 및 공개 발표일 자료 대조 · 주평균 제외');
+  el(info,'small','Coin Metrics, Inc. Community PriceUSD · CC BY-NC 4.0 · 개인 비상업 연구용 · 거래소 종가 대안 · 불일치 관측 제외');
+  el(info,'small','연준 H.4.1 수요일 잔액 · 1.5 보관 보고값 및 FRED TREAST 재게시 · ALFRED 발표 이력 및 공개 발표일 자료 대조 · 주평균 제외');
   for(const r of current.inputs){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
    el(info,'p',label+' · '+r.previousDate+' → '+r.date+(r.published?' · 발표 '+r.published:'')+' · 비교 '+r.comparable+'/'+current.cases+'건');

@@ -7,7 +7,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {recordBatch,readIssues,archiveKey,settleIssues,maturityGap,approachingMaturity} from '../phase25/records.mjs';
+import {recordBatch,readIssues,archiveKey,settleIssues,maturityGap,pendingMaturities} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -378,12 +378,14 @@ async function refresh(){
     const settled=settleIssues(localStorage,issues,indices);
     const revised=settled.filter(v=>v.status==='게시값 변경').length;
     const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
-    const upcoming=issues.filter(r=>approachingMaturity(r,indices.get(r.symbol))).length;
     const recorded=new Set(settled.map(v=>v.record));
+    const next=pendingMaturities(issues.filter(r=>!recorded.has(r)),indices).filter(g=>g.remaining===1);
+    const upcoming=next.reduce((n,g)=>n+g.models.size,0);
+    const schedule=[...new Set(next.map(g=>g.symbol+' '+g.due))].join(' / ');
     const gaps=issues.filter(r=>!recorded.has(r)&&maturityGap(r,indices.get(r.symbol))).length;
     const held=settled.filter(v=>v.status==='재대조 보류').length;
     if(due||revised||upcoming||gaps||held){
-      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건',due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+      notice.textContent=[upcoming&&'다음 거래일 만기 예정 '+upcoming+'건 · '+schedule,due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건',gaps&&'연속 종가 확인 '+gaps+'건',held&&'만기 재대조 보류 '+held+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
       notice.hidden=false;
     }
   }catch{

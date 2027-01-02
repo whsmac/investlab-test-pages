@@ -201,6 +201,27 @@ export function approachingMaturity(record,rows){
  return !!next&&next===maturityDay(record)&&evaluate(record,rows).at(-1)?.i===record.horizon-1;
 }
 
+// Group forecasts only when the entire observed path reaches the latest close.
+export function pendingMaturities(records,indices){
+ const groups=new Map();
+ for(const r of records){
+  const rows=indices.get(r.symbol);
+  if(!rows?.length||!validIssue(r)||!horizons.includes(r.horizon)||lateIssue(r))continue;
+  const latest=rows.at(-1);
+  if(r.date>latest.date||r.date===latest.date&&r.values[0]!==latest.close)continue;
+  const last=r.date===latest.date?{i:0,date:r.date}:evaluate(r,rows).at(-1);
+  if(last?.date!==latest.date||last.i>=r.horizon)continue;
+  const key=[r.symbol,r.date,r.horizon].join('/');
+  if(!groups.has(key)){
+   const due=maturityDay(r);
+   if(!due||due<=latest.date)continue;
+   groups.set(key,{symbol:r.symbol,date:r.date,horizon:r.horizon,due,remaining:r.horizon-last.i,models:new Set()});
+  }
+  groups.get(key).models.add(r.model);
+ }
+ return [...groups.values()].sort((a,b)=>a.due.localeCompare(b.due));
+}
+
 // Only flag a gap after a later published close demonstrates that a
 // scheduled session is missing. Never infer a price from the calendar.
 export function maturityGap(r,rows,results){

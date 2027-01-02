@@ -11,7 +11,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -25,10 +25,23 @@ export function render(root,market){
  linkIndex(ticker);
  const matrix=el(root,'div');matrix.className='candidate-grid';
  el(root,'small','실제 발행분 · 만기 방향 적중 건수 / 검증 건수와 평균 절대 오차율 · 사후 모의 제외');
+ const calendar=el(root,'div');
  const area=el(root,'section');
  const receipts=fold(root,'실제 발행 · 최초 확인한 만기 종가');
  try{
   const list=settleIssues(localStorage,all,market.indices);
+  const settled=new Set(list.map(v=>v.record));
+  const pending=pendingMaturities(all.filter(r=>!settled.has(r)),market.indices);
+  if(pending.length){
+   const schedule=fold(calendar,'실제 발행 · 만기 예정 일정');
+   el(schedule,'small','지수별 마지막 보고 종가 기준 · 휴장 일정에 따른 예상일 · 만기 종가 확인 전 성과 제외');
+   for(const g of pending){
+    const item=el(schedule,'article');
+    el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
+    el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
+    el(item,'p',[...g.models].join(' · '));
+   }
+  }
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
   const summaries=maturitySummary(list);

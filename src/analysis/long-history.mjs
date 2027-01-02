@@ -43,9 +43,11 @@ export const longHistory={
       "sox": 262,
       "nasdaq": 113,
       "dow": 113,
+      "btc": 73,
       "fed_assets": 83,
       "bank_reserves": 100,
-      "tga": 100
+      "tga": 100,
+      "fed_treasuries": 100
      },
      "current": {
       "held": [
@@ -69,6 +71,13 @@ export const longHistory={
        {
         "id": "fed_assets",
         "comparable": 18,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
+       {
+        "id": "fed_treasuries",
+        "comparable": 19,
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
@@ -104,6 +113,12 @@ export const longHistory={
         "comparable": 22,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "btc",
+        "comparable": 17,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-27"
        },
        {
         "id": "sp500",
@@ -173,7 +188,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 157,
-        "error": 3.9849
+        "error": 3.9876
        }
       ]
      },
@@ -219,9 +234,11 @@ export const longHistory={
       "sox": 88,
       "nasdaq": 33,
       "dow": 33,
+      "btc": 16,
       "fed_assets": 18,
       "bank_reserves": 31,
-      "tga": 31
+      "tga": 31,
+      "fed_treasuries": 31
      },
      "current": {
       "held": [
@@ -245,6 +262,13 @@ export const longHistory={
        {
         "id": "fed_assets",
         "comparable": 17,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
+       {
+        "id": "fed_treasuries",
+        "comparable": 18,
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
@@ -280,6 +304,12 @@ export const longHistory={
         "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "btc",
+        "comparable": 16,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-27"
        },
        {
         "id": "sp500",
@@ -348,8 +378,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 62,
-        "error": 6.55
+        "hits": 63,
+        "error": 6.5504
        }
       ]
      },
@@ -395,9 +425,11 @@ export const longHistory={
       "sox": 44,
       "nasdaq": 13,
       "dow": 13,
+      "btc": 4,
       "fed_assets": 6,
       "bank_reserves": 11,
-      "tga": 11
+      "tga": 11,
+      "fed_treasuries": 11
      },
      "current": {
       "held": [
@@ -421,6 +453,13 @@ export const longHistory={
        {
         "id": "fed_assets",
         "comparable": 17,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
+       {
+        "id": "fed_treasuries",
+        "comparable": 18,
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
@@ -456,6 +495,12 @@ export const longHistory={
         "comparable": 21,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "btc",
+        "comparable": 15,
+        "date": "2026-12-28",
+        "previousDate": "2026-12-27"
        },
        {
         "id": "sp500",
@@ -525,7 +570,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.8163
+        "error": 9.8117
        }
       ]
      },
@@ -571,9 +616,11 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 3,
       "dow": 3,
+      "btc": 0,
       "fed_assets": 0,
       "bank_reserves": 3,
-      "tga": 3
+      "tga": 3,
+      "fed_treasuries": 3
      },
      "current": {
       "held": [
@@ -588,6 +635,13 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "btc",
+        "comparable": 11,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
        }
       ],
       "cases": 26,
@@ -597,6 +651,13 @@ export const longHistory={
        {
         "id": "fed_assets",
         "comparable": 13,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
+       {
+        "id": "fed_treasuries",
+        "comparable": 14,
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
@@ -701,7 +762,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 22,
-        "error": 15.3101
+        "error": 15.3765
        }
       ]
      },
@@ -715,7 +776,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 14.5398
+       "error": 14.5411
       },
       {
        "from": "2003-08-14",
@@ -725,7 +786,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.3284
+       "error": 13.3231
       },
       {
        "from": "2003-11-07",
@@ -735,7 +796,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.6004
+       "error": 13.5983
       }
      ]
     }
@@ -785,9 +846,11 @@ export const longHistory={
       "sox": 259,
       "nasdaq": 70,
       "dow": 70,
+      "btc": 37,
       "fed_assets": 36,
       "bank_reserves": 58,
-      "tga": 58
+      "tga": 58,
+      "fed_treasuries": 58
      },
      "current": {
       "held": [
@@ -804,6 +867,13 @@ export const longHistory={
         "reason": "기준일 관측 쌍 없음"
        },
        {
+        "id": "btc",
+        "comparable": 14,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
         "id": "fed_assets",
         "comparable": 14,
         "published": "2026-12-28",
@@ -816,6 +886,13 @@ export const longHistory={
       "minimum": 15,
       "groups": 4,
       "inputs": [
+       {
+        "id": "fed_treasuries",
+        "comparable": 16,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
        {
         "id": "bank_reserves",
         "comparable": 16,
@@ -915,8 +992,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 158,
-        "error": 3.0518
+        "hits": 157,
+        "error": 3.0523
        }
       ]
      },
@@ -962,9 +1039,11 @@ export const longHistory={
       "sox": 87,
       "nasdaq": 21,
       "dow": 21,
+      "btc": 7,
       "fed_assets": 7,
       "bank_reserves": 16,
-      "tga": 16
+      "tga": 16,
+      "fed_treasuries": 16
      },
      "current": {
       "held": [
@@ -981,6 +1060,13 @@ export const longHistory={
         "reason": "기준일 관측 쌍 없음"
        },
        {
+        "id": "btc",
+        "comparable": 13,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
         "id": "fed_assets",
         "comparable": 13,
         "published": "2026-12-28",
@@ -993,6 +1079,13 @@ export const longHistory={
       "minimum": 15,
       "groups": 4,
       "inputs": [
+       {
+        "id": "fed_treasuries",
+        "comparable": 15,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
        {
         "id": "bank_reserves",
         "comparable": 15,
@@ -1093,7 +1186,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 60,
-        "error": 5.1631
+        "error": 5.1624
        }
       ]
      },
@@ -1139,9 +1232,11 @@ export const longHistory={
       "sox": 43,
       "nasdaq": 11,
       "dow": 11,
+      "btc": 3,
       "fed_assets": 3,
       "bank_reserves": 9,
-      "tga": 9
+      "tga": 9,
+      "fed_treasuries": 9
      },
      "current": {
       "held": [
@@ -1158,6 +1253,13 @@ export const longHistory={
         "reason": "기준일 관측 쌍 없음"
        },
        {
+        "id": "btc",
+        "comparable": 14,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
         "id": "fed_assets",
         "comparable": 14,
         "published": "2026-12-28",
@@ -1170,6 +1272,13 @@ export const longHistory={
       "minimum": 15,
       "groups": 4,
       "inputs": [
+       {
+        "id": "fed_treasuries",
+        "comparable": 16,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
        {
         "id": "bank_reserves",
         "comparable": 16,
@@ -1270,7 +1379,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 8.072
+        "error": 8.0727
        }
       ]
      },
@@ -1316,9 +1425,11 @@ export const longHistory={
       "sox": 18,
       "nasdaq": 2,
       "dow": 2,
+      "btc": 0,
       "fed_assets": 1,
       "bank_reserves": 2,
-      "tga": 2
+      "tga": 2,
+      "fed_treasuries": 2
      },
      "current": {
       "held": [
@@ -1335,6 +1446,13 @@ export const longHistory={
         "reason": "기준일 관측 쌍 없음"
        },
        {
+        "id": "btc",
+        "comparable": 11,
+        "previousDate": "2026-12-27",
+        "date": "2026-12-28",
+        "reason": "비교 이력 부족"
+       },
+       {
         "id": "fed_assets",
         "comparable": 12,
         "published": "2026-12-28",
@@ -1347,6 +1465,13 @@ export const longHistory={
       "minimum": 13,
       "groups": 4,
       "inputs": [
+       {
+        "id": "fed_treasuries",
+        "comparable": 13,
+        "date": "2026-12-23",
+        "previousDate": "2026-12-16",
+        "published": "2026-12-28"
+       },
        {
         "id": "bank_reserves",
         "comparable": 13,
@@ -1447,7 +1572,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 19,
-        "error": 10.906
+        "error": 10.9062
        }
       ]
      },
@@ -1461,7 +1586,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.4131
+       "error": 11.4182
       },
       {
        "from": "2003-08-14",
@@ -1471,7 +1596,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 11.451
+       "error": 11.4518
       },
       {
        "from": "2003-11-07",
@@ -1481,7 +1606,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.0795
+       "error": 11.078
       }
      ]
     }

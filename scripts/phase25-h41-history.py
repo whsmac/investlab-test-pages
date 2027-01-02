@@ -6,7 +6,7 @@ import sys
 import duckdb
 
 folder, calendar, archive = map(Path, sys.argv[1:])
-keys = ['fed_assets', 'bank_reserves', 'tga']
+keys = ['fed_assets', 'bank_reserves', 'tga', 'fed_treasuries']
 balances = {k: {} for k in keys}
 days = {}
 def add(day, published):
@@ -41,6 +41,20 @@ with (folder/'indicator-history.csv').open(encoding='utf-8-sig') as f:
         balances[key][day] = int(row[3])
         if row[2]:
             add(day, date.fromisoformat(row[2]))
+
+# Use the public prefix only. No weekly means, interpolations or overwrites.
+bonds = balances['fed_treasuries']
+with (folder/'TREAST-240.csv').open() as f:
+    raw = [(date.fromisoformat(r['observation_date']), int(r['TREAST'])) for r in csv.DictReader(f)]
+public = dict(raw)
+shared = public.keys() & bonds.keys()
+if (len(raw) != len(public) or not shared or min(shared) != min(bonds)
+        or any(d.weekday() != 2 or v <= 0 for d,v in raw)
+        or any(public[d] != bonds[d] for d in shared)):
+    raise ValueError('TREAST overlap')
+boundary = min(bonds)
+bonds.update((d,v) for d,v in raw if d < boundary)
+print('TREAST overlap',len(shared),'prefix',sum(d < boundary for d in public))
 
 if not original or not original.keys() <= balances['fed_assets'].keys():
     raise ValueError('H.4.1 overlap')

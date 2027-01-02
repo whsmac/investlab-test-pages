@@ -246,3 +246,24 @@ test('one balance alert on the first following session only',()=>{
  assert.ok(!alert(observations).hit);
  assert.ok(!alert([observations[1],observations[3]]).hit);
 });
+
+import {utcClosePairs} from '../scripts/phase25-extended-consensus.mjs';
+import {pendingMaturities} from '../src/phase25/records.mjs';
+test('UTC day-end is delayed and conflicts block both adjacent returns',()=>{
+ const past=[10,11,12,13,14,15].map((value,i)=>({value,date:'2025-09-1'+i}));
+ const read=utcClosePairs(past,[{...past[2],value:15},...past.slice(3)]);
+ assert.equal(read('2025-09-12').date,'2025-09-11');
+ assert.equal(read('2025-09-13'),undefined);
+ assert.equal(read('2025-09-14'),undefined);
+ assert.equal(read('2025-09-15').previousDate,'2025-09-13');
+ assert.equal(read('2025-09-17'),undefined);
+});
+test('pending calendar groups eligible issues and skips gaps and completed forecasts',()=>{
+ const schedule=data=>pendingMaturities([record,record,{...record,model:'B'}],new Map([['NDX',data]]));
+ assert.equal(schedule(rows.slice(0,2))[0].remaining,20);
+ assert.equal(schedule(rows.slice(0,-1))[0].remaining,1);
+ assert.deepEqual([...schedule(rows.slice(0,-1))[0].models],['A','B']);
+ assert.equal(schedule(rows.slice(0,-1))[0].due,rows.at(-1).date);
+ assert.deepEqual(schedule(rows),[]);
+ assert.deepEqual(schedule(rows.filter((_,i)=>i!==5)),[]);
+});

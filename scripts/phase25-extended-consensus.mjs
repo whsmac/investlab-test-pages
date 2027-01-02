@@ -1,6 +1,6 @@
 // Private, retrospective only. No quote arrays or simulated issues in app storage.
 import {readFileSync} from 'node:fs';
-import {hostedIndexReference} from '../src/market/phase15-index-public-history.mjs';
+import {hostedIndexReference,PUBLIC_BTC_ROWS,PUBLIC_BTC_SOURCE} from '../src/market/phase15-index-public-history.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
 import {forecast,agreement} from '../src/analysis/phase25-market-forecast.mjs';
@@ -79,7 +79,8 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
- for(const id of ['fed_assets','bank_reserves','tga']){
+ readers.set('btc',utcClosePairs(read('PriceUSD-240'),PUBLIC_BTC_ROWS));
+ for(const id of ['fed_assets','bank_reserves','tga','fed_treasuries']){
   const rows=readFileSync(dir+'/'+id+'-weekly.csv','utf8').trim().split(/\r?\n/).map(line=>{
    const [date,published,v,...rest]=line.split(',');
    if(!v?.trim()||rest.length)throw Error(id+' 주간 보관값 확인');
@@ -131,4 +132,32 @@ export function weeklyPairs(rows){
   }
  }
  return day=>pairs.get(day);
+}
+
+// At the US close, only completed UTC dates are eligible. Preserve weekends.
+// Conflicting original editions invalidate both changes touching that quote.
+export function utcClosePairs(archive,retained){
+ const quotes=new Map(),blocked=new Set();
+ let shared=0;
+ for(const series of [archive,retained]){
+  let last='';
+  for(const {date,value} of series){
+   if(!validDay(date)||date<=last||!Number.isFinite(value)||value<=0)throw Error('PriceUSD 일별 보고값 확인');
+   last=date;
+   if(quotes.has(date)){
+    shared++;
+    if(quotes.get(date)!==value)blocked.add(date);
+   }
+   quotes.set(date,value);
+  }
+ }
+ if(!shared||shared===blocked.size)throw Error('PriceUSD 공통 관측값 확인');
+ const offset=(day,n)=>new Date(Date.parse(day)-n*86400000).toISOString().slice(0,10);
+ return day=>{
+  const date=offset(day,1),previousDate=offset(day,2);
+  if(!quotes.has(date)||!quotes.has(previousDate)||blocked.has(date)||blocked.has(previousDate))return;
+  const value=quotes.get(date);
+  return {date,previousDate,source:PUBLIC_BTC_SOURCE,estimated:false,fields:[value],
+   signs:[Math.sign(value-quotes.get(previousDate))]};
+ };
 }
