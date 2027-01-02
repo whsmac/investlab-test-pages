@@ -54,3 +54,58 @@ export function waferHistory(existing,edition,asOf){
  for(const d of blocked)rows.delete(d);
  return {rows:[...rows].sort(([a],[b])=>a.localeCompare(b)),overlap,conflicts};
 }
+
+// Sparse backfill has no reliable session time. Compare monthly medians
+// separately from the 18:10 series. Wait one entire calendar month.
+export function dramMonths(edition,evening,check,asOf,csv=''){
+ const sku='DDR5 16Gb (2Gx8) 4800/5600';
+ const v=edition.items?.dram_spot_ddr5_16gb_2gx8_4800_5600;
+ const other=check.dx?.g?.find(g=>g.k==='dram'&&g.kind==='spot')?.items.find(p=>p.name===sku);
+ if(!validDay(asOf)||v?.name!==sku||v.kind!=='spot'||v.sec!=='dram_spot'||
+    v.backfill!=='memorypricechart.com (TrendForce)'||!Array.isArray(v.t)||
+    [v.lo,v.avg,v.hi].some(a=>!Array.isArray(a)||a.length!==v.t.length)||
+    !other||check.dx.src[1]!=='https://www.dramexchange.com/')throw Error('DDR5 규격·출처 확인');
+ const reference=new Map(evening),extra=new Map(other.h.map(([d,,,price])=>[d,price]));
+ const months=new Map(),conflicts=[],pairs=new Map(),observations=new Map();
+ // 2G x 8 bits = 16 Gb. Only this exact chip and speed bin, never eTT or modules.
+ const stored=new Map();
+ for(const line of csv.trim().split(/\r?\n/)){
+  const [day,product,category,hi,lo,avg,,source]=line.split(',');
+  if(![sku,'DDR5 16G (2Gx8) 4800/5600'].includes(product)||day>asOf||category!=='dram'||source!=='trendforce')continue;
+  if(!validDay(day)||stored.has(day)||!(+lo>0&&+lo<=+avg&&+avg<=+hi&&Number.isFinite(+hi)))throw Error('DDR5 저장 호가 확인 '+day);
+  stored.set(day,+avg);
+ }
+ let overlap=0,confirmed=0;
+ for(const [i,d] of v.t.entries()){
+  if(!validDay(d)||i&&d<=v.t[i-1])throw Error('DDR5 관측 순서 확인');
+  if(d>asOf)continue;
+  const price=v.avg[i];
+  if(![v.lo[i],price,v.hi[i]].every(x=>Number.isFinite(x)&&x>0)||v.lo[i]>price||price>v.hi[i])
+   throw Error('DDR5 평균 호가 확인 '+d);
+  observations.set(d,price);
+ }
+ let reused=0;
+ for(const [day,price] of stored)if(!observations.has(day)){observations.set(day,price);reused++;}
+ for(const [d,price] of [...observations].sort(([a],[b])=>a.localeCompare(b))){
+  if([reference,extra,stored].some(m=>m.has(d)&&m.get(d)!==price)){conflicts.push(d);continue;}
+  if(reference.has(d))overlap++;
+  if(extra.has(d))confirmed++;
+  const key=d.slice(0,7);
+  if(!months.has(key))months.set(key,[]);
+  months.get(key).push({d,price});
+ }
+ const median=rows=>{
+  if(!rows||Date.parse(rows.at(-1).d)-Date.parse(rows[0].d)<7*86400000)return null;
+  const p=rows.map(v=>v.price).sort((a,b)=>a-b);
+  return (p[Math.floor(p.length/2)]+p[Math.floor((p.length-1)/2)])/2;
+ };
+ for(const [month,rows] of months){
+  const shift=n=>new Date(Date.UTC(+month.slice(0,4),+month.slice(5)-1+n,1)).toISOString().slice(0,10);
+  const prior=months.get(shift(-1).slice(0,7)),a=median(prior),b=median(rows),published=shift(2);
+  if(a===null||b===null||published>asOf)continue;
+  pairs.set(published.slice(0,7),{date:rows.at(-1).d,previousDate:prior.at(-1).d,published,
+   estimated:true,source:'TrendForce 재게시 · DDR5 16Gb 4800/5600 월별 관측 중앙값 방향 추정',signs:[Math.sign(b-a)]});
+ }
+ return {read:d=>d<=asOf?pairs.get(d.slice(0,7)):undefined,stats:{reused,overlap,confirmed,conflicts,pairs:pairs.size,
+  from:v.t[0],through:v.t.filter(d=>d<=asOf).at(-1)}};
+}

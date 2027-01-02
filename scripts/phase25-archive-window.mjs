@@ -1,6 +1,7 @@
+import {holdLoss} from '../src/phase25/hold-loss.mjs';
 import {creditArchive} from './phase25-cdx-history.mjs';
 import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
-import {chipPairs,waferHistory} from './phase25-chip-pairs.mjs';
+import {chipPairs,waferHistory,dramMonths} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
 import {forwardPairs,monthlyNdx,monthlySpx} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
@@ -25,6 +26,7 @@ const monthly=monthlySpx(readFileSync(process.argv[3]+'/pe264/valuation_sp500_fo
 // Choose once at the forecast origin. Every comparison uses the same edition.
 function atOrigin(readers,date){
  const chosen=new Map(readers);
+ if(!readers.get('dram_price')(date))chosen.set('dram_price',dram.read);
  chosen.set('sp500_forward_pe',pe.pairs.has(date)?day=>pe.pairs.get(day):monthly);
  return chosen;
 }
@@ -37,7 +39,10 @@ if(!directions.length)throw Error('WALCL 대조 자료 누락');
 readers.set('fed_assets',agreedAssets(readers.get('fed_assets'),directions));
 const chips=JSON.parse(readFileSync(process.argv[3]+'/chip265/matched.json','utf8'));
 const chipStats={};
-const wafer=waferHistory(chips.nand,JSON.parse(readFileSync(process.argv[3]+'/cdx268/prices.json','utf8')),study.asOf);
+const memory=JSON.parse(readFileSync(process.argv[3]+'/cdx268/prices.json','utf8'));
+const dram=dramMonths(memory,chips.dram,JSON.parse(readFileSync(process.argv[3]+'/memory269/semiprice.json','utf8')),study.asOf,readFileSync(process.argv[3]+'/chip265/dram.csv','utf8'));
+if(!dram.stats.confirmed||!dram.stats.overlap)throw Error('DDR5 중복 대조 자료 없음');
+const wafer=waferHistory(chips.nand,memory,study.asOf);
 if(!wafer.overlap)throw Error('NAND 중복 대조 자료 없음');
 chips.nand=wafer.rows;
 for(const key of ['dram','nand']){
@@ -46,6 +51,7 @@ for(const key of ['dram','nand']){
  readers.set(id,date=>pairs.get(date));
  chipStats[id]={n:chips[key].length,from:chips[key][0][0],through:chips[key].at(-1)[0],pairs:new Set([...pairs.values()].map(p=>p.date)).size};
 }
+chipStats.dram_price.monthly=dram.stats;
 Object.assign(chipStats.nand_price,{overlap:wafer.overlap,conflicts:wafer.conflicts});
 const credit=creditArchive(process.argv[3]+'/cdx268',[...extended.SPX.keys()]);
 const creditStats={};
@@ -54,6 +60,18 @@ for(const [id,pairs] of Object.entries(credit)){
  if(!series.length)throw Error('CDX 거래일 확인');
  creditStats[id]={from:series[0].previousDate,through:series.at(-1).date,n:pairs.size};
  readers.set(id,date=>pairs.get(date));
+}
+// Prefer the verified evening series. Retry only when the daily signal
+// fails the comparison count, without inspecting predicted or actual returns.
+function replay(history,h,chosen){
+ const daily=replayConsensus(history,h,chosen,true);
+ const date=history.at(-1).date;
+ if(chosen.get('dram_price')===dram.read||!dram.read(date)||
+    !daily.held.some(v=>v.id==='dram_price'&&v.comparable<daily.minimum))return daily;
+ const monthly=new Map(chosen);
+ monthly.set('dram_price',dram.read);
+ const alternative=replayConsensus(history,h,monthly,true);
+ return alternative.inputs.some(v=>v.id==='dram_price')?alternative:daily;
 }
 const report={asOf:study.asOf,from:study.from,chipStats,creditStats};
 for(const [symbol,{recent,rows,prefix}] of histories){
@@ -70,14 +88,20 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  report[symbol]={};
  for(const h of horizons){
   const coverage={dram_price:0,nand_price:0};
+  let nearest=null,monthlyUses=0;
   const groups=['snapshot','archive','extended'].map(id=>({id,horizon:h,samples:[]}));
   for(let offset=720;offset>=h;offset-=h){
    const short=recent.slice(0,-offset),base=short.at(-1),end=recent.at(h-offset-1);
    const data=new Map([...items].map(([key,v])=>[key,{...v,rows:(v.rows??[]).filter(r=>r.date<=base.date)}]));
-   for(const id of Object.keys(coverage))if(scoped.get(id)(base.date))coverage[id]++;
+
    const f=forecast(short,'consensus',data,true,h);
    const chosen=atOrigin(scoped,base.date);
-   const same=replayConsensus(short,h,chosen),long=replayConsensus(full.slice(0,-offset),h,chosen);
+   for(const id of Object.keys(coverage))if(chosen.get(id)(base.date))coverage[id]++;
+   const same=replay(short,h,chosen),long=replay(full.slice(0,-offset),h,chosen);
+   if(same.predicted!=null&&same.inputs.some(v=>v.id==='dram_price'&&v.date===dram.read(base.date)?.date))monthlyUses++;
+   const missing=same.held.find(v=>v.id==='dram_price'&&v.date);
+   if(missing&&(!nearest||same.minimum-missing.comparable<=nearest.minimum-nearest.comparable))
+    nearest={asOf:base.date,comparable:missing.comparable,minimum:same.minimum};
    if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
    function add(group,predicted,ids,downWeight){
     if(predicted==null)return;
@@ -113,7 +137,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const earlier={id:'extended',horizon:h,samples:[]};
    for(let offset=start;offset>stop;offset-=h){
     const history=full.slice(0,-offset),base=history.at(-1),end=full.at(h-offset-1);
-    const r=replayConsensus(history,h,atOrigin(readers,base.date));
+    const r=replay(history,h,atOrigin(readers,base.date));
     if(r.predicted===null)continue;
     if(r.inputs.some(v=>v.date>base.date||v.published>base.date)||end.date>full.at(-stop-1).date)throw Error('과거 평가 시점 확인');
     earlier.samples.push({asOf:base.date,date:end.date,base:base.close,actual:end.close,predicted:r.predicted,downWeight:r.downWeight,ids:r.inputs.map(v=>v.id)});
@@ -148,14 +172,14 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    available:pooled.samples.filter(v=>pairs.has(v.asOf)).length,
    used:pooled.samples.filter(v=>v.ids.includes(id)).length
   }]));
-  const evidence={creditUsage,recovered,spxMonthly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&!pe.pairs.has(s.asOf)).length,
+  const evidence={loss:holdLoss(pooled.samples),creditUsage,recovered,spxMonthly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&!pe.pairs.has(s.asOf)).length,
    spxWeekly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&pe.pairs.has(s.asOf)).length,ndxPE:pooled.samples.filter(s=>s.ids.includes('nasdaq100_forward_pe')).length,
    none:falls.filter(s=>s.downWeight===0).length,minority:falls.filter(s=>s.downWeight>0&&s.downWeight<.5).length,
    max:falls.length?Math.max(...falls.map(s=>s.downWeight)):null};
   const pooledStats={evidence,risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,
    up:pooled.samples.filter(s=>s.actual>s.base).length,
    declines:commonSample([{...pooled,samples:pooled.samples.filter(s=>s.actual<s.base)}],['extended'],h)};
-  report[symbol][h]={coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  report[symbol][h]={nearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

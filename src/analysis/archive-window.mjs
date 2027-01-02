@@ -6,7 +6,25 @@ export const archiveWindow={
    "n": 113,
    "from": "2026-05-11",
    "through": "2026-12-29",
-   "pairs": 79
+   "pairs": 79,
+   "monthly": {
+    "reused": 88,
+    "overlap": 110,
+    "confirmed": 13,
+    "conflicts": [
+     "2026-04-24",
+     "2026-07-02",
+     "2026-08-03",
+     "2026-08-20",
+     "2026-09-15",
+     "2026-11-04",
+     "2026-12-01",
+     "2026-12-08"
+    ],
+    "pairs": 31,
+    "from": "2024-03-11",
+    "through": "2026-12-29"
+   }
   },
   "nand_price": {
    "n": 334,
@@ -31,12 +49,35 @@ export const archiveWindow={
  },
  "NDX": {
   "20": {
+   "nearest": {
+    "asOf": "2026-06-09",
+    "comparable": 9,
+    "minimum": 11
+   },
+   "monthlyUses": 5,
    "coverage": {
-    "dram_price": 3,
+    "dram_price": 32,
     "nand_price": 19
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 360,
+      "count": 164,
+      "longest": 7,
+      "current": 0,
+      "start": null,
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-11-30",
+       "excess": -1.9547020810588147
+      },
+      "previous": {
+       "date": "2026-11-30",
+       "asOf": "2026-10-30",
+       "excess": 2.383189576927081
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 53,
@@ -347,7 +388,8 @@ export const archiveWindow={
       "nand_price": 6,
       "institutional_buying": 12,
       "fed_target_range": 1,
-      "btc_etf": 9
+      "btc_etf": 9,
+      "dram_price": 5
      },
      "breadth": {
       "n": 30,
@@ -421,7 +463,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3655
+      "error": 3.359
      }
     ],
     "up": 21,
@@ -438,7 +480,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4543
+       "error": 4.4546
       }
      ]
     }
@@ -451,7 +493,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3655
+      "error": 3.359
      },
      {
       "id": "extended",
@@ -468,7 +510,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4543
+       "error": 4.4546
       },
       {
        "id": "extended",
@@ -526,12 +568,35 @@ export const archiveWindow={
    }
   },
   "60": {
+   "nearest": {
+    "asOf": "2026-07-09",
+    "comparable": 4,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 1,
+    "dram_price": 10,
     "nand_price": 6
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 120,
+      "count": 39,
+      "longest": 4,
+      "current": 1,
+      "start": "2026-10-02",
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-10-02",
+       "excess": 2.106722059726598
+      },
+      "previous": {
+       "date": "2026-10-02",
+       "asOf": "2026-07-09",
+       "excess": -2.569686694181799
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 19,
@@ -1012,12 +1077,35 @@ export const archiveWindow={
    }
   },
   "120": {
+   "nearest": {
+    "asOf": "2026-07-09",
+    "comparable": 2,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 0,
+    "dram_price": 5,
     "nand_price": 3
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 60,
+      "count": 21,
+      "longest": 3,
+      "current": 1,
+      "start": "2026-07-09",
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-07-09",
+       "excess": 5.217946875336262
+      },
+      "previous": {
+       "date": "2026-07-09",
+       "asOf": "2026-01-14",
+       "excess": -2.734441227814209
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 10,
@@ -1390,12 +1478,35 @@ export const archiveWindow={
    }
   },
   "240": {
+   "nearest": {
+    "asOf": "2026-01-14",
+    "comparable": 1,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 0,
+    "dram_price": 2,
     "nand_price": 1
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 25,
+      "count": 4,
+      "longest": 1,
+      "current": 0,
+      "start": null,
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-01-14",
+       "excess": -6.901833766221212
+      },
+      "previous": {
+       "date": "2026-01-14",
+       "asOf": "2025-01-30",
+       "excess": -8.141764879945654
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 5,
@@ -1740,12 +1851,35 @@ export const archiveWindow={
  },
  "SPX": {
   "20": {
+   "nearest": {
+    "asOf": "2026-11-30",
+    "comparable": 11,
+    "minimum": 12
+   },
+   "monthlyUses": 1,
    "coverage": {
-    "dram_price": 3,
+    "dram_price": 32,
     "nand_price": 19
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 359,
+      "count": 151,
+      "longest": 8,
+      "current": 0,
+      "start": null,
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-11-30",
+       "excess": -0.03513615282598544
+      },
+      "previous": {
+       "date": "2026-11-30",
+       "asOf": "2026-10-30",
+       "excess": 0.436909431108465
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 53,
@@ -2056,7 +2190,8 @@ export const archiveWindow={
       "nand_price": 8,
       "institutional_buying": 10,
       "fed_target_range": 1,
-      "btc_etf": 10
+      "btc_etf": 10,
+      "dram_price": 1
      },
      "breadth": {
       "n": 30,
@@ -2130,7 +2265,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6537
+      "error": 2.6539
      }
     ],
     "up": 18,
@@ -2147,7 +2282,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0453
+       "error": 3.0457
       }
      ]
     }
@@ -2160,7 +2295,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6537
+      "error": 2.6539
      },
      {
       "id": "extended",
@@ -2177,7 +2312,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0453
+       "error": 3.0457
       },
       {
        "id": "extended",
@@ -2235,12 +2370,35 @@ export const archiveWindow={
    }
   },
   "60": {
+   "nearest": {
+    "asOf": "2026-07-09",
+    "comparable": 4,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 1,
+    "dram_price": 10,
     "nand_price": 6
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 120,
+      "count": 45,
+      "longest": 4,
+      "current": 1,
+      "start": "2026-10-02",
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-10-02",
+       "excess": 1.7572867493482351
+      },
+      "previous": {
+       "date": "2026-10-02",
+       "asOf": "2026-07-09",
+       "excess": -2.102054741916525
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 19,
@@ -2721,12 +2879,35 @@ export const archiveWindow={
    }
   },
   "120": {
+   "nearest": {
+    "asOf": "2026-07-09",
+    "comparable": 2,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 0,
+    "dram_price": 5,
     "nand_price": 3
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 60,
+      "count": 24,
+      "longest": 5,
+      "current": 1,
+      "start": "2026-07-09",
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-07-09",
+       "excess": 2.917481488911746
+      },
+      "previous": {
+       "date": "2026-07-09",
+       "asOf": "2026-01-14",
+       "excess": -1.3000657589974187
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 10,
@@ -3099,12 +3280,35 @@ export const archiveWindow={
    }
   },
   "240": {
+   "nearest": {
+    "asOf": "2026-01-14",
+    "comparable": 1,
+    "minimum": 10
+   },
+   "monthlyUses": 0,
    "coverage": {
-    "dram_price": 0,
+    "dram_price": 2,
     "nand_price": 1
    },
    "pooledStats": {
     "evidence": {
+     "loss": {
+      "n": 24,
+      "count": 4,
+      "longest": 1,
+      "current": 0,
+      "start": null,
+      "latest": {
+       "date": "2026-12-29",
+       "asOf": "2026-01-14",
+       "excess": -3.0600959084759434
+      },
+      "previous": {
+       "date": "2026-01-14",
+       "asOf": "2025-01-30",
+       "excess": -3.568789628071554
+      }
+     },
      "creditUsage": {
       "cdx_ig": {
        "available": 5,

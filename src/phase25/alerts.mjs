@@ -157,10 +157,19 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    issueDate:r.date,reason:'최초 만기 확인 기준 · '+r.date+' 발행 기준 종가 '+base.toFixed(2)+' · '+low.date+
     ' 중간 최저 종가 '+low.close.toFixed(2)+' · 하락폭 '+low.loss.toFixed(3)+'% · '+date+' 만기 +'+(100*(close-base)/base).toFixed(2)+'%'};
  }
- if(kind==='worstDrop'){
+ if(kind==='worstDrop'||kind==='holdLoss'){
   const list=settlements.filter(({record:r,checked})=>r.symbol===symbol&&r.model===condition.model&&
    r.horizon===condition.horizon&&checked<=now.toISOString()&&r.created<=now.toISOString());
   const [group]=maturitySummary(list,{nonOverlapping:true});
+  if(kind==='holdLoss'){
+   const loss=group?.loss;
+   if(!loss?.previous)return {hit:false,reason:'서로 겹치지 않는 만기 기록 2건 대기'};
+   const {latest,previous}=loss;
+   if([latest,previous].some(v=>v.status!=='일치'))return {hit:false,reason:'최근 두 만기의 최초 종가 재대조 필요'};
+   return {hit:loss.current>=2,issueDate:latest.asOf,
+    reason:'비중복 최초 만기 · 종가 유지 대비 오차 차이 · '+previous.date+' '+previous.excess.toFixed(3)+'%p → '+
+     latest.date+' '+latest.excess.toFixed(3)+'%p · 양수일 때 모델 오차가 더 큽니다.'};
+  }
   if(!group||!Number.isFinite(threshold)||threshold<=0)return {hit:false,reason:'최초 만기 종가 또는 기준 하락률 확인 필요'};
   const worst=group.risk.worst;
   if(!worst)return {hit:false,reason:'비중복 만기 '+group.n+'건 중 놓친 하락 없음'};

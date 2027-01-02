@@ -1,3 +1,4 @@
+import {lossText} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
@@ -191,6 +192,13 @@ export function render(root,market){
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
+    if(subset?.loss){
+     el(line,'small','비중복 최초 만기 · '+lossText(subset.loss));
+     if(focus==='holdLoss'&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.model===models[sessionStorage.getItem('phase25.candidate')]){
+      receipts.open=summary.open=true;
+      requestAnimationFrame(()=>line.scrollIntoView({block:'start'}));
+     }
+    }
     if(subset?.recovered.hits)el(line,'small','최초 만기 확인 때 중간 종가를 저장한 비중복 발행분 · '+recoveredText(subset.recovered));
     if(subset?.risk.worst)el(line,'small','비중복 '+missedText(subset.risk));
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));

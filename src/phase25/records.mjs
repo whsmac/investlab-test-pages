@@ -1,3 +1,4 @@
+import {holdLoss} from './hold-loss.mjs';
 import {interimLow,recoveredSummary} from './interim-loss.mjs';
 import {downside} from './downside.mjs';
 import {trendAnchor} from './issue-trend.mjs';
@@ -361,7 +362,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   through.set(key,date);
   seen.add(issue);
   if(!samples.has(key))samples.set(key,[]);
-  samples.get(key).push({asOf:r.date,date,base:r.values[0],predicted:r.values.at(-1),actual:close,low});
+  samples.get(key).push({asOf:r.date,date,base:r.values[0],predicted:r.values.at(-1),actual:close,low,status});
   const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,better:0,tied:0,up:0,upHits:0,predictedDown:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
@@ -384,7 +385,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.changes+=Number(status!=='일치');
   groups.set(key,g);
  }
- return [...groups].map(([key,g])=>({...g,risk:downside(samples.get(key)),recovered:recoveredSummary(samples.get(key)),error:g.error/g.n,hold:g.hold/g.n,
+ return [...groups].map(([key,g])=>({...g,loss:nonOverlapping?holdLoss(samples.get(key)):null,risk:downside(samples.get(key)),recovered:recoveredSummary(samples.get(key)),error:g.error/g.n,hold:g.hold/g.n,
   downError:g.down?g.downError/g.down:null,downHold:g.down?g.downHold/g.down:null}));
 }
 

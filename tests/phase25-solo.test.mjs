@@ -1142,3 +1142,41 @@ test('CDX changes do not cross rolls or missing sessions and lag one session',()
  assert.equal(pairs.get(days[4]).series,16);
  assert.equal(pairs.get(days[4]).date,days[3]);
 });
+
+import {dramMonths} from '../scripts/phase25-chip-pairs.mjs';
+import {holdLoss} from '../src/phase25/hold-loss.mjs';
+
+test('monthly DDR5 only uses consecutive sufficiently spaced months after the waiting month',()=>{
+ const name='DDR5 16Gb (2Gx8) 4800/5600';
+ const item={name,kind:'spot',sec:'dram_spot',backfill:'memorypricechart.com (TrendForce)',
+  t:['2026-01-02','2026-01-09','2026-02-02','2026-02-12','2026-03-02','2026-03-05'],
+  avg:[8,10,7,9,6,6],hi:Array(6).fill(12),lo:Array(6).fill(5)};
+ const check={dx:{src:['','https://www.dramexchange.com/'],g:[{k:'dram',kind:'spot',items:[{name,h:[['2026-01-02',12,5,8]]}]}]}};
+ const run=(rows,csv='')=>dramMonths({items:{dram_spot_ddr5_16gb_2gx8_4800_5600:item}},rows,check,'2026-05-31',csv);
+ const saved='2026-03-12,DDR5 16G (2Gx8) 4800/5600,dram,12,5,7,0,trendforce';
+ assert.deepEqual(run([],saved).read('2026-05-01').signs,[-1]);
+ assert.equal(run([],saved.replace('4800/5600','eTT')).stats.reused,0);
+ assert.equal(run([],saved.replace('03-12','02-12')).stats.pairs,0);
+ const {read,stats}=run([]);
+ assert.equal(stats.confirmed,1);
+ assert.equal(read('2026-03-31'),undefined);
+ assert.deepEqual(read('2026-04-01').signs,[-1]);
+ assert.equal(read('2026-05-01'),undefined);
+ assert.equal(run([['2026-02-12',8]]).stats.pairs,0);
+});
+
+test('loss runs stop at ties and overlapping issues cannot trigger the two-maturity warning',()=>{
+ const series=[...rows];
+ while(series.length<43)series.push({date:nextIndexSession(series.at(-1).date),close:100});
+ const receipt=i=>({record:{...record,date:series[i].date,created:series[i].date+'T22:00:00.000Z'},
+  date:series[i+20].date,checked:series[i+20].date+'T22:00:00.000Z',close:100,status:'일치'});
+ const check=list=>decide({kind:'holdLoss',symbol:'NDX',model:'A',horizon:20},{indices:new Map()},[],new Date('2026-07-01'),[],list);
+ assert.equal(check([receipt(1),receipt(2)]).hit,false);
+ assert.equal(check([receipt(21),receipt(2),receipt(1)]).hit,true);
+ assert.equal(check([receipt(1),{...receipt(21),status:'게시값 변경'}]).hit,false);
+ const sample={asOf:'2026-01-01',date:'2026-02-01',predicted:110,actual:100,base:100};
+ const g=holdLoss([sample,{...sample,asOf:sample.date,date:'2026-03-01',actual:105}]);
+ assert.equal(g.current,0);
+ assert.equal(g.longest,1);
+ assert.throws(()=>holdLoss([sample,sample]));
+});

@@ -1,3 +1,4 @@
+import {lossText} from './hold-loss.mjs';
 import {recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {cnnReposts,esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
@@ -78,7 +79,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous,older,early,pooledStats,coverage}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older,early,pooledStats,coverage,nearest,monthlyUses}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -97,18 +98,24 @@ export function priorities(host,market,symbol){
    }
   }
   const chips=panel(section,'chip-pairs','DRAM·NAND 현물 호가 대조 · '+periodLabel(h));
-  for(const [id,label] of [['dram_price','DDR5 16Gb 4800/5600 · 18:10'],['nand_price','512Gb TLC 웨이퍼 · 주간']]){
+  for(const [id,label] of [['dram_price','DDR5 16Gb 4800/5600 · 18:10 일별 및 월별'],['nand_price','512Gb TLC 웨이퍼 · 주간']]){
    const v=archiveWindow.chipStats[id];
-   el(chips,'p',label+' · '+v.from+' ~ '+v.through+' · 보고 '+v.n+'일 · 연속 '+v.pairs+'쌍');
+   el(chips,'p',label+(v.monthly?' · 일별':'')+' · '+v.from+' ~ '+v.through+' · 보고 '+v.n+'일 · 연속 '+v.pairs+'쌍');
    el(chips,'small','평가 기준일 '+(720/h)+'건 중 방향 추정 가능 '+coverage[id]+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency[id]??0)+'건');
   }
+  const monthly=archiveWindow.chipStats.dram_price.monthly;
+  el(chips,'small','DDR5 월별 보완 · '+monthly.from+' ~ '+monthly.through+' · 연속 '+monthly.pairs+'쌍 · 모의 직접 입력 '+monthlyUses+'건 / 산출 '+periods[1].n+'건');
+  el(chips,'small','저장 자료에서 보완 '+monthly.reused+'일 · 저녁 호가와 일치 '+monthly.overlap+'일 · 추가 자료와 일치 '+monthly.confirmed+'일 · 월별 추정에서 충돌 제외 '+monthly.conflicts.join(', '));
+  el(chips,'small','일별 비교가 부족할 때만 같은 2G×8 규격의 연속 두 달 관측 중앙값을 비교합니다. 매월 관측 간격 최소 7일 · 다음 한 달 제외 · 최초 발표 시각 미확인으로 실제 발행 제외');
+  if(nearest)el(chips,'small','DDR5 보류 중 최소 기준에 가장 가까운 날 '+nearest.asOf+' · 비교 '+nearest.comparable+'건 / 필요 '+nearest.minimum+'건');
   const wafer=archiveWindow.chipStats.nand_price;
   el(chips,'small','NAND · 두 보관본 일치 '+wafer.overlap+'일 · 추가 충돌 '+wafer.conflicts+'일 · 같은 규격의 연속 월요일만 비교 · 최초 발표 시각 미확인으로 사후 모의 전용');
-  el(chips,'small','TrendForce·DRAMeXchange 재게시 · DRAM은 두 자료 일치 후 다음 날만, NAND는 월요일 관측 후 목요일부터 다음 화요일까지 방향 추정 · 2026년 11월 16일과 23일 NAND 날짜 충돌 제외');
+  el(chips,'small','TrendForce·DRAMeXchange 재게시 · DRAM 일별은 두 자료 일치 후 다음 날만, NAND는 월요일 관측 후 목요일부터 다음 화요일까지 방향 추정 · 2026년 11월 16일과 23일 NAND 날짜 충돌 제외');
   for(const [name,path] of [
    ['DRAM 갱신 시각','hw-codekim/dram_price/git/blobs/6377c5421dbee8559e089c7b49f1f8f2aacba730'],
    ['DRAM 호가','karakotaram/memory-spot-tracker/git/blobs/d842a98189ab66429096ccc889fc668fc7d21b54'],
-   ['NAND 보관 이력','bluelagoon1222/Memory-Price-Desk/git/blobs/0791e2b83b5656cd47097f98690253f34e85fa32'],
+   ['DDR5 12월 대조','ETFMD/d-capitalism/git/blobs/3d68a253fea04597e2054113b677c5bbe695947c'],
+   ['DDR5·NAND 보관 이력','bluelagoon1222/Memory-Price-Desk/git/blobs/0791e2b83b5656cd47097f98690253f34e85fa32'],
    ['NAND 호가','karakotaram/memory-spot-tracker/git/blobs/b460bc6326c572ae6eb8ccb58c0963cfd8a62b8f']]){
    const link=el(chips,'a',name+' ↗ ');
    link.href='https://api.github.com/repos/'+path;link.target='_blank';link.rel='noopener noreferrer';
@@ -176,6 +183,7 @@ export function priorities(host,market,symbol){
    el(span,'p','하락 예상 '+pooledStats.risk.predictedDown+'/'+n+'건 · '+missedText(pooledStats.risk));
    const {ndxPE,none,minority,max,spxMonthly,spxWeekly,recovered}=pooledStats.evidence;
    el(span,'p',recoveredText(recovered));
+   el(span,'small',lossText(pooledStats.evidence.loss));
    const credit=fold(span,'CDX 5년물 · 과거 비교 가능 범위');
    for(const [id,label] of [['cdx_ig','투자등급 · 스프레드'],['cdx_hy','하이일드 · 중간 가격']]){
     const {from,through,n:pairs}=archiveWindow.creditStats[id];
