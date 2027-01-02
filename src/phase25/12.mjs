@@ -1,4 +1,4 @@
-import {fallComparison,frozenPool,missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {splitLabel,fallComparison,frozenPool,missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
 import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
@@ -198,6 +198,7 @@ export function render(root,market){
     if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
     if(g.priorBetter)el(panel,'small','발행 당시 모의 평균 오차가 종가 유지보다 작았던 '+g.priorBetter+'건 중 실제 오차가 더 컸던 경우 '+g.reversed+'건 · 당시 오차 미기록분 제외');
     if(g.dips.n)el(panel,'small','최초 만기 확인 때 저장한 중간 최저 종가 기준 · '+dipLabel(g.dips)+' · 알람 수신 이력과 별도');
+    if(splitLabel(g))el(panel,'small','실제 만기 · '+splitLabel(g));
     if(g.falls)el(panel,'small','실제 하락 적중 '+g.fallHits+'/'+g.falls+'건 · 오차 '+fmt(g.fallError/g.falls)+'% / 종가 유지 '+fmt(g.fallHold/g.falls)+'%');
     if(g.worst)el(panel,'small','놓친 최대 하락 '+g.worst.from+' → '+g.worst.date+' · −'+fmt(g.worst.fall)+'%');
     if(g.roleCount){
@@ -493,8 +494,13 @@ export function render(root,market){
     const changes=inputChanges(records,r);
     if(changes){
      el(audit,'strong','직전 발행 대비 · '+changeLabel(changes));
-     for(const v of changes.removed)el(audit,'small',v.label+' · '+v.role+' · '+v.reason);
-     for(const v of changes.added)el(audit,'small',v.label+' · '+v.source);
+     for(const v of [...changes.removed,...changes.added,...changes.reclassified]){
+      const pair=fold(audit,v.label+' · '+v.prior.role+' → '+v.role);
+      for(const [date,item] of [[changes.from,v.prior],[changes.to,v]]){
+       el(pair,'p',date+' · '+item.role+' · '+item.reason);
+       if(item.role==='직접 입력')el(pair,'small',item.source);
+      }
+     }
     }
     for(const role of ['직접 입력','참고','보류']){
      const group=roles.filter(v=>v.role===role);

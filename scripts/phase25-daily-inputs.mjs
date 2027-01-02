@@ -2,7 +2,7 @@ import {minimumCases} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 // Count input use, never outcomes. Consecutive forecast windows overlap.
-export function dailyInputs(full,symbol,h,replay){
+export function dailyInputs(full,symbol,h,replay,observed){
  if(full.length<240)throw Error('최근 240거래일 확인');
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const usage=Object.fromEntries(trackerDefinitions.map(d=>[d.id,{n:0,short:0}]));
@@ -10,6 +10,7 @@ export function dailyInputs(full,symbol,h,replay){
  for(let i=full.length-240;i<full.length;i++){
   const date=full[i].date;
   const result=replay(full.slice(0,i+1),h);
+  observed?.(date,result);
   if(result.predicted==null){
    if(result.cases<minimumCases[h])caseShort++;
    else inputShort++;
@@ -27,7 +28,13 @@ export function dailyInputs(full,symbol,h,replay){
    row.first??=date;
    row.last=date;
   }
-  for(const v of result.held)if(v.date&&!ids.has(v.id)&&usage[v.id])usage[v.id].short++;
+  for(const v of result.held)if(v.date&&!ids.has(v.id)&&usage[v.id]){
+   const row=usage[v.id];
+   row.short++;
+   const gap=result.minimum-v.comparable;
+   if(gap>0&&(!row.nearest||gap<=row.nearest.minimum-row.nearest.comparable))
+    row.nearest={date,comparable:v.comparable,minimum:result.minimum};
+  }
  }
  return {h,caseShort,inputShort,from:full.at(-240).date,through:full.at(-1).date,ready,usage};
 }

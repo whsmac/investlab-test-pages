@@ -1,4 +1,4 @@
-import {disjointText,fallComparison,frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
+import {frozenSplit,disjointText,fallComparison,frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
 import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
@@ -121,7 +121,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+disjointText(savedWindow(issue))+' · '+pooledText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
    {hit:false,reason:'최신 발행 1위가 장기 비중복 모의 오차 4위 이하인 경우 대기 · 미기록 제외'};
   if(kind==='missedAll')return issue?
-   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · 기준 '+end.close.toFixed(2)+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+fallRecord(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:
+   {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · 기준 '+end.close.toFixed(2)+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+(frozenSplit(savedWindow(issue))||fallRecord(savedWindow(issue))),focusModel:issue.model,issueDate:issue.date}:
    {hit:false,reason:'최신 1위 상승·보합 전망 중 모의 하락 적중 0건 대기 · 하락 표본 없는 경우 제외'};
   if(kind==='windowSplit')return issue?
    {hit:true,reason:issue.date+' 발행 1위 '+issue.model+' · '+windowText(savedWindow(issue)),focusModel:issue.model,issueDate:issue.date}:

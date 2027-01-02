@@ -12,14 +12,16 @@ export function inputChanges(records,current){
  if(!prior||prior.created>=current.created)return null;
  const before=issuedRoles(prior),after=issuedRoles(current);
  if(!before||!after)return null;
- const direct=new Set(prior.directIds);
+ const previous=new Map(before.map(v=>[v.id,v]));
+ const transitions=after.filter(v=>previous.get(v.id).role!==v.role).map(v=>({...v,prior:previous.get(v.id)}));
  const oldGroups=inputGroups(prior.directIds),newGroups=inputGroups(current.directIds);
  return {from:prior.date,to:current.date,lost:oldGroups.filter(k=>!newGroups.includes(k)),
-  added:after.filter(v=>v.role==='직접 입력'&&!direct.has(v.id)),
-  removed:after.filter(v=>v.role!=='직접 입력'&&direct.has(v.id))};
+  added:transitions.filter(v=>v.role==='직접 입력'),
+  reclassified:transitions.filter(v=>v.role!=='직접 입력'&&v.prior.role!=='직접 입력'),
+  removed:transitions.filter(v=>v.prior.role==='직접 입력')};
 }
 export function changeLabel({from,to,added,removed,lost=[]}){
- const names=rows=>rows.map(r=>r.label).join(' · ');
+ const names=rows=>rows.map(r=>r.label+(r.prior?' ('+r.prior.role+' → '+r.role+')':'')).join(' · ');
  return [from+' → '+to,lost.length&&'직접 입력이 사라진 지표군 '+groupNames(lost),added.length&&'추가 '+names(added),removed.length&&'제외 '+names(removed),
   !added.length&&!removed.length&&'직접 입력 구성 동일'].filter(Boolean).join(' · ');
 }

@@ -86,10 +86,26 @@ export function fallComparison(w){
  if(!possible(p.fallError,p.error)||!possible(p.fallHold,p.hold))return;
  return {n:r.falls,error:p.fallError,hold:p.fallHold,reverse:p.error<p.hold&&p.fallError>p.fallHold};
 }
+// Keep exact direction (including flat closes) within each realized group.
+// Compute the equal-weight comparison only when both groups are observed.
+export function directionSplit({n,hits,falls,fallHits}){
+ if(![n,hits,falls,fallHits].every(Number.isSafeInteger)||falls<=0||falls>=n||
+    fallHits<0||fallHits>falls||hits<fallHits||hits-fallHits>n-falls)return;
+ const other=n-falls,correct=hits-fallHits;
+ return {other,correct,rate:50*(fallHits/falls+correct/other)};
+}
+export function splitLabel(sample){
+ const v=directionSplit(sample);
+ return v?'하락 적중 '+sample.fallHits+'/'+sample.falls+'건 · 상승·보합 정확한 방향 적중 '+v.correct+'/'+v.other+'건 · 두 구간 동일 비중 '+v.rate.toFixed(1)+'%':'';
+}
+export function frozenSplit(w){
+ const p=frozenPool(w),r=separateHistory(w);
+ return p?splitLabel({n:r.n,falls:r.falls,hits:p.hits,fallHits:r.hits}):'';
+}
 export function pooledText(w){
  const p=frozenPool(w);
- const down=fallComparison(w);
- return p?'비중복 모의 오차 '+p.rank+'위 · 추정 평균 '+p.error+'% / 종가 유지 '+p.hold+'% · 방향 적중 '+p.hits+'/'+(w.n+w.history.n)+'건'+(down?' · 하락 '+down.n+'건 오차 '+down.error+'% / 종가 유지 '+down.hold+'%':''):'';
+ const down=fallComparison(w),split=frozenSplit(w);
+ return p?'비중복 모의 오차 '+p.rank+'위 · 추정 평균 '+p.error+'% / 종가 유지 '+p.hold+'% · 방향 적중 '+p.hits+'/'+(w.n+w.history.n)+'건'+(down?' · 하락 '+down.n+'건 오차 '+down.error+'% / 종가 유지 '+down.hold+'%':'')+(split?' · '+split:''):'';
 }
 export function missedAll(w){
  const r=separateHistory(w);

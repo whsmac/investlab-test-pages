@@ -1,7 +1,7 @@
 import {collateral} from '../analysis/srf-collateral.mjs';
 import {priorArchive} from '../analysis/prior-archive.mjs';
 import {rrpReview} from '../analysis/rrp-review.mjs';
-import {pooledStudy,holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
+import {splitLabel,directionSplit,pooledStudy,holdMargins,bothBetter,marginText,rankWindow,windowRank,windowText} from './rank-window.mjs';
 import {shiftedArchive} from '../analysis/shifted-archive.mjs';
 import {balanceLabel} from './direction-balance.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
@@ -62,6 +62,17 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
      el(history,'small','비중복 만기 수로 가중한 평균 절대 오차율 추정 순 · 종가 유지 '+combined.hold+'% · 동률은 방향 적중 순');
      const previous=past.scores.filter(r=>windowRank(past,r.id)<=3).sort((a,b)=>windowRank(past,a.id)-windowRank(past,b.id));
      el(history,'p','이전 구간 오차 상위 3위 이내 후보의 기준 구간 순위 · '+previous.map(r=>models[r.id]+' '+windowRank(c,r.id)+'위').join(' · '));
+     const balanced=combined.scores.map(r=>({...r,n:combined.n,falls:combined.falls}))
+      .map(r=>({...r,split:directionSplit(r)})).filter(r=>r.split)
+      .sort((a,b)=>b.split.rate-a.split.rate||a.error-b.error);
+     if(balanced.length){
+      const directions=fold(history,'하락과 상승·보합을 같은 비중으로 비교');
+      el(directions,'small','각 구간 적중률을 절반씩 반영한 사후 모의 순위 · 동률은 오차가 작은 순 · 발행 순위와 별도');
+      for(const [i,r] of balanced.entries()){
+       el(directions,'strong',(i+1)+'위 '+models[r.id]+' · 전체 적중률 '+(100*r.hits/r.n).toFixed(1)+'%');
+       el(directions,'p',splitLabel(r));
+      }
+     }
      const weaker=combined.scores.filter(r=>Number.isFinite(combined.fallHold)&&r.error<combined.hold&&r.fallError>combined.fallHold);
      if(weaker.length)el(history,'p','종가 유지보다 전체 오차는 작지만 하락 시 오차가 큰 후보 '+weaker.length+'개 · '+weaker.map(r=>models[r.id]).join(' · '));
      for(const score of combined.scores){
@@ -150,6 +161,24 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
+  const extra=primary.extended;
+  if(extra&&extra.from===primary.from&&extra.through===primary.through&&primary.ready){
+   if(primary.restored){
+    const added=primary.restored;
+    const gap=fold(inputs,'1.5 보류일 중 장기 이력으로 산출 가능 '+added.days+'일');
+    el(gap,'small','기존 산출일 제외 · 보류일에 추가로 쓴 직접 입력만 집계한 사후 모의 · 발행과 성과 집계 제외');
+    for(const d of trackerDefinitions){
+     const n=added.usage[d.id];
+     if(n)el(gap,'p',d.label+' · 추가 '+n+'일 · 기존 '+primary.usage[d.id].n+'일');
+    }
+   }
+   const gained=trackerDefinitions.filter(d=>extra.usage[d.id].n&&!primary.usage[d.id].n);
+   const lost=trackerDefinitions.filter(d=>primary.usage[d.id].n&&!extra.usage[d.id].n);
+   const comparison=fold(inputs,'지수 이력 길이에 따른 입력 차이 · 산출 '+primary.ready+' → '+extra.ready+'일');
+   el(comparison,'small','같은 240거래일 중 한 번 이상 직접 사용한 지표 기준 · 두 모의 결과를 합산하지 않음');
+   for(const [label,group] of [['장기 이력에서만',gained],['1.5 이력에서만',lost]])
+    el(comparison,'p',label+' 직접 입력 '+group.length+'개'+(group.length?' · '+group.map(d=>d.label).join(' · '):''));
+  }
   for(const daily of [primary,primary.extended].filter(Boolean)){
    const count=Object.values(daily.usage).filter(r=>r.n).length;
    el(inputs,'strong',(daily===primary?'1.5 지수 이력':'장기 보관 지수 추가 · 별도 모의')+' · 산출 '+daily.ready+'/240일');
@@ -167,6 +196,10 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
      const row=el(detail,'article');
      el(row,'strong',d.label+' · 직접 입력 '+v.n+'일');
      if(v.n)el(row,'small','첫 입력 '+v.first+' · 마지막 입력 '+v.last);
+     if(v.nearest){
+      const t=v.nearest;
+      el(row,'small','참고일 중 최소 기준에 가장 가까운 날 '+t.date+' · 비교 '+t.comparable+'/'+t.minimum+'건 · '+(t.minimum-t.comparable)+'건 부족');
+     }
      if(!v.n&&archiveGaps[d.id])el(row,'small',archiveGaps[d.id]);
      el(row,'small','참고 '+v.short+'일 · 보류 '+(daily.ready-v.n-v.short)+'일');
     }
@@ -244,6 +277,7 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
       const note=fold(audit,'SRF 담보 범위 대조 · 사후 참고');
       el(note,'small',x.from+' ~ '+x.through+' · 뉴욕 연준 익일물 보고값 · 1.5 전체 담보와 국채 담보 재게시 자료');
       el(note,'p','금액 일치 '+x.equal+'/'+x.n+'건 · 최대 차이 '+x.max+'백만 달러 · 회차별 시험 거래 구분 불가로 정규 사용액 추정 제외');
+      el(note,'small','시험 공지일을 제외하고 전체 낙찰 보고액이 0인 날 '+x.zeros+'일 · 연속 지수 거래일 '+x.zeroPairs+'쌍 · 0인 날만 고르면 변동이 누락돼 방향 가중에서 제외');
       const a=el(note,'a','FRED RPONTSYD ↗');a.href='https://fred.stlouisfed.org/series/RPONTSYD';a.target='_blank';a.rel='noopener noreferrer';
      }
      if(r.id==='on_rrp'&&role!=='직접 입력'){
@@ -263,6 +297,12 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
       el(note,'small',first+' ~ '+last+' · '+dates+'일 · eBay '+ebay+'건, Newegg '+newegg+'건 · 보고 호가 · 체결가 미확인 · 판매처별 이력 부족');
       el(note,'small','2026-11-01 기준 재게시 자료는 기존 관측과 겹칠 수 있어 추가 집계하지 않습니다.');
       el(note,'small','별도 참고 · 2026-10-03 PicClick·eBay 중고 단품 8건의 보고 호가 중앙값 43,000달러 · 동일 판매처 연속 자료가 없어 직접 입력 제외');
+      if(v.day>='2026-11-10'){
+       el(note,'small','2026-11-10 자료 · CDW 단종 상품의 마지막 보고 호가 32,412달러 재인용 · 호가 기준일 미확인으로 시계열 제외');
+       const link=el(note,'a','CDW 호가 재인용 ↗ ');
+       link.href='https://api.github.com/repos/danielrosehill/GPU-Research-Notebook/git/blobs/3d4d89de5524b500d96a9bc851c9cc0b99b2a6cd';
+       link.target='_blank';link.rel='noopener noreferrer';
+      }
       for(const [label,url] of [['중고 호가 집계','https://api.github.com/repos/phantomic12/inference-research/git/blobs/e74ed1c40849baaa2336ad263e26a1315ea25ebc'],['원출처',GPU_OFFER_URL],['재게시 자료','https://api.github.com/repos/33sakib33/AI_FIN/git/blobs/2da3f8c7275c2f4d39bc5e3ae0562b619bc177d3']]){
        const a=el(note,'a',label+' ↗ ');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
       }

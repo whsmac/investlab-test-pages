@@ -109,11 +109,20 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   continue;
  }
  if(dailyOnly){
-  const audit=(rows,h)=>dailyInputs(rows,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)));
+  const audit=(rows,h,observe)=>dailyInputs(rows,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)),observe);
   report[symbol]=horizons.map(h=>{
-   const primary=audit(recent,h);
+   const missing=new Set();
+   const primary=audit(recent,h,(date,r)=>{if(r.predicted==null)missing.add(date)});
    // Use the same origins and rules for the independent long-history check.
-   if(h>=120)primary.extended=audit(full,h);
+   const restored={days:0,usage:{}};
+   primary.extended=audit(full,h,(date,r)=>{
+    // Diagnostic only. No outcome or subsequent close enters this choice.
+    if(!missing.has(date)||r.predicted==null)return;
+    restored.days++;
+    const ids=new Set([symbol==='NDX'?'nasdaq100':'sp500',...r.inputs.map(v=>v.id)]);
+    for(const id of ids)restored.usage[id]=(restored.usage[id]??0)+1;
+   });
+   if(primary.ready&&restored.days)primary.restored=restored;
    return primary;
   });
   continue;

@@ -126,7 +126,10 @@ export function replayConsensus(history,h,readers,explain=false){
  if(explain)for(const [id,read] of readers){
   if(used.some(r=>r.id===id))continue;
   const pair=read(base.date);
-  const comparable=pair?cases.filter(c=>read(c.end)).length:0;
+  const comparable=pair?cases.filter(c=>{
+   const prior=read(c.end);
+   return prior&&prior.source===pair.source&&prior.estimated===pair.estimated;
+  }).length:0;
   held.push({id,comparable,published:pair?.published,previousDate:pair?.previousDate,date:pair?.date,
    reason:!pair?(id.startsWith('cpi_')&&base.date==='2026-12-29'?'2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가':'기준일 관측 쌍 없음'):'비교 이력 부족'});
  }

@@ -468,6 +468,13 @@ test('archived candidates and alerts use the immediate preceding saved roles, ne
  assert.ok(reviewCandidates([first]).includes('consensus'));
  const changes=inputChanges([current,other,first],current);
  assert.equal(changes.added[0].id,'wti');
+ assert.equal(changes.added[0].prior.role,'참고');
+ assert.equal(changes.removed[0].prior.source,'보관 보고');
+ const held=structuredClone(current);
+ for(const group of held.roleSnapshot.groups)if(group.role==='참고')group.role='보류';
+ const diff=inputChanges([first,held],held);
+ assert.equal(diff.reclassified.length,45);
+ assert.equal(diff.removed[0].role,'보류');
  assert.equal(changes.removed[0].id,'us10y');
  assert.equal(inputChanges([first,legacy,current],current),null);
  const check=(history,issues)=>decide({kind:'inputChange',symbol:'NDX',model:models.consensus,horizon:20},
@@ -1462,6 +1469,18 @@ import {recoveryPath} from '../src/phase25/leader-dip.mjs';
 test('daily input coverage and recovery groups reconcile without pooling outcomes',()=>{
  for(const [symbol,terms] of Object.entries(dailyInputs)){
   assert.deepEqual(terms.map(t=>t.h),[20,60,120,240]);
+  for(const term of terms){
+   assert.equal(term.extended.from,term.from);
+   assert.equal(term.extended.through,term.through);
+   if(term.h!==60)continue;
+   const {days,usage}=term.restored;
+   assert.equal(term.ready+days,240);
+   assert.equal(usage[symbol==='NDX'?'nasdaq100':'sp500'],days);
+   for(const [key,n] of Object.entries(usage)){
+    assert.ok(n>0&&n<=days&&n<=term.extended.usage[key].n);
+    assert.ok(n+term.usage[key].n<=240);
+   }
+  }
   for(const d of terms.flatMap(t=>t.extended?[t,t.extended]:[t])){
   assert.equal(d.ready+d.inputShort+d.caseShort,240);
    assert.equal(Object.keys(d.usage).length,47);
@@ -1469,6 +1488,10 @@ test('daily input coverage and recovery groups reconcile without pooling outcome
    assert.ok(d.ready<=240&&d.ready>=0);
    for(const row of Object.values(d.usage)){
     assert.ok(row.n+row.short<=d.ready);
+    if(row.nearest){
+     assert.ok(row.short>0&&row.nearest.comparable<row.nearest.minimum);
+     assert.ok(d.from<=row.nearest.date&&row.nearest.date<=d.through);
+    }
     if(row.n)assert.ok(d.from<=row.first&&row.first<=row.last&&row.last<=d.through);
    }
   }
@@ -1883,4 +1906,15 @@ test('disjoint historical ranks are taken from the issue and settled once',()=>{
  delete r.rankWindow.history;
  assert.equal(check().hit,false);
  assert.equal(firstRankSummary([receipt])[0].bothOutside,undefined);
+});
+
+import {directionSplit,frozenSplit} from '../src/phase25/rank-window.mjs';
+test('balance disjoint realized groups without crediting a flat prediction as an increase',()=>{
+ assert.deepEqual(directionSplit({n:10,hits:7,falls:2,fallHits:1}),{other:8,correct:6,rate:62.5});
+ for(const falls of [0,10,11,-1])assert.equal(directionSplit({n:10,hits:7,falls,fallHits:0}),undefined);
+ assert.equal(directionSplit({n:10,hits:9,falls:2,fallHits:0}),undefined);
+ const w=rankWindow('NDX',240,'risk','2026-12-29');
+ assert.match(frozenSplit(w),/하락 적중 0\/3건.*20\/20건.*50.0%/);
+ delete w.history.pooled;
+ assert.equal(frozenSplit(w),'');
 });
