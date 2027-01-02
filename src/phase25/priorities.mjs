@@ -1,3 +1,4 @@
+import {balanceLabel} from './direction-balance.mjs';
 import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
@@ -46,7 +47,7 @@ export function priorities(host,market,symbol){
   const recent=extra.recentStudy;
   if(recent){
    const detail=fold(section,'같은 2010년 이후 이력으로 v3 대조 · 공통 '+recent.validation.n+'건');
-   el(detail,'small','PCE·M2는 수정판 포함 가능 · 최초 발표 수치 기준 성과 미확인');
+   el(detail,'small','PPI·PCE·M2는 수정판 포함 가능 · 최초 발표 수치 기준 성과 미확인');
    el(detail,'small','1990년 이후 대조와 시작일이 달라 선택되는 유사사례가 다릅니다. 표본은 합산하지 않습니다.');
    if(recent.validation.n<5)el(detail,'small','공통 표본 5건 미만 · 우열 판단 보류');
    if(recent.validation.n){
@@ -68,7 +69,7 @@ export function priorities(host,market,symbol){
   const {current,validation:v,up,counts}=extra.consensus;
   const section=panel(box,'v3-extended','v3 포함 장기 대조 · '+periodLabel(extra.h)+' · 공통 '+v.n+'건');
   el(section,'small',extra.consensus.from+' ~ '+extended.asOf+' · 공통 표본 제외 '+(extra.consensus.slots-v.n)+'건 · 1990년부터의 지수 종가와 1.5 저장본 · 기간별 비중복 사후 모의 · 실제 발행과 순위에서 제외');
-  el(section,'small','PCE·M2는 수정판 포함 가능 · 최초 발표 수치 기준 성과 미확인');
+  el(section,'small','PPI·PCE·M2는 수정판 포함 가능 · 최초 발표 수치 기준 성과 미확인');
   if(v.n){
    el(section,'p','항상 상승 '+up+'/'+v.n+' 적중 · 종가 유지 오차율 '+fmt(v.hold)+'%');
    for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
@@ -79,8 +80,9 @@ export function priorities(host,market,symbol){
    const detail=fold(section,periodLabel(extra.h)+' 뒤 종가가 하락한 공통 구간 · '+declines.n+'건');
    el(detail,'small','전망 산출 후 실제 하락한 구간만 구분한 사후 모의 · 전체에 포함 · 종가 유지 오차 '+fmt(declines.hold)+'%');
    for(const r of declines.scores){
-    const predicted=v.scores.find(s=>s.id===r.id).predictedDown;
+    const {predictedDown:predicted,upHits}=v.scores.find(s=>s.id===r.id);
     el(detail,'p',models[r.id]+' · 하락 적중 '+r.hits+'/'+declines.n+' · 오차 '+fmt(r.error)+'%');
+    el(detail,'small',balanceLabel({up,upHits,down:declines.n,downHits:r.hits}));
     el(detail,'small','전체 '+v.n+'건 중 하락 예상 '+predicted+'건 · 예상과 달리 보합·상승 '+(predicted-r.hits)+'건 · 놓친 하락 '+(declines.n-r.hits)+'건');
    }
    if(declines.n<5)el(detail,'small','하락 표본 5건 미만 · 우열 판단 보류');
@@ -103,10 +105,11 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, 나머지는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용합니다. CPI·PPI·PCE·M2는 발표 다음 날부터, 목표금리 변경과 비트코인·가상자산 심리지수는 전날까지, 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
+  el(info,'small','PPI 최종수요 및 식품·에너지 제외 대안(잠정·수정값 포함) · BLS WPUFD4·WPUFD49104 보고 지수로 전년동월비 산출 · 1.5 및 ProfitsInflation 재게시 · econvitals 및 BLS 일정 재게시 기준 추정 · 발표일 충돌 3개월 및 별도 발표 취소 1개월 제외');
   el(info,'small','PCE 전체·근원과 M2 · BEA·연준 보고값 및 FRED 재게시 · 월말 기준, 발표 다음 날부터 적용 · 사후 수정 포함 가능 · PCE 발표일 추정 충돌 5개월, M2 값 불일치 34개월 제외');
   el(info,'small','전체·근원 CPI · BLS 비계절조정 보고 지수와 FRED 재게시 · 전년동월비를 계산해 직전 달 상승률과 비교 · 최초 발표판과 다를 수 있음');
   el(info,'small','ON RRP · 뉴욕 연준 낙찰액과 ALFRED RRPONTSYD 재게시 보고값 748일 일치 · 2026-12-29 기준 · 잔액과 정의가 달라 입력 제외');

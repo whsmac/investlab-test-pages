@@ -1,0 +1,11 @@
+// Score both market directions equally. A flat prediction misses either move.
+export function directionBalance({up,down,upHits,downHits}){
+ if(!up||!down)return null;
+ return 50*(upHits/up+downHits/down);
+}
+export function balanceLabel(group){
+ const value=directionBalance(group);
+ if(value===null)return '상승·하락 양쪽 표본이 모일 때까지 균형 적중률 보류';
+ return '상승 적중 '+group.upHits+'/'+group.up+' · 상승·하락 적중률 평균 '+value.toFixed(1)+'% (보합 제외)'+
+  (Math.min(group.up,group.down)<5?' · 한쪽 표본 5건 미만, 판단 보류':'');
+}

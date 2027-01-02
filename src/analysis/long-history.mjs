@@ -167,6 +167,22 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 14,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 14,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -207,7 +223,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 87,
-        "error": 4.1157
+        "error": 4.1161
        }
       ]
      },
@@ -227,6 +243,8 @@ export const longHistory={
       "pce_headline": 125,
       "pce_core": 125,
       "m2": 106,
+      "ppi_headline": 5,
+      "ppi_core": 5,
       "cpi_headline": 62,
       "cpi_core": 62,
       "fed_target_range": 0,
@@ -258,6 +276,8 @@ export const longHistory={
       "pce_headline": 178,
       "pce_core": 178,
       "m2": 162,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 100,
       "cpi_core": 100,
       "fed_target_range": 0,
@@ -281,6 +301,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -438,24 +474,28 @@ export const longHistory={
         "id": "risk",
         "hits": 155,
         "error": 3.9822,
+        "upHits": 140,
         "predictedDown": 47
        },
        {
         "id": "path",
         "hits": 155,
         "error": 4.054,
+        "upHits": 147,
         "predictedDown": 33
        },
        {
         "id": "trend",
         "hits": 163,
         "error": 4.0045,
+        "upHits": 151,
         "predictedDown": 33
        },
        {
         "id": "consensus",
         "hits": 156,
         "error": 3.9843,
+        "upHits": 147,
         "predictedDown": 34
        }
       ]
@@ -632,6 +672,20 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 15,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 15,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
        "id": "pce_headline",
        "comparable": 28,
        "date": "2026-11-30",
@@ -713,6 +767,8 @@ export const longHistory={
       "pce_headline": 43,
       "pce_core": 43,
       "m2": 36,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 21,
       "cpi_core": 21,
       "fed_target_range": 0,
@@ -744,6 +800,8 @@ export const longHistory={
       "pce_headline": 58,
       "pce_core": 58,
       "m2": 54,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 40,
       "cpi_core": 40,
       "fed_target_range": 0,
@@ -767,6 +825,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -924,24 +998,28 @@ export const longHistory={
         "id": "risk",
         "hits": 65,
         "error": 6.5322,
+        "upHits": 65,
         "predictedDown": 1
        },
        {
         "id": "path",
         "hits": 63,
         "error": 6.6045,
+        "upHits": 63,
         "predictedDown": 3
        },
        {
         "id": "trend",
         "hits": 66,
         "error": 6.5939,
+        "upHits": 65,
         "predictedDown": 2
        },
        {
         "id": "consensus",
         "hits": 63,
         "error": 6.5575,
+        "upHits": 63,
         "predictedDown": 3
        }
       ]
@@ -1134,6 +1212,22 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 10,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 10,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -1181,7 +1275,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 14,
-        "error": 9.8804
+        "error": 9.8817
        }
       ]
      },
@@ -1201,6 +1295,8 @@ export const longHistory={
       "pce_headline": 15,
       "pce_core": 15,
       "m2": 13,
+      "ppi_headline": 1,
+      "ppi_core": 1,
       "cpi_headline": 6,
       "cpi_core": 6,
       "fed_target_range": 0,
@@ -1232,6 +1328,8 @@ export const longHistory={
       "pce_headline": 26,
       "pce_core": 26,
       "m2": 27,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 16,
       "cpi_core": 16,
       "fed_target_range": 0,
@@ -1255,6 +1353,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -1412,24 +1526,28 @@ export const longHistory={
         "id": "risk",
         "hits": 31,
         "error": 9.6954,
+        "upHits": 31,
         "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 30,
         "error": 9.5161,
+        "upHits": 30,
         "predictedDown": 1
        },
        {
         "id": "trend",
         "hits": 31,
         "error": 9.5217,
+        "upHits": 31,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 30,
         "error": 9.853,
+        "upHits": 30,
         "predictedDown": 1
        }
       ]
@@ -1622,6 +1740,22 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 5,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 5,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -1689,6 +1823,8 @@ export const longHistory={
       "pce_headline": 1,
       "pce_core": 1,
       "m2": 1,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 0,
       "cpi_core": 0,
       "fed_target_range": 0,
@@ -1720,6 +1856,8 @@ export const longHistory={
       "pce_headline": 12,
       "pce_core": 12,
       "m2": 11,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 11,
       "cpi_core": 11,
       "fed_target_range": 0,
@@ -1743,6 +1881,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 5,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 5,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -1901,24 +2055,28 @@ export const longHistory={
         "id": "risk",
         "hits": 22,
         "error": 14.324,
+        "upHits": 22,
         "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 22,
         "error": 16.1369,
+        "upHits": 22,
         "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 22,
         "error": 15.6548,
+        "upHits": 22,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 22,
         "error": 15.396,
+        "upHits": 22,
         "predictedDown": 0
        }
       ]
@@ -2150,6 +2308,20 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 15,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 15,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
        "id": "pce_headline",
        "comparable": 29,
        "date": "2026-11-30",
@@ -2238,6 +2410,8 @@ export const longHistory={
       "pce_headline": 126,
       "pce_core": 126,
       "m2": 107,
+      "ppi_headline": 5,
+      "ppi_core": 5,
       "cpi_headline": 55,
       "cpi_core": 55,
       "fed_target_range": 0,
@@ -2269,6 +2443,8 @@ export const longHistory={
       "pce_headline": 151,
       "pce_core": 151,
       "m2": 148,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 96,
       "cpi_core": 96,
       "fed_target_range": 0,
@@ -2292,6 +2468,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 5,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 5,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -2451,24 +2643,28 @@ export const longHistory={
         "id": "risk",
         "hits": 160,
         "error": 3.0089,
+        "upHits": 153,
         "predictedDown": 22
        },
        {
         "id": "path",
         "hits": 155,
         "error": 3.0113,
+        "upHits": 151,
         "predictedDown": 21
        },
        {
         "id": "trend",
         "hits": 160,
         "error": 2.9856,
+        "upHits": 145,
         "predictedDown": 38
        },
        {
         "id": "consensus",
         "hits": 156,
         "error": 3.0465,
+        "upHits": 151,
         "predictedDown": 22
        }
       ]
@@ -2666,6 +2862,22 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 14,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 14,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -2706,7 +2918,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 33,
-        "error": 4.8631
+        "error": 4.8633
        }
       ]
      },
@@ -2726,6 +2938,8 @@ export const longHistory={
       "pce_headline": 43,
       "pce_core": 43,
       "m2": 36,
+      "ppi_headline": 1,
+      "ppi_core": 1,
       "cpi_headline": 16,
       "cpi_core": 16,
       "fed_target_range": 0,
@@ -2757,6 +2971,8 @@ export const longHistory={
       "pce_headline": 51,
       "pce_core": 51,
       "m2": 51,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 35,
       "cpi_core": 35,
       "fed_target_range": 0,
@@ -2780,6 +2996,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 6,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 6,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -2939,24 +3171,28 @@ export const longHistory={
         "id": "risk",
         "hits": 60,
         "error": 5.0734,
+        "upHits": 60,
         "predictedDown": 2
        },
        {
         "id": "path",
         "hits": 60,
         "error": 4.9253,
+        "upHits": 59,
         "predictedDown": 4
        },
        {
         "id": "trend",
         "hits": 61,
         "error": 4.7916,
+        "upHits": 61,
         "predictedDown": 1
        },
        {
         "id": "consensus",
         "hits": 60,
         "error": 5.1589,
+        "upHits": 60,
         "predictedDown": 2
        }
       ]
@@ -3133,6 +3369,20 @@ export const longHistory={
        "previousDate": "2026-12-27"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 11,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 11,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-15"
+      },
+      {
        "id": "pce_headline",
        "comparable": 21,
        "date": "2026-11-30",
@@ -3214,6 +3464,8 @@ export const longHistory={
       "pce_headline": 15,
       "pce_core": 15,
       "m2": 13,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 8,
       "cpi_core": 8,
       "fed_target_range": 0,
@@ -3245,6 +3497,8 @@ export const longHistory={
       "pce_headline": 26,
       "pce_core": 26,
       "m2": 29,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 20,
       "cpi_core": 20,
       "fed_target_range": 0,
@@ -3268,6 +3522,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 7,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -3427,24 +3697,28 @@ export const longHistory={
         "id": "risk",
         "hits": 30,
         "error": 7.5972,
+        "upHits": 30,
         "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 30,
         "error": 7.7379,
+        "upHits": 30,
         "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 29,
         "error": 7.5764,
+        "upHits": 29,
         "predictedDown": 1
        },
        {
         "id": "consensus",
         "hits": 30,
         "error": 8.0883,
+        "upHits": 30,
         "predictedDown": 0
        }
       ]
@@ -3637,6 +3911,22 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "ppi_headline",
+       "comparable": 6,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
+       "id": "ppi_core",
+       "comparable": 6,
+       "published": "2026-12-15",
+       "previousDate": "2026-10-31",
+       "date": "2026-11-30",
+       "reason": "비교 이력 부족"
+      },
+      {
        "id": "cpi_headline",
        "comparable": 0,
        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
@@ -3704,6 +3994,8 @@ export const longHistory={
       "pce_headline": 1,
       "pce_core": 1,
       "m2": 0,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 0,
       "cpi_core": 0,
       "fed_target_range": 0,
@@ -3735,6 +4027,8 @@ export const longHistory={
       "pce_headline": 11,
       "pce_core": 11,
       "m2": 11,
+      "ppi_headline": 0,
+      "ppi_core": 0,
       "cpi_headline": 9,
       "cpi_core": 9,
       "fed_target_range": 0,
@@ -3758,6 +4052,22 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "ppi_headline",
+        "comparable": 6,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
+       },
+       {
+        "id": "ppi_core",
+        "comparable": 6,
+        "published": "2026-12-15",
+        "previousDate": "2026-10-31",
+        "date": "2026-11-30",
+        "reason": "비교 이력 부족"
        },
        {
         "id": "cpi_headline",
@@ -3917,24 +4227,28 @@ export const longHistory={
         "id": "risk",
         "hits": 19,
         "error": 10.7668,
+        "upHits": 19,
         "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 19,
         "error": 10.3186,
+        "upHits": 19,
         "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 19,
         "error": 10.3344,
+        "upHits": 19,
         "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 19,
         "error": 10.9486,
+        "upHits": 19,
         "predictedDown": 0
        }
       ]

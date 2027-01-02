@@ -79,9 +79,9 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
- for(const id of ['pce_headline','pce_core','m2']){
-  const rows=readFileSync(dir+'/'+id+'-244.csv','utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));
-  readers.set(id,monthlyPairs(rows,{m2:'H.6 M2SL',pce_headline:'BEA PCEPI',pce_core:'BEA PCEPILFE'}[id]));
+ for(const id of ['pce_headline','pce_core','m2','ppi_headline','ppi_core']){
+  const rows=readFileSync(dir+'/'+id+(id.startsWith('ppi_')?'-245.csv':'-244.csv'),'utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));
+  readers.set(id,monthlyPairs(rows,{ppi_headline:'BLS WPUFD4',ppi_core:'BLS WPUFD49104 대안',m2:'H.6 M2SL',pce_headline:'BEA PCEPI',pce_core:'BEA PCEPILFE'}[id]));
  }
  for(const id of ['cpi_headline','cpi_core']){
   const rows=readFileSync(dir+'/'+id+'-243.csv','utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));

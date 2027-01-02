@@ -26,7 +26,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
- if(['maturity','missedDrop','missedRise'].includes(kind)){
+ if(['maturity','excessError','missedDrop','missedRise'].includes(kind)){
   const {model,horizon}=condition;
   const end=rows?.at(-1);
   if(!end||!horizons.includes(horizon)||!Number.isFinite(threshold)||threshold<=0||
@@ -39,6 +39,14 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   const first=settlements.find(v=>v.record===r&&v.date===end.date);
   const revision=first&&first.close!==end.close?
    ' · 게시값 변경 · 최초 '+first.close.toFixed(2)+' (오차 '+Math.abs(100*(last.predicted/first.close-1)).toFixed(3)+'%) · 현재 게시값 기준 판정':'';
+  if(kind==='excessError'){
+   const error=100*Math.abs(last.predicted/end.close-1);
+   const hold=100*Math.abs(r.values[0]/end.close-1);
+   const excess=error-hold;
+   return {hit:excess+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,
+    reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
+     ' · 절대 오차율 '+error.toFixed(3)+'% · 종가 유지 '+hold.toFixed(3)+'% · 차이 '+excess.toFixed(3)+'%p'+revision};
+  }
   if(kind!=='maturity'){
    const base=r.values[0],change=100*(end.close-base)/base;
    const direction=kind==='missedRise'?1:-1;

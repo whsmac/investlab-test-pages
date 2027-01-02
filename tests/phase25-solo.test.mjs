@@ -367,3 +367,20 @@ test('missed rally counts from base close, not forecast error',()=>{
  assert.equal(result.predictedDown,1);
  assert.equal(result.downHits,0);
 });
+
+import {directionBalance} from '../src/phase25/direction-balance.mjs';
+test('balanced accuracy gives both directions equal weight and needs both',()=>{
+ assert.equal(directionBalance({up:22,upHits:22,down:3,downHits:0}),50);
+ assert.equal(directionBalance({up:22,upHits:22,down:0,downHits:0}),null);
+ const [result]=maturitySummary([{record,close:105,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}]);
+ assert.equal(result.upHits,1);
+});
+test('maturity alert compares absolute errors on the same reported close in points',()=>{
+ const check=(close,threshold)=>decide({kind:'excessError',symbol:'NDX',model:'A',horizon:20,threshold},
+  {indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]])},[],new Date('2026-06-01'),[record]);
+ assert.ok(check(100,10).hit);
+ assert.ok(!check(100,10.001).hit);
+ assert.ok(!check(105,1).hit);
+ assert.ok(!check(120,1).hit);
+ assert.match(check(80,12.5).reason,/12.500%p/);
+});
