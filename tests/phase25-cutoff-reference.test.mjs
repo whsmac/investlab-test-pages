@@ -109,3 +109,15 @@ test('앞선 관측과 최근 관측 모두 1.5 수집 시각과 뉴욕 종가�
  assert.equal(cutoffReference('sofr','2026-12-28').date,'2026-12-24');
  assert.equal(cutoffReference('cdx_ig','2026-12-28').checked,'2026-12-29');
 });
+
+test('NQ 당일 단일 마감 보도는 정산가와 분리하고 이월하지 않는다',()=>{
+ const nq=day=>cutoffReference('nasdaq100_futures',day);
+ const r=nq('2026-11-20');
+ assert.equal(r.display,undefined);
+ assert.equal(r.separate.date,'2026-11-20');
+ assert.equal(r.separate.facts[0][1],'25133.25 pt');
+ assert.match(r.separate.citations[0].url,/profitabul.com\/levels\/2026-11-20/);
+ assert.match(r.separate.basis,/정산가 미확인/);
+ assert.equal(nq('2026-11-23').separate,undefined);
+ assert.equal(nq('2026-12-01').separate.citations.length,2);
+});

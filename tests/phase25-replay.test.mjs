@@ -1412,7 +1412,8 @@ test('기준일별 v3 공개 입력은 표시 경로와 원본 두 행이 모두
 test('공통 관측일 재인용과 값 변경을 분리하고 보류·대안은 관측 수에서 제외한다',()=>{
  const day=(asOf,display,published)=>({asOf,evidence:[],holds:trackerDefinitions.map(({id})=>({
   id,reference:id==='gpu_price'?{date:'2026-12-25',source:'Aliteq',kind:'호가 추정',display,published,
-   url:'https://example.org/'+published}:{separate:{facts:[]}}
+   url:'https://example.org/'+published}:{reason:'정산가 미확인',date:asOf,source:'보도',kind:'보고',url:'https://example.org/',
+    separate:{kind:'보고',basis:'정규장',citations:[{label:'보도',url:'https://example.org/'}]}}
  }))});
  const sessions=[day('2026-12-27','10','2026-12-27'),day('2026-12-28','10','2026-12-28'),
   day('2026-12-29','11','2026-12-28')];
@@ -1426,6 +1427,12 @@ test('공통 관측일 재인용과 값 변경을 분리하고 보류·대안은
  assert.equal(other.referenceDates,0);
  assert.equal(other.separateDays,3);
  assert.equal(other.heldDays,3);
+ assert.deepEqual(other.holdReasons,[{reason:'정산가 미확인',days:sessions.map(s=>s.asOf)}]);
+ for(const change of [{reason:''},{kind:''},{url:''},{date:'2026-12-31'},{separate:{citations:[]}}]){
+  const copy=structuredClone(sessions);
+  Object.assign(copy[0].holds.find(h=>h.id==='btc_etf').reference,change);
+  assert.throws(()=>cutoffCoverage(copy),/확인 필요/);
+ }
  assert.throws(()=>cutoffCoverage([sessions[0],sessions[0]]),/중복/);
  assert.throws(()=>cutoffCoverage([day('2026-12-27','10','2026-12-28')]),/발표일/);
 });

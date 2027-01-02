@@ -128,7 +128,7 @@ export function checkCutoffs(symbol,rows,items,files,fx,cache=new Map()){
 // and an alternative instrument as observations of the requested series.
 export function cutoffCoverage(sessions){
  const indicators=new Map(trackerDefinitions.map(({id,label})=>[id,{
-  id,label,directDays:0,referenceDays:0,heldDays:0,separateDays:0,
+  id,label,directDays:0,referenceDays:0,heldDays:0,separateDays:0,holdReasons:[],
   dates:new Map(),differences:[],collectedAfterCloseDays:0,checkedLaterDays:0
  }]));
  let last='';
@@ -141,6 +141,24 @@ export function cutoffCoverage(sessions){
    if(!row||seen.has(id))throw Error(asOf+' 지표 중복·미등록 '+id);
    seen.add(id);
    if(role==='held'){
+    const reason=record.reason||record.timing;
+    const citation=record.later??record;
+    const citedDay=citation.date?.length===7?citation.date+'-01':citation.date?.slice(0,10);
+    if(!reason?.trim()||!citation.source?.trim()||!citation.kind?.trim()||
+       !citation.url?.startsWith('https://')||!validDay(citedDay)||
+       (!record.later&&citedDay>asOf))
+     throw Error(asOf+' 보류 사유·출처·구분·기준일 확인 필요 '+id);
+    const separate=record.separate;
+    if(separate&&(separate.date&&(!validDay(separate.date)||separate.date>asOf)||
+       !separate.kind||!separate.basis||!separate.citations?.length||
+       separate.citations.some(c=>!c.label||!c.url?.startsWith('https://'))))
+     throw Error(asOf+' 별도 자료 출처 확인 필요 '+id);
+    let group=row.holdReasons.find(g=>g.reason===reason);
+    if(!group){
+     group={reason,days:[]};
+     row.holdReasons.push(group);
+    }
+    group.days.push(asOf);
     row.heldDays++;
     if(record.separate)row.separateDays++;
     return;

@@ -89,6 +89,18 @@ function disagreement(id,asOf,reading,prior){
 // These cover a different measurement or a reconciliation. They cannot
 // replace institutional trading, a GPU offer or an ETF daily net flow.
 function separateEvidence(id,asOf){
+ if(id==='nasdaq100_futures'){
+  // A session recap is not a settlement. Never carry it across days or rolls.
+  const plot=referencePlot(id,asOf);
+  const i=plot?.samples.findIndex(p=>p.date===asOf);
+  const p=plot?.samples[i];
+  if(!p||p.crossCheck||p.conflict||p.estimated||p.editionDate>asOf||
+     samplePublication(p,asOf).status==='later'||!p.source||!p.url?.startsWith('https://')||
+     !Number.isFinite(p.value)||p.value<=0||plot.lines.pt?.[i]!==p.value)return;
+  return {date:asOf,kind:'보고 · 단일 출처',basis:'NQ 정규장 마감 보도 · 월물·CME 정산가 미확인',
+   timing:'종가 전 공개 미확인',status:'별도 자료 · 증감 및 모델 제외',
+   citations:[{label:asOf+' · '+p.source,url:p.url}],facts:[['정규장 마감 보도',p.value+' pt']]};
+ }
  if(['institutional_buying','gpu_price','btc_etf'].includes(id)){
   const report=reportFacts(id,asOf);
   if(!report?.citations?.length||!report.facts?.length||!report.kind||!report.timing||
@@ -140,7 +152,9 @@ export function cutoffReference(id,asOf,fx){
    ids.includes('m2')&&month===null&&validDay(day)&&day<=asOf);
   const releaseOnly=receipt?{published:receipt[2],source:receipt[3],url:receipt[4],kind:'보고 일정',
    note:'관측월·발표 당시 값 미확인'}:undefined;
-  return {status:'기준일 이전 수치 보류',reason:reading.note,releaseOnly,archive:monthlyArchive(id,asOf),separate:separateEvidence(id,asOf),
+  const separate=separateEvidence(id,asOf);
+  const reason=id==='nasdaq100_futures'&&separate?separate.basis:reading.note;
+  return {status:'기준일 이전 수치 보류',reason,releaseOnly,archive:monthlyArchive(id,asOf),separate,
    later:{date:ref.date,kind:ref.kind,source:ref.source,url:ref.url,published:reading.laterEvent?.published??null}};
  }
  const {date,kind,source,url,note,event}=reading;
