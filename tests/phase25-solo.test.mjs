@@ -2483,3 +2483,61 @@ test('all archived terms share the same dates and carry dated direct or referenc
   }
  }
 });
+
+import {stackReferences} from '../src/phase25/hbm-stack.mjs';
+import {annualComparison,pendingAnnual} from '../src/phase25/common-maturity.mjs';
+test('approximate HBM4 stack estimates are dated and reference-only',()=>{
+ assert.deepEqual(stackReferences('2026-09-03'),[]);
+ assert.equal(stackReferences('2026-09-04').length,1);
+ const refs=stackReferences('2026-09-17');
+ assert.equal(refs.length,2);
+ assert.ok(refs.every(r=>r.detail.includes('방향 판정 제외')));
+});
+test('later forecasts with one maturity distinguish current drawdown and forward risk',()=>{
+ const series=[{date:'2025-12-01',close:100}];
+ while(series.length<241)series.push({date:nextIndexSession(series.at(-1).date),close:100});
+ const issue=(horizon,target)=>{
+  const date=series[240-horizon].date;
+  return {...record,horizon,date,created:date+'T22:00:00.000Z',values:[series[240-horizon].close,...Array(horizon).fill(target)]};
+ };
+ series[120].close=90;
+ const y=issue(240,106),half=issue(120,95),q=issue(60,93),month=issue(20,103);
+ const run=(i,list)=>pendingAnnual(list,new Map([['NDX',series.slice(0,i+1)]]),new Date(series[i].date+'T23:00Z'));
+ assert.equal(run(120,[y,half,q])[0].alreadyBelow,true);
+ assert.equal(run(180,[y,half,q])[0].alreadyBelow,false);
+ assert.equal(run(220,[y,half,q,month]).length,0);
+ assert.equal(run(240,[y,half,q]).length,0);
+ assert.equal(run(180,[y,half,q,q]).length,0);
+ assert.equal(run(180,[y,{...q,model:'B'}]).length,0);
+ assert.equal(run(180,[issue(240,98),q]).length,0);
+ assert.equal(annualComparison([{h:20,base:80,predicted:90}]).length,0);
+});
+test('the same-end replay preserves direct counts, disjoint roles and annual outcomes',()=>{
+ for(const study of Object.values(commonStudy)){
+  const years=study.annual.filter(v=>v.declined);
+  assert.equal(years.length,study.periods.find(p=>p.h===240).falls);
+  for(const p of study.periods){
+   const direct={},reference={};
+   for(const v of study.annual){
+    const point=v.points.find(x=>x.h===p.h);
+    assert.ok(point.from<v.date);
+    for(const id of point.direct)direct[id]=(direct[id]??0)+1;
+    for(const id of point.reference){
+     assert.ok(!point.direct.includes(id));
+     reference[id]=(reference[id]??0)+1;
+    }
+   }
+   assert.deepEqual(direct,p.direct);
+   assert.deepEqual(reference,p.reference);
+  }
+ }
+});
+test('annual baseline recovery is distinct from a new downside warning',()=>{
+ const q={h:60,base:90,predicted:102};
+ const y={h:240,base:100,predicted:101};
+ const [review]=annualComparison([q,y]);
+ assert.equal(review.below,false);
+ assert.equal(review.alreadyBelow,true);
+ assert.ok(Math.abs(review.relative-2)<1e-10);
+ assert.equal(annualComparison([{...y,predicted:99},q]).length,0);
+});

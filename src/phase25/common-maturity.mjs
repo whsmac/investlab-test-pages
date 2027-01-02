@@ -1,5 +1,5 @@
 import {issuedRoles} from './model-roles.mjs';
-import {validReceipt,closedBy} from './records.mjs';
+import {validReceipt,closedBy,pendingMaturities} from './records.mjs';
 import {horizons} from '../analysis/forecast-periods.mjs';
 
 // Compare only the first saved forecasts of one model for one closing date.
@@ -33,4 +33,45 @@ export function sameEndForecasts(receipts,now=new Date()){
   out.push({symbol:g.symbol,model:g.model,date:g.date,held,points});
  }
  return out.sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+// Keep the one-year base fixed. A shorter projection below that base
+// may simply reflect a decline already visible at its own issue date.
+export function annualComparison(points){
+ const year=points.find(p=>p.h===240);
+ if(!year||year.predicted<year.base)return [];
+ return points.filter(p=>p.h<240).map(p=>({
+  ...p,below:p.predicted<year.base,alreadyBelow:p.base<year.base,
+  relative:100*(p.predicted/year.base-1),annualBase:year.base
+ })).sort((a,b)=>a.h-b.h);
+}
+export function pendingAnnual(records,indices,now=new Date()){
+ const recent=records.filter(r=>{
+  const end=indices.get(r.symbol)?.at(-1)?.date;
+  return end&&r.date<=end&&closedBy(end,now.toISOString())&&closedBy(r.date,r.created)&&
+   Date.parse(r.created)<=+now;
+ });
+ const lookup=new Map(),groups=new Map();
+ const identity=(symbol,model,date,h)=>JSON.stringify([symbol,model,date,h]);
+ for(const r of recent){
+  const key=identity(r.symbol,r.model,r.date,r.horizon);
+  lookup.set(key,lookup.has(key)?null:r);
+ }
+ for(const g of pendingMaturities(recent,indices)){
+  for(const model of g.models){
+   const key=JSON.stringify([g.symbol,model,g.due]);
+   const r=lookup.get(identity(g.symbol,model,g.date,g.horizon));
+   if(!groups.has(key))groups.set(key,{symbol:g.symbol,model,due:g.due,points:[]});
+   const entry=groups.get(key);
+   if(!r){entry.conflict=true;continue;}
+   entry.points.push({h:r.horizon,from:r.date,base:r.values[0],predicted:r.values.at(-1)});
+  }
+ }
+ const notices=[];
+ for(const {symbol,model,due,points,conflict} of groups.values()){
+  if(conflict)continue;
+  const latest=annualComparison(points)[0];
+  if(latest?.below)notices.push({symbol,model,due,...latest});
+ }
+ return notices;
 }

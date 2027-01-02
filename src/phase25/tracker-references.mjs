@@ -1,3 +1,4 @@
+import {stackReferences} from './hbm-stack.mjs';
 import {ntmReference} from './ntm-reference.mjs';
 import {flowContext} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
@@ -1112,6 +1113,7 @@ export function trackerReference(id,input,fx,asOf){
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
  const comparisons=referenceComparisons(id,asOf);
+ if(id==='hbm_price')comparisons.push(...stackReferences(asOf));
  comparisons.push(...flowContext(id,asOf),...ntmReference(id,asOf));
  if(!conflict&&['sofr','us2y','fed_target_range'].includes(id)){
   const snapshot=key=>key===id?r:publicSnapshot(key,asOf);

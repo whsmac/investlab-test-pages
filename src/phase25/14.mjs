@@ -1,4 +1,4 @@
-import {sameEndForecasts} from './common-maturity.mjs';
+import {pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
@@ -190,6 +190,16 @@ export function render(root,market){
   if(market&&issues.length&&(needsSettlement||localStorage.getItem(archiveKey+'.maturity'))){
    try{settlements=settleIssues(localStorage,issues,market.indices,new Date(),{readOnly:!needsSettlement});}
    catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 세 모델 범위 이탈은 보류하고 나머지는 현재 게시 종가로 판정');}
+  }
+  if(market&&issues.length){
+   const settled=new Set(settlements.map(v=>v.record));
+   const annual=pendingAnnual(issues.filter(r=>!settled.has(r)),market.indices);
+   if(annual.length){
+    const link=el(list,'a','1년 기준가 미만 후속 전망 '+annual.length+'건 · 화면 12에서 확인 →');
+    link.href='#12';
+    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','annual');
+    for(const v of annual)el(list,'small',v.symbol+' · '+v.model+' · '+v.due+' 만기 · '+periodLabel(v.h)+' · '+(v.alreadyBelow?'발행 당시 이미 기준 미만':'발행 당시 기준 이상'));
+   }
   }
   const blocked=sameEndForecasts(settlements).filter(g=>g.held);
   if(blocked.length){

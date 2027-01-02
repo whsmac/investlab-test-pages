@@ -1,4 +1,4 @@
-import {sameEndForecasts} from './common-maturity.mjs';
+import {annualComparison,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
 import {depthText,inputDepth,jointShort} from './input-depth.mjs';
 import {weightLabel,weightWarning} from './weighted-cases.mjs';
 import {blockText,blockWarning} from './block-rank.mjs';
@@ -73,10 +73,20 @@ export function render(root,market){
   const list=settleIssues(localStorage,all,market.indices);
   for(const v of list)firstReceipts.set(v.record,v);
   const settled=firstReceipts;
-  const pending=pendingMaturities(all.filter(r=>!settled.has(r)),market.indices);
+  const openIssues=all.filter(r=>!settled.has(r));
+  const pending=pendingMaturities(openIssues,market.indices);
+  const annual=pendingAnnual(openIssues,market.indices);
   if(pending.length){
    const schedule=fold(calendar,'실제 발행 · 만기 예정 일정');
    el(schedule,'small','지수별 마지막 보고 종가 기준 · 휴장 일정에 따른 예상일 · 만기 종가 확인 전 성과 제외');
+   if(annual.length&&focus==='annual'){
+    schedule.open=true;
+    requestAnimationFrame(()=>schedule.scrollIntoView({block:'start'}));
+   }
+   for(const v of annual){
+    el(schedule,'strong',v.symbol+' · '+v.model+' · '+v.due+' 만기 · 1년 기준가 미만 전망');
+    el(schedule,'small','1년 기준 '+fmt(v.annualBase)+' · '+v.from+' '+periodLabel(v.h)+' 발행 당시 '+fmt(v.base)+' → 전망 '+fmt(v.predicted)+' · '+(v.alreadyBelow?'발행 당시 이미 기준 미만':'발행 당시 기준 이상'));
+   }
    for(const g of pending){
     const item=el(schedule,'article');
     el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
@@ -160,6 +170,9 @@ export function render(root,market){
      receipts.open=group.open=item.open=true;
      if(!focused)requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
      focused=true;
+    }
+    if(!g.held)for(const p of annualComparison(g.points)){
+     if(p.below)el(item,'small',periodLabel(p.h)+' 전망이 1년 기준가 '+fmt(p.annualBase)+' 미만 · '+(p.alreadyBelow?'발행 당시 이미 기준 미만':'발행 당시 기준 이상')+' · '+(p.close<p.annualBase?'실제 연간 하락':'연간 하락 아님'));
     }
     for(const v of g.points){
      el(item,'p',periodLabel(v.h)+' · '+v.from+' 기준 · '+v.created+' 발행');

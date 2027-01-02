@@ -65,5 +65,15 @@ export function commonCalendar(rows,symbol,replay,span=5760){
   const n=cases.length;
   return {h,n,hits,up,falls,fallHits,error:n?+(error/n).toFixed(4):null,hold:n?+(hold/n).toFixed(4):null,direct,reference,latest,nearest,cases};
  });
- return {from:tail[0].date,asOf:tail.at(-1).date,scheduled:span/240,skipped,periods};
+ // Fixed annual baseline for later estimates of the same closing level.
+ // Retain every origin, including false warnings and unremarkable years.
+ const annual=windows.map(({date,close,points})=>{
+  const base=points.at(-1).base;
+  return {date,declined:close<base,points:points.map((p,i)=>({
+   h:terms[i],from:p.date,below:p.predicted<base,alreadyBelow:p.base<base,
+   relative:+(100*(p.predicted/base-1)).toFixed(4),
+   direct:[...p.direct],reference:[...p.reference]
+  })).reverse()};
+ });
+ return {annual,from:tail[0].date,asOf:tail.at(-1).date,scheduled:span/240,skipped,periods};
 }

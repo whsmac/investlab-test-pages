@@ -57,10 +57,44 @@ function showMatureInputs(host,m,h){
  };
 }
 
+function showAnnual(panel,annual){
+ const eligible=annual.filter(v=>!v.points[0].below);
+ const declines=eligible.filter(v=>v.declined);
+ const detail=fold(panel,'1년 상승·보합 전망 후 실제 하락 '+declines.length+'/'+eligible.length+'건 · 이후 전망 대조');
+ el(detail,'small','1년 발행 기준 종가를 고정해 같은 만기의 후속 전망을 비교합니다. 후속 발행일 종가가 이미 기준 아래라면 하락을 미리 알린 것으로 세지 않습니다.');
+ for(const h of [120,60,20]){
+  const compared=eligible.map(v=>({...v.points.find(p=>p.h===h),declined:v.declined}));
+  const flags=compared.filter(v=>v.below);
+  const early=flags.filter(v=>!v.alreadyBelow);
+  const hits=compared.filter(v=>v.below===v.declined).length;
+  const hold=compared.filter(v=>v.alreadyBelow===v.declined).length;
+  el(detail,'p',periodLabel(h)+' · 기준 미만 전망 '+flags.length+'건 · 실제 연간 하락 '+flags.filter(v=>v.declined).length+'건 · 그중 발행 종가가 기준 이상인 전망 '+early.length+'건');
+  el(detail,'small','연간 하락 여부 적중 '+hits+'/'+compared.length+'건 · 후속 발행 종가 유지 시 '+hold+'건 · 기준 미만 전망 중 연간 하락이 없었던 경우 '+flags.filter(v=>!v.declined).length+'건');
+ }
+ const labels=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
+ for(const v of eligible.filter(v=>v.declined||v.points.some(p=>p.below||p.alreadyBelow))){
+  const item=fold(detail,v.date+' 만기 · '+(v.declined?'실제 연간 하락':'연간 하락 아님'));
+  for(const [i,p] of v.points.entries()){
+   el(item,'p',p.from+' · '+periodLabel(p.h)+' · 1년 기준가 대비 전망 '+p.relative.toFixed(2)+'%'+(p.below?(p.alreadyBelow?' · 이미 기준 미만':' · 기준 하회 예상'):p.alreadyBelow?' · 기준 미만에서 회복 예상':''));
+   const roles=fold(item,'직접 입력 '+p.direct.length+' · 참고 '+p.reference.length+' · 보류 '+(labels.size-p.direct.length-p.reference.length));
+   const names=ids=>ids.map(k=>labels.get(k)).join(' · ')||'없음';
+   el(roles,'small','직접 입력 · '+names(p.direct));
+   el(roles,'small','비교 이력 부족 · '+names(p.reference));
+   el(roles,'small','관측 쌍 없음 · '+names([...labels.keys()].filter(k=>!p.direct.includes(k)&&!p.reference.includes(k))));
+   if(i){
+    const prior=v.points[i-1].direct;
+    el(roles,'small','직전 전망 대비 추가 · '+names(p.direct.filter(k=>!prior.includes(k))));
+    el(roles,'small','직전 전망 대비 제외 · '+names(prior.filter(k=>!p.direct.includes(k))));
+   }
+  }
+ }
+}
+
 function showCalendar(host,study){
  const panel=fold(host,'트래커 방향 합의 v3 · 네 기간 공통 만기 '+study.periods[0].n+'건 · 장기 모의');
  el(panel,'small',study.from+' ~ '+study.asOf+' · 240거래일마다 만기 고정 · 각 기간 시작일까지의 보관 자료와 1.5 보고 종가로 재현한 추정');
  el(panel,'small','같은 만기를 네 번 합산하지 않음 · 기간별 기준 종가가 다름 · 실제 발행과 순위에 미반영');
+ showAnnual(panel,study.annual);
  for(const v of study.skipped)for(const r of v.missing)
   el(panel,'small',v.date+' 만기 전체 제외 · '+r.date+' 기준 '+periodLabel(r.h)+' · '+(r.cases<r.minimum?'유사사례 '+r.cases+'건 / 필요 '+r.minimum+'건':'직접 입력 '+r.inputs+'개 · 지표군 '+r.groups+'개'));
  for(const p of study.periods){

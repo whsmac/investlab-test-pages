@@ -1,3 +1,4 @@
+import {stackSource,stackUrls} from './hbm-stack.mjs';
 import {ntmUrls} from './ntm-reference.mjs';
 import {flowContextUrls} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
@@ -120,7 +121,7 @@ export const hbmEstimate=Object.freeze({
   detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
 });
 export const hbmRangeSeries='https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/';
-const hbmReferences=referenceSet([
+const hbmReferences=referenceSet([stackSource,...stackUrls,
  chipSourceLabels.hbmRange,chipSourceLabels.hbmChart,HBM_PUBLIC_METHOD.source,HBM_LTA_RANGE_REFERENCE.originalSource,
  HBM_SPOT_REPORT.source,HBM_SPOT_REPORT.corroboration.source,
  HBM4_PRIOR_CONTRACT_REPORT.corroboration.originalURL,...chipReferences.hbm_price.map(r=>r.source),hbmRangeSeries,HBM_LTA_RANGE_REFERENCE.originalURL,HBM_SPOT_REPORT.url,
