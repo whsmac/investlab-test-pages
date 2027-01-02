@@ -299,3 +299,26 @@ test('exact long-date cross-fund reuse and listing exclusions; wrong edition, da
  const qqq=supplementFilingPrices(view('QQQ','1y','2025-12-31'));assert.match(qqq.tiles.find(x=>x.ticker==='SPCX').priceUnavailableReason,/2026-06-12/);
  assert.equal(qqq.tiles.find(x=>x.ticker==='MU').baselineClose,285.41);
 });
+
+test('long-date endpoint supplement reuses Yahoo close, never overrides a recorded start or a different reporting row',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=id=>referenceSecPrices(secFilingView(id,{now:today}),null,'3y',{now:today,storedComparison:{date:'2026-12-31',baseline:'2023-12-29'}});
+ const trends=prices({generatedOn:'2027-01-01',series:new Map([['NVDA',[{date:'2026-12-31',close:134.85}]]])});
+ const original=view('SPY'),r=supplementFilingPrices(original,trends),nvda=r.tiles.find(t=>t.ticker==='NVDA');
+ assert.equal(nvda.baselineClose,49.52);assert.equal(nvda.priceClose,134.85);assert.match(nvda.baselinePriceSourceUrl,/finance.yahoo.com/);
+ assert.ok(Math.abs(nvda.change-(134.85/49.52-1)*100)<1e-8);
+ assert.equal(trends.series.get('NVDA').length,1);
+ const changed={...original,tiles:original.tiles.map(t=>t.ticker==='NVDA'?{...t,shares:t.shares+1}:t)};
+ assert.equal(supplementFilingPrices(changed,trends).tiles.find(t=>t.ticker==='NVDA').change,null);
+ const withStart=prices({generatedOn:'2027-01-01',series:new Map([['NVDA',[{date:'2023-12-29',close:50},{date:'2026-12-31',close:134.85}]]])});
+ const existing=supplementFilingPrices(original,withStart).tiles.find(t=>t.ticker==='NVDA');
+ assert.equal(existing.baselineClose,50);assert.equal(existing.baselinePriceSourceUrl,null);
+ assert.equal(supplementFilingPrices(original,{...trends,source:'other'}).tiles.find(t=>t.ticker==='NVDA').change,null);
+ const q=supplementFilingPrices(view('QQQ'),trends);assert.equal(q.tiles.find(t=>t.ticker==='NVDA').baselineClose,49.52);
+ const soxx=supplementFilingPrices(view('SOXX'));
+ for(const [ticker,date] of [['ALAB','2024-03-20'],['SNDK','2025-02-24'],['CBRS','2026-05-14']]){
+  const t=(ticker==='SNDK'?q:soxx).tiles.find(t=>t.ticker===ticker);assert.ok(t);assert.equal(t.change,null);assert.ok(t.priceUnavailableReason.startsWith(date));
+ }
+ assert.equal(soxx.tiles.find(t=>t.ticker==='MU').baselineClose,85.34);
+});

@@ -2,6 +2,7 @@
 import {MARKET_SECTORS} from './market-trends-model.mjs';
 import {periodView,validDay} from './phase15-model.mjs';
 import {SEC_NPORT_FILINGS} from './phase15-sec-nport-data.mjs';
+import {SPY_ANNUAL_TICKER_LINKS,DIA_ANNUAL_TICKER_LINKS,SEC_SECURITY_PRICE_LINKS} from './phase15-sec-price-reference.mjs';
 import {reportedWatchClose} from './phase15-watchlist-quotes.mjs';
 const funds={
  SPY:{date:'2026-12-29',source:'State Street · 펀드 섹터 비중',url:'https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy',rows:[['XLK',35.13],['XLF',12.34],['XLV',10.34],['XLY',9.75],['XLC',9.46],['XLI',8.41],['XLP',5.13],['XLE',3.68],['XLU',2.14],['XLRE',1.93],['XLB',1.69]]},
@@ -1326,6 +1327,20 @@ const longCloseFacts=Object.freeze({
   ASX:[45.12,'https://finance.yahoo.com/quote/ASX/history/' ]
  }),
  '2025-12-31':Object.freeze({
+  MPWR:[906.36,'https://ca.finance.yahoo.com/quote/MPWR/history/'],
+  TER:[193.56,'https://ca.finance.yahoo.com/quote/TER/history/'],
+  TSM:[303.89,'https://ca.finance.yahoo.com/quote/TSM/history/'],
+  ENTG:[84.25,'https://ca.finance.yahoo.com/quote/ENTG/history/'],
+  MTSI:[171.28,'https://ca.finance.yahoo.com/quote/MTSI/history/'],
+  UMC:[7.86,'https://finance.yahoo.com/quote/UMC/history/'],
+  TRV:[290.06,'https://www.quiverquant.com/stock/TRV/historical-prices/'],
+  KO:[69.91,'https://www.stockquote.io/stocks/KO/history?page=11'],
+  ALAB:[166.36,'https://chartexchange.com/symbol/nasdaq-alab/historical/'],
+  ON:[54.15,'https://chartexchange.com/symbol/nasdaq-on/historical'],
+  MA:[570.88,'https://www.digrin.com/stocks/detail/MA/price'],
+  AXP:[369.95,'https://www.digrin.com/stocks/detail/AXP/price'],
+  BA:[217.12,'https://www.digrin.com/stocks/detail/BA/price'],
+  CRDO:[143.89,'https://www.digrin.com/stocks/detail/CRDO/price'],
   MU:[285.41,'https://ca.finance.yahoo.com/quote/MU/history/'],
   AMD:[214.16,'https://finance-nimbus-production.finance.yahoo.com/quote/AMD/history/'],
   GOOG:[313.8,'https://ca.finance.yahoo.com/quote/GOOG/history/'],
@@ -1347,18 +1362,48 @@ const longCloseFacts=Object.freeze({
   CRM:[264.91,'https://ca.finance.yahoo.com/quote/CRM/history/'],
   PG:[143.31,'https://ca.finance.yahoo.com/quote/PG/history/'],
   MRK:[105.26,'https://ca.finance.yahoo.com/quote/MRK/history/']
+ }),
+ '2023-12-29':Object.freeze({
+  NVDA:[49.52,'https://finance.yahoo.com/quote/NVDA/history/?period1=1613687279&period2=1771453658'],
+  CSCO:[50.52,'https://finance.yahoo.com/quote/CSCO/history/?period1=635178600&period2=1769087392'],
+  QCOM:[144.63,'https://finance.yahoo.com/quote/QCOM/history/?period1=692634600&period2=1769090339'],
+  DIS:[90.29,'https://finance.yahoo.com/quote/DIS/history/?period1=1410307200&period2=1726028584'],
+  AVGO:[111.63,'https://finance.yahoo.com/quote/AVGO/history/?frequency=1mo&period1=1606780800&period2=1767225600'],
+  JPM:[170.10,'https://finance.yahoo.com/quote/JPM/history/?frequency=1mo&period1=1606780800&period2=1767225600'],
+  WMT:[52.55,'https://finance.yahoo.com/quote/WMT/history/?frequency=1mo&period1=1606780800&period2=1767225600'],
+  GS:[385.77,'https://finance.yahoo.com/quote/GS/history/?frequency=1mo&period1=1606780800&period2=1767225600'],
+  AAPL:[192.53,'https://www.digrin.com/stocks/detail/AAPL/price'],
+  MU:[85.34,'https://www.digrin.com/stocks/detail/MU/price'],
+  AMD:[147.41,'https://www.digrin.com/stocks/detail/AMD/price'],
+  INTC:[50.25,'https://www.digrin.com/stocks/detail/INTC/price'],
+  CVX:[149.16,'https://www.digrin.com/stocks/detail/CVX/price'],
+  MA:[426.51,'https://www.digrin.com/stocks/detail/MA/price'],
+  AXP:[187.34,'https://www.digrin.com/stocks/detail/AXP/price'],
+  BA:[260.66,'https://www.digrin.com/stocks/detail/BA/price'],
+  KO:[58.93,'https://www.digrin.com/stocks/detail/KO/price'],
+  TRV:[190.49,'https://www.digrin.com/stocks/detail/TRV/price'],
+  CRDO:[19.47,'https://www.digrin.com/stocks/detail/CRDO/price'],
+  'BRK.B':[356.66,'https://www.digrin.com/stocks/detail/BRK-B/price']
+
  })
 });
 // The filing's independently verified share class is required. A ticker
 // alone (or a foreign-currency/bare name match) may never unlock old prices.
+// Primary price-feed mappings are independently anchored to exact filed rows.
+function originalAnnualLink(data,t){
+ if(t.securityId!==null||t.category!=='equity'||data.weightBasis!=='calculated-nav')return null;
+ const links=data.version==='0001193125-26-480231'&&data.date==='2026-09-30'&&data.sourceUrl===sec+'884394/000119312526480231/d149828dn30d.htm'?SPY_ANNUAL_TICKER_LINKS:
+ data.version==='0001193125-26-505820'&&data.date==='2026-10-31'&&data.sourceUrl===sec+'1041130/000119312526505820/d81546dn30d.htm'?DIA_ANNUAL_TICKER_LINKS:null;
+ return links?.find(x=>x.line===t.line&&x.name===t.name&&x.value===t.value&&x.shares===t.shares)??null;
+}
 function retrospectiveSharedFact(data,t,identity){
- if(data.priceDate!=='2026-12-31'||t.category!=='equity'||!['2026-06-30','2025-12-31'].includes(data.baseline))return null;
+ if(data.priceDate!=='2026-12-31'||t.category!=='equity'||!['2026-06-30','2025-12-31','2023-12-29'].includes(data.baseline))return null;
  if(t.notBefore&&data.baseline<t.notBefore||identity.symbolEffective&&data.baseline<identity.symbolEffective)return null;
  const ticker=identity.ticker;
- const annual=spyIdentity(data,t)||diaIdentity(data,t);
+ const annual=spyIdentity(data,t)||diaIdentity(data,t)||originalAnnualLink(data,t);
  const f=SEC_NPORT_FILINGS.find(f=>['QQQ','SOXX'].includes(f.etf)&&f.accession===data.version&&f.date===data.date&&f.sourceUrl===data.sourceUrl&&f.acceptedAt===data.acceptedAt);
  const nport=f?.rows.some(r=>r.line===t.line&&r.securityId===t.securityId&&r.name===t.name&&r.value===t.value&&r.weight===t.weight&&r.category==='equity');
- if(!(annual?.ticker===ticker||nport&&(crossIdentity(data,t)?.ticker===ticker||identities.get(t.securityId)?.ticker===ticker||qqqJuneCloseFacts[ticker]?.[0]===t.securityId)))return null;
+ if(!(annual?.ticker===ticker||nport&&(crossIdentity(data,t)?.ticker===ticker||identities.get(t.securityId)?.ticker===ticker||qqqJuneCloseFacts[ticker]?.[0]===t.securityId||SEC_SECURITY_PRICE_LINKS.some(x=>x.securityId===t.securityId&&x.ticker===ticker))))return null;
  // For the June pair, prefer the already verified QQQ starting price.
  // Annual-report mapping anchors the same listed class, NPORT requires ID.
  const sameAsml=ticker==='ASML'&&t.securityId==='ISIN:USN070592100'&&qqqJuneCloseFacts[ticker]?.[0]==='CUSIP:N07059210'&&crossIdentity(data,t)?.ticker===ticker;
@@ -1882,7 +1927,7 @@ const lateCloseCrossCheck=Object.freeze({
  VMC:{old:287.73,confirmed:287.69,url:'https://www.morningstar.com/stocks/xnys/vmc/historical-data'}
 });
 function listingMissing(ticker,baseline,current){
- const listing=ticker==='SPCX'?['2026-06-12','https://finance.yahoo.com/quote/SPCX/history/']:ticker==='SKHY'?['2026-07-10','https://news.skhynix.com/en/skhynix-lists-adrs-on-nasdaq/']:null;
+ const listing=ticker==='ALAB'?['2024-03-20','https://www.sec.gov/Archives/edgar/data/1736297/000114036125015449/ny20044823x3_ars.pdf#page=46']:ticker==='SNDK'?['2025-02-24','https://investor.sandisk.com/node/6606/pdf#page=1']:ticker==='CBRS'?['2026-05-14','https://www.cerebras.ai/press-release/cerebras-systems-announces-closing-of-initial-public-offering']:ticker==='SPCX'?['2026-06-12','https://finance.yahoo.com/quote/SPCX/history/']:ticker==='SKHY'?['2026-07-10','https://news.skhynix.com/en/skhynix-lists-adrs-on-nasdaq/']:null;
  return listing&&validDay(baseline)&&validDay(current)&&baseline<listing[0]&&current>=listing[0]?{priceUnavailableReason:listing[0]+' 첫 거래 · 기간 시작 전 종가 없음',priceUnavailableSourceUrl:listing[1]}:null;
 }
 export function supplementFilingPrices(data,trends){
@@ -1941,8 +1986,14 @@ export function supplementFilingPrices(data,trends){
     a=saved>0?saved:fact[i];b=fact[3];baselinePriceSourceUrl=url;reportFact=true;priceCrossCheck=lateCloseCrossCheck[ticker]??null;priceCheckedOn='2027-01-02';
    }
   }
+  // For a single exact historical comparison (not a merged time series),
+  // retain the existing Yahoo endpoint and supply only a verified missing start.
+  // A present primary observation is never replaced, even if it disagrees.
+  if(primary&&qqqFact&&current==='2026-12-31'&&baseline==='2023-12-29'&&data.priceBasis==='unadjusted_close'&&trends.source==='Yahoo Finance'&&validDay(trends.generatedOn)&&trends.generatedOn>=current&&b>0&&!sourceRows.some(r=>r.date===baseline)&&(/finance\.yahoo\.com/.test(qqqFact[2])||ticker==='AAPL'&&qqqFact[1]===192.53)){
+   [,a,baselinePriceSourceUrl]=qqqFact;reportFact=true;priceCheckedOn='2027-01-02';
+  }
   if(!(a>0)||!(b>0))return tile;
-  const label=primary?'1단계 Yahoo 종가':reportFact?'공개 종가 보도/IR · 기준가 및 종료가 별도 출처':'Stock Analysis · 기존 공개 종가 참고 표본';
+  const label=primary?(reportFact?'1단계 Yahoo 종료가 · 별도 확인 시작가':'1단계 Yahoo 종가'):reportFact?'공개 종가 보도/IR · 기준가 및 종료가 별도 출처':'Stock Analysis · 기존 공개 종가 참고 표본';
   const group=sourceCounts.get(url)||{count:0,label};group.count++;sourceCounts.set(url,group);
   return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceCrossCheck,priceCheckedOn,priceEvidence:qqqFact?'보고/공개 종가 · 공시 구성의 사후 비교':reportFact?'보고/공개 종가 비교':null};
  });
