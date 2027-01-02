@@ -5,16 +5,19 @@ import {dramAvailableAt} from './dram-confirmation.mjs';
 import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
-import {models,forecast} from '../analysis/phase25-market-forecast.mjs';
+import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 export const archiveKey='investlab.25.issued.v1';
 const price=v=>Number.isFinite(v)&&v>0;
 function reviewStart(model){
  return [models.memoryConfirmation,models.jointDecline].includes(model)?dramAvailableAt:model===models.datedValuation?valuationAvailableAt:null;
 }
+// Records predating the horizon selector belonged to the ten-session study.
+export const issueHorizon=r=>r.horizon??10;
 function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
+ if(r.horizon!=null&&(!horizons.includes(r.horizon)||r.values.length!==r.horizon+1))return false;
  if([models.yearReview,models.yearFollow].includes(r.model)&&
     (!validStability(r.stability,r.cross?.cases)||r.values.length!==11||!r.publicationDay))return false;
  if(r.model===models.yearReview&&(r.rolling!=='reviewed'||r.date!=='2026-12-28'||r.reviewed!=='2026-12-29'))return false;
@@ -53,7 +56,8 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
  const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
  const model=models[result.model];
  const values=[base.close,...estimates.map(p=>p.close)];
- const original=records.find(r=>validIssue(r)&&r.model===model&&r.symbol===symbol&&r.date===base.date);
+ const horizon=estimates.length;
+ const original=records.find(r=>validIssue(r)&&issueHorizon(r)===(horizons.includes(horizon)?horizon:10)&&r.model===model&&r.symbol===symbol&&r.date===base.date);
  if(original){
   if(original.values.length!==values.length||values.some((v,i)=>v!==original.values[i]))return 'recalculated';
   return;
@@ -65,7 +69,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
   return {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly,...(display?{display}:{})};
  });
  const warnings=result.model==='consensus'?[...new Set(Object.values(inputIssues))]:[];
- records.push({symbol,model,inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){
@@ -105,11 +109,11 @@ function inputKey(r){
 
 // Compare only issued predictions with an observable close on both sides.
 // The trend filter describes the published history through the base close.
-export function issuedBins(archive,history,{symbol,model,peer=null,trend='all',paired=false,sameInputs=false,compareHold=false}){
+export function issuedBins(archive,history,{symbol,model,peer=null,horizon=10,trend='all',paired=false,sameInputs=false,compareHold=false}){
  const bins=new Map(),observed=new Map(),seen=new Set();
  const dates=new Map(history.map((r,i)=>[r.date,i]));
  for(const r of archive){
-  if(r.symbol!==symbol||!(r.model===model||r.model===peer))continue;
+  if(issueHorizon(r)!==horizon||r.symbol!==symbol||!(r.model===model||r.model===peer))continue;
   const i=dates.get(r.date);
   if(i==null)continue;
   if(trend!=='all'){

@@ -1,0 +1,41 @@
+// Offline walk-forward diagnostics. Never persist simulations in the issue archive.
+import {publishedSnapshot} from './phase25-tracker-audit.mjs';
+import {candidates,forecast,horizons,models} from '../src/analysis/phase25-market-forecast.mjs';
+import {consecutiveIndexCloses} from '../src/phase25/index-sessions.mjs';
+import {pathToFileURL} from 'node:url';
+
+export function verifyHorizons(rows,items){
+ const results=[];
+ for(const horizon of horizons){
+  // Same trailing 240 sessions, non-overlapping outcomes within each horizon.
+  const series=candidates.map(model=>({model:models[model],horizon,samples:[],held:[]}));
+  for(let i=rows.length-241;i>=0&&i+horizon<rows.length;i+=horizon){
+   const history=rows.slice(0,i+1),base=rows[i],end=rows[i+horizon];
+   const clean=rows.slice(i+1,i+1+horizon).every((v,j)=>consecutiveIndexCloses(rows[i+j],v,7));
+   const through=new Map([...items].map(([id,item])=>[id,{...item,rows:(item.rows??[]).filter(r=>r.date<=base.date)}]));
+   for(const [j,id] of candidates.entries()){
+    const f=forecast(history,id,through,true,horizon);
+    if(!clean||f.estimates.length!==horizon){
+     series[j].held.push({date:base.date,reason:clean?(f.coverage?.hold??'사례 부족'):'종가 공백'});continue;
+    }
+    if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==horizon))throw Error('사례 기간 중복');
+    const predicted=f.estimates.at(-1).close;
+    series[j].samples.push({asOf:base.date,date:end.date,base:base.close,predicted,actual:end.close,
+     holdError:100*Math.abs(base.close/end.close-1),correct:Math.sign(predicted-base.close)===Math.sign(end.close-base.close),error:100*Math.abs(predicted/end.close-1)});
+   }
+  }
+  for(const row of series){
+   const n=row.samples.length;
+   row.mape=n?row.samples.reduce((s,r)=>s+r.error,0)/n:null;
+   row.holdMape=n?row.samples.reduce((s,r)=>s+r.holdError,0)/n:null;
+   row.hits=row.samples.filter(r=>r.correct).length;
+   results.push(row);
+  }
+ }
+ return results;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const {indices,items}=await publishedSnapshot(process.argv[2],new Date(),new Map());
+ console.log(JSON.stringify({scope:'1.5 저장본 사후 모의 · 실제 발행 성과 제외',source:'Yahoo Finance 보고 종가 · 트래커 저장본',
+  results:Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,verifyHorizons(rows,items)]))},null,2));
+}

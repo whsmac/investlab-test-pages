@@ -5,7 +5,7 @@ const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const positive=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
 const pct=x=>100*(Math.exp(x)-1);
 function quantile(values,q){const a=[...values].sort((x,y)=>x-y),i=(a.length-1)*q,k=Math.floor(i);return a[k]+(a[Math.min(k+1,a.length-1)]-a[k])*(i-k);}
-export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizon=20,maxMatches=30,minMatches=20,crashThresholdPct=10,maxDistancePct=8}={}){
+export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,metric="path",horizon=20,maxMatches=30,minMatches=20,crashThresholdPct=10,maxDistancePct=8}={}){
  if(!['split_adjusted_close','index_close'].includes(priceBasis))throw Error('분할 조정 종가 기준 확인 필요');
  if(!validDay(asOf)||!Array.isArray(rows)||rows.length>30000||!integer(window,5,120)||!integer(horizon,1,60)||!integer(maxMatches,1,100)||!integer(minMatches,1,maxMatches)||!positive(crashThresholdPct)||crashThresholdPct>=100||!positive(maxDistancePct)||maxDistancePct>100)throw Error('분석 설정 오류');
  // Reject ambiguous history; observations are trading sessions, not calendar days.
@@ -18,7 +18,8 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
   history.push({date:r.date,close:r.close,breakBefore:r.breakBefore===true});
  }
  const n=history.length,start=n-window;
- const base={asOf,observedThrough:history.at(-1)?.date??null,window,horizon,priceBasis,crashThresholdPct,maxDistancePct,minMatches,method:'log-price-path-rms + daily-return-rms',disclaimer:'유사 사례의 과거 관측 빈도이며 미래 확률이나 매매 신호가 아닙니다.'};
+ if(!['path','trend','risk'].includes(metric))throw Error('비교 방식 확인 필요');
+ const base={asOf,observedThrough:history.at(-1)?.date??null,window,horizon,priceBasis,crashThresholdPct,maxDistancePct,minMatches,method:metric==='path'?'log-price-path-rms + daily-return-rms':metric,disclaimer:'유사 사례의 과거 관측 빈도이며 미래 확률이나 매매 신호가 아닙니다.'};
  if(start<window+horizon)return {...base,status:'INSUFFICIENT_HISTORY',candidateCount:0,matchCount:0,matches:[],statistics:null};
  // Reject stale current observations and clearly broken session coverage.
  if(Date.parse(asOf)-Date.parse(history.at(-1).date)>7*86400000)return {...base,status:'STALE_HISTORY',candidateCount:0,matchCount:0,matches:[],statistics:null};
@@ -27,11 +28,31 @@ export function analyzeHistoricalPatterns(rows,{asOf,priceBasis,window=40,horizo
  for(let i=1;i<n;i++)broken.push(broken[i-1]+Number(history[i].breakBefore||Date.parse(history[i].date)-Date.parse(history[i-1].date)>7*86400000));
  const continuous=(a,b)=>broken[a]===broken[b];
  if(!continuous(start,n-1))return {...base,status:'MISSING_QUERY_SESSIONS',candidateCount:0,matchCount:0,matches:[],statistics:null};
+ // Each descriptor uses only the matching window, never the outcome.
+ function descriptor(a){
+  const end=a+window-1;
+  if(metric==='trend')return [log[end]-log[a],log[end]-log[Math.max(a,end-5)]];
+  let peak=log[a],drawdown=0,variance=0;
+  const drift=(log[end]-log[a])/(window-1);
+  for(let k=a+1;k<=end;k++){
+   peak=Math.max(peak,log[k]);
+   drawdown=Math.max(drawdown,peak-log[k]);
+   variance+=(log[k]-log[k-1]-drift)**2;
+  }
+  return [Math.sqrt(variance),drawdown];
+ }
+ const target=metric==='path'?null:descriptor(start);
  const candidates=[];let candidateCount=0;
  for(let a=0;a+window-1+horizon<start;a++){
   const end=a+window-1,out=end+horizon;
   if(!continuous(a,out))continue;
   candidateCount++;
+  if(target){
+   const [x,y]=descriptor(a);
+   const distancePct=100*Math.hypot(x-target[0],y-target[1]);
+   if(distancePct<=maxDistancePct)candidates.push({a,end,out,distancePct});
+   continue;
+  }
   let p=0,d=0;
   for(let k=1;k<window;k++){
    const u=(log[a+k]-log[a])-(log[start+k]-log[start]);

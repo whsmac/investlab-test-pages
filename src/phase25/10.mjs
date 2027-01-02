@@ -2,7 +2,7 @@ import {inputSummary} from './public-inputs.mjs';
 import {releaseRisk,fundReplay,replayText,holdingStress} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {connectBalances} from './holdings.mjs';
-import {forecast,models,focusModel} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,models,focusModel,candidates} from '../analysis/phase25-market-forecast.mjs';
 import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
 import {ruleKey as key,checkTrade,stagePlan} from './trade-alerts.mjs';
 import {el,select,input,plot,fmt,fold} from './ui.mjs';
@@ -31,10 +31,15 @@ export function simulate(prices,cash,shares,fee,fx,endFx,actions){
  return {trades,active:(cash+shares*prices.at(-1))*endFx-initial*fx,
   hold:(initial+passive*(prices.at(-1)-prices[0]))*endFx-initial*fx};
 }
+function planPoint(path,fee){
+ const buy=path.at(-1)>path[0]*(1+fee/100);
+ const entry=(buy?Math.min:Math.max)(...path.slice(0,-1));
+ return {buy,day:path.indexOf(entry)};
+}
 const types={drop:'등록 종가 대비 하락률(%)',price:'지정가(USD)',index:'나스닥100 수준'};
 
 export async function render(root,market){
- const model=focusModel;
+ let model=market?.model??focusModel;
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
  if(sessionStorage.getItem('phase25.tradeSymbol')==='QLD')symbol.value='QLD';
  symbol.addEventListener('change',()=>sessionStorage.setItem('phase25.tradeSymbol',symbol.value));
@@ -74,7 +79,13 @@ export async function render(root,market){
  const data=market?.fx;
  // The conversion quote may have been published after the index close.
  const fx=data?.rows.findLast(r=>r.date<=last?.date);
- let projection;
+ const cache=new Map();
+ function projectionFor(id){
+  const key=id+'@'+market.horizon;
+  if(!cache.has(key))cache.set(key,forecast(ndx,id,market.items,false,market.horizon));
+  return cache.get(key);
+ }
+ if(market)market.onSelection=()=>{if(editing)endEdit();model=market.model;update();};
  if(fx)fields[4].value=fx.close;
  function update(){
   graph.replaceChildren();info.replaceChildren();list.replaceChildren();
@@ -122,7 +133,7 @@ export async function render(root,market){
   el(fold(info,levels+' · 보고'), 'small',last.date+' · Yahoo Finance 보고 · '+levels);
   if(!ready)el(info,'p',ticker+' · 나스닥100과 같은 날의 종가 확인 대기');
   // Editing position sizes does not change the public index inputs.
-  if(!projection)projection=forecast(ndx,model,market.items);
+  const projection=projectionFor(model);
   const {actual,estimates,coverage}=projection;
   const summary=inputSummary(market,projection);
   if(summary)el(info,'small',summary);
@@ -131,7 +142,7 @@ export async function render(root,market){
   const marks=[];
   const detail=el(graph,'div');
   plot(detail,{'NDX 실제':historical,'전망(추정)':[...Array(actual.length-1),...future]},
-   [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'일')],marks,{reference:actual.length-1});
+   [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'거래일')],marks,{reference:actual.length-1});
   if(!ready)return;
   const replay=fundReplay(releaseRisk(coverage?.events,last.date,last.close),coverage?.events,prices,ticker);
   if(replay){
@@ -156,6 +167,23 @@ export async function render(root,market){
   const estimate=fold(info,ticker+' 추정 $'+fmt(path.at(-1)));
   estimate.className='strategy-estimate';
   el(estimate,'p','일별 복리, 연 비용 252거래일 배분');
+  if(mode.value==='model'){
+   const compare=el(info,'div');compare.className='plan-comparison';
+   el(compare,'h2','+'+market.horizon+'거래일 · '+ticker+' 대응 가정');
+   for(const id of candidates){
+    const f=projectionFor(id);
+    const button=el(compare,'button',models[id]);
+    button.type='button';button.setAttribute('aria-pressed',String(id===model));
+    button.onclick=()=>market.choose(id,market.horizon);
+    if(!f.estimates.length){el(button,'span','보류');continue;}
+    const values=leveraged([last.close,...f.estimates.map(p=>p.close)],quote.close,ticker==='TQQQ'?3:2,annual/100);
+    const {buy,day}=planPoint(values,fee);
+    const action=shares||cash?((buy?cash:shares)?(buy?'매수':'매도'):'유지'):(buy?'매수 가정':'매도 가정');
+    el(button,'span',action==='유지'?action:('+'+day+'일 '+action));
+    el(button,'span','$'+fmt(values.at(-1)));
+   }
+   el(compare,'small','거래일 기준 · 오른쪽은 만기 추정가 · 보유분과 현금 입력 전에는 조건만 비교합니다.');
+  }
   if(!shares&&!cash){
    const open=el(info,'button','보유 수량 또는 현금을 입력하면 계획과 손익을 계산합니다.');
    open.type='button';open.className='strategy-input-link';
@@ -180,11 +208,9 @@ export async function render(root,market){
    el(info,'p','추정 손익 · 실행 '+fmt(plan.active)+'원 / 미실행 '+fmt(plan.hold)+'원').className='strategy-profit';
    return;
   }
-  const buy=path.at(-1)>path[0]*(1+fee/100);
-  const entry=(buy?Math.min:Math.max)(...path.slice(0,-1));
-  const day=path.indexOf(entry);
+  const {buy,day}=planPoint(path,fee);
   const plan=simulate(path,cash,shares,fee/100,fx.close,endFx,[{day,buy,pct:weight}]);
-  el(info,'h2','대응 계획 · 제안');
+  el(info,'h2',models[model]+' · +'+market.horizon+'거래일 대응 계획 · 제안');
   for(const t of plan.trades){
    marks.push([actual.length-1+t.day,buy?'매수':'매도']);
    el(info,'p','+'+t.day+'거래일 · '+(buy?'현금':'보유분')+' '+weight+'% '+(buy?'매수':'매도')+' · '+fmt(t.qty)+'주 · 이후 현금 '+fmt(t.cashRatio)+'%');

@@ -40,16 +40,16 @@ import {linkIndex,el,select,indices,plot,fold,fmt} from './ui.mjs';
 
 // Measure the selected index after each independent indicator match, never the
 // indicator's own return as a proxy for the index.
-export function evidence(history,rows,asOf){
- const {matches}=analyzeHistoricalPatterns(history,{asOf,window:proposal.window,horizon:proposal.horizon,priceBasis:'index_close'});
+export function evidence(history,rows,asOf,horizon=proposal.horizon){
+ const {matches}=analyzeHistoricalPatterns(history,{asOf,window:proposal.window,horizon:horizon,priceBasis:'index_close'});
  const observed=rows.filter(r=>r.date<=asOf);
  if(observed.length<proposal.window)return [];
  const byDate=new Map(observed.map((r,i)=>[r.date,i]));
  const cutoff=observed.at(-proposal.window).date;
  return matches.flatMap(m=>{
-  const i=byDate.get(m.end),end=observed[i+proposal.horizon];
+  const i=byDate.get(m.end),end=observed[i+horizon];
   if(!end||end.date>=cutoff||end.date!==m.outcomeEnd)return [];
-  for(let j=i+1;j<=i+proposal.horizon;j++){
+  for(let j=i+1;j<=i+horizon;j++){
    if(observed[j].breakBefore||Date.parse(observed[j].date)-Date.parse(observed[j-1].date)>7*86400000)return [];
   }
   return [{date:m.end,change:100*(end.close/observed[i].close-1)}];
@@ -87,14 +87,14 @@ export async function render(root,market){
   disposeRoutes?.();disposeStudy?.();
   shortcut.hidden=true;shortcut.onclick=null;
   area.replaceChildren();
-  const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items,true);
+  const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items,true,market.horizon);
   const {estimates:path,coverage}=selected;
   const pair=publicPair(ticker.value,last.date,last.close,selected);
   if(path.length){
 
   const chart=el(area,'div');chart.className='risk-chart';
   plot(chart,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'거래일')],[],{reference:0,legendLabels:[last.date+' 실제 '+fmt(last.close)]});
-  el(fold(chart,last.date+' · 보고값 출처와 전망 기준'),'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  el(fold(chart,last.date+' · 보고값 출처와 전망 기준'),'small',last.date+' · Yahoo Finance 보고 · '+market.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
   if(coverage?.publicationDay)el(area,'small','제안 v'+currentVersions[market.model]+' · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){
@@ -121,7 +121,7 @@ export async function render(root,market){
     if(!panel.open||panel.querySelector('p'))return;
     const symbol=ticker.value==='NDX'?'SPX':'NDX',other=market.indices.get(symbol);
     const end=other?.at(-1);
-    const peer=end&&publicPair(symbol,end.date,end.close,forecast(other,market.model,items));
+    const peer=end&&publicPair(symbol,end.date,end.close,forecast(other,market.model,items,false,market.horizon));
     const shared=peer&&sharedAssumptions([pair,peer]);
     if(!shared)return el(panel,'p','동일 기준일과 지표 구성을 갖춘 두 지수 전망 대기');
     for(const line of publicPairText(shared))el(panel,'p',line);
@@ -288,7 +288,8 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut,routeView);
+  const routes=coverage??{used:[],excluded:trackerDefinitions.map(({id,label})=>({id,label,reason:'지수 종가만 사용 · 트래커 참고'}))};
+  disposeRoutes=inputRoutePanel(area,routes,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut,routeView);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);
@@ -348,7 +349,7 @@ export async function render(root,market){
   }
   if(!path.length)return el(area,'p','전망 근거가 부족합니다.');
   const direction=Math.sign(path.at(-1).close-last.close);
-  const own=evidence(rows,rows,last.date);
+  const own=selected.cases.map(c=>({date:c.end,change:c.forwardReturnPct}));
   const downs=own.filter(m=>m.change<0);
   const event=publishedNews.find(r=>r.marketDay===last.date);
   if(event){
@@ -375,7 +376,7 @@ export async function render(root,market){
    if(item.binding.route!=='market-trends'||item.status!=='정상')continue;
    const history=item.rows.filter(r=>r.date<=last.date).map(r=>({date:r.date,close:r.value,breakBefore:r.breakBefore}));
    if(history.length<50||history.some(r=>!(r.close>0))||history.at(-1).date!==last.date)continue;
-   const cases=evidence(history,rows,last.date);
+   const cases=evidence(history,rows,last.date,market.horizon);
    if(!cases.length)continue;
    count++;
    group(item.label+' '+fmt(history.at(-1).close)+' '+item.unit,cases);
@@ -383,7 +384,7 @@ export async function render(root,market){
   if(!count)el(area,'p','동일 기준일의 지표 유사 사례 확인 대기');
   el(area,'a','이벤트·알림 근거 →').href='phase25.html#14';
  }
- ticker.onchange=show;show();root.append(notes);archivePanel(root,market);
+ market.onSelection=ticker.onchange=show;show();root.append(notes);archivePanel(root,market);
  watchModel(market.model,show);
 }
 

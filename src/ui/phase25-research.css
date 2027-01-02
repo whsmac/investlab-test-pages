@@ -397,3 +397,7 @@ main>header:has(#view)>a:nth-child(2),main>header>#view{display:none}
  #app .plot-legend{font-size:14px;row-gap:4px}
  #app .plot-reading{padding:9px 10px}
 }
+.plan-comparison button{display:grid;width:100%;grid-template-columns:1.3fr 1fr .8fr;gap:4px;align-items:center;text-align:left;font-size:15px;padding:9px;margin-bottom:5px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.plan-comparison button span:last-child{text-align:right}
+.plan-comparison button[aria-pressed=true]{border-color:#7cdcff;background:#174565}
+@media(max-width:460px){.plan-comparison button{font-size:13px}}

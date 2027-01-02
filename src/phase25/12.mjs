@@ -5,28 +5,48 @@ import {pairedIssues,matchedInputs,stabilityImpact} from './issue-comparison.mjs
 import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
-import {models,chosenModel,focusModel} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,evaluate,readIssues,issuedBins} from './records.mjs';
+import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
+import {archiveKey,issueHorizon,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
  if(!market)return;
  const {records,rejected}=readIssues(localStorage.getItem(archiveKey));
- const archive=records.reverse();
+ const all=records.reverse();
  if(rejected)el(root,'p','발행 기록 일부를 확인할 수 없어 성과 집계에서 제외했습니다.');
- if(!archive.length){
-  el(root,'p','이 브라우저에 저장된 실제 전망이 없습니다. 08에서 전망을 확인한 뒤 이후 종가가 게시되면 검증합니다.');
-  el(root,'a','08 시장 예측 →').href='market-forecast.html';return;
- }
- const model=select(root,'모델',Object.fromEntries(archive.map(r=>[r.model,r.model])));
- if(archive.some(r=>r.model===models[focusModel]))model.value=models[focusModel];
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
+ const matrix=el(root,'div');matrix.className='candidate-grid';
+ el(root,'small','실제 발행분 · 만기 방향 적중 건수 / 검증 건수와 평균 절대 오차율 · 사후 모의 제외');
  const area=el(root,'section');
+ let archive=[],model;
+ function draw(){
+  matrix.replaceChildren();
+  model={value:models[market.model]};
+  archive=all.filter(r=>issueHorizon(r)===market.horizon);
+  el(matrix,'strong','후보 · 검증 중');
+  for(const h of horizons)el(matrix,'span','+'+h+'거래일');
+  for(const id of candidates){
+   el(matrix,'strong',models[id]);
+   for(const horizon of horizons){
+    const symbol=ticker.value;
+    const matching=all.filter(r=>r.model===models[id]&&r.symbol===symbol&&issueHorizon(r)===horizon);
+    const score=issuedBins(matching,market.indices.get(symbol),{symbol,model:models[id],horizon}).find(([i])=>i===horizon)?.[1];
+    const cell=el(matrix,'button',score?score.hits+' / '+score.count:matching.length?'종가 대기':'미발행');
+    if(score)el(cell,'small',fmt(score.error/score.count)+'%');
+    cell.setAttribute('aria-pressed',String(market.model===id&&horizon===market.horizon));
+    cell.onclick=()=>market.choose(id,horizon);
+   }
+  }
+  refresh();
+ }
  function refresh(selectedPeer='',selectedTrend='all',selectedScope='all'){
   area.replaceChildren();
   const records=archive.filter(r=>r.model===model.value&&r.symbol===ticker.value);
-  if(!records.length)return el(area,'p','저장된 전망 없음');
+  if(!records.length){
+   el(area,'p','해당 지수·모델·기간의 저장된 전망이 없습니다. 08에서 전망을 확인한 뒤 이후 종가가 게시되면 검증합니다.');
+   el(area,'a','08 시장 예측 →').href='market-forecast.html';return;
+  }
   const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
   const grid=el(area,'div');grid.className='validation-grid';
   function show(){
@@ -104,7 +124,9 @@ export function render(root,market){
     el(box,'p',waiting).className='validation-pending';
     return;
    }
-   el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
+   const maturity=results.find(v=>v.i===market.horizon);
+   el(box,'p','+'+market.horizon+'거래일 만기 · '+(maturity?maturity.date+' 방향 '+(maturity.correct?'적중':'불일치')+' · 오차 '+fmt(maturity.error)+'%':'검증 가능한 종가 대기'));
+   el(box,'h2','경로 방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
    const table=fold(box,'거래일별 방향과 오차');
    for(const v of results)el(table,'p',v.date+' · '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%\n전망 '+fmt(v.predicted)+' '+sign(v.direction)+' / 실제 '+fmt(v.close)+' '+sign(v.actual));
   }
@@ -112,7 +134,7 @@ export function render(root,market){
   const totals=fold(area,'실제 발행 누적 성과 · 거래일별');
   el(totals,'small','제안 · 현재 게시 이력에서 기준일까지 20거래일의 지수 등락으로 구분합니다. 두 모델의 공통 표본은 기준일과 검증일이 모두 같은 실제 발행분입니다. 발행 시각은 다를 수 있습니다.');
   const trend=select(totals,'기준일까지 시장 흐름',{all:'전체',1:'상승',0:'보합','-1':'하락'});
-  const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value).map(r=>r.model))];
+  const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value&&candidates.some(k=>models[k]===r.model)).map(r=>r.model))];
   const peer=select(totals,'공통 표본 기준',{'':'선택 모델 전체',...Object.fromEntries(peers.map(m=>[m,m]))});
   const scope=select(totals,'제안 v71 · 발행 입력 대조',{all:'공통 기준일·검증일',same:'지표·출처·기준일·보고/추정 구분도 동일',exact:'제안 v117 · 47개 입력 표기 동일',single:'제안 v117 · 47개 중 한 항목만 다름'});
   const note=el(totals,'small','저장된 입력 목록과 판본 표기를 비교합니다. 입력 근거가 없는 기록은 동일 조건 대조에서 제외하며 수치 일치까지 확인하지 않습니다.');
@@ -124,11 +146,11 @@ export function render(root,market){
    const strict=peer.value&&['exact','single'].includes(scope.value);
    const sample=strict?matchedInputs(archive,ticker.value,model.value,peer.value,Number(scope.value==='single')):archive;
    if(strict)el(list,'small','새 형식으로 저장된 47개 입력의 역할·발표일·신호 강도 등 근거 표기를 대조합니다. 중복 발행과 구형 기록은 제외합니다. 모델 산식 차이가 있어 인과관계를 뜻하지 않습니다.');
-   const bins=issuedBins(sample,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same',compareHold:model.value===models[focusModel]});
+   const bins=issuedBins(sample,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,horizon:market.horizon,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same',compareHold:true});
    if(!bins.length)el(list,'p',peer.value||trend.value!=='all'?'조건에 맞는 실제 발행·검증 표본이 없습니다.':'발행 후 실제 종가 대기');
    for(const [i,b] of bins)
     el(list,'p','+'+i+'거래일 · 방향 적중 '+b.hits+'/'+b.count+' ('+fmt(100*b.hits/b.count)+'%) · 평균 절대 오차 '+fmt(b.error/b.count)+'%');
-   if(model.value===models[focusModel]&&bins.length){
+   if(bins.length){
     const comparison=fold(list,'제안 · 같은 검증일의 단순 보유와 비교');
     el(comparison,'small','발행 기준일 종가를 유지한 경우와 실제 발행 전망의 평균 절대백분율오차입니다. 다음 거래일과 이후 기간을 따로 비교합니다.');
     for(const [i,b] of bins){
@@ -148,8 +170,9 @@ export function render(root,market){
   swap.onclick=()=>{
    if(!peer.value)return;
    const previous=model.value,flow=trend.value;
-   model.value=peer.value;
-   remember();
+   const next=candidates.find(id=>models[id]===peer.value);
+   if(!next)return;
+   market.choose(next,market.horizon);
    refresh(previous,flow,scope.value);
   };
   peer.value=selectedPeer;
@@ -159,17 +182,6 @@ export function render(root,market){
   peer.onchange=trend.onchange=scope.onchange=summarize;
   summarize();
  }
- const preferred=models[chosenModel(sessionStorage.getItem('phase25.archiveModel'))];
- if(archive.some(r=>r.model===preferred))model.value=preferred;
- if(!archive.some(r=>r.model===model.value&&r.symbol===ticker.value))ticker.value=archive.find(r=>r.model===model.value).symbol;
- function remember(){
-  const id=Object.keys(models).find(k=>models[k]===model.value);
-  if(id)sessionStorage.setItem('phase25.archiveModel',id);
- }
- model.onchange=()=>{
-  remember();
-  if(!archive.some(r=>r.model===model.value&&r.symbol===ticker.value))ticker.value=archive.find(r=>r.model===model.value).symbol;
-  refresh();
- };
- ticker.onchange=()=>refresh();refresh();
+ market.onSelection=ticker.onchange=draw;
+ draw();
 }

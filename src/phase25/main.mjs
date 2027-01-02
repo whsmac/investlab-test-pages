@@ -1,10 +1,12 @@
-import {readForecast,focusModel,models} from '../analysis/phase25-market-forecast.mjs';
+import {selection} from './selection.mjs';
+import {readForecast,candidates,models} from '../analysis/phase25-market-forecast.mjs';
 const view=document.querySelector('#view');
 view.value=location.hash.slice(1)||'09';
 if(!view.value)view.selectedIndex=0;
 if(view.value==='10'&&location.search){
  const query=new URLSearchParams(location.search);
  if(Object.hasOwn(models,query.get('model'))&&['TQQQ','QLD'].includes(query.get('symbol'))){
+  if(candidates.includes(query.get('model')))sessionStorage.setItem('phase25.candidate',query.get('model'));
   sessionStorage.setItem('phase25.tradeSymbol',query.get('symbol'));
   history.replaceState(null,'',location.pathname+location.hash);
  }
@@ -23,14 +25,6 @@ try{
   readForecast({origin:location.href,context:+view.value<=11||view.value==='13'}).catch(()=>null)
  ]);
  status.textContent=market?'':'게시 지수 확인 불가 · 지수 기반 분석 보류';
- if(market)market.model=focusModel;
- if(market&&+view.value<=11){
-  const label=document.createElement('label');
-  label.textContent='예측 모델 · 제안 ';
-  const picker=document.createElement('select');
-  picker.add(new Option(models[focusModel],focusModel));
-  picker.disabled=true;
-  label.append(picker);app.before(label);
- }
+ if(market&&+view.value<=12)selection(market,app,undefined,view.value==='09');
  await screen.render(app,market);
 }catch(e){status.textContent='화면을 열 수 없습니다. '+e.message;}

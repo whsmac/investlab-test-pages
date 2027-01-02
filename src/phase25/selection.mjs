@@ -1,0 +1,34 @@
+import {candidates,horizons,basis,models,minimumCases} from '../analysis/phase25-market-forecast.mjs';
+
+export function selection(target,host,model=document.createElement('select'),after=false){
+ const h=document.createElement('select');
+ model.id='algorithm';
+ const panel=document.createElement('div');
+ panel.className='candidate-controls';
+ if(!model.parentNode){
+  const label=document.createElement('label');
+  label.append('모델 ',model);panel.append(label);
+ }
+ const label=document.createElement('label');
+ label.append(after?'이후 분석기간 ':'전망 기간 ',h);
+ const note=document.createElement('span');
+ panel.append(label,note);
+ host.before(panel);
+ for(const id of candidates)model.add(new Option(models[id],id));
+ for(const n of horizons)h.add(new Option('+'+n+'거래일',n));
+ h.id='forecastHorizon';
+ const saved=sessionStorage.getItem('phase25.candidate');
+ model.value=candidates.includes(saved)?saved:candidates[0];
+ const days=Number(sessionStorage.getItem('phase25.horizon'));
+ h.value=horizons.includes(days)?days:10;
+ function choose(){
+  target.model=model.value;target.horizon=Number(h.value);
+  sessionStorage.setItem('phase25.candidate',model.value);
+  sessionStorage.setItem('phase25.horizon',h.value);
+  note.textContent='후보 · 검증 중  |  '+basis[model.value]+' 최소 '+minimumCases[h.value]+'건';
+  target.onSelection?.();
+ }
+ model.onchange=h.onchange=choose;
+ target.choose=(id,days)=>{model.value=id;h.value=days;choose();};
+ choose();
+}
