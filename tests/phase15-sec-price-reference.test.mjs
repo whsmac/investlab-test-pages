@@ -322,3 +322,33 @@ test('long-date endpoint supplement reuses Yahoo close, never overrides a record
  }
  assert.equal(soxx.tiles.find(t=>t.ticker==='MU').baselineClose,85.34);
 });
+
+test('additional 6m and annual exact-date quotes preserve identities, split basis and known input closes',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const view=(id,period,baseline)=>referenceSecPrices(secFilingView(id,{now:today}),null,period,{now:today,storedComparison:{date:'2026-12-31',baseline}});
+ const spy=supplementFilingPrices(view('SPY','6m','2026-06-30'));
+ for(const [ticker,start,end] of [['BRK.B',500.39,587.01],['PM',180.91,183.75],['ABBV',251.64,290.78]]){
+  const t=spy.tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);assert.ok(Math.abs(t.change-(end/start-1)*100)<1e-8);assert.ok(t.baselinePriceSourceUrl);assert.equal(t.priceCheckedOn,'2027-01-02');
+ }
+ const q=supplementFilingPrices(view('QQQ','1y','2025-12-31'));
+ const bk=q.tiles.find(x=>x.ticker==='BKNG');assert.equal(bk.baselineClose,214.21);assert.equal(bk.priceClose,145.33);assert.match(bk.priceCrossCheck.note,/25:1/);
+ const cr=q.tiles.find(x=>x.ticker==='CRWD');assert.equal(cr.baselineClose,117.19);assert.match(cr.priceCrossCheck.note,/4:1/);
+ const asml=q.tiles.find(x=>x.ticker==='ASML');assert.equal(asml.baselineClose,1069.86);assert.equal(asml.priceClose,1354.29);
+ const nx=q.tiles.find(x=>x.ticker==='NXPI');assert.equal(nx.baselineClose,217.06);
+ const bad=view('QQQ','1y','2025-12-31');bad.tiles=bad.tiles.map(t=>t.securityId===bk.securityId?{...t,weight:t.weight+1}:t);
+ assert.equal(supplementFilingPrices(bad).tiles.find(x=>x.securityId===bk.securityId).change,null);
+});
+test('split-only year-end close may supplement primary endpoint only when source identity and current close agree',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const today=new Date('2027-01-02T00:00:00Z');
+ const f=referenceSecPrices(secFilingView('SPY',{now:today}),null,'3y',{now:today,storedComparison:{date:'2026-12-31',baseline:'2023-12-29'}});
+ const p=prices({generatedOn:'2027-01-01',series:new Map([['JNJ',[{date:'2026-12-31',close:257.09}]],['COST',[{date:'2026-12-31',close:1051.37}]],['CVX',[{date:'2026-12-31',close:215.87}]]])});
+ for(const [ticker,start,end] of [['JNJ',156.74,257.09],['COST',660.08,1051.37],['CVX',149.16,215.87]]){
+  const t=supplementFilingPrices(f,p).tiles.find(x=>x.ticker===ticker);assert.equal(t.baselineClose,start);assert.equal(t.priceClose,end);assert.ok(Math.abs(t.change-(end/start-1)*100)<1e-8);
+ }
+ p.series.set('JNJ',[{date:'2026-12-31',close:257.10}]);
+ assert.equal(supplementFilingPrices(f,p).tiles.find(x=>x.ticker==='JNJ').change,null);
+ p.series.set('JNJ',[{date:'2023-12-29',close:156},{date:'2026-12-31',close:257.09}]);
+ assert.equal(supplementFilingPrices(f,p).tiles.find(x=>x.ticker==='JNJ').baselineClose,156);
+});
