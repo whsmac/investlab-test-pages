@@ -100,7 +100,8 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   if(!changes)return {hit:false,reason:'최신 종가와 일치하는 사전 발행 및 직전 발행의 지표 기록 대기'};
   return {hit:kind==='groupLoss'?changes.lost.length>0:changes.added.length+changes.removed.length>0,issueDate:current.date,reason:changeLabel(changes)};
  }
- if(kind==='pathError'){
+ if(kind==='pathError'||kind==='reboundDrop'){
+  const rebound=kind==='reboundDrop';
   const latest=rows?.at(-1)?.date;
   if(!latest||latest>now.toISOString().slice(0,10)||!horizons.includes(condition.horizon)||
      !Number.isFinite(threshold)||threshold<=0)return {hit:false,reason:'게시 종가 또는 오차 기준 확인 필요'};
@@ -108,16 +109,21 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   for(const r of issues){
    if(r.symbol!==symbol||r.model!==condition.model||r.horizon!==condition.horizon||r.created>now.toISOString()||
       r.date>=latest||maturityDay(r)<=latest)continue;
+   if(rebound){
+    const trend=issueTrend(r);
+    if(!trend?.falling||!trend.up)continue;
+   }
    const point=evaluate(r,rows).at(-1);
    if(point?.date!==latest||point.i>=r.horizon)continue;
    count++;
-   const error=Math.abs(point.error);
-   if(!worst||error>worst.error)worst={error,point,date:r.date};
+   const error=rebound?100*(1-point.close/r.values[0]):Math.abs(point.error);
+   if(!worst||error>worst.error)worst={error,point,date:r.date,base:r.values[0]};
   }
-  if(!worst)return {hit:false,reason:latest+' 기준 · 연속 종가가 있는 만기 전 전망 대기'};
+  if(!worst)return {hit:false,reason:latest+(rebound?' 기준 · 만기 전 반등 전망과 연속 종가 대기':' 기준 · 연속 종가가 있는 만기 전 전망 대기')};
   const {date,error,point}=worst;
   return {hit:error+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:date,
-   reason:latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
+   reason:rebound?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 반등 전망 '+count+'건 중 최대 추가 하락 '+Math.max(0,error).toFixed(3)+'% · '+date+' 기준 종가 '+worst.base.toFixed(2)+' 대비 · '+point.i+'거래일째 · 만기 성과 제외':
+    latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
  }
  if(kind==='dueNext'){

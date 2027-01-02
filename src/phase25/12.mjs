@@ -1,5 +1,5 @@
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
-import {trendLabel,fallingOutcomes} from './issue-trend.mjs';
+import {trendLabel,fallingOutcomes,reboundText} from './issue-trend.mjs';
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
@@ -231,6 +231,7 @@ export function render(root,market){
   if(falling.n){
    const review=fold(area,'발행 전 20거래일 하락 · 실제 만기 '+falling.n+'건');
    el(review,'p','만기까지 하락한 '+falling.down+'건 중 하락 적중 '+falling.captured+'건');
+   el(review,'p',reboundText(falling.rebound));
    el(review,'p','상승 전망 '+falling.upForecasts+'건 중 실제 하락 '+falling.missed+'건');
    el(review,'small','발행 당시 기준 종가 보존·최초 만기 종가 일치 · 앞선 발행부터 겹치는 구간 제외');
   }

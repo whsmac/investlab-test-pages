@@ -15,6 +15,13 @@ export const archiveWindow={
        "error": 5.4606
       }
      ],
+     "rebound": {
+      "n": 39,
+      "hits": 20,
+      "better": 20,
+      "error": 5.460597777173367,
+      "hold": 5.42713473508746
+     },
      "down": 19,
      "captured": 0
     },
@@ -278,6 +285,13 @@ export const archiveWindow={
        "error": 3.3935
       }
      ],
+     "rebound": {
+      "n": 11,
+      "hits": 8,
+      "better": 6,
+      "error": 3.393545178937278,
+      "hold": 3.3342116848640178
+     },
      "down": 3,
      "captured": 0
     }
@@ -296,6 +310,13 @@ export const archiveWindow={
        "error": 7.374
       }
      ],
+     "rebound": {
+      "n": 13,
+      "hits": 8,
+      "better": 8,
+      "error": 7.374005021086317,
+      "hold": 7.903855855676061
+     },
      "down": 5,
      "captured": 0
     },
@@ -553,6 +574,13 @@ export const archiveWindow={
        "error": 8.2721
       }
      ],
+     "rebound": {
+      "n": 1,
+      "hits": 1,
+      "better": 1,
+      "error": 8.272140830518405,
+      "hold": 10.170980749506942
+     },
      "down": 0,
      "captured": 0
     }
@@ -571,6 +599,13 @@ export const archiveWindow={
        "error": 10.5487
       }
      ],
+     "rebound": {
+      "n": 8,
+      "hits": 5,
+      "better": 5,
+      "error": 10.548680649078346,
+      "hold": 10.534423708731648
+     },
      "down": 3,
      "captured": 0
     },
@@ -722,6 +757,13 @@ export const archiveWindow={
        "error": 9.4803
       }
      ],
+     "rebound": {
+      "n": 1,
+      "hits": 1,
+      "better": 1,
+      "error": 9.480316326875226,
+      "hold": 16.927328587850678
+     },
      "down": 0,
      "captured": 0
     }
@@ -740,6 +782,13 @@ export const archiveWindow={
        "error": 21.0504
       }
      ],
+     "rebound": {
+      "n": 4,
+      "hits": 3,
+      "better": 3,
+      "error": 21.050403596621045,
+      "hold": 21.725153424274815
+     },
      "down": 1,
      "captured": 0
     },
@@ -874,6 +923,9 @@ export const archiveWindow={
     "regime": {
      "h": 240,
      "n": 0,
+     "rebound": {
+      "n": 0
+     },
      "down": 0,
      "captured": 0
     }
@@ -894,6 +946,13 @@ export const archiveWindow={
        "error": 4.2694
       }
      ],
+     "rebound": {
+      "n": 36,
+      "hits": 18,
+      "better": 18,
+      "error": 4.269436033522705,
+      "hold": 4.217780920556545
+     },
      "down": 18,
      "captured": 0
     },
@@ -1157,6 +1216,13 @@ export const archiveWindow={
        "error": 2.9716
       }
      ],
+     "rebound": {
+      "n": 13,
+      "hits": 8,
+      "better": 8,
+      "error": 2.971624347326648,
+      "hold": 3.075281157324448
+     },
      "down": 5,
      "captured": 0
     }
@@ -1175,6 +1241,13 @@ export const archiveWindow={
        "error": 4.0923
       }
      ],
+     "rebound": {
+      "n": 14,
+      "hits": 11,
+      "better": 10,
+      "error": 4.092298771386182,
+      "hold": 4.586336137215379
+     },
      "down": 3,
      "captured": 0
     },
@@ -1432,6 +1505,13 @@ export const archiveWindow={
        "error": 6.7376
       }
      ],
+     "rebound": {
+      "n": 4,
+      "hits": 3,
+      "better": 3,
+      "error": 6.737610697057239,
+      "hold": 7.557215964998207
+     },
      "down": 1,
      "captured": 0
     }
@@ -1450,6 +1530,13 @@ export const archiveWindow={
        "error": 6.0445
       }
      ],
+     "rebound": {
+      "n": 9,
+      "hits": 6,
+      "better": 6,
+      "error": 6.044469493321266,
+      "hold": 6.222871791381483
+     },
      "down": 3,
      "captured": 0
     },
@@ -1601,6 +1688,13 @@ export const archiveWindow={
        "error": 10.2492
       }
      ],
+     "rebound": {
+      "n": 1,
+      "hits": 1,
+      "better": 1,
+      "error": 10.249176617582545,
+      "hold": 14.357528006822717
+     },
      "down": 0,
      "captured": 0
     }
@@ -1619,6 +1713,13 @@ export const archiveWindow={
        "error": 13.3843
       }
      ],
+     "rebound": {
+      "n": 4,
+      "hits": 2,
+      "better": 2,
+      "error": 13.384269190202934,
+      "hold": 12.4828728334414
+     },
      "down": 2,
      "captured": 0
     },
@@ -1753,6 +1854,9 @@ export const archiveWindow={
     "regime": {
      "h": 240,
      "n": 0,
+     "rebound": {
+      "n": 0
+     },
      "down": 0,
      "captured": 0
     }

@@ -1,3 +1,4 @@
+import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
 import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
@@ -72,6 +73,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   const regime=group=>{
    const samples=group.samples.filter(falling);
    return {...commonSample([{...group,samples}],['extended'],h),
+    rebound:reboundStats(samples),
     down:samples.filter(s=>s.actual<s.base).length,
     captured:samples.filter(s=>s.actual<s.base&&s.predicted<s.base).length};
   };

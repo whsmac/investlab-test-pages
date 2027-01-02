@@ -1,3 +1,4 @@
+import {reboundText} from './issue-trend.mjs';
 import {breadthText} from './input-breadth.mjs';
 import {archiveWindow} from '../analysis/archive-window.mjs';
 import {priorityHistory as history} from '../analysis/priority-history.mjs';
@@ -98,6 +99,7 @@ export function priorities(host,market,symbol){
   for(const [name,{regime:r}] of [['이전 2,160거래일',previous],['최근 720거래일',long]]){
    if(!r.n){el(falling,'p',name+' · 해당 표본 없음');continue;}
    el(falling,'strong',name+' · '+r.n+'건');
+   el(falling,'p',reboundText(r.rebound));
    el(falling,'p',r.down?'실제 하락 '+r.down+'건 중 하락 적중 '+r.captured+'건':'실제 하락 없음');
    el(falling,'small','전체 방향 적중 '+r.scores[0].hits+'/'+r.n+' · 오차 '+fmt(r.scores[0].error)+'% · 종가 유지 '+fmt(r.hold)+'%');
   }

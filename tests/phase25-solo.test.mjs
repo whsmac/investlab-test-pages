@@ -829,7 +829,22 @@ test('an upward issue after a trailing fall requires a frozen uninterrupted refe
  assert.equal(issueTrend({...r,trend20:{date:rows[0].date,close:110}}),null);
  assert.equal(trendAnchor(history.filter((v,i)=>i!==5)),undefined);
  const receipt={status:'일치',date:'2026-05-01',close:90};
- assert.deepEqual(fallingOutcomes([r],new Map([[r,receipt]])),{n:1,down:1,captured:0,upForecasts:1,missed:1});
+ const {rebound,...counts}=fallingOutcomes([r],new Map([[r,receipt]]));
+ assert.equal(rebound.better,0);
+ assert.ok(rebound.error>rebound.hold);
+ assert.deepEqual(counts,{n:1,down:1,captured:0,upForecasts:1,missed:1});
  receipt.status='게시값 변경';
  assert.equal(fallingOutcomes([r],new Map([[r,receipt]])).n,0);
+});
+
+test('additional decline uses the frozen issue close only before maturity',()=>{
+ const r={...record,trend20:{date:'2026-02-02',close:120}};
+ const check=(issue,series)=>decide({kind:'reboundDrop',symbol:'NDX',horizon:20,model:'A',threshold:5},
+  {indices:new Map([['NDX',series]])},[],new Date('2026-05-01'),[issue]).hit;
+ const prices=rows.map((v,i)=>i>1?{...v,close:95}:v);
+ assert.equal(check(r,prices.slice(0,3)),true);
+ assert.equal(check(record,prices.slice(0,3)),false);
+ assert.equal(check(r,rows.slice(0,3)),false);
+ assert.equal(check(r,prices),false);
+ assert.equal(check(r,prices.filter((v,i)=>i!==2).slice(0,4)),false);
 });

@@ -30,6 +30,7 @@ export function earlierGpuOffer(asOf){
   archivedComparison:{hold:'이전 주 호가는 후속 보도에서 확인 · 증감 보류'}};
 }
 
+export const cftcWeeklyUrl='https://github.com/dadismad/la-gazzetta-di-kyiv/blob/159b922aad128571d0fa65e856cd897ef3ebeb09/data/cftc_financial_tiff.xls';
 export const cftcCurrentUrl='https://www.cftc.gov/dea/futures/financial_lf.htm';
 export const cftcArchive=Object.freeze({
  date:'2026-12-16',checked:'2026-12-25',

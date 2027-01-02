@@ -22,12 +22,26 @@ export function trendLabel(r){
  if(!v)return '발행 시점 20거래일 종가 기록 대기';
  return r.trend20.date+' → '+r.date+' · Yahoo Finance 보고 종가 기준 20거래일 '+v.change.toFixed(2)+'% · 만기 추정 '+v.forecast.toFixed(2)+'%';
 }
+// Compare the same set of rebound forecasts against holding the issue close.
+export function reboundStats(samples){
+ const up=samples.filter(s=>s.predicted>s.base);
+ if(!up.length)return {n:0};
+ const error=key=>up.reduce((sum,s)=>sum+100*Math.abs(s[key]/s.actual-1),0)/up.length;
+ return {n:up.length,hits:up.filter(s=>s.actual>s.base).length,
+  better:up.filter(s=>Math.abs(s.predicted-s.actual)<Math.abs(s.base-s.actual)).length,
+  error:error('predicted'),hold:error('base')};
+}
+export function reboundText(s){
+ return s.n?'반등 전망 '+s.n+'건 · 실제 상승 '+s.hits+'건 · 종가 유지보다 오차가 작은 경우 '+s.better+'건 · 평균 절대 오차율 '+s.error.toFixed(2)+'% (종가 유지 '+s.hold.toFixed(2)+'%)':'반등 전망 표본 없음';
+}
 export function fallingOutcomes(records,receipts){
+ const samples=[];
  let n=0,down=0,captured=0,upForecasts=0,missed=0,through='';
  for(const r of [...records].sort((a,b)=>a.date.localeCompare(b.date))){
   const v=issueTrend(r),receipt=receipts.get(r);
   if(!v?.falling||receipt?.status!=='일치'||r.date<through)continue;
   through=receipt.date;
+  samples.push({predicted:r.values.at(-1),base:r.values[0],actual:receipt.close});
   n++;
   if(v.up)upForecasts++;
   if(receipt.close>=r.values[0])continue;
@@ -35,5 +49,5 @@ export function fallingOutcomes(records,receipts){
   if(v.up)missed++;
   if(r.values.at(-1)<r.values[0])captured++;
  }
- return {n,down,captured,upForecasts,missed};
+ return {n,down,captured,upForecasts,missed,rebound:reboundStats(samples)};
 }

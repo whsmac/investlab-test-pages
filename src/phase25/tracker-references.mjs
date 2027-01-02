@@ -7,7 +7,7 @@ import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from 
 import {btcReview} from './btc-daily.mjs';
 import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {verifiedEtfTotals,etfSessions,verifiedEtfReads} from './etf-reconciliation.mjs';
-import {cftcArchive,cftcCurrentUrl,earlierGpuOffer} from './archived-reports.mjs';
+import {cftcWeeklyUrl,cftcArchive,cftcCurrentUrl,earlierGpuOffer} from './archived-reports.mjs';
 import {roundedFlow,clientBreakdown,clientWeekComparison,clientWeekTotal,fundReportPair,fundFlowAt} from './fund-flow-reference.mjs';
 import {indexGap} from './index-sessions.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
@@ -551,6 +551,11 @@ function referenceComparisons(id,asOf){
  if(id==='institutional_buying'){
   const source=cftcArchive.source;
   const current=cftcCurrentUrl;
+  if(asOf>='2026-06-29')reports.push({
+   source:source+' · 연간 파일 보관본',
+   url:cftcWeeklyUrl,
+   detail:'2026-01-06~06-23 주간 보고 25주 · 06-27 보관 · 자산운용사 순포지션/미결제약정 계산값 06-16 → 06-23 ES 38.14% → 50.13% · NQ 20.42% → 23.73% · 최초 공표 시각 미확인 · 현물 매수 환산 및 모델 입력 제외'
+  });
   for(const [date,review,url,note] of [
    ['2026-12-08','2026-12-15',current,'보고 표본 · 5개 분류 매수·매도별 합계와 미결제약정 일치'],
    [cftcArchive.date,cftcArchive.checked,cftcArchive.url,'보고 · 5개 주체'],
