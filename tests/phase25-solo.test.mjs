@@ -2718,3 +2718,42 @@ test('independent paths exclude maturity and short samples retain dated evidence
   }
  }
 });
+
+import {consecutiveStudy} from '../src/analysis/consecutive-calendar.mjs';
+test('consecutive maturities include annual slots and use only earlier inputs',()=>{
+ for(const [symbol,series] of Object.entries(consecutiveStudy)){
+  for(const p of series){
+   const annual=commonStudy[symbol].independent.find(v=>v.h===p.h);
+   assert.ok(p.n>=annual.n&&p.n<=p.scheduled);
+   const c=p.comparison;
+   assert.ok(c.n>0&&c.n<=p.n);
+   assert.equal(new Set(c.scores.map(v=>v.id)).size,5);
+   assert.ok(c.scores.every((v,i)=>v.hits<=c.n&&(!i||c.scores[i-1].error<=v.error)));
+   if(c.n===p.n){
+    const v=c.scores.find(x=>x.id==='consensus');
+    assert.deepEqual([v.hits,v.error,c.hold],[p.hits,p.error,p.hold]);
+   }
+   if(p.h===240)for(const k of ['n','hits','up','error','hold'])assert.equal(p[k],annual[k]);
+   for(const {id} of trackerDefinitions){
+    const d=p.direct[id]??0,r=p.reference[id]??0;
+    assert.ok(d+r<=p.n);
+    if(r)assert.ok(p.nearest[id].comparable<p.nearest[id].minimum);
+    for(const x of [p.latest[id],p.nearest[id]].filter(Boolean))
+     assert.ok(x.source&&x.date<=x.asOf&&(!x.published||x.published<=x.asOf)&&x.asOf<p.asOf);
+   }
+  }
+ }
+});
+test('observed close check excludes maturity and does not fabricate legacy differences',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=(a,b)=>settleIssues(store,[record],new Map([['NDX',rows.map((v,i)=>({...v,close:i===4?a:i===21?b:100}))]]),new Date('2026-06-01'))[0];
+ const first=run(95,100);
+ assert.equal(run(95,110).observedChanged,false);
+ const edit=run(96,110);
+ assert.equal(edit.observedChanged,true);
+ assert.deepEqual(edit.interim,first.interim);
+ const [key,value]=[...m][0],old=JSON.parse(value);
+ delete Object.values(old)[0].interim.observedCheck;
+ m.set(key,JSON.stringify(old));
+ assert.equal(run(95,110).changedInterim,null);
+});

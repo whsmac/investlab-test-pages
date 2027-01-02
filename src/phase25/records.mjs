@@ -489,11 +489,12 @@ function interimErrors(r,points){
   hold+=100*Math.abs(r.values[0]/v.close-1);
   if(Math.abs(v.error)>Math.abs(worst.error))worst=v;
  }
- return {n:path.length,...baselinePath(r.values[0],path),
+ return {n:path.length,observedCheck:pathCheck(path.map(v=>[v.date,v.close])),...baselinePath(r.values[0],path),
   error:total/path.length,hold:hold/path.length,
   date:worst.date,close:worst.close,predicted:worst.predicted};
 }
 function validInterim(r,v){
+ if(v?.observedCheck!==undefined&&(!Number.isInteger(v.observedCheck)||v.observedCheck<0||v.observedCheck>0xffffffff))return false;
  if(v&&v.belowDays!==undefined){
   if(!Number.isInteger(v.belowDays)||v.belowDays<0||v.belowDays>r.horizon-1||
      (v.belowDays===0?v.firstBelow!==null:!validDay(v.firstBelow)))return false;
@@ -577,7 +578,8 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const interim=validInterim(r,frozen.interim)?frozen.interim:null;
   const current=interim&&interimErrors(r,points);
   const changedInterim=current&&Object.keys(current).some(k=>Object.hasOwn(interim,k)&&current[k]!==interim[k])?current:null;
-  list.push({record:r,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  const observedChanged=interim?.observedCheck!==undefined&&!!current&&current.observedCheck!==interim.observedCheck;
+  list.push({record:r,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));

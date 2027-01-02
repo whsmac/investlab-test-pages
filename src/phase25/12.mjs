@@ -454,6 +454,7 @@ export function render(root,market){
      el(detail,'small','현재 보고 종가로 재대조한 첫 하회 · '+(r.changedInterim.firstBelow??'없음'));
     el(detail,'small','최초 만기 대조 · 만기 전 '+path.n+'거래일 평균 절대 오차율 '+path.error.toFixed(3)+'% / 종가 유지 '+path.hold.toFixed(3)+'%');
     el(detail,'small','최대 오차일 '+path.date+' · 발행 전망 '+fmt(path.predicted)+' / Yahoo Finance 보고 종가 '+fmt(path.close)+' · '+Math.abs(100*(path.predicted/path.close-1)).toFixed(3)+'%');
+    if(r.observedChanged)el(detail,'small','최초 대조 이후 중간 보고 종가 경로 변경 · 만기 종가는 별도 대조');
     if(r.changedInterim)el(detail,'small','중간 경로 대조값 변경 · 현재 평균 오차 '+r.changedInterim.error.toFixed(3)+'% · 최대 오차일 '+r.changedInterim.date+' · 최초 기록 유지');
    }
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');

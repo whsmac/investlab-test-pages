@@ -1,3 +1,5 @@
+import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
+import {commonSample} from './phase25-common-sample.mjs';
 import {baselinePath} from '../src/phase25/leader-dip.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {minimumCases} from '../src/analysis/forecast-periods.mjs';
@@ -9,15 +11,18 @@ const ids=new Set(trackerDefinitions.map(v=>v.id));
 
 // One common end every 240 sessions. Reconstruct each forecast from its
 // own prefix. Only complete sets enter the comparison, even for short terms.
-export function commonCalendar(rows,symbol,replay,span=5760){
- if(!['NDX','SPX'].includes(symbol)||span%240||span<=0||rows.length<=span)throw Error('공통 만기 구간 확인');
+export function commonCalendar(rows,symbol,replay,span=5760,interval=null){
+ const stride=interval??240;
+ if(!terms.includes(stride))throw Error('평가 간격 확인');
+ const horizons=interval?[stride]:terms;
+ if(!['NDX','SPX'].includes(symbol)||span%stride||span<=0||rows.length<=span)throw Error('공통 만기 구간 확인');
  const tail=rows.slice(-span-1);
  if(tail.some((v,i)=>!validDay(v.date)||!price(v.close)||(i&&tail[i-1].date>=v.date)))throw Error('종가 순서 확인');
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const windows=[],skipped=[],available=[];
- for(let end=rows.length-1-span+240;end<rows.length;end+=240){
+ for(let end=rows.length-1-span+stride;end<rows.length;end+=stride){
   const missing=[];
-  const points=terms.map(h=>{
+  const points=horizons.map(h=>{
    const origin=end-h,{date,close:base}=rows[origin];
    const r=replay(rows.slice(0,origin+1),h);
    if(r.predicted==null){
@@ -68,7 +73,31 @@ export function commonCalendar(rows,symbol,replay,span=5760){
   const n=cases.length;
   return {h,n,hits,up,falls,fallHits,error:n?+(error/n).toFixed(4):null,hold:n?+(hold/n).toFixed(4):null,direct,reference,latest,nearest,cases};
  };
- const periods=terms.map((h,j)=>summarize(h,j,windows));
+ const periods=horizons.map((h,j)=>summarize(h,j,windows));
+ if(interval){
+  const {cases,...result}=periods[0];
+  const ids=['risk','path','trend','wave','consensus'];
+  const series=ids.map(id=>({id,horizon:stride,samples:[]}));
+  for(const [i,{points:[point],date,close}] of available.entries()){
+   if(!point)continue;
+   const history=rows.slice(0,rows.length-span+i*stride);
+   if(history.at(-1).date!==point.date)throw Error('모의 시작일 확인');
+   for(const row of series){
+    let predicted=point.predicted;
+    if(row.id!=='consensus'){
+     const f=forecast(history,row.id,new Map(),true,stride);
+     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==stride))throw Error('모의 구간 중복');
+     if(f.estimates.length!==stride)continue;
+     predicted=f.estimates.at(-1).close;
+    }
+    row.samples.push({asOf:point.date,date,actual:close,base:point.base,predicted});
+   }
+  }
+  const comparison=commonSample(series,ids,stride);
+  comparison.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits);
+  return {...result,comparison,scheduled:span/stride,from:tail[0].date,asOf:tail.at(-1).date,
+   first:cases[0]?.from,last:cases.at(-1)?.date};
+ }
  // A missing shorter forecast must not invalidate an independently issued year.
  const independent=terms.map((h,j)=>{
   const {n,hits,up,falls,fallHits,error,hold,direct,reference,cases}=summarize(h,j,available.filter(v=>v.points[j]));

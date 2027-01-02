@@ -1,5 +1,6 @@
 import {shiftedStudy} from '../analysis/shifted-calendar.mjs';
 import {archiveRequirement} from './model-roles.mjs';
+import {consecutiveStudy} from '../analysis/consecutive-calendar.mjs';
 import {commonStudy} from '../analysis/common-calendar.mjs';
 import {showOutlook} from './archive-outlook.mjs';
 import {fixedStudy} from '../analysis/fixed-study.mjs';
@@ -118,6 +119,41 @@ function showShifted(panel,study){
  }
 }
 
+function showConsecutive(panel,symbol,asOf){
+ const series=consecutiveStudy[symbol];
+ if(!series?.every(p=>p.asOf===asOf))return;
+ const detail=fold(panel,'기간별 연속 만기 · 겹치지 않는 구간 모의평가');
+ el(detail,'small',asOf+'부터 각 기간만큼 거슬러 평가 · 연 1회 표본 포함 · 기간 간 합산 및 실제 성과 반영 제외');
+ for(const p of series){
+  const term=fold(detail,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
+  el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
+  el(term,'small',p.first+' ~ '+p.last+' · 산출 보류 '+(p.scheduled-p.n)+'건 · 1.5 및 보관 지수 보고 종가');
+  const c=p.comparison;
+  if(c?.n){
+   const rank=fold(term,'5개 후보 공통 만기 '+c.n+'건 · 오차 순위');
+   el(rank,'small','평균 절대 오차율이 낮은 순 · 동률은 방향 적중 수 우선 · 공통 만기 종가 유지 '+c.hold+'% · 기본 모델 자동 변경 없음');
+   for(const v of c.scores){
+    const place=c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits)+1;
+    el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건');
+   }
+  }
+  const roles=fold(term,'지표별 사용 횟수 · 누적 직접 '+Object.keys(p.direct).length+'종');
+  roles.ontoggle=()=>{
+   if(!roles.open||roles.childElementCount>1)return;
+   for(const {id,label} of trackerDefinitions){
+    const d=p.direct[id]??0,r=p.reference[id]??0;
+    el(roles,'p',label+' · 직접 '+d+' · 참고 '+r+' · 보류 '+(p.n-d-r));
+    const x=p.latest[id],y=p.nearest[id];
+    const describe=v=>v.asOf+' 기준 · '+v.source+' · '+v.date+' 관측'+(v.published?' · '+v.published+' 사용 기준':'')+' · '+(v.estimated?'추정':'보고');
+    if(x)el(roles,'small','최근 직접 · '+describe(x));
+    else if(d)el(roles,'small','지수 기준가 · '+p.asOf+'까지 보관 종가 사용');
+    if(y)el(roles,'small','참고 · 비교 '+y.comparable+'건 / 필요 '+y.minimum+'건 · '+describe(y));
+    if(d+r<p.n)el(roles,'small','보류 · 당시 비교 가능한 관측 쌍 없음'+(!d&&!r?' · '+archiveRequirement(id):''));
+   }
+  };
+ }
+}
+
 function showIndependent(panel,study){
  const detail=fold(panel,'기간별 독립 평가 · 다른 기간의 누락과 무관하게 집계');
  el(detail,'small','240거래일 간격의 같은 만기 일정에서 해당 기간 전망만 있으면 평가합니다. 공통 표본을 포함하므로 두 결과를 합산하지 않습니다.');
@@ -175,6 +211,7 @@ function showCalendar(host,study,symbol){
  el(panel,'small','같은 만기를 네 번 합산하지 않음 · 기간별 기준 종가가 다름 · 실제 발행과 순위에 미반영');
  el(panel,'small','S&P 500 선행 P/E는 주간 비교 사례가 부족하면 한 달을 건너뛴 월별 추정으로 다시 비교합니다. 한 전망에 서로 다른 출처나 주기를 섞지 않습니다.');
  showIndependent(panel,study);
+ showConsecutive(panel,symbol,study.asOf);
  showAnnual(panel,study.annual);
  if(shiftedStudy[symbol]?.every(p=>p.runs[0].asOf===study.asOf))showShifted(panel,shiftedStudy[symbol]);
  const skipped=fold(panel,'네 기간 공통 평가 제외 '+study.skipped.length+'건 · 기간별 사유');
