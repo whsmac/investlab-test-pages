@@ -13,7 +13,7 @@ import {behindBoth,benchmarkText,issuedRank,rankLabel,leaderResult} from './peri
 import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
-import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
+import {pathConflicts,pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {dipObservations,dipOutcomes,reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
 import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
@@ -71,6 +71,7 @@ export function render(root,market){
   const focus=sessionStorage.getItem('phase25.maturityFocus');
   sessionStorage.removeItem('phase25.maturityFocus');
   const list=settleIssues(localStorage,all,market.indices);
+  const conflictsByPath=pathConflicts(list);
   for(const v of list)firstReceipts.set(v.record,v);
   const settled=firstReceipts;
   const openIssues=all.filter(r=>!settled.has(r));
@@ -418,7 +419,7 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
-   if((focus==='interim'&&r.changedInterim)||(focus==='pathPending'&&r.interimPending)){
+   if((focus==='pathConflict'&&conflictsByPath.affected.has(r))||(focus==='interim'&&r.changedInterim)||(focus==='pathPending'&&r.interimPending)){
     detail.open=true;
     if(!receipts.open)requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
     receipts.open=true;
@@ -454,6 +455,7 @@ export function render(root,market){
      el(detail,'small','현재 보고 종가로 재대조한 첫 하회 · '+(r.changedInterim.firstBelow??'없음'));
     el(detail,'small','최초 만기 대조 · 만기 전 '+path.n+'거래일 평균 절대 오차율 '+path.error.toFixed(3)+'% / 종가 유지 '+path.hold.toFixed(3)+'%');
     el(detail,'small','최대 오차일 '+path.date+' · 발행 전망 '+fmt(path.predicted)+' / Yahoo Finance 보고 종가 '+fmt(path.close)+' · '+Math.abs(100*(path.predicted/path.close-1)).toFixed(3)+'%');
+    if(conflictsByPath.affected.has(r))el(detail,'small','동일 지수·기준일·만기의 최초 중간 종가 기록 불일치 · 모델 간 경로 비교 보류 · 최초 확인 '+r.checked);
     if(r.interimPending)el(detail,'small','중간 경로 재대조 보류 · 발행 기준가와 만기까지의 연속 종가 확인 필요 · 최초 대조 유지');
     if(r.observedChanged)el(detail,'small','최초 대조 이후 중간 보고 종가 경로 변경 · 만기 종가는 별도 대조');
     if(r.changedInterim)el(detail,'small','중간 경로 대조값 변경 · 현재 평균 오차 '+r.changedInterim.error.toFixed(3)+'% · 최대 오차일 '+r.changedInterim.date+' · 최초 기록 유지');

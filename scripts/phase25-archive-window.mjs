@@ -4,7 +4,7 @@ import {fixedHistory,originCheck} from './phase25-fixed-history.mjs';
 import {weightAudit} from './phase25-weight-audit.mjs';
 import {startMonths} from './phase25-start-months.mjs';
 import {extendIndices} from './phase25-early-index.mjs';
-import {factorStudy} from './phase25-factor-archive.mjs';
+import {factorStudy,factorArchiveInputs} from './phase25-factor-archive.mjs';
 import {dailyInputs,restoredMaturities,matureInputs} from './phase25-daily-inputs.mjs';
 import {archiveLeaders} from './phase25-archive-leaders.mjs';
 import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
@@ -100,6 +100,7 @@ const fixed=process.argv[4]==='--fixed';
 const outlook=process.argv[4]==='--outlook';
 const rotate=process.argv[4]==='--shifted-calendars';
 const consecutive=process.argv[4]==="--consecutive";
+const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
 const calendar=consecutive||rotate||process.argv[4]==='--common-calendar';
 const early=calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
@@ -142,7 +143,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(calendar){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
-  report[symbol]=consecutive?horizons.map(h=>commonCalendar(full,symbol,run,Math.floor((full.length-1)/h)*h,h)):rotate?shiftedCalendars(full,symbol,run):commonCalendar(full,symbol,run,Math.floor((full.length-1)/240)*240);
+  report[symbol]=consecutive?horizons.map(h=>commonCalendar(full,symbol,run,Math.floor((full.length-1)/h)*h,h,factorData)):rotate?shiftedCalendars(full,symbol,run):commonCalendar(full,symbol,run,Math.floor((full.length-1)/240)*240);
   continue;
  }
  if(offsets){

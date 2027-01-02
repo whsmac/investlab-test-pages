@@ -12,7 +12,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {pathToFileURL} from 'node:url';
 import {compareNine,fallShare} from './phase25-nine.mjs';
 
-export function factorStudy({items,histories,extended},dir,replays,shifted=false,prior=false,blocks=false){
+export function factorArchiveInputs({items,extended},dir,replays){
 const data=new Map(items);
 function read(name,skip=0,column=1){
  const rows=readFileSync(dir+'/'+name+'.csv','utf8').trim().split(/\r?\n/).slice(skip).map(line=>{
@@ -49,6 +49,11 @@ const past=read('gold281/wenjianma',1).filter(r=>r.date<boundary).map(r=>{
 // The two editions disagree at the boundary. factorVector rejects mixed sources.
 data.set('gold',{...gold,rows:past.concat(gold.rows.map(r=>({...r,source:'1.5 GC=F'})))});
 const report={boundary,from:past[0].date,through:past.at(-1).date,accepted:past.length-excluded,excluded};
+return {data,report};
+}
+
+export function factorStudy({items,histories,extended},dir,replays,shifted=false,prior=false,blocks=false){
+const {data,report}=factorArchiveInputs({items,extended},dir,replays);
 for(const [symbol,{prefix,rows,recent}] of histories){
  const entire=prefix.concat(rows);
  const ids=Object.keys(factors);

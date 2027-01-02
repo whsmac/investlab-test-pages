@@ -409,5 +409,301 @@ export const ppiEditions=[
    "reported": 1,
    "saved": 1
   }
+ },
+ {
+  "period": "2024-12",
+  "day": "2025-01-14",
+  "report": "USDL-25-0020",
+  "url": "https://www.bls.gov/news.release/archives/ppi_01142025.htm",
+  "calendarMatch": false,
+  "reported": 3.3,
+  "saved": 3.5,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2025-01",
+  "day": "2025-02-13",
+  "report": "USDL-25-0176",
+  "url": "https://www.bls.gov/news.release/archives/ppi_02132025.htm",
+  "calendarMatch": true,
+  "reported": 3.5,
+  "saved": 3.8,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2025-02",
+  "day": "2025-03-13",
+  "report": "USDL-25-0334",
+  "url": "https://www.bls.gov/news.release/archives/ppi_03132025.htm",
+  "calendarMatch": true,
+  "reported": 3.2,
+  "saved": 3.4,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2025-03",
+  "day": "2025-04-11",
+  "report": "USDL-25-0461",
+  "url": "https://www.bls.gov/news.release/archives/ppi_04112025.htm",
+  "calendarMatch": true,
+  "reported": 2.7,
+  "saved": 3.2,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2025-04",
+  "day": "2025-05-15",
+  "report": "USDL-25-0788",
+  "url": "https://www.bls.gov/news.release/archives/ppi_05152025.htm",
+  "calendarMatch": true,
+  "reported": 2.4,
+  "saved": 2.4,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2025-05",
+  "day": "2025-06-12",
+  "report": "USDL-25-0957",
+  "url": "https://www.bls.gov/news.release/archives/ppi_06122025.htm",
+  "calendarMatch": true,
+  "reported": 2.6,
+  "saved": 2.7,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2025-06",
+  "day": "2025-07-16",
+  "report": "USDL-25-1150",
+  "url": "https://www.bls.gov/news.release/archives/ppi_07162025.htm",
+  "calendarMatch": true,
+  "reported": 2.3,
+  "saved": 2.4,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2025-07",
+  "day": "2025-08-14",
+  "report": "USDL-25-1267",
+  "url": "https://www.bls.gov/news.release/archives/ppi_08142025.htm",
+  "calendarMatch": true,
+  "reported": 3.3,
+  "saved": 3.2,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2025-08",
+  "day": "2025-09-10",
+  "report": "USDL-25-1355",
+  "url": "https://www.bls.gov/news.release/archives/ppi_09102025.htm",
+  "calendarMatch": false,
+  "reported": 2.6,
+  "saved": 2.7,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2025-09",
+  "day": "2025-11-25",
+  "report": "USDL-25-1518",
+  "url": "https://www.bls.gov/news.release/archives/ppi_11252025.htm",
+  "calendarMatch": true,
+  "reported": 2.7,
+  "saved": 3,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2025-11",
+  "day": "2026-01-14",
+  "report": "USDL-26-0044",
+  "url": "https://www.bls.gov/news.release/archives/ppi_01142026.htm",
+  "calendarMatch": true,
+  "reported": 3,
+  "saved": 3.1,
+  "direction": null
+ },
+ {
+  "period": "2025-12",
+  "day": "2026-01-30",
+  "report": "USDL-26-0121",
+  "url": "https://www.bls.gov/news.release/archives/ppi_01302026.htm",
+  "calendarMatch": true,
+  "reported": 3,
+  "saved": 3.1,
+  "direction": {
+   "reported": 0,
+   "saved": 0
+  }
+ },
+ {
+  "period": "2026-01",
+  "day": "2026-02-27",
+  "report": "USDL-26-0289",
+  "url": "https://www.bls.gov/news.release/archives/ppi_02272026.htm",
+  "calendarMatch": true,
+  "reported": 2.9,
+  "saved": 3.1,
+  "direction": {
+   "reported": -1,
+   "saved": 0
+  }
+ },
+ {
+  "period": "2026-02",
+  "day": "2026-03-18",
+  "report": "USDL-26-0503",
+  "url": "https://www.bls.gov/news.release/archives/ppi_03182026.htm",
+  "calendarMatch": false,
+  "reported": 3.4,
+  "saved": 3.4,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-03",
+  "day": "2026-04-14",
+  "report": "USDL-26-0619",
+  "url": "https://www.bls.gov/news.release/archives/ppi_04142026.htm",
+  "calendarMatch": true,
+  "reported": 4,
+  "saved": 4.3,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-04",
+  "day": "2026-05-13",
+  "report": "USDL-26-0723",
+  "url": "https://www.bls.gov/news.release/archives/ppi_05132026.htm",
+  "calendarMatch": true,
+  "reported": 6,
+  "saved": 5.7,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-05",
+  "day": "2026-06-11",
+  "report": "USDL-26-0826",
+  "url": "https://www.bls.gov/news.release/archives/ppi_06112026.htm",
+  "calendarMatch": true,
+  "reported": 6.5,
+  "saved": 5.9,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-06",
+  "day": "2026-07-15",
+  "reported": 5.5,
+  "source": "https://github.com/Supwils/swil-news/blob/165d51e126eebed4ccbb17fb3ad9c888ed618499/NEWS/general/en/2026-07-15_general-digest.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_07152026.htm",
+  "calendarMatch": true,
+  "saved": 5.6,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2026-07",
+  "day": "2026-08-13",
+  "reported": 4.7,
+  "source": "https://github.com/shenyaoqiang45/harness-Au/blob/2c15a9fe5ba81bff4db2d755a80f7a5f53648c8b/docs/events/checklist.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_08132026.htm",
+  "calendarMatch": true,
+  "saved": 4.9,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
+ },
+ {
+  "period": "2026-08",
+  "day": "2026-09-10",
+  "reported": 5.4,
+  "source": "https://github.com/shenyaoqiang45/harness-Au/blob/2c15a9fe5ba81bff4db2d755a80f7a5f53648c8b/docs/events/checklist.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_09102026.htm",
+  "calendarMatch": true,
+  "saved": 5.5,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-09",
+  "day": "2026-10-15",
+  "reported": 6.3,
+  "source": "https://github.com/usdimpact/usd-impact-site/blob/623f942ec73a3494988dd7d47b700fca305afa3e/apps/web/src/content/news/2026-10-15.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_10152026.htm",
+  "calendarMatch": true,
+  "saved": 6.3,
+  "direction": {
+   "reported": 1,
+   "saved": 1
+  }
+ },
+ {
+  "period": "2026-10",
+  "day": "2026-11-13",
+  "reported": 6.5,
+  "source": "https://github.com/ConfinedLlama/cash_cow/blob/afcbd549209b221585b94d1ef1b07a1330078a9e/reports/daily/2026-11-14.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_11132026.htm",
+  "calendarMatch": true,
+  "saved": 6.3,
+  "direction": {
+   "reported": 1,
+   "saved": 0
+  }
+ },
+ {
+  "period": "2026-11",
+  "day": "2026-12-15",
+  "reported": 5.7,
+  "source": "https://github.com/ConfinedLlama/cash_cow/blob/afcbd549209b221585b94d1ef1b07a1330078a9e/reports/research/2026-12-16-event-review.md",
+  "url": "https://www.bls.gov/news.release/archives/ppi_12152026.htm",
+  "calendarMatch": true,
+  "saved": 5.7,
+  "direction": {
+   "reported": -1,
+   "saved": -1
+  }
  }
 ];

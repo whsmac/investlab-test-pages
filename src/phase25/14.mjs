@@ -1,3 +1,4 @@
+import {pathConflicts} from './maturity-revisions.mjs';
 import {annualNoticeText,pendingAnnual,sameEndForecasts} from './common-maturity.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
@@ -214,6 +215,12 @@ export function render(root,market){
    link.href='#12';
    link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','calendar');
    el(list,'small',[...new Set(blocked.map(g=>g.held))].join(' / '));
+  }
+  const pathGroups=pathConflicts(settlements);
+  if(pathGroups.count){
+   const link=el(list,'a','같은 기간 최초 중간 종가 기록 불일치 '+pathGroups.count+'묶음 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','pathConflict');
   }
   const pendingPaths=settlements.filter(r=>r.interimPending);
   if(pendingPaths.length){

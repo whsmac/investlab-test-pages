@@ -1,3 +1,4 @@
+import {factors,factorVector} from '../src/analysis/forecast-periods.mjs';
 import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
 import {commonSample} from './phase25-common-sample.mjs';
 import {baselinePath} from '../src/phase25/leader-dip.mjs';
@@ -11,7 +12,7 @@ const ids=new Set(trackerDefinitions.map(v=>v.id));
 
 // One common end every 240 sessions. Reconstruct each forecast from its
 // own prefix. Only complete sets enter the comparison, even for short terms.
-export function commonCalendar(rows,symbol,replay,span=5760,interval=null){
+export function commonCalendar(rows,symbol,replay,span=5760,interval=null,factorData=null){
  const stride=interval??240;
  if(!terms.includes(stride))throw Error('평가 간격 확인');
  const horizons=interval?[stride]:terms;
@@ -77,7 +78,8 @@ export function commonCalendar(rows,symbol,replay,span=5760,interval=null){
  if(interval){
   const {cases,...result}=periods[0];
   const ids=['risk','path','trend','wave','consensus'];
-  const series=ids.map(id=>({id,horizon:stride,samples:[]}));
+  const candidates=factorData?ids.concat(Object.keys(factors)):ids;
+  const series=candidates.map(id=>({id,horizon:stride,samples:[]}));
   for(const [i,{points:[point],date,close}] of available.entries()){
    if(!point)continue;
    const history=rows.slice(0,rows.length-span+i*stride);
@@ -85,27 +87,49 @@ export function commonCalendar(rows,symbol,replay,span=5760,interval=null){
    for(const row of series){
     let predicted=point.predicted;
     if(row.id!=='consensus'){
-     const f=forecast(history,row.id,new Map(),true,stride);
+     const f=forecast(history,row.id,factors[row.id]?factorData:new Map(),true,stride);
      if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==stride))throw Error('모의 구간 중복');
      if(f.estimates.length!==stride)continue;
+     if(factors[row.id]){
+      const inputs=[];
+      factorVector(factorData,row.id)(f.actual[0].date,point.date,0,(key,a,b)=>{
+       if(a.date>=f.actual[0].date||b.date>=point.date||a.source!==b.source)throw Error('지표 시점 확인');
+       inputs.push(key);
+      });
+      if(inputs.length!==factors[row.id].length)throw Error('지표 입력 누락');
+     }
      predicted=f.estimates.at(-1).close;
     }
     row.samples.push({asOf:point.date,date,actual:close,base:point.base,predicted});
    }
   }
-  const comparison=commonSample(series,ids,stride);
-  comparison.prior=priorErrorReview(series,ids,stride);
-  const origins=series.map(row=>new Set(row.samples.map(v=>v.asOf)));
-  const matched=available.filter(({points:[p]})=>p&&origins.every(set=>set.has(p.date)));
-  if(matched.length!==comparison.n)throw Error('공통 입력 일정 확인');
-  const {direct,reference,up,falls}=summarize(stride,0,matched);
-  Object.assign(comparison,{direct,reference,up,falls});
-  for(const score of comparison.scores??[]){
-   const rows=series.find(row=>row.id===score.id).samples.filter(v=>origins.every(set=>set.has(v.asOf)));
-   score.fallHits=rows.filter(v=>v.actual<v.base&&v.predicted<v.base).length;
+  function compare(ids){
+   const comparison=commonSample(series,ids,stride);
+   comparison.prior=priorErrorReview(series,ids,stride);
+   const origins=series.filter(row=>ids.includes(row.id)).map(row=>new Set(row.samples.map(v=>v.asOf)));
+   const matched=available.filter(({points:[p]})=>p&&origins.every(set=>set.has(p.date)));
+   if(matched.length!==comparison.n)throw Error('공통 입력 일정 확인');
+   const {direct,reference,up,falls}=summarize(stride,0,matched);
+   Object.assign(comparison,{direct,reference,up,falls});
+   for(const score of comparison.scores??[]){
+    const rows=series.find(row=>row.id===score.id).samples.filter(v=>origins.every(set=>set.has(v.asOf)));
+    score.fallHits=rows.filter(v=>v.actual<v.base&&v.predicted<v.base).length;
+   }
+   comparison.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits);
+   comparison.first=matched[0]?.points[0].date;
+   comparison.last=matched.at(-1)?.date;
+   return comparison;
   }
-  comparison.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits);
-  return {...result,comparison,scheduled:span/stride,from:tail[0].date,asOf:tail.at(-1).date,
+  const comparison=compare(ids);
+  const nine=factorData?compare(candidates):undefined;
+  if(nine)for(const row of series){
+   const score=nine.scores?.find(v=>v.id===row.id);
+   if(score){
+    score.available=row.samples.length;
+    if(row.id!=='consensus')score.inputs=[...new Set([index,...(factors[row.id]??[])])];
+   }
+  }
+  return {...result,comparison,nine,scheduled:span/stride,from:tail[0].date,asOf:tail.at(-1).date,
    first:cases[0]?.from,last:cases.at(-1)?.date};
  }
  // A missing shorter forecast must not invalidate an independently issued year.

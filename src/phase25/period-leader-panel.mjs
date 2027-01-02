@@ -124,7 +124,7 @@ function showPpi(panel){
  const comparable=ppiEditions.filter(x=>x.saved!==null);
  const diff=comparable.filter(x=>x.saved!==x.reported);
  const box=fold(panel,'미국 생산자물가 · 발표판 대조 '+comparable.length+'개월 중 '+diff.length+'개월 차이');
- el(box,'small','BLS 최종수요 전체 전년 대비 · 2022~2024년 발표 · correlation-forecast 재게시 보고값과 기존 저장 계열 비교. macro-dashboard의 발표 날짜와 전월 대비 수치도 대조했습니다. 전년 대비 최초 공표값은 독립 검증 전으로 참고만 합니다.');
+ el(box,'small','BLS 최종수요 전체 전년 대비 · 2022년 1월~2026년 12월 발표 · correlation-forecast 및 2026년 하반기 공개 재게시 보고값과 기존 저장 계열 비교. 2024년까지 macro-dashboard의 발표 날짜와 전월 대비 수치를 대조했습니다. 이후에는 proj-price-discovery 공개 달력 또는 저장 발표일과 대조했습니다. 전년 대비 최초 공표값은 독립 검증 전으로 참고만 합니다.');
  el(box,'small','기존 저장 계열은 수정치가 포함될 수 있어 발표 당시 값으로 간주하지 않습니다. 근원 지표는 제외합니다.');
  const pairs=ppiEditions.filter(v=>v.direction);
  const disputed=pairs.filter(v=>v.direction.reported!==v.direction.saved);
@@ -137,7 +137,12 @@ function showPpi(panel){
     const label=x=>['하락','보합','상승'][x+1];
     el(row,'small','전월 대비 상승률 변화 · 발표판 '+label(v.direction.reported)+' / 저장 '+label(v.direction.saved));
    }
-   const link=el(row,'a','BLS '+v.day+' '+v.report);
+   if(v.calendarMatch!==undefined)el(row,'small',v.calendarMatch?'공개 달력·저장 발표일 일치':'저장 발표일만 일치 · 별도 달력 미확인');
+   if(v.source){
+    const ref=el(row,'a','재게시 출처 ↗ ');
+    ref.href=v.source;ref.target='_blank';ref.rel='noopener noreferrer';
+   }
+   const link=el(row,'a','BLS '+v.day+(v.report?' '+v.report:''));
    link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
   }
  };
@@ -154,13 +159,21 @@ function showConsecutive(panel,symbol,asOf){
   el(term,'p','항상 상승 '+p.up+'건 · 유지 오차 '+p.hold+'% · 하락 적중 '+p.fallHits+'/'+p.falls+'건');
   el(term,'small',p.first+' ~ '+p.last+' · 산출 보류 '+(p.scheduled-p.n)+'건 · 1.5 및 보관 지수 보고 종가');
   const c=p.comparison;
-  if(c?.n){
-   const rank=fold(term,'5개 후보 공통 만기 '+c.n+'건 · 오차 순위');
+  for(const comparison of [p.nine,c]){
+   if(comparison?.n)showRanking(term,comparison,p.n);
+  }
+  function showRanking(term,c,total){
+   const rank=fold(term,c.scores.length+'개 후보 공통 만기 '+c.n+'건 · 오차 순위');
+   el(rank,'small',c.first+' ~ '+c.last+' · v3 산출 '+total+'건 중 전 후보가 산출된 경우만 비교 · 표본 간 합산 제외');
    el(rank,'small','평균 절대 오차율이 낮은 순 · 동률은 방향 적중 수 우선 · 공통 만기 종가 유지 '+c.hold+'% · 기본 모델 자동 변경 없음');
    el(rank,'small','같은 만기에서 항상 상승 적중 '+c.up+'건 · 하락 '+c.falls+'건');
    for(const v of c.scores){
     const place=c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits)+1;
     el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건 · 하락 적중 '+v.fallHits+'/'+c.falls+'건');
+    if(v.available!=null){
+     const labels=v.inputs?.map(id=>id==='gold'?'금 선물(47종 외 보조 입력)':trackerDefinitions.find(d=>d.id===id).label).join(' · ');
+     el(rank,'small','v3 산출일 중 '+v.available+'건 산출 · '+(labels?'직접 입력 '+labels:'직접 입력은 아래 지표별 사용 횟수 참고'));
+    }
    }
    const a=c.prior;
    if(a?.n){
@@ -176,9 +189,10 @@ function showConsecutive(panel,symbol,asOf){
    for(const {id,label} of trackerDefinitions){
     const d=p.direct[id]??0,r=p.reference[id]??0;
     el(roles,'p',label+' · 직접 '+d+' · 참고 '+r+' · 보류 '+(p.n-d-r));
-    if(c?.n){
-     const used=c.direct[id]??0,ref=c.reference[id]??0;
-     el(roles,'small','5개 후보 공통 만기 중 v3 · 직접 '+used+' · 참고 '+ref+' · 보류 '+(c.n-used-ref));
+    for(const group of [p.nine,c]){
+     if(!group?.n)continue;
+     const used=group.direct[id]??0,ref=group.reference[id]??0;
+     el(roles,'small',group.scores.length+'개 후보 공통 만기 중 v3 · 직접 '+used+' · 참고 '+ref+' · 보류 '+(group.n-used-ref));
     }
     const x=p.latest[id],y=p.nearest[id];
     const describe=v=>v.asOf+' 기준 · '+v.source+' · '+v.date+' 관측'+(v.published?' · '+v.published+' 사용 기준':'')+' · '+(v.estimated?'추정':'보고');

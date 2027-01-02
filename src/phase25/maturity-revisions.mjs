@@ -46,3 +46,25 @@ export function pairedVerdicts(list,now){
  const after=maturitySummary(current);
  return maturitySummary(first).map((before,i)=>({before,after:after[i]})).filter(v=>v.before.changes);
 }
+
+// Compare the observed series only. Forecast prices differ by design.
+// Older receipts without a checksum cannot establish either agreement or conflict.
+export function pathConflicts(receipts){
+ const groups=new Map();
+ for(const r of receipts){
+  const check=r.interim?.observedCheck;
+  if(!Number.isInteger(check)||check<0||check>0xffffffff)continue;
+  const {symbol,date,horizon}=r.record;
+  const key=[symbol,date,horizon,r.date].join('|');
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ const affected=new Set();
+ let count=0;
+ for(const group of groups.values()){
+  if(new Set(group.map(r=>r.interim.observedCheck)).size<2)continue;
+  count++;
+  for(const r of group)affected.add(r);
+ }
+ return {count,affected};
+}

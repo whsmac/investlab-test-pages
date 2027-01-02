@@ -618,7 +618,231 @@ export const consecutiveStudy={
      "srf": 21
     },
     "up": 264,
-    "falls": 150
+    "falls": 150,
+    "first": "1992-09-01",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 20,
+    "n": 275,
+    "hold": 3.7806,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 166,
+      "error": 3.73,
+      "fallHits": 17,
+      "available": 416,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 163,
+      "error": 3.767,
+      "fallHits": 10,
+      "available": 432
+     },
+     {
+      "id": "trend",
+      "hits": 172,
+      "error": 3.7792,
+      "fallHits": 14,
+      "available": 426,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 157,
+      "error": 3.8229,
+      "fallHits": 26,
+      "available": 282,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 166,
+      "error": 3.8498,
+      "fallHits": 8,
+      "available": 422,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 164,
+      "error": 3.8609,
+      "fallHits": 9,
+      "available": 432,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 161,
+      "error": 3.9958,
+      "fallHits": 28,
+      "available": 289,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "sp500"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 141,
+      "error": 4.0273,
+      "fallHits": 26,
+      "available": 281,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 152,
+      "error": 4.066,
+      "fallHits": 22,
+      "available": 290,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "sp500"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 20,
+     "first": "2004-05-03",
+     "last": "2026-12-29",
+     "n": 270,
+     "tied": 0,
+     "hits": 160,
+     "up": 176,
+     "falls": 94,
+     "fallHits": 17,
+     "error": 3.7858,
+     "hold": 3.8035,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 261
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 2
+      },
+      {
+       "id": "wave",
+       "n": 0
+      },
+      {
+       "id": "consensus",
+       "n": 7
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "nasdaq100": 275,
+     "us2y": 274,
+     "us10y": 275,
+     "usdkrw": 273,
+     "sp500": 275,
+     "dow": 275,
+     "sox": 275,
+     "vix": 275,
+     "cpi_headline": 100,
+     "cpi_core": 100,
+     "nasdaq": 264,
+     "hy_spread": 211,
+     "margin_debt": 209,
+     "m2": 186,
+     "wti": 188,
+     "nasdaq100_futures": 183,
+     "pce_headline": 172,
+     "pce_core": 172,
+     "nasdaq100_forward_pe": 137,
+     "fed_treasuries": 98,
+     "bank_reserves": 98,
+     "tga": 98,
+     "fed_assets": 95,
+     "sp500_forward_pe": 78,
+     "btc": 72
+    },
+    "reference": {
+     "margin_debt": 66,
+     "wti": 87,
+     "hy_spread": 64,
+     "nasdaq100_futures": 87,
+     "pce_headline": 87,
+     "pce_core": 87,
+     "m2": 85,
+     "cpi_headline": 49,
+     "cpi_core": 49,
+     "nasdaq100_forward_pe": 116,
+     "fed_assets": 138,
+     "bank_reserves": 138,
+     "tga": 138,
+     "fed_treasuries": 138,
+     "sp500_forward_pe": 126,
+     "btc": 126,
+     "cdx_ig": 52,
+     "fed_target_range": 50,
+     "ppi_headline": 99,
+     "ppi_core": 99,
+     "fear_greed": 105,
+     "sofr": 102,
+     "cdx_hy": 20,
+     "nand_price": 49,
+     "cnn_fear_greed": 53,
+     "institutional_buying": 37,
+     "btc_etf": 36,
+     "dram_price": 31,
+     "srf": 20
+    },
+    "up": 180,
+    "falls": 95,
+    "first": "2003-09-12",
+    "last": "2026-12-29"
    },
    "scheduled": 465,
    "from": "1990-01-23",
@@ -1254,7 +1478,231 @@ export const consecutiveStudy={
      "srf": 7
     },
     "up": 96,
-    "falls": 36
+    "falls": 36,
+    "first": "1994-05-02",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 60,
+    "n": 95,
+    "hold": 6.9472,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 69,
+      "error": 6.4232,
+      "fallHits": 0,
+      "available": 134,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "trend",
+      "hits": 70,
+      "error": 6.4381,
+      "fallHits": 1,
+      "available": 134,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 67,
+      "error": 6.4637,
+      "fallHits": 0,
+      "available": 137
+     },
+     {
+      "id": "wave",
+      "hits": 68,
+      "error": 6.4837,
+      "fallHits": 0,
+      "available": 134,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 67,
+      "error": 6.5608,
+      "fallHits": 0,
+      "available": 137,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 61,
+      "error": 6.7217,
+      "fallHits": 6,
+      "available": 97,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "sp500"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 63,
+      "error": 6.8052,
+      "fallHits": 6,
+      "available": 96,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 57,
+      "error": 6.8969,
+      "fallHits": 6,
+      "available": 95,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 64,
+      "error": 6.9641,
+      "fallHits": 3,
+      "available": 99,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "sp500"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 60,
+     "first": "2005-01-19",
+     "last": "2026-12-29",
+     "n": 90,
+     "tied": 0,
+     "hits": 65,
+     "up": 67,
+     "falls": 23,
+     "fallHits": 0,
+     "error": 6.7455,
+     "hold": 7.1515,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 15
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 37
+      },
+      {
+       "id": "wave",
+       "n": 5
+      },
+      {
+       "id": "consensus",
+       "n": 33
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "nasdaq100": 95,
+     "us2y": 94,
+     "us10y": 95,
+     "usdkrw": 94,
+     "sp500": 95,
+     "dow": 95,
+     "sox": 95,
+     "vix": 95,
+     "hy_spread": 82,
+     "cpi_headline": 41,
+     "cpi_core": 41,
+     "nasdaq": 90,
+     "margin_debt": 77,
+     "m2": 64,
+     "wti": 63,
+     "pce_headline": 57,
+     "pce_core": 57,
+     "nasdaq100_futures": 61,
+     "nasdaq100_forward_pe": 42,
+     "fed_treasuries": 31,
+     "bank_reserves": 31,
+     "tga": 31,
+     "fed_assets": 27,
+     "sp500_forward_pe": 17,
+     "btc": 16
+    },
+    "reference": {
+     "margin_debt": 18,
+     "wti": 32,
+     "hy_spread": 13,
+     "nasdaq100_futures": 31,
+     "pce_headline": 33,
+     "pce_core": 33,
+     "m2": 30,
+     "nasdaq100_forward_pe": 45,
+     "fed_assets": 52,
+     "bank_reserves": 50,
+     "tga": 50,
+     "fed_treasuries": 50,
+     "sp500_forward_pe": 52,
+     "btc": 51,
+     "cpi_headline": 14,
+     "cpi_core": 14,
+     "cdx_ig": 19,
+     "fed_target_range": 15,
+     "ppi_headline": 34,
+     "ppi_core": 34,
+     "fear_greed": 36,
+     "sofr": 34,
+     "cdx_hy": 7,
+     "nand_price": 17,
+     "cnn_fear_greed": 18,
+     "institutional_buying": 13,
+     "btc_etf": 12,
+     "dram_price": 10,
+     "srf": 7
+    },
+    "up": 70,
+    "falls": 25,
+    "first": "2003-11-07",
+    "last": "2026-12-29"
    },
    "scheduled": 155,
    "from": "1990-01-23",
@@ -1890,7 +2338,231 @@ export const consecutiveStudy={
      "srf": 3
     },
     "up": 43,
-    "falls": 17
+    "falls": 17,
+    "first": "1996-12-09",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 120,
+    "n": 46,
+    "hold": 9.7508,
+    "scores": [
+     {
+      "id": "indicator",
+      "hits": 28,
+      "error": 8.9107,
+      "fallHits": 1,
+      "available": 46,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 32,
+      "error": 9.039,
+      "fallHits": 0,
+      "available": 61,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 28,
+      "error": 9.0739,
+      "fallHits": 0,
+      "available": 49,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "sp500"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 29,
+      "error": 9.1141,
+      "fallHits": 2,
+      "available": 47,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "sp500"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 31,
+      "error": 9.2641,
+      "fallHits": 0,
+      "available": 63
+     },
+     {
+      "id": "trend",
+      "hits": 32,
+      "error": 9.2712,
+      "fallHits": 0,
+      "available": 61,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 26,
+      "error": 9.4226,
+      "fallHits": 1,
+      "available": 48,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "risk",
+      "hits": 32,
+      "error": 9.446,
+      "fallHits": 0,
+      "available": 62,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 31,
+      "error": 9.462,
+      "fallHits": 0,
+      "available": 63,
+      "inputs": [
+       "nasdaq100"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 120,
+     "first": "2006-06-23",
+     "last": "2026-12-29",
+     "n": 41,
+     "tied": 0,
+     "hits": 28,
+     "up": 29,
+     "falls": 12,
+     "fallHits": 0,
+     "error": 9.329,
+     "hold": 10.2954,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 0
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 1
+      },
+      {
+       "id": "wave",
+       "n": 3
+      },
+      {
+       "id": "consensus",
+       "n": 18
+      },
+      {
+       "id": "indicator",
+       "n": 19
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "nasdaq100": 46,
+     "us2y": 45,
+     "us10y": 46,
+     "usdkrw": 45,
+     "sp500": 46,
+     "dow": 46,
+     "sox": 46,
+     "vix": 46,
+     "hy_spread": 45,
+     "cpi_headline": 16,
+     "cpi_core": 16,
+     "nasdaq": 44,
+     "margin_debt": 44,
+     "m2": 32,
+     "wti": 31,
+     "nasdaq100_futures": 28,
+     "pce_headline": 25,
+     "pce_core": 25,
+     "nasdaq100_forward_pe": 16,
+     "fed_assets": 10,
+     "fed_treasuries": 11,
+     "bank_reserves": 11,
+     "tga": 11,
+     "btc": 4,
+     "sp500_forward_pe": 4
+    },
+    "reference": {
+     "margin_debt": 2,
+     "wti": 15,
+     "hy_spread": 1,
+     "nasdaq100_futures": 17,
+     "pce_headline": 17,
+     "pce_core": 17,
+     "m2": 14,
+     "nasdaq100_forward_pe": 26,
+     "cpi_headline": 11,
+     "cpi_core": 11,
+     "fed_assets": 29,
+     "bank_reserves": 28,
+     "tga": 28,
+     "fed_treasuries": 28,
+     "sp500_forward_pe": 30,
+     "btc": 29,
+     "cdx_ig": 10,
+     "fed_target_range": 8,
+     "sofr": 16,
+     "ppi_headline": 15,
+     "ppi_core": 15,
+     "fear_greed": 17,
+     "cdx_hy": 3,
+     "nand_price": 8,
+     "cnn_fear_greed": 10,
+     "institutional_buying": 7,
+     "btc_etf": 6,
+     "dram_price": 5,
+     "srf": 3
+    },
+    "up": 32,
+    "falls": 14,
+    "first": "2004-02-05",
+    "last": "2026-12-29"
    },
    "scheduled": 77,
    "from": "1990-04-19",
@@ -2529,7 +3201,232 @@ export const consecutiveStudy={
      "srf": 1
     },
     "up": 22,
-    "falls": 3
+    "falls": 3,
+    "first": "2003-02-24",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 240,
+    "n": 23,
+    "hold": 16.6791,
+    "scores": [
+     {
+      "id": "brother",
+      "hits": 18,
+      "error": 13.6643,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "sp500"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 19,
+      "error": 14.1265,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "risk",
+      "hits": 20,
+      "error": 14.1428,
+      "fallHits": 0,
+      "available": 25,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 20,
+      "error": 14.2633,
+      "fallHits": 0,
+      "available": 25
+     },
+     {
+      "id": "trend",
+      "hits": 20,
+      "error": 14.8683,
+      "fallHits": 0,
+      "available": 25,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 19,
+      "error": 14.9546,
+      "fallHits": 0,
+      "available": 25,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 20,
+      "error": 15.3843,
+      "fallHits": 0,
+      "available": 25,
+      "inputs": [
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 15,
+      "error": 16.8555,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "sp500"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 17,
+      "error": 17.0618,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "nasdaq100",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 240,
+     "first": "2008-11-10",
+     "last": "2026-12-29",
+     "n": 18,
+     "tied": 0,
+     "hits": 16,
+     "up": 16,
+     "falls": 2,
+     "fallHits": 0,
+     "error": 12.0861,
+     "hold": 15.6787,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 9
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 0
+      },
+      {
+       "id": "wave",
+       "n": 0
+      },
+      {
+       "id": "consensus",
+       "n": 0
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 9
+      }
+     ]
+    },
+    "direct": {
+     "nasdaq100": 23,
+     "us2y": 23,
+     "us10y": 23,
+     "usdkrw": 23,
+     "sp500": 23,
+     "vix": 23,
+     "nasdaq": 20,
+     "dow": 19,
+     "cpi_headline": 10,
+     "cpi_core": 10,
+     "sox": 18,
+     "hy_spread": 15,
+     "margin_debt": 15,
+     "m2": 13,
+     "wti": 13,
+     "pce_headline": 11,
+     "pce_core": 11,
+     "nasdaq100_futures": 12,
+     "nasdaq100_forward_pe": 3,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "fed_assets": 1
+    },
+    "reference": {
+     "margin_debt": 8,
+     "wti": 10,
+     "hy_spread": 8,
+     "nasdaq100_futures": 10,
+     "sox": 5,
+     "dow": 4,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "m2": 10,
+     "nasdaq": 2,
+     "cpi_headline": 4,
+     "cpi_core": 4,
+     "nasdaq100_forward_pe": 18,
+     "fed_assets": 18,
+     "bank_reserves": 17,
+     "tga": 17,
+     "fed_treasuries": 17,
+     "sp500_forward_pe": 17,
+     "btc": 16,
+     "cdx_ig": 5,
+     "fed_target_range": 5,
+     "sofr": 8,
+     "ppi_headline": 6,
+     "ppi_core": 6,
+     "fear_greed": 8,
+     "cdx_hy": 1,
+     "cnn_fear_greed": 6,
+     "nand_price": 4,
+     "btc_etf": 3,
+     "institutional_buying": 3,
+     "dram_price": 2,
+     "srf": 1
+    },
+    "up": 20,
+    "falls": 3,
+    "first": "2004-02-05",
+    "last": "2026-12-29"
    },
    "scheduled": 38,
    "from": "1990-10-09",
@@ -3157,7 +4054,231 @@ export const consecutiveStudy={
      "srf": 21
     },
     "up": 271,
-    "falls": 153
+    "falls": 153,
+    "first": "1992-09-01",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 20,
+    "n": 275,
+    "hold": 2.9663,
+    "scores": [
+     {
+      "id": "trend",
+      "hits": 176,
+      "error": 2.8439,
+      "fallHits": 20,
+      "available": 429,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 169,
+      "error": 2.8599,
+      "fallHits": 6,
+      "available": 432,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "risk",
+      "hits": 169,
+      "error": 2.876,
+      "fallHits": 10,
+      "available": 426,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 166,
+      "error": 2.903,
+      "fallHits": 6,
+      "available": 432
+     },
+     {
+      "id": "indicator",
+      "hits": 164,
+      "error": 2.9324,
+      "fallHits": 20,
+      "available": 282,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 161,
+      "error": 2.9718,
+      "fallHits": 18,
+      "available": 289,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 165,
+      "error": 2.9762,
+      "fallHits": 11,
+      "available": 428,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 152,
+      "error": 2.9831,
+      "fallHits": 22,
+      "available": 285,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 157,
+      "error": 3.0113,
+      "fallHits": 12,
+      "available": 289,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "nasdaq100"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 20,
+     "first": "2004-05-03",
+     "last": "2026-12-29",
+     "n": 270,
+     "tied": 0,
+     "hits": 166,
+     "up": 177,
+     "falls": 93,
+     "fallHits": 10,
+     "error": 2.8835,
+     "hold": 2.976,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 0
+      },
+      {
+       "id": "path",
+       "n": 206
+      },
+      {
+       "id": "trend",
+       "n": 63
+      },
+      {
+       "id": "wave",
+       "n": 1
+      },
+      {
+       "id": "consensus",
+       "n": 0
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "sp500": 275,
+     "us2y": 274,
+     "us10y": 275,
+     "usdkrw": 273,
+     "dow": 275,
+     "nasdaq100": 275,
+     "sox": 275,
+     "vix": 275,
+     "cpi_headline": 97,
+     "cpi_core": 97,
+     "nasdaq": 264,
+     "hy_spread": 209,
+     "margin_debt": 203,
+     "m2": 175,
+     "wti": 174,
+     "nasdaq100_futures": 164,
+     "pce_headline": 147,
+     "pce_core": 147,
+     "nasdaq100_forward_pe": 88,
+     "fed_assets": 48,
+     "fed_treasuries": 58,
+     "bank_reserves": 58,
+     "tga": 58,
+     "btc": 37,
+     "sp500_forward_pe": 44
+    },
+    "reference": {
+     "margin_debt": 72,
+     "wti": 101,
+     "hy_spread": 66,
+     "nasdaq100_futures": 106,
+     "pce_headline": 112,
+     "pce_core": 112,
+     "m2": 96,
+     "cpi_headline": 52,
+     "cpi_core": 52,
+     "nasdaq100_forward_pe": 165,
+     "fed_assets": 185,
+     "bank_reserves": 178,
+     "tga": 178,
+     "fed_treasuries": 178,
+     "sp500_forward_pe": 161,
+     "btc": 162,
+     "cdx_ig": 52,
+     "fed_target_range": 50,
+     "ppi_headline": 100,
+     "ppi_core": 100,
+     "fear_greed": 106,
+     "sofr": 103,
+     "cdx_hy": 20,
+     "nand_price": 50,
+     "cnn_fear_greed": 54,
+     "institutional_buying": 37,
+     "btc_etf": 36,
+     "dram_price": 31,
+     "srf": 20
+    },
+    "up": 181,
+    "falls": 94,
+    "first": "2003-09-12",
+    "last": "2026-12-29"
    },
    "scheduled": 465,
    "from": "1990-01-23",
@@ -3783,7 +4904,231 @@ export const consecutiveStudy={
      "srf": 7
     },
     "up": 96,
-    "falls": 39
+    "falls": 39,
+    "first": "1994-07-27",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 60,
+    "n": 95,
+    "hold": 5.2395,
+    "scores": [
+     {
+      "id": "trend",
+      "hits": 64,
+      "error": 4.6684,
+      "fallHits": 0,
+      "available": 136,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 63,
+      "error": 4.7953,
+      "fallHits": 1,
+      "available": 136,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 63,
+      "error": 4.8387,
+      "fallHits": 0,
+      "available": 135,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "risk",
+      "hits": 63,
+      "error": 4.9551,
+      "fallHits": 0,
+      "available": 135,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 62,
+      "error": 5.0083,
+      "fallHits": 0,
+      "available": 136
+     },
+     {
+      "id": "combined",
+      "hits": 58,
+      "error": 5.0432,
+      "fallHits": 7,
+      "available": 99,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 52,
+      "error": 5.1661,
+      "fallHits": 5,
+      "available": 97,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 57,
+      "error": 5.222,
+      "fallHits": 6,
+      "available": 99,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 53,
+      "error": 5.266,
+      "fallHits": 6,
+      "available": 95,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 60,
+     "first": "2005-01-19",
+     "last": "2026-12-29",
+     "n": 90,
+     "tied": 0,
+     "hits": 60,
+     "up": 63,
+     "falls": 27,
+     "fallHits": 0,
+     "error": 4.8398,
+     "hold": 5.34,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 0
+      },
+      {
+       "id": "path",
+       "n": 5
+      },
+      {
+       "id": "trend",
+       "n": 54
+      },
+      {
+       "id": "wave",
+       "n": 18
+      },
+      {
+       "id": "consensus",
+       "n": 13
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "sp500": 95,
+     "us2y": 94,
+     "us10y": 95,
+     "usdkrw": 94,
+     "dow": 95,
+     "nasdaq100": 95,
+     "sox": 95,
+     "vix": 95,
+     "hy_spread": 86,
+     "cpi_headline": 36,
+     "cpi_core": 36,
+     "nasdaq": 90,
+     "margin_debt": 82,
+     "m2": 61,
+     "wti": 61,
+     "nasdaq100_futures": 55,
+     "pce_headline": 50,
+     "pce_core": 50,
+     "nasdaq100_forward_pe": 31,
+     "fed_assets": 14,
+     "fed_treasuries": 16,
+     "bank_reserves": 16,
+     "tga": 16,
+     "btc": 7,
+     "sp500_forward_pe": 10
+    },
+    "reference": {
+     "margin_debt": 13,
+     "wti": 34,
+     "hy_spread": 9,
+     "nasdaq100_futures": 37,
+     "pce_headline": 40,
+     "pce_core": 40,
+     "m2": 33,
+     "nasdaq100_forward_pe": 56,
+     "fed_assets": 65,
+     "bank_reserves": 65,
+     "tga": 65,
+     "fed_treasuries": 65,
+     "cpi_headline": 19,
+     "cpi_core": 19,
+     "sp500_forward_pe": 59,
+     "btc": 60,
+     "cdx_ig": 19,
+     "fed_target_range": 15,
+     "ppi_headline": 34,
+     "ppi_core": 34,
+     "fear_greed": 36,
+     "sofr": 34,
+     "cdx_hy": 7,
+     "nand_price": 17,
+     "cnn_fear_greed": 18,
+     "institutional_buying": 13,
+     "btc_etf": 12,
+     "dram_price": 10,
+     "srf": 7
+    },
+    "up": 65,
+    "falls": 30,
+    "first": "2003-11-07",
+    "last": "2026-12-29"
    },
    "scheduled": 155,
    "from": "1990-01-23",
@@ -4419,7 +5764,230 @@ export const consecutiveStudy={
      "srf": 3
     },
     "up": 40,
-    "falls": 21
+    "falls": 21,
+    "first": "1997-06-02",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 120,
+    "n": 46,
+    "hold": 7.6682,
+    "scores": [
+     {
+      "id": "trend",
+      "hits": 31,
+      "error": 6.9918,
+      "fallHits": 0,
+      "available": 62,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "risk",
+      "hits": 32,
+      "error": 7.0578,
+      "fallHits": 0,
+      "available": 61,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "wave",
+      "hits": 31,
+      "error": 7.0928,
+      "fallHits": 0,
+      "available": 61,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 32,
+      "error": 7.1063,
+      "fallHits": 0,
+      "available": 62,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 29,
+      "error": 7.16,
+      "fallHits": 1,
+      "available": 46,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 29,
+      "error": 7.2239,
+      "fallHits": 1,
+      "available": 49,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 29,
+      "error": 7.2723,
+      "fallHits": 2,
+      "available": 47,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 31,
+      "error": 7.4101,
+      "fallHits": 0,
+      "available": 62
+     },
+     {
+      "id": "macro",
+      "hits": 27,
+      "error": 7.5366,
+      "fallHits": 2,
+      "available": 48,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 120,
+     "first": "2006-06-23",
+     "last": "2026-12-29",
+     "n": 41,
+     "tied": 0,
+     "hits": 28,
+     "up": 29,
+     "falls": 12,
+     "fallHits": 0,
+     "error": 8.2276,
+     "hold": 8.2342,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 21
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 6
+      },
+      {
+       "id": "wave",
+       "n": 0
+      },
+      {
+       "id": "consensus",
+       "n": 7
+      },
+      {
+       "id": "indicator",
+       "n": 7
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "sp500": 46,
+     "us2y": 45,
+     "us10y": 46,
+     "usdkrw": 45,
+     "dow": 46,
+     "nasdaq100": 46,
+     "sox": 46,
+     "hy_spread": 46,
+     "vix": 46,
+     "margin_debt": 44,
+     "cpi_headline": 20,
+     "cpi_core": 20,
+     "nasdaq": 44,
+     "m2": 34,
+     "wti": 32,
+     "nasdaq100_futures": 29,
+     "pce_headline": 25,
+     "pce_core": 25,
+     "nasdaq100_forward_pe": 13,
+     "fed_assets": 8,
+     "fed_treasuries": 8,
+     "bank_reserves": 8,
+     "tga": 8,
+     "sp500_forward_pe": 5,
+     "btc": 3
+    },
+    "reference": {
+     "wti": 14,
+     "nasdaq100_futures": 16,
+     "pce_headline": 17,
+     "pce_core": 17,
+     "m2": 12,
+     "margin_debt": 2,
+     "nasdaq100_forward_pe": 29,
+     "cpi_headline": 7,
+     "cpi_core": 7,
+     "fed_assets": 31,
+     "bank_reserves": 31,
+     "tga": 31,
+     "fed_treasuries": 31,
+     "sp500_forward_pe": 29,
+     "btc": 30,
+     "cdx_ig": 10,
+     "fed_target_range": 8,
+     "sofr": 16,
+     "ppi_headline": 15,
+     "ppi_core": 15,
+     "fear_greed": 17,
+     "cdx_hy": 3,
+     "nand_price": 8,
+     "cnn_fear_greed": 10,
+     "institutional_buying": 7,
+     "btc_etf": 6,
+     "dram_price": 5,
+     "srf": 3
+    },
+    "up": 32,
+    "falls": 14,
+    "first": "2004-02-05",
+    "last": "2026-12-29"
    },
    "scheduled": 77,
    "from": "1990-04-19",
@@ -5048,7 +6616,232 @@ export const consecutiveStudy={
      "srf": 1
     },
     "up": 19,
-    "falls": 4
+    "falls": 4,
+    "first": "2004-02-05",
+    "last": "2026-12-29"
+   },
+   "nine": {
+    "h": 240,
+    "n": 22,
+    "hold": 11.9383,
+    "scores": [
+     {
+      "id": "wave",
+      "hits": 18,
+      "error": 9.3176,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "path",
+      "hits": 18,
+      "error": 9.6404,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "trend",
+      "hits": 18,
+      "error": 9.721,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "consensus",
+      "hits": 18,
+      "error": 10.1901,
+      "fallHits": 0,
+      "available": 24
+     },
+     {
+      "id": "risk",
+      "hits": 18,
+      "error": 10.3556,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "sp500"
+      ]
+     },
+     {
+      "id": "brother",
+      "hits": 16,
+      "error": 10.535,
+      "fallHits": 0,
+      "available": 24,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti",
+       "usdkrw",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "macro",
+      "hits": 16,
+      "error": 10.8674,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "wti",
+       "gold",
+       "usdkrw"
+      ]
+     },
+     {
+      "id": "combined",
+      "hits": 15,
+      "error": 11.0796,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "nasdaq100"
+      ]
+     },
+     {
+      "id": "indicator",
+      "hits": 15,
+      "error": 12.2641,
+      "fallHits": 0,
+      "available": 23,
+      "inputs": [
+       "sp500",
+       "us10y",
+       "gold",
+       "wti"
+      ]
+     }
+    ],
+    "prior": {
+     "h": 240,
+     "first": "2009-10-23",
+     "last": "2026-12-29",
+     "n": 17,
+     "tied": 0,
+     "hits": 14,
+     "up": 14,
+     "falls": 3,
+     "fallHits": 0,
+     "error": 7.6842,
+     "hold": 10.4429,
+     "selected": [
+      {
+       "id": "risk",
+       "n": 0
+      },
+      {
+       "id": "path",
+       "n": 0
+      },
+      {
+       "id": "trend",
+       "n": 1
+      },
+      {
+       "id": "wave",
+       "n": 11
+      },
+      {
+       "id": "consensus",
+       "n": 5
+      },
+      {
+       "id": "indicator",
+       "n": 0
+      },
+      {
+       "id": "macro",
+       "n": 0
+      },
+      {
+       "id": "combined",
+       "n": 0
+      },
+      {
+       "id": "brother",
+       "n": 0
+      }
+     ]
+    },
+    "direct": {
+     "sp500": 22,
+     "us2y": 22,
+     "us10y": 22,
+     "usdkrw": 22,
+     "nasdaq100": 22,
+     "vix": 22,
+     "nasdaq": 20,
+     "dow": 18,
+     "sox": 17,
+     "hy_spread": 16,
+     "margin_debt": 16,
+     "cpi_headline": 8,
+     "cpi_core": 8,
+     "m2": 13,
+     "wti": 13,
+     "nasdaq100_futures": 11,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "nasdaq100_forward_pe": 7,
+     "fed_assets": 2,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2
+    },
+    "reference": {
+     "margin_debt": 6,
+     "wti": 9,
+     "hy_spread": 6,
+     "nasdaq100_futures": 10,
+     "sox": 5,
+     "dow": 4,
+     "pce_headline": 10,
+     "pce_core": 10,
+     "m2": 9,
+     "nasdaq": 1,
+     "cpi_headline": 6,
+     "cpi_core": 6,
+     "nasdaq100_forward_pe": 13,
+     "fed_assets": 16,
+     "bank_reserves": 16,
+     "tga": 16,
+     "fed_treasuries": 16,
+     "sp500_forward_pe": 17,
+     "btc": 16,
+     "cdx_ig": 5,
+     "fed_target_range": 5,
+     "sofr": 8,
+     "ppi_headline": 6,
+     "ppi_core": 6,
+     "fear_greed": 8,
+     "cdx_hy": 1,
+     "cnn_fear_greed": 6,
+     "nand_price": 4,
+     "btc_etf": 3,
+     "institutional_buying": 3,
+     "dram_price": 2,
+     "srf": 1
+    },
+    "up": 18,
+    "falls": 4,
+    "first": "2004-02-05",
+    "last": "2026-12-29"
    },
    "scheduled": 38,
    "from": "1990-10-09",

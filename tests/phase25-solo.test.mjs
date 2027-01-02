@@ -2761,12 +2761,12 @@ test('observed close check excludes maturity and does not fabricate legacy diffe
 import {priorErrorReview} from '../scripts/phase25-common-calendar.mjs';
 import {ppiEditions} from '../src/analysis/ppi-editions.mjs';
 test('published PPI references retain edition differences and never fill missing months from revisions',()=>{
- assert.equal(ppiEditions.length,36);
+ assert.equal(ppiEditions.length,59);
  const pairs=ppiEditions.filter(v=>v.direction);
- assert.equal(pairs.length,29);
- assert.deepEqual(pairs.filter(v=>v.direction.reported!==v.direction.saved).map(v=>v.period),['2023-09','2024-05','2024-09']);
+ assert.equal(pairs.length,51);
+ assert.deepEqual(pairs.filter(v=>v.direction.reported!==v.direction.saved).map(v=>v.period),['2023-09','2024-05','2024-09','2026-01','2026-10']);
  assert.deepEqual(ppiEditions.filter(v=>v.saved===null).map(v=>v.period),['2022-01','2023-01','2024-01']);
- assert.equal(ppiEditions.filter(v=>v.saved!==null&&v.saved!==v.reported).length,26);
+ assert.equal(ppiEditions.filter(v=>v.saved!==null&&v.saved!==v.reported).length,45);
 });
 test('a late reversal cannot choose its own winner and a joint lead is skipped',()=>{
  const ids=['a','b'];
@@ -2800,4 +2800,39 @@ test('missing intermediate data holds recheck without overwriting the original r
  assert.equal(gap.changedInterim,null);
  assert.equal([...m.values()][0],snapshot);
  assert.equal(run(rows).interimPending,false);
+});
+
+import {pathConflicts} from '../src/phase25/maturity-revisions.mjs';
+test('different forecast paths can share observed prices but mismatched receipts are flagged as a group',()=>{
+ const a={record,date:rows[21].date,interim:{observedCheck:0}};
+ const b={...a,record:{...record,model:'다른 후보'},interim:{observedCheck:1}};
+ const other={...b,record:{...record,symbol:'SPX'}};
+ assert.equal(pathConflicts([a,other,{...b,interim:null}]).count,0);
+ assert.equal(pathConflicts([a,{...b,interim:a.interim}]).count,0);
+ const g=pathConflicts([a,b,other]);
+ assert.equal(g.count,1);
+ assert.deepEqual(g.affected,new Set([a,b]));
+});
+test('later PPI editions retain date provenance and never bridge the missing October release',()=>{
+ assert.equal(ppiEditions.filter(x=>x.calendarMatch).length,20);
+ assert.equal(ppiEditions.filter(x=>x.calendarMatch===false).length,3);
+ assert.equal(ppiEditions.find(x=>x.period==='2025-11').direction,null);
+});
+test('nine candidates compare only intersecting maturities with verified factor inputs',()=>{
+ for(const periods of Object.values(consecutiveStudy))for(const p of periods){
+  const c=p.nine;
+  assert.ok(c.n>0&&c.n<=p.comparison.n);
+  assert.equal(c.scores.length,9);
+  assert.equal(new Set(c.scores.map(v=>v.id)).size,9);
+  for(const [i,row] of c.scores.entries()){
+   assert.ok(row.available>=c.n&&row.available<=p.n&&row.fallHits<=c.falls);
+   if(i)assert.ok(c.scores[i-1].error<=row.error);
+   if(row.id!=='consensus')assert.ok(row.inputs.length&&row.inputs.every(id=>id==='gold'||trackerDefinitions.some(v=>v.id===id)));
+  }
+  assert.equal(c.prior.n+c.prior.tied+Math.min(c.n,5),c.n);
+  for(const {id} of trackerDefinitions){
+   assert.ok((c.direct[id]??0)<=(p.comparison.direct[id]??0));
+   assert.ok((c.reference[id]??0)<=(p.comparison.reference[id]??0));
+  }
+ }
 });
