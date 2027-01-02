@@ -67,17 +67,18 @@ export function priorities(host,market,symbol){
    const label=trackerDefinitions.find(d=>d.id===id).label;
    el(use,'p',label+' · '+n+'/'+v.n+'건');
   }
-  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 다른 지표는 당일 관측 기준입니다.');
+  el(use,'small','평가 시작일별 최소 비교 건수를 충족한 경우입니다. SOFR는 다음 금리 영업일에 직전 관측값을 사용하며 연준 H.4.1은 발표 다음 날부터 사용하고 나머지는 당일 관측 기준입니다.');
   const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
   el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
   el(info,'small','미 재무부 2년물과 뉴욕 연준 SOFR · 1.5 보관 보고값 및 FRED 재게시 자료 · SOFR 발표 시차 반영');
+  el(info,'small','연준 H.4.1 수요일 잔액 · 1.5 보관 보고값 · ALFRED 발표 이력 및 공개 발표일 자료 대조 · 주평균 제외');
   for(const r of current.inputs){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
-   el(info,'p',label+' · '+r.previousDate+' → '+r.date+' · 비교 '+r.comparable+'/'+current.cases+'건');
+   el(info,'p',label+' · '+r.previousDate+' → '+r.date+(r.published?' · 발표 '+r.published:'')+' · 비교 '+r.comparable+'/'+current.cases+'건');
   }
   for(const r of current.held){
    const label=trackerDefinitions.find(d=>d.id===r.id).label;
-   el(info,'p',label+' · 보류 · '+r.reason+(r.date?' · '+r.date+' · 비교 '+r.comparable+'건 / 최소 '+current.minimum+'건':''));
+   el(info,'p',label+' · 보류 · '+r.reason+(r.date?' · '+r.date+(r.published?' · 발표 '+r.published:'')+' · 비교 '+r.comparable+'건 / 최소 '+current.minimum+'건':''));
   }
   el(info,'small','보고값의 관측일 기준 추정 · NDX·SPX·다우·나스닥 종합·SOX와 VIX, 미국 2년물·10년물, SOFR, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. SOX는 1.5와 다른 2026-06-30 및 12-23 종가를 포함한 변화량을 제외했습니다. WTI는 CL=F 선물 종가만, 원달러는 연준 H.10만 사용합니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
  }

@@ -41,6 +41,13 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    ' · 게시값 변경 · 최초 '+first.close.toFixed(2)+' (오차 '+Math.abs(100*(last.predicted/first.close-1)).toFixed(3)+'%) · 현재 게시값 기준 판정':'';
   return {hit:Math.abs(last.error)+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'+revision};
  }
+ if(kind==='balanceRelease'){
+  const end=rows?.at(-1)?.date;
+  const event=releaseSessions(rows??[],1,reportingCalendar)[0]?.events.find(e=>e.afterClose&&e.ids.includes('fed_assets'));
+  if(!event||!end||end>now.toISOString().slice(0,10)||nextIndexSession(event.date)!==end)
+   return {hit:false,reason:(end??'지수 확인 대기')+' · H.4.1 장 마감 후 발표에 대응하는 다음 거래일 종가 대기'};
+  return {hit:true,sourceUrl:event.url,reason:event.period+' 수요일 잔액 · '+event.source+' H.4.1 · '+event.date+' 장 마감 후 발표 · '+end+' 보고 종가 대응'};
+ }
  if(kind==='release'){
   const day=releaseSessions(rows??[],1,reportingCalendar)[0];
   const events=day?.events.filter(e=>['cpi_headline','ppi_headline','pce_headline','fed_target_range'].includes(e.ids[0]))??[];

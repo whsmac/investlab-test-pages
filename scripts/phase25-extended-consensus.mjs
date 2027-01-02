@@ -79,6 +79,14 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
+ for(const id of ['fed_assets','bank_reserves','tga']){
+  const rows=readFileSync(dir+'/'+id+'-weekly.csv','utf8').trim().split(/\r?\n/).map(line=>{
+   const [date,published,v,...rest]=line.split(',');
+   if(!v?.trim()||rest.length)throw Error(id+' 주간 보관값 확인');
+   return {date,published,value:+v};
+  });
+  readers.set(id,weeklyPairs(rows));
+ }
  return readers;
 }
 
@@ -95,9 +103,32 @@ export function replayConsensus(history,h,readers,explain=false){
   if(used.some(r=>r.id===id))continue;
   const pair=read(base.date);
   const comparable=pair?cases.filter(c=>read(c.end)).length:0;
-  held.push({id,comparable,previousDate:pair?.previousDate,date:pair?.date,
+  held.push({id,comparable,published:pair?.published,previousDate:pair?.previousDate,date:pair?.date,
    reason:!pair?'기준일 관측 쌍 없음':'비교 이력 부족'});
  }
  return {predicted,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
-  inputs:used.map(({id,comparable,date,previousDate})=>({id,comparable,date,previousDate}))};
+  inputs:used.map(({id,comparable,date,previousDate,published})=>({id,comparable,date,previousDate,published}))};
+}
+
+// H.4.1 is released after the equity close. A conflicting or absent week
+// breaks the pair. Never carry a signal past its next weekly release window.
+export function weeklyPairs(rows){
+ const pairs=new Map();
+ for(const [i,{date,published,value}] of rows.entries()){
+  const lag=(Date.parse(published)-Date.parse(date))/86400000;
+  if(!validDay(date)||!validDay(published)||new Date(date).getUTCDay()!==3||
+     !(lag>=1&&lag<=8)||!Number.isFinite(value)||value<0||
+     i&&(rows[i-1].date>=date||rows[i-1].published>=published))throw Error('H.4.1 관측·발표 순서 확인');
+  if(!i)continue;
+  const prev=rows[i-1];
+  if(Date.parse(date)-Date.parse(prev.date)!==7*86400000)continue;
+  const next=rows[i+1];
+  const end=next&&Date.parse(next.date)-Date.parse(date)===7*86400000?
+   Math.min(Date.parse(date)+14*86400000,Date.parse(next.published)):Date.parse(date)+7*86400000;
+  for(let t=Date.parse(published)+86400000;t<=end;t+=86400000){
+   pairs.set(new Date(t).toISOString().slice(0,10),{date,previousDate:prev.date,published,
+    source:'Federal Reserve Board H.4.1',estimated:false,fields:[value],signs:[Math.sign(value-prev.value)]});
+  }
+ }
+ return day=>pairs.get(day);
 }

@@ -207,3 +207,42 @@ test('first issue retains the tracker roles, legacy records are not reconstructe
  saved.roleSnapshot.groups[0].ids.pop();
  assert.equal(issuedRoles(saved),null);
 });
+
+import {weeklyPairs} from '../scripts/phase25-extended-consensus.mjs';
+import {recordBatch,archiveKey as issueKey} from '../src/phase25/records.mjs';
+test('weekly balances wait for publication, stop on missing weeks and never backfill',()=>{
+ const read=weeklyPairs([
+  {date:'2026-12-02',published:'2026-12-03',value:10},
+  {date:'2026-12-09',published:'2026-12-10',value:11},
+  {date:'2026-12-23',published:'2026-12-28',value:9},
+  {date:'2026-12-30',published:'2026-12-31',value:7}
+ ]);
+ assert.equal(read('2026-12-10'),undefined);
+ assert.equal(read('2026-12-11').signs[0],1);
+ assert.equal(read('2026-12-17'),undefined);
+ assert.equal(read('2026-12-29'),undefined);
+ assert.equal(read('2027-01-01').signs[0],-1);
+});
+test('one write per candidate set, no partial issuance on quota error',t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ let stored=null,writes=0;
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:()=>stored,setItem:(key,s)=>{assert.equal(key,issueKey);writes++;if(writes===1)throw Error('quota');stored=s;}
+ }});
+ t.after(()=>old?Object.defineProperty(globalThis,'localStorage',old):delete globalThis.localStorage);
+ const batch=()=>recordBatch('NDX',rows.slice(0,2),new Date(record.created),['risk','path','trend'].map(model=>({model,actual:[rows[1]],estimates:rows.slice(2)})));
+ assert.throws(batch,/quota/);
+ assert.equal(stored,null);
+ batch();batch();
+ assert.equal(writes,2);
+ assert.equal(JSON.parse(stored).length,3);
+});
+
+test('one balance alert on the first following session only',()=>{
+ const observations=['2026-12-24','2026-12-28','2026-12-29','2026-12-30'].map(date=>({date,close:100}));
+ const alert=rows=>decide({kind:'balanceRelease',symbol:'NDX'},{indices:new Map([['NDX',rows]])},[],new Date('2026-12-31'));
+ assert.ok(!alert(observations.slice(0,2)).hit);
+ assert.match(alert(observations.slice(0,3)).sourceUrl,/h41\/20261228/);
+ assert.ok(!alert(observations).hit);
+ assert.ok(!alert([observations[1],observations[3]]).hit);
+});

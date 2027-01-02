@@ -42,6 +42,21 @@ export function readIssues(raw){
  return {records,rejected:data.length-records.length};
 }
 export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIssues={},items){
+ return recordBatch(symbol,rows,now,[result],inputIssues,items)[0];
+}
+
+// Save one index refresh atomically. A storage failure must not leave a
+// partial set of candidates when their common performance is compared.
+export function recordBatch(symbol,rows,now,projections,inputIssues={},items){
+ const records=JSON.parse(localStorage.getItem(archiveKey)??'[]');
+ if(!Array.isArray(records))throw Error('발행 기록 형식 확인 필요');
+ const previous=records.length;
+ const statuses=projections.map(result=>appendIssue(records,symbol,rows,now,result,inputIssues,items));
+ if(records.length!==previous)localStorage.setItem(archiveKey,JSON.stringify(records));
+ return statuses;
+}
+
+function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const {actual,estimates}=result;
  if(!estimates.length)return;
  const start=reviewStart(models[result.model]);
@@ -54,7 +69,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
  const base=actual.at(-1);
  if(!base||base.date!==rows.at(-1)?.date||base.close!==rows.at(-1)?.close||
     !price(base.close)||!estimates.every(v=>price(v.close))||now.toISOString().slice(0,10)<base.date)return;
- const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+
  const model=models[result.model];
  const values=[base.close,...estimates.map(p=>p.close)];
  const horizon=estimates.length;
@@ -78,7 +93,6 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
  const directIds=roles?.filter(v=>v.role==='직접 입력').map(v=>v.id);
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  records.push({symbol,model,directIds,roleSnapshot,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
- localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function lateIssue(record,next){
  const date=nextIndexSession(record.date)??next?.date;

@@ -4,13 +4,14 @@ import {models} from '../src/analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../src/analysis/forecast-periods.mjs';
 import {gaps} from '../src/phase25/model-roles.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
-const sources={us2y:'미 재무부 / FRED DGS2',sofr:'뉴욕 연준 / FRED SOFR · 다음 금리 영업일 기준',sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'CL=F Close / FORTUNAFRAMEWORK · SkariZ · Yahoo Finance',usdkrw:'Federal Reserve H.10 DEXKOUS / justkeepbuyingtqqq · Currency- · 1.5',
+const board='연준 H.4.1 수요일 잔액 / 1.5 · 발표일 ALFRED WALCL 재게시 및 FernGuer';
+const sources={fed_assets:board,bank_reserves:board,tga:board,us2y:'미 재무부 / FRED DGS2',sofr:'뉴욕 연준 / FRED SOFR · 다음 금리 영업일 기준',sox:'SOX / Stock-Copilot-monitor',nasdaq:'IXIC / naaim-data',dow:'DJI / naaim-data',us10y:'Yahoo Finance ^TNX / market-hub',wti:'CL=F Close / FORTUNAFRAMEWORK · SkariZ · Yahoo Finance',usdkrw:'Federal Reserve H.10 DEXKOUS / justkeepbuyingtqqq · Currency- · 1.5',
  nasdaq100:'NDX / jump-models / Yahoo Finance',sp500:'GSPC / Entregas-UDIT-LPIA / Yahoo Finance',
  vix:'Cboe / datasets/finance-vix',hy_spread:'ICE BofA OAS / FRED 재게시'};
 const csv=row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');
 const inputs=process.argv.includes('--inputs');
 console.log('\ufeff'+csv(['기준일','지수','기간',...(inputs?
- ['v3 지표','기준일 역할','사유','과거 모의 직접 입력 횟수','공통 표본','직전 관측','이번 관측','비교 가능 사례','전체 사례','최소 사례','출처','구분']:
+ ['v3 지표','기준일 역할','사유','과거 모의 직접 입력 횟수','공통 표본','직전 관측','이번 관측','주간 발표일','비교 가능 사례','전체 사례','최소 사례','출처','구분']:
  ['평가 시작','모델','공통 표본','적중','항상 상승 적중','평균 절대 오차율(%)','종가 유지(%)','구분'])]));
 for(const [symbol,study] of Object.entries(longHistory))for(const {consensus:{from,current,validation,up,counts}} of Object.values(study.periods)){
  const common=[study.asOf,symbol,periodLabel(validation.h)];
@@ -25,7 +26,7 @@ for(const [symbol,study] of Object.entries(longHistory))for(const {consensus:{fr
    const reason=direct?'유사사례 방향 가중':held?held.reason:
     sources[id]?'동일 날짜·비교 표본 또는 독립 축 부족':gaps[id]??'장기 모의 연속 관측쌍 미연결';
    const role=direct?'직접 입력':sources[id]||gaps[id]?'보류':'참고';
-   console.log(csv([...common,label,role,reason,counts[id]??0,validation.n,pair?.previousDate??'',pair?.date??'',pair?.comparable??'',current.cases,current.minimum,sources[id]??'','관측일 기준 사후 모의 전용 · 입력은 보고값']));
+   console.log(csv([...common,label,role,reason,counts[id]??0,validation.n,pair?.previousDate??'',pair?.date??'',pair?.published??'',pair?.comparable??'',current.cases,current.minimum,sources[id]??'','관측일 기준 사후 모의 전용 · 입력은 보고값']));
   }
  }else for(const score of validation.scores??[]){
   console.log(csv([...common,from,models[score.id],validation.n,score.hits,up,score.error,validation.hold,'1990년 이후 보고 종가 · 비중복 사후 모의 추정 · 실제 발행 제외']));
