@@ -57,6 +57,8 @@ export function modelRoles(symbol,id,result){
    if(sample&&sample.cases===result.matches)return {id:key,label,role:'참고',
     reason:replay.asOf+' · '+(key==='btc_etf'?'미국 현물 ETF 일별 순유입 보고값(Farside·Bitbo 재게시)':key==='vix'?'Cboe 보고 종가(datasets/finance-vix)':'ICE BofA OAS 보고값(FRED 재게시)')+' · 과거 '+sample.cases+'건 중 '+sample.linked+'건 연결 · 구간 양 끝 직전 거래일 기준 해당 지표 방향 일치 '+sample.matched+'건 · 전망 가중 제외'};
   }
+  if(key==='sox_forward_pe'&&result?.actual?.at(-1)?.date>'2026-11-03')
+   return {id:key,label,role:'보류',reason:'SOX 선행 배수 · 2026-11-03 The Market Ear 재인용 16배는 추정 · 산출일과 반올림 전 수치 미확인'};
   if(key==='sp500_growth_margin'){
    // Release time is unknown. Do not show the edition at an earlier origin.
    const asOf=result?.actual?.at(-1)?.date;
@@ -137,7 +139,12 @@ export function roleHistory(records){
   const roles=issuedRoles(issue);
   if(!roles)continue;
   n++;
-  for(const r of roles)counts.get(r.id)[r.role==='직접 입력'?'direct':r.role==='참고'?'reference':'held']++;
+  for(const r of roles){
+   const row=counts.get(r.id);
+   row[r.role==='직접 입력'?'direct':r.role==='참고'?'reference':'held']++;
+   if(!row.latest||row.latest.created<issue.created)row.latest={...r,date:issue.date,created:issue.created,model:issue.model};
+   if(r.role==='직접 입력'&&(!row.lastDirect||row.lastDirect<issue.date))row.lastDirect=issue.date;
+  }
  }
  return {n,missing:first.size-n,rows:[...counts.values()].sort((a,b)=>b.direct-a.direct||b.held-a.held)};
 }

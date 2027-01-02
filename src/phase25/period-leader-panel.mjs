@@ -1,4 +1,4 @@
-import {matchedLeaders} from './matched-leaders.mjs';
+import {balancedRanks,matchedLeaders} from './matched-leaders.mjs';
 import {cpiEditions} from '../analysis/cpi-editions.mjs';
 import {ppiEditions} from '../analysis/ppi-editions.mjs';
 import {shiftedStudy} from '../analysis/shifted-calendar.mjs';
@@ -206,9 +206,13 @@ function showConsecutive(panel,symbol,asOf){
     el(rank,'small','후보 확대 후 선두 오차 감소 '+matched.errorGain+'%p · 적중 수 변화 '+(matched.hitChange>0?'+':'')+matched.hitChange+'건 · 사후 비교');
     el(rank,'small','항상 상승 적중 수와 종가 유지 오차를 동시에 앞선 후보 · '+(names(matched.superior)||'없음'));
    }
+   const balanced=balancedRanks(c);
+   if(balanced)el(rank,'small','균형 적중률은 상승·하락 각각의 적중률을 절반씩 반영합니다. 항상 상승 기준 50% · 하락 표본이 적으면 순위 변동이 큽니다.');
    for(const v of c.scores){
     const place=c.scores.findIndex(x=>x.error===v.error&&x.hits===v.hits)+1;
     el(rank,'p',place+'위 '+models[v.id]+' · 오차 '+v.error+'% · 방향 적중 '+v.hits+'/'+c.n+'건 · 하락 적중 '+v.fallHits+'/'+c.falls+'건');
+    const b=balanced?.get(v.id);
+    if(b)el(rank,'small','균형 적중률 '+b.percent+'% · '+b.place+'위 · 상승 적중 '+b.riseHits+'/'+c.up+'건');
     if(v.available!=null){
      const labels=v.inputs?.map(id=>id==='gold'?'금 선물(47종 외 보조 입력)':trackerDefinitions.find(d=>d.id===id).label).join(' · ');
      el(rank,'small','v3 산출일 중 '+v.available+'건 산출 · '+(labels?'직접 입력 '+labels:'직접 입력은 아래 지표별 사용 횟수 참고'));

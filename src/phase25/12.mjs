@@ -531,7 +531,13 @@ export function render(root,market){
    if(b.all)el(summary,'p','발행 '+b.all.n+'건 · '+breadthText(b.all));
    if(b.settled)el(summary,'p','최초 만기 종가 일치 '+b.settled.n+'건 · '+breadthText(b.settled));
    el(summary,'small','발행 당시 직접 입력을 1.5 지표군 기준으로 분류합니다.');
-   for(const row of usage.rows)el(summary,'p',row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
+   for(const row of usage.rows){
+    const v=row.latest;
+    const detail=fold(summary,row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
+    el(detail,'p',v.date+' 기준 · '+v.model+' · '+v.role+' · '+v.reason);
+    if(v.source)el(detail,'small',v.source);
+    if(row.lastDirect)el(detail,'small','마지막 직접 입력 기준일 '+row.lastDirect);
+   }
   }
   for(const [label,read,outcomes] of [
    ['기간별 1위 하락',dipObservations,dipOutcomes],

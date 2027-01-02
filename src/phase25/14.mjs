@@ -187,6 +187,8 @@ export function render(root,market){
   }
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){
+   const cases=conflicts.filter(r=>r.differences.some(d=>d.label==='발행 당시 지표별 비교 사례 불일치'));
+   if(cases.length)el(list,'small','비교 사례 확인 필요 '+cases.length+'건 · 지표별 사례 일치 여부와 발행 기록 확인');
    const evidence=conflicts.filter(r=>r.differences.some(d=>d.label==='발행 당시 지표 출처·근거 불일치'));
    if(evidence.length)el(list,'small','발행 지표 근거 확인 필요 '+evidence.length+'건 · 성과와 발행 알람 제외');
    const labels=new Set(conflicts.flatMap(r=>r.differences.map(d=>d.label.split(' · ')[0])));

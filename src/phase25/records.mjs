@@ -100,6 +100,13 @@ function evidenceCheck(r){
   Array.isArray(r.evidence)?r.evidence.map(v=>[v.id,v.date,v.previousDate,v.source,v.estimated,
    v.reportEstimate,v.scenario,v.sign,v.strength,v.display,v.description]):null]);
 }
+// Each bit position refers to the same historical case for all inputs.
+// Counts alone cannot detect a changed intersection of comparable cases.
+function comparisonStamp(r){
+ if(r.model!==models.consensus||!Array.isArray(r.caseMasks)||!r.caseMasks.length)return {};
+ const b=r.caseBalance;
+ return {comparisonCheck:pathCheck([r.inputs,r.comparisons,r.caseMasks,b?.n,b?.up,b?.down,r.downsideWeight])};
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
@@ -134,6 +141,12 @@ function receiptDifferences(r,receipt,times){
      receipt?.evidenceCheck!==undefined&&current!==receipt.evidenceCheck)
    differences.push({label:'발행 당시 지표 출처·근거 불일치'});
  }
+ if(r.comparisonCheck!==undefined||receipt?.comparisonCheck!==undefined){
+  const {comparisonCheck}=comparisonStamp(r);
+  if(r.comparisonCheck!==undefined&&r.comparisonCheck!==comparisonCheck||
+     receipt?.comparisonCheck!==undefined&&receipt.comparisonCheck!==comparisonCheck)
+   differences.push({label:'발행 당시 지표별 비교 사례 불일치'});
+ }
  const pair=receipt?.issuePrices;
  if(pair!==undefined){
   if(!Array.isArray(pair)||pair.length!==2||!pair.every(price))differences.push({label:'발행값 형식 확인 필요'});
@@ -162,6 +175,12 @@ export function readStoredIssues(store){
  return {...parsed,records,conflicts,legacyReceipts};
 }
 
+// JSON object key order can change on backup. Preserve array order, since
+// positions bind the tracker inputs to their comparison counts and masks.
+function snapshotText(value){
+ return JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+}
 function resolveIssues(data){
  if(!Array.isArray(data))return {records:[],rejected:1};
  const eligible=data.filter(r=>validIssue(r)&&['NDX','SPX'].includes(r.symbol)&&
@@ -179,7 +198,7 @@ function resolveIssues(data){
   // An identical forecast can have conflicting inputs in restored copies.
   // Keep prices for settlement, but never select one copy's rationale by order.
   if(entry&&horizons.includes(r.horizon)&&r.created===entry.record.created&&['directIds','roleSnapshot','inputs','evidence'].some(
-   key=>JSON.stringify(r[key])!==JSON.stringify(entry.record[key]))){
+   key=>snapshotText(r[key])!==snapshotText(entry.record[key]))){
    entry.record={...entry.record,directIds:undefined,roleSnapshot:undefined,inputs:undefined,evidence:undefined,inputConflict:true};
   }
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.previousIssue)!==JSON.stringify(entry.record.previousIssue))
@@ -196,7 +215,7 @@ function resolveIssues(data){
    entry.record={...entry.record,rankWindow:undefined};
   if(entry&&r.created===entry.record.created&&r.downsideWeight!==entry.record.downsideWeight)
    entry.record={...entry.record,downsideWeight:undefined};
-  if(entry&&r.created===entry.record.created&&JSON.stringify(r.caseBalance)!==JSON.stringify(entry.record.caseBalance))
+  if(entry&&r.created===entry.record.created&&snapshotText(r.caseBalance)!==snapshotText(entry.record.caseBalance))
    entry.record={...entry.record,caseBalance:undefined};
   if(entry&&r.created===entry.record.created&&JSON.stringify(r.periodRank)!==JSON.stringify(entry.record.periodRank)){
    // Keep an unambiguous forecast even if restored copies disagree on its rank.
@@ -315,7 +334,10 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const check=roleSnapshot?evidenceCheck({roleSnapshot,directIds,evidence}):null;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
  const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
- records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,...(check!=null?{evidenceCheck:check}:{}),trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ const inputs=result.coverage?.used.map(r=>r.id);
+ const caseMasks=comparisons?result.coverage.caseMasks:undefined;
+ const stamp=comparisonStamp({model,inputs,comparisons,caseMasks,caseBalance:result.caseBalance,downsideWeight:result.downsideWeight});
+ records.push({symbol,model,periodRank,comparisons,caseMasks,...stamp,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,...(check!=null?{evidenceCheck:check}:{}),trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs,date:base.date,created:now.toISOString(),values});
 }
 // Pin the comparison to the preceding issue known at save time. Restoring
 // an older archive must not silently move the baseline of an existing alert.
@@ -555,6 +577,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
    if(old.pathCheck!==undefined)results[id].pathCheck=old.pathCheck;
+   if(old.comparisonCheck!==undefined)results[id].comparisonCheck=old.comparisonCheck;
    if(old.evidenceCheck!==undefined)results[id].evidenceCheck=old.evidenceCheck;
    if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
    if(old.issuePrices)results[id].issuePrices=old.issuePrices;
@@ -564,7 +587,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
-   results[id]={pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];

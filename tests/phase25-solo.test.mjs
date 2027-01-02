@@ -2896,3 +2896,42 @@ test('the same role label cannot hide a restored change to a reported input valu
  r.evidence[0].estimated=true;
  assert.equal(run().length,0);
 });
+import {balancedRanks} from '../src/phase25/matched-leaders.mjs';
+test('matched direction ranks require two directions and exclude ambiguous flat outcomes',()=>{
+ const c={up:8,falls:2,n:10,scores:[{id:'a',hits:8,fallHits:0},{id:'b',hits:7,fallHits:2},{id:'c',hits:5,fallHits:1}]};
+ const ranks=balancedRanks(c);
+ assert.equal(ranks.get('a').place,2);
+ assert.equal(ranks.get('c').place,2);
+ assert.equal(ranks.get('b').percent,'81.3');
+ assert.equal(balancedRanks({...c,n:11}),undefined);
+ assert.equal(balancedRanks({...c,falls:0,n:8}),undefined);
+});
+test('v3 first maturity detects a shifted case even when all counts remain equal',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const r={...record,model:models.consensus,inputs:['nasdaq100','sp500'],comparisons:[12,12],caseMasks:[4095,4095],caseBalance:{n:13,up:9,down:4}};
+ const run=()=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run().length,1);
+ const receipt=m.get(receiptArchive+'.maturity');
+ r.caseMasks[0]=4095+4096-1;
+ m.set(receiptArchive,JSON.stringify([r]));
+ assert.equal(run().length,0);
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'발행 당시 지표별 비교 사례 불일치');
+ assert.equal(m.get(receiptArchive+'.maturity'),receipt);
+});
+test('a dated SOX estimate remains held and cannot enter earlier reasons',()=>{
+ const role=date=>modelRoles('NDX','consensus',{estimates:[1],actual:[{date}]}).find(v=>v.id==='sox_forward_pe');
+ assert.doesNotMatch(role('2026-11-03').reason,/16배/);
+ assert.match(role('2026-11-04').reason,/16배/);
+ assert.equal(role('2026-11-04').role,'보류');
+});
+test('a backup that reordered source keys keeps the last direct input date and reason',()=>{
+ const roles=modelRoles('NDX','risk',{estimates:[1]});
+ const r={...record,directIds:['nasdaq100'],roleSnapshot:freezeRoles(roles,new Map([['nasdaq100','보고'],['gold','금 보고']]))};
+ const copy=structuredClone(r);
+ copy.roleSnapshot.sources={gold:'금 보고',nasdaq100:'보고'};
+ const {records}=readStoredIssues({getItem:k=>k===receiptArchive?JSON.stringify([r,copy]):null});
+ const row=roleHistory(records).rows[0];
+ assert.equal(row.lastDirect,r.date);
+ assert.equal(row.latest.source,'보고');
+ assert.ok(row.latest.reason);
+});
