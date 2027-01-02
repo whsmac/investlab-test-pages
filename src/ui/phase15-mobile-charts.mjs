@@ -75,7 +75,7 @@ export function bars(rows,unit='%'){
 // directional reports and forecasts have separate marks; zero and negatives
 // are visible against the same baseline. No broader-product value is inferred.
 export function contractQuarterBars(rows){
- const W=340,H=184,left=31,right=337,top=29,bottom=125;
+ const W=350,H=184,left=42,right=347,top=29,bottom=125;
  const values=rows.flatMap(r=>[r.lo,r.hi,r.near]).filter(Number.isFinite);
  const high=Math.max(0,...values),low=Math.min(0,...values);
  const cap=Math.max(10,Math.ceil(high/10)*10),floor=low<0?Math.floor(low/5)*5:0;
