@@ -305,13 +305,15 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
   through.set(key,date);
   seen.add(issue);
-  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,down:0,downHits:0,error:0,hold:0,changes:0};
+  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
   g.up+=Number(close>base);
   if(close<base){
    g.down++;
    g.downHits+=Number(predicted<base);
+   g.downError+=100*Math.abs(predicted/close-1);
+   g.downHold+=100*Math.abs(base/close-1);
   }
   g.hits+=Number(Math.sign(predicted-base)===Math.sign(close-base));
   g.error+=100*Math.abs(predicted/close-1);
@@ -319,7 +321,8 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.changes+=Number(status!=='일치');
   groups.set(key,g);
  }
- return [...groups.values()].map(g=>({...g,error:g.error/g.n,hold:g.hold/g.n}));
+ return [...groups.values()].map(g=>({...g,error:g.error/g.n,hold:g.hold/g.n,
+  downError:g.down?g.downError/g.down:null,downHold:g.down?g.downHold/g.down:null}));
 }
 
 // Restrict comparison to origins where all selected models had the same

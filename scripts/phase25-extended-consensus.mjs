@@ -79,6 +79,10 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
+ for(const id of ['cpi_headline','cpi_core']){
+  const rows=readFileSync(dir+'/'+id+'-243.csv','utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));
+  readers.set(id,inflationPairs(rows,'BLS / FRED '+(id==='cpi_core'?'CPILFENS':'CPIAUCNS')));
+ }
  readers.set('fed_target_range',policyPairs(readFileSync(dir+'/policy-242.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','))));
  readers.set('fear_greed',sentimentPairs(read('sentiment-241')));
  readers.set('btc',utcClosePairs(read('PriceUSD-240'),PUBLIC_BTC_ROWS));
@@ -107,7 +111,7 @@ export function replayConsensus(history,h,readers,explain=false){
   const pair=read(base.date);
   const comparable=pair?cases.filter(c=>read(c.end)).length:0;
   held.push({id,comparable,published:pair?.published,previousDate:pair?.previousDate,date:pair?.date,
-   reason:!pair?'기준일 관측 쌍 없음':'비교 이력 부족'});
+   reason:!pair?(id.startsWith('cpi_')&&base.date==='2026-12-29'?'2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가':'기준일 관측 쌍 없음'):'비교 이력 부족'});
  }
  return {predicted,...(explain?{held}:{}),cases:cases.length,minimum:minimumComparisons(cases.length),groups,
   inputs:used.map(({id,comparable,date,previousDate,published})=>({id,comparable,date,previousDate,published}))};
@@ -196,5 +200,29 @@ export function policyPairs(rows){
   if(Date.parse(day)-Date.parse(date)>age||Date.parse(date)-Date.parse(previous.date)>age)return;
   return {date,previousDate:previous.date,fields,estimated:false,source:'Federal Reserve Board / FRED DFEDTARL · DFEDTARU',
    signs:fields.map((v,j)=>Math.sign(v-previous.fields[j]))};
+ };
+}
+
+// Rates are derived from unadjusted monthly indices, never the levels.
+// A publication with a missing denominator must end the previous signal.
+export function inflationPairs(rows,source){
+ const timeline=[];
+ for(const [date,published,raw,...extra] of rows){
+  const releaseMonth=new Date(date);
+  releaseMonth.setUTCMonth(releaseMonth.getUTCMonth()+1);
+  if(extra.length||!validDay(date)||!date.endsWith('-01')||!validDay(published)||
+    releaseMonth.getTime()!==Date.parse(published.slice(0,7)+'-01')||
+    timeline.at(-1)?.published>=published||raw==null||raw!==''&&(!raw.trim()||!Number.isFinite(+raw)))
+   throw Error('CPI 관측월·발표일·상승률 확인');
+  timeline.push({date,published,value:raw===''?null:+raw});
+ }
+ return day=>{
+  const i=timeline.findLastIndex(r=>r.published<day);
+  if(i<1)return;
+  const a=timeline[i-1],b=timeline[i];
+  if(a.value===null||b.value===null||a.published.slice(0,7)!==b.date.slice(0,7)||
+     Date.parse(day)-Date.parse(b.date)>trackerAges['월간']*86400000)return;
+  return {date:b.date,previousDate:a.date,published:b.published,source,estimated:false,
+   fields:[b.value],signs:[Math.sign(b.value-a.value)]};
  };
 }

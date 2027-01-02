@@ -146,6 +146,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 7,
        "previousDate": "2026-09-17",
@@ -176,7 +186,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 87,
-        "error": 4.1211
+        "error": 4.1133
        }
       ]
      },
@@ -193,6 +203,8 @@ export const longHistory={
       "sox": 142,
       "nasdaq": 142,
       "dow": 142,
+      "cpi_headline": 62,
+      "cpi_core": 62,
       "fed_target_range": 0,
       "fear_greed": 6,
       "btc": 142,
@@ -219,6 +231,8 @@ export const longHistory={
       "sox": 262,
       "nasdaq": 113,
       "dow": 113,
+      "cpi_headline": 100,
+      "cpi_core": 100,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 73,
@@ -240,6 +254,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -380,11 +404,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 157,
-        "error": 3.9876
+        "error": 3.9881
        }
       ]
      },
-     "up": 172
+     "up": 172,
+     "declines": {
+      "h": 20,
+      "n": 90,
+      "hold": 4.4833,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 15,
+        "error": 5.8881
+       },
+       {
+        "id": "path",
+        "hits": 8,
+        "error": 6.0857
+       },
+       {
+        "id": "trend",
+        "hits": 12,
+        "error": 6.0988
+       },
+       {
+        "id": "consensus",
+        "hits": 10,
+        "error": 5.0299
+       }
+      ]
+     }
     }
    },
    "60": {
@@ -529,6 +580,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 6,
        "previousDate": "2026-09-17",
@@ -559,7 +620,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 36,
-        "error": 6.5105
+        "error": 6.519
        }
       ]
      },
@@ -576,6 +637,8 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "cpi_headline": 21,
+      "cpi_core": 21,
       "fed_target_range": 0,
       "fear_greed": 1,
       "btc": 48,
@@ -602,6 +665,8 @@ export const longHistory={
       "sox": 88,
       "nasdaq": 33,
       "dow": 33,
+      "cpi_headline": 40,
+      "cpi_core": 40,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 16,
@@ -623,6 +688,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -763,11 +838,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 63,
-        "error": 6.5504
+        "error": 6.5549
        }
       ]
      },
-     "up": 66
+     "up": 66,
+     "declines": {
+      "h": 60,
+      "n": 22,
+      "hold": 9.0566,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 13.8639
+       },
+       {
+        "id": "path",
+        "hits": 0,
+        "error": 13.3657
+       },
+       {
+        "id": "trend",
+        "hits": 1,
+        "error": 13.8931
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 10.8046
+       }
+      ]
+     }
     }
    },
    "120": {
@@ -907,6 +1009,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 4,
        "previousDate": "2026-09-17",
@@ -944,7 +1056,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 14,
-        "error": 9.9374
+        "error": 9.9315
        }
       ]
      },
@@ -961,6 +1073,8 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "cpi_headline": 6,
+      "cpi_core": 6,
       "fed_target_range": 0,
       "fear_greed": 2,
       "btc": 19,
@@ -987,6 +1101,8 @@ export const longHistory={
       "sox": 44,
       "nasdaq": 13,
       "dow": 13,
+      "cpi_headline": 16,
+      "cpi_core": 16,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 4,
@@ -1008,6 +1124,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -1148,11 +1274,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.8117
+        "error": 9.8512
        }
       ]
      },
-     "up": 31
+     "up": 31,
+     "declines": {
+      "h": 120,
+      "n": 13,
+      "hold": 8.757,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 20.1771
+       },
+       {
+        "id": "path",
+        "hits": 0,
+        "error": 19.1403
+       },
+       {
+        "id": "trend",
+        "hits": 0,
+        "error": 19.0133
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 13.9299
+       }
+      ]
+     }
     }
    },
    "240": {
@@ -1292,6 +1445,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 2,
        "previousDate": "2026-09-17",
@@ -1346,6 +1509,8 @@ export const longHistory={
       "sox": 2,
       "nasdaq": 2,
       "dow": 2,
+      "cpi_headline": 0,
+      "cpi_core": 0,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 2,
@@ -1372,6 +1537,8 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 3,
       "dow": 3,
+      "cpi_headline": 11,
+      "cpi_core": 11,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 0,
@@ -1393,6 +1560,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -1534,34 +1711,11 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 22,
-        "error": 15.3765
+        "error": 15.1913
        }
       ]
      },
      "up": 22,
-     "indexOnly": {
-      "h": 240,
-      "n": 26,
-      "hold": 19.4145,
-      "scores": [
-       {
-        "id": "risk",
-        "hits": 22,
-        "error": 17.858
-       },
-       {
-        "id": "path",
-        "hits": 22,
-        "error": 18.7755
-       },
-       {
-        "id": "trend",
-        "hits": 22,
-        "error": 18.0936
-       }
-      ],
-      "up": 22
-     },
      "declines": {
       "h": 240,
       "n": 3,
@@ -1585,9 +1739,32 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 48.5685
+        "error": 48.3675
        }
       ]
+     },
+     "indexOnly": {
+      "h": 240,
+      "n": 26,
+      "hold": 19.4145,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 22,
+        "error": 17.858
+       },
+       {
+        "id": "path",
+        "hits": 22,
+        "error": 18.7755
+       },
+       {
+        "id": "trend",
+        "hits": 22,
+        "error": 18.0936
+       }
+      ],
+      "up": 22
      },
      "shifted": [
       {
@@ -1598,7 +1775,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 14.5411
+       "error": 14.5112
       },
       {
        "from": "2001-09-18",
@@ -1608,7 +1785,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.3231
+       "error": 13.3388
       },
       {
        "from": "2001-12-12",
@@ -1618,7 +1795,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.5983
+       "error": 13.5335
       }
      ]
     }
@@ -1772,6 +1949,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 6,
        "previousDate": "2026-09-17",
@@ -1802,7 +1989,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 83,
-        "error": 3.0349
+        "error": 3.036
        }
       ]
      },
@@ -1819,6 +2006,8 @@ export const longHistory={
       "sox": 143,
       "nasdaq": 143,
       "dow": 143,
+      "cpi_headline": 55,
+      "cpi_core": 55,
       "fed_target_range": 0,
       "fear_greed": 7,
       "btc": 143,
@@ -1845,6 +2034,8 @@ export const longHistory={
       "sox": 259,
       "nasdaq": 70,
       "dow": 70,
+      "cpi_headline": 96,
+      "cpi_core": 96,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 37,
@@ -1866,6 +2057,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -2008,11 +2209,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 157,
-        "error": 3.0523
+        "error": 3.0505
        }
       ]
      },
-     "up": 168
+     "up": 168,
+     "declines": {
+      "h": 20,
+      "n": 91,
+      "hold": 3.7181,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 7,
+        "error": 4.8734
+       },
+       {
+        "id": "path",
+        "hits": 4,
+        "error": 4.7342
+       },
+       {
+        "id": "trend",
+        "hits": 15,
+        "error": 4.8072
+       },
+       {
+        "id": "consensus",
+        "hits": 6,
+        "error": 4.064
+       }
+      ]
+     }
     }
    },
    "60": {
@@ -2157,6 +2385,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 7,
        "previousDate": "2026-09-17",
@@ -2187,7 +2425,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 34,
-        "error": 4.8807
+        "error": 4.8803
        }
       ]
      },
@@ -2204,6 +2442,8 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "cpi_headline": 16,
+      "cpi_core": 16,
       "fed_target_range": 0,
       "fear_greed": 2,
       "btc": 48,
@@ -2230,6 +2470,8 @@ export const longHistory={
       "sox": 87,
       "nasdaq": 21,
       "dow": 21,
+      "cpi_headline": 35,
+      "cpi_core": 35,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 7,
@@ -2251,6 +2493,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -2393,11 +2645,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 60,
-        "error": 5.1624
+        "error": 5.1655
        }
       ]
      },
-     "up": 62
+     "up": 62,
+     "declines": {
+      "h": 60,
+      "n": 25,
+      "hold": 6.3419,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 9.4821
+       },
+       {
+        "id": "path",
+        "hits": 1,
+        "error": 8.5858
+       },
+       {
+        "id": "trend",
+        "hits": 0,
+        "error": 8.8878
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 7.2582
+       }
+      ]
+     }
     }
    },
    "120": {
@@ -2542,6 +2821,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 5,
        "previousDate": "2026-09-17",
@@ -2572,7 +2861,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 13,
-        "error": 6.7617
+        "error": 6.7981
        }
       ]
      },
@@ -2589,6 +2878,8 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "cpi_headline": 8,
+      "cpi_core": 8,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 18,
@@ -2615,6 +2906,8 @@ export const longHistory={
       "sox": 43,
       "nasdaq": 11,
       "dow": 11,
+      "cpi_headline": 20,
+      "cpi_core": 20,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 3,
@@ -2636,6 +2929,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -2778,11 +3081,38 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 30,
-        "error": 8.0727
+        "error": 8.077
        }
       ]
      },
-     "up": 30
+     "up": 30,
+     "declines": {
+      "h": 120,
+      "n": 13,
+      "hold": 7.92,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 0,
+        "error": 14.1005
+       },
+       {
+        "id": "path",
+        "hits": 0,
+        "error": 13.5008
+       },
+       {
+        "id": "trend",
+        "hits": 0,
+        "error": 13.1348
+       },
+       {
+        "id": "consensus",
+        "hits": 0,
+        "error": 10.9025
+       }
+      ]
+     }
     }
    },
    "240": {
@@ -2922,6 +3252,16 @@ export const longHistory={
        "reason": "기준일 관측 쌍 없음"
       },
       {
+       "id": "cpi_headline",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
+       "id": "cpi_core",
+       "comparable": 0,
+       "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+      },
+      {
        "id": "fed_target_range",
        "comparable": 2,
        "previousDate": "2026-09-17",
@@ -2976,6 +3316,8 @@ export const longHistory={
       "sox": 3,
       "nasdaq": 3,
       "dow": 3,
+      "cpi_headline": 0,
+      "cpi_core": 0,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 2,
@@ -3002,6 +3344,8 @@ export const longHistory={
       "sox": 18,
       "nasdaq": 2,
       "dow": 2,
+      "cpi_headline": 9,
+      "cpi_core": 9,
       "fed_target_range": 0,
       "fear_greed": 0,
       "btc": 0,
@@ -3023,6 +3367,16 @@ export const longHistory={
         "id": "usdkrw",
         "comparable": 0,
         "reason": "기준일 관측 쌍 없음"
+       },
+       {
+        "id": "cpi_headline",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
+       },
+       {
+        "id": "cpi_core",
+        "comparable": 0,
+        "reason": "2025년 10월 지수 누락 · 직전 달 전년동월비 산출 불가"
        },
        {
         "id": "fed_target_range",
@@ -3165,34 +3519,11 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 19,
-        "error": 10.9062
+        "error": 10.8825
        }
       ]
      },
      "up": 19,
-     "indexOnly": {
-      "h": 240,
-      "n": 26,
-      "hold": 14.0105,
-      "scores": [
-       {
-        "id": "risk",
-        "hits": 21,
-        "error": 12.7965
-       },
-       {
-        "id": "path",
-        "hits": 21,
-        "error": 12.5177
-       },
-       {
-        "id": "trend",
-        "hits": 21,
-        "error": 12.5671
-       }
-      ],
-      "up": 21
-     },
      "declines": {
       "h": 240,
       "n": 4,
@@ -3216,9 +3547,32 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 27.5141
+        "error": 27.4932
        }
       ]
+     },
+     "indexOnly": {
+      "h": 240,
+      "n": 26,
+      "hold": 14.0105,
+      "scores": [
+       {
+        "id": "risk",
+        "hits": 21,
+        "error": 12.7965
+       },
+       {
+        "id": "path",
+        "hits": 21,
+        "error": 12.5177
+       },
+       {
+        "id": "trend",
+        "hits": 21,
+        "error": 12.5671
+       }
+      ],
+      "up": 21
      },
      "shifted": [
       {
@@ -3229,7 +3583,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.4182
+       "error": 11.4217
       },
       {
        "from": "2001-09-18",
@@ -3239,7 +3593,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 11.4518
+       "error": 11.453
       },
       {
        "from": "2001-12-12",
@@ -3249,7 +3603,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.078
+       "error": 11.0677
       }
      ]
     }

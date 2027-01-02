@@ -325,3 +325,24 @@ test('restore selects earliest issue and holds conflicting simultaneous copies',
  assert.equal(result.down,1);
  assert.equal(result.downHits,1);
 });
+
+import {inflationPairs} from '../scripts/phase25-extended-consensus.mjs';
+test('CPI uses consecutive annual rates only after publication and respects missing denominators',()=>{
+ const read=inflationPairs([['2026-08-01','2026-09-11','3'],['2026-09-01','2026-10-14','2.75'],
+  ['2026-10-01','2026-11-10',''],['2026-11-01','2026-12-10','3.2']],'BLS');
+ assert.equal(read('2026-10-14'),undefined);
+ assert.deepEqual(read('2026-10-15').signs,[-1]);
+ assert.equal(read('2026-12-29'),undefined);
+ assert.throws(()=>inflationPairs([['2026-10-01','2026-10-13','2']],'BLS'));
+});
+test('downside alert only fires on a mature, unexpected decline at or beyond threshold',()=>{
+ const check=(close,issued=record)=>decide({kind:'missedDrop',symbol:'NDX',model:'A',horizon:20,threshold:5},
+  {indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]])},[],new Date('2026-06-01'),[issued]);
+ assert.equal(check(95).issueDate,record.date);
+ assert.ok(check(95).hit);
+ assert.ok(!check(95.01).hit);
+ assert.ok(!check(90,{...record,values:[100,...Array(20).fill(99)]}).hit);
+ const [group]=maturitySummary([{record,close:80,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}]);
+ assert.equal(group.downError,37.5);
+ assert.equal(group.downHold,25);
+});

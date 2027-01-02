@@ -74,6 +74,11 @@ export function render(root,market){
     const block=el(common,'article'),first=peers[0];
     el(block,'strong',symbol+' · '+periodLabel(h)+' · 공통 '+first.n+'건');
     el(block,'small','항상 상승 적중 '+first.up+'건 · 종가 유지 오차 '+fmt(first.hold)+'%');
+    if(first.down){
+     const drops=fold(block,'공통 실제 하락 '+first.down+'건 · 종가 유지 오차 '+fmt(first.downHold)+'%');
+     for(const g of peers)el(drops,'p',g.model+' · 하락 적중 '+g.downHits+'/'+g.down+' · 평균 절대 오차율 '+fmt(g.downError)+'%');
+     if(first.down<5)el(drops,'small','하락 표본 5건 미만 · 우열 판단 보류');
+    }
     for(const g of peers)el(block,'p',g.model+' · 방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'%');
    }
    const independent=maturitySummary(list,{nonOverlapping:true});
@@ -84,7 +89,7 @@ export function render(root,market){
     el(line,'p','방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'% · 종가 유지 '+fmt(g.hold)+'%');
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
-    if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건');
+    if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건 · 평균 절대 오차율 '+fmt(subset.downError)+'% / 종가 유지 '+fmt(subset.downHold)+'%');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }
   }
