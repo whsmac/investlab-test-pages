@@ -1,3 +1,4 @@
+import {installChartLabels} from './phase15-chart-labels.mjs';
 import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {reportRows} from '../market/phase15-account-fsr.mjs';
 import {scalarNumber,moneySpec,moneyNumber,moneyLabel,moneyChangeLabel,flowBarGeometry,hostedChartView} from './phase15-scalar-chart.mjs';
@@ -397,5 +398,5 @@ export function mountOverview(root,items,p,chunks,rows,context){
  observer=new ResizeObserver(entries=>{for(const e of entries){const c=resizeSet.get(e.target);if(c)draw(c)}});
  for(const c of chartRows)if(c.available){resizeSet.set(c.svg,c);observer.observe(c.svg)}
  changeDate(selected);
- mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});menu();
+ mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});installChartLabels(document.getElementById('il-markets-b198'));menu();
 }
