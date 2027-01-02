@@ -117,7 +117,8 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.equal(joined.length,473);
  assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,468);
  const month=supplementFilingPrices({...fixture,baseline:"2026-11-27"});
- assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,473);
+ assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,472);
+ assert.match(month.tiles.find(t=>t.ticker==='IP').priceUnavailableReason,/DS Smith/);
  for(const [ticker,a,b] of [['V',429.56,446.89],['ABBV',291.88,295.04],['MRK',141.32,138.08],['HD',362.15,330.36],['KO',97.40,94.70],['GOOG',272.44,281.75],['BRK.B',580.79,590.88],['LRCX',192.69,181.22],['PG',172.86,175.31],['UNH',351.41,353.85],['PANW',366.76,507.71],['PM',187.80,185.67],['NFLX',60.93,63.03],['CRWD',217.2,263.13],['GS',812.87,813.62],['TXN',281.85,292.01],['KLAC',140.86,139.43],['SNDK',85.36,86.52],['GEV',735.31,809.29],['RTX',198.48,208.96],['TMO',683.04,729.65],['WFC',82.28,79.33],['ORCL',107.13,115.26],['AMGN',474.08,476.59],['MS',170.88,166.79],['C',115.59,111.68],['ANET',174.73,232.72],['STX',509.66,602.76],['APH',75.14,78.38],['IBM',248.08,284.51],['QCOM',179.27,163.08],['ADI',346,358.64],['VZ',47.54,51.45],['CRM',198.21,156.29],['GILD',177.0,165.93],['DIS',127.24,135.5],['PEP',144.6,141.85]]){
   const t=month.tiles.find(t=>t.ticker===ticker);
   assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(Math.abs(t.change-(b/a-1)*100)<1e-8);
@@ -162,7 +163,7 @@ test('cross-fund supplemental prices reuse exact filing identity, rejecting alte
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
  const now=new Date('2026-12-31'),get=id=>({...referenceSecPrices(secFilingView(id,{now}),null,'1m',{now}),priceDate:'2026-12-29',baseline:'2026-11-27'});
- const counts={SPY:473,DIA:19,QQQ:88,SOXX:29};
+ const counts={SPY:472,DIA:19,QQQ:88,SOXX:29};
  for(const [id,count] of Object.entries(counts))assert.equal(supplementFilingPrices(get(id)).priceCount,count);
  const dia=get('DIA'),qqq=get('QQQ');
  assert.equal(supplementFilingPrices(dia).tiles.find(t=>t.ticker==='GS').priceClose,813.62);
@@ -288,7 +289,8 @@ test('remaining SPY close samples preserve exact filing rows and explicit noncom
   assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(t.mappingSourceUrl&&t.priceSourceUrl);
  }
  const exclusions=view.tiles.filter(t=>t.priceUnavailableReason);
- assert.equal(exclusions.length,6);
+ assert.equal(exclusions.length,7);
+ assert.match(exclusions.find(t=>t.ticker==='IP').priceUnavailableReason,/DS Smith/);
  assert.ok(exclusions.every(t=>!Number.isFinite(t.change)&&t.priceUnavailableSourceUrl));
  assert.equal(exclusions.find(t=>t.line===596).priceUnavailableLabel,'공시 근거');
  const invalid={...f,tiles:f.tiles.map(t=>t.line===125?{...t,value:t.value+1}:t)};
@@ -334,7 +336,7 @@ test('official SPY symbol changes correct exact historical filing rows without m
  const {supplementFilingPrices,sectorMembers,SPY_SYMBOL_CHANGES,SPY_SECONDARY_ROSTER}=await import('../src/market/phase15-heatmap-followup.mjs');
  const f={...secFilingView('SPY',{now:new Date('2026-12-31')}),priceDate:'2026-12-29',baseline:'2026-11-27',priceMode:'latest-common'};
  const v=supplementFilingPrices(f);
- assert.equal(v.priceCount,473);assert.equal(v.tiles.length,504);
+ assert.equal(v.priceCount,472);assert.equal(v.tiles.length,504);
  const e=v.tiles.find(t=>t.line===252),sk=v.tiles.find(t=>t.line===495);
  assert.equal(e.ticker,'ECHO');assert.equal(e.formerTicker,'SATS');assert.equal(e.baselineClose,88.77);assert.equal(e.priceClose,101.77);assert.ok(e.change>0);
  assert.equal(sk.ticker,'SKYD');assert.equal(sk.baselineClose,6.62);assert.equal(sk.priceClose,8.68);assert.equal(sk.formerTicker,'PSKY');
@@ -1028,7 +1030,7 @@ test('latest heatmap supplemental closes are exact-date, reuse primary and prese
  for(const [id,count] of [['SPY',473],['QQQ',88],['DIA',19],['SOXX',29]]){
   for(const [period,baseline] of [['1d','2026-12-30'],['1w','2026-12-24'],['1m','2026-11-30']]){
    const r=supplementFilingPrices(get(id,period,'2026-12-31',baseline));
-   assert.equal(r.priceCount,count,id+period);assert.equal(r.baseline,baseline);assert.equal(r.priceDate,'2026-12-31');
+   assert.equal(r.priceCount,count-(id==='SPY'&&period==='1m'?1:0),id+period);assert.equal(r.baseline,baseline);assert.equal(r.priceDate,'2026-12-31');
    for(const t of r.tiles.filter(x=>Number.isFinite(x.change)))assert.equal(t.change,(t.priceClose/t.baselineClose-1)*100);
   }
  }

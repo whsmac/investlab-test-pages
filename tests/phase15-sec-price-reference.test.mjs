@@ -455,3 +455,20 @@ test('additional SPY exact close references preserve listing boundaries and corp
  for(const ticker of ['SW','RDDT','Q']){const t=three.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null,ticker);assert.match(t.priceUnavailableReason,/첫 거래/);}
  for(const [ticker,note] of [['FLEX',/권리락/],['FERG',/1:1/],['CPAY',/FLT/],['EXE',/CHK/],['FISV',/FI →/],['SMCI',/10:1/],['WSM',/2:1/]])assert.match(three.tiles.find(t=>t.ticker===ticker).priceCrossCheck.note,note);
 });
+
+test('SPY final long endpoint gap pass keeps exact prices, same-share identity and distribution boundaries',async()=>{
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const view=(period,baseline)=>supplementFilingPrices(referenceSecPrices(secFilingView('SPY',{now}),null,period,{now,storedComparison:{date:'2026-12-31',baseline}}));
+ const six=view('6m','2026-06-30'),one=view('1y','2025-12-31'),three=view('3y','2023-12-29'),month=view('1m','2026-11-30'),week=view('1w','2026-12-24');
+ for(const [v,ticker,start,end] of [[six,'ACGL',97.06,103.16],[six,'FDXF',151,119.76],[six,'SOLV',77.15,88.35],[one,'FTV',55.21,63.3],[one,'ECHO',108.7,98.9],[three,'ECHO',16.57,98.9],[three,'TPL',174.7167,275.18],[three,'COO',94.61,58.12]]){
+  const t=v.tiles.find(t=>t.ticker===ticker);
+  assert.equal(t.baselineClose,start,ticker);assert.equal(t.priceClose,end,ticker);assert.equal(t.change,(end/start-1)*100);assert.ok(t.baselinePriceSourceUrl.startsWith('https://'));
+ }
+ for(const [v,ticker,reason] of [[month,'IP',/DS Smith/],[six,'SKYD',/WBD/],[one,'APTV',/Versigent/],[one,'FDXF',/첫 거래/],[three,'SOLV',/첫 거래/],[three,'DD',/Qnity/],[three,'FTV',/Ralliant/],[three,'J',/Amentum/],[three,'LEN',/Millrose/],[three,'DOC',/PEAK/]]){
+  const t=v.tiles.find(t=>t.ticker===ticker);assert.equal(t.change,null,ticker);assert.match(t.priceUnavailableReason,reason);assert.ok(t.priceUnavailableSourceUrl.startsWith('https://'));
+ }
+ assert.ok(Number.isFinite(week.tiles.find(t=>t.ticker==='IP').change));
+ assert.match(three.tiles.find(t=>t.ticker==='ECHO').priceCrossCheck.note,/동일 CUSIP/);
+ assert.match(three.tiles.find(t=>t.ticker==='TPL').priceCrossCheck.note,/3:1/);
+});
