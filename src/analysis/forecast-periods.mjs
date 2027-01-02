@@ -7,12 +7,14 @@ export const similarity=distance=>100/(1+distance/10);
 
 // Market prices only. Align each endpoint strictly before the index close.
 // No backfilling missing values from later observations.
-export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti','gold'],combined:['us10y','gold','nasdaq100','sp500'],brother:['us10y','gold','wti','usdkrw']};
+export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti','gold'],combined:['us10y','gold','nasdaq100','sp500'],brother:['us10y','gold','wti','usdkrw','nasdaq100','sp500']};
 export function factorVector(items,id){
  if(!factors[id])return;
  const series=factors[id].map(key=>{
   const item=items.get(key);
-  return item?.estimated?[]:item?.rows??[];
+  const rows=item?.estimated||item?.private||item?.modelEligible===false?[]:item?.rows??[];
+  // The portfolio tail uses KRW=X. Never splice it onto a DEXKOUS change.
+  return key==='usdkrw'?rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS'):rows;
  });
  function prior(rows,date){
   let lo=0,hi=rows.length;
@@ -21,14 +23,21 @@ export function factorVector(items,id){
    if(rows[mid].date<date)lo=mid+1;else hi=mid;
   }
   const r=rows[lo-1];
-  if(!r||r.modelEligible===false||r.alternativeDefinition||r.breakBefore)return NaN;
-  if([r.published,r.publishedAt,r.verifiedAvailableAt,r.availableAt,r.known].some(d=>d&&String(d).slice(0,10)>=date))return NaN;
-  return Date.parse(date)-Date.parse(r.date)<=7*86400000&&r.value>0&&!r.estimated?r.value:NaN;
+  if(!r||r.modelEligible===false||r.alternativeDefinition||r.breakBefore)return null;
+  if([r.published,r.publishedAt,r.verifiedAvailableAt,r.availableAt,r.known].some(d=>d&&String(d).slice(0,10)>=date))return null;
+  return Date.parse(date)-Date.parse(r.date)<=7*86400000&&Number.isFinite(r.value)&&r.value>0&&!r.estimated?r:null;
  }
- return (start,end,change)=>{
-  const signals=series.map(rows=>Math.log(prior(rows,end)/prior(rows,start)));
+ return (start,end,change,observe)=>{
+  const pairs=series.map(rows=>[prior(rows,start),prior(rows,end)]);
+  if(pairs.some(([a,b])=>!a||!b||a.date>=b.date||a.source!==b.source))return [NaN];
+  const signals=pairs.map(([a,b])=>Math.log(b.value/a.value));
   // Relative leadership, not two extra copies of the market return.
-  if(id==='combined')signals.splice(2,2,signals[2]-signals[3]);
+  if(id==='combined'||id==='brother'){
+   const [a,b]=pairs.slice(-2);
+   if(a.some((r,i)=>r.date!==b[i].date))return [NaN];
+   signals.splice(-2,2,signals.at(-2)-signals.at(-1));
+  }
+  if(observe)pairs.forEach(([a,b],i)=>observe(factors[id][i],a,b));
   if(id==='brother')return signals.map(x=>Math.sign(x)*.04);
   if(id!=='indicator')signals.push(change);
   return signals.map(x=>x/Math.sqrt(signals.length));

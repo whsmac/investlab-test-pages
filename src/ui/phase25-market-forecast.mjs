@@ -7,7 +7,7 @@ import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
-import {record,readIssues,archiveKey} from '../phase25/records.mjs';
+import {record,readIssues,archiveKey,settleIssues} from '../phase25/records.mjs';
 import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -350,6 +350,7 @@ function marketAlerts(market){
 async function refresh(){
  $('#marketAlert').textContent='14 뉴스·기관 전망 →';
  $('#tradeAlert').hidden=true;
+ $('#settlementAlert').hidden=true;
  $('#news').href='./news-briefing.html';
  $('#headline').textContent='뉴스 브리핑';
  $('#headline').removeAttribute('title');
@@ -369,6 +370,20 @@ async function refresh(){
   $('#status').hidden = true;
   ticker.onchange();
   marketAlerts({indices});
+  const notice=$('#settlementAlert');
+  try{
+    const issues=readIssues(localStorage.getItem(archiveKey)).records;
+    const settled=settleIssues(localStorage,issues,indices);
+    const revised=settled.filter(v=>v.status==='게시값 변경').length;
+    const due=settled.filter(v=>v.status==='일치'&&v.date===indices.get(v.record.symbol)?.at(-1)?.date).length;
+    if(due||revised){
+      notice.textContent=[due&&'최근 거래일 만기 '+due+'건',revised&&'게시값 변경 '+revised+'건','12 성과 확인 →'].filter(Boolean).join(' · ');
+      notice.hidden=false;
+    }
+  }catch{
+    notice.textContent='만기 기록 저장소 확인 필요 · 12 성과 확인 →';
+    notice.hidden=false;
+  }
   try {
     const rules=JSON.parse(localStorage.getItem(ruleKey)||'[]');
     if(rules.length){

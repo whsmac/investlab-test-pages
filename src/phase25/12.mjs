@@ -10,7 +10,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -101,6 +101,10 @@ export function render(root,market){
    if(Array.isArray(r.directIds)){
     const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));
+   }
+   const due=maturityDay(r);
+   if(due&&base?.close===r.values[0]&&!lateIssue(r,history[history.indexOf(base)+1])&&results.length<r.horizon){
+    el(box,'p','만기 예정 '+due+' · 거래일 달력 기준 추정 · 연속 종가 확인 '+results.length+'/'+r.horizon+'거래일');
    }
    outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){

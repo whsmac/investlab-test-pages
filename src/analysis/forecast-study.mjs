@@ -11,6 +11,7 @@ export const study={
      {
       "h": 20,
       "n": 25,
+      "up": 16,
       "hits": 14,
       "error": 3.753,
       "hold": 3.077,
@@ -20,6 +21,7 @@ export const study={
      {
       "h": 60,
       "n": 9,
+      "up": 5,
       "hits": 5,
       "error": 6.817,
       "hold": 6.478,
@@ -29,6 +31,7 @@ export const study={
      {
       "h": 120,
       "n": 4,
+      "up": 3,
       "hits": 3,
       "error": 7.481,
       "hold": 9.407,
@@ -38,6 +41,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 7.665,
       "hold": 11.896,
@@ -49,6 +53,7 @@ export const study={
      {
       "h": 20,
       "n": 30,
+      "up": 19,
       "hits": 15,
       "error": 2.624,
       "hold": 2.442,
@@ -58,6 +63,7 @@ export const study={
      {
       "h": 60,
       "n": 9,
+      "up": 6,
       "hits": 5,
       "error": 5.336,
       "hold": 5.453,
@@ -67,6 +73,7 @@ export const study={
      {
       "h": 120,
       "n": 4,
+      "up": 3,
       "hits": 3,
       "error": 5.772,
       "hold": 8.175,
@@ -76,6 +83,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 6.77,
       "hold": 9.332,
@@ -93,6 +101,7 @@ export const study={
      {
       "h": 20,
       "n": 30,
+      "up": 21,
       "hits": 21,
       "error": 3.548,
       "hold": 3.454,
@@ -102,6 +111,7 @@ export const study={
      {
       "h": 60,
       "n": 10,
+      "up": 7,
       "hits": 7,
       "error": 7.308,
       "hold": 8.316,
@@ -111,6 +121,7 @@ export const study={
      {
       "h": 120,
       "n": 4,
+      "up": 3,
       "hits": 3,
       "error": 8.431,
       "hold": 9.407,
@@ -120,6 +131,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 10.865,
       "hold": 11.896,
@@ -131,6 +143,7 @@ export const study={
      {
       "h": 20,
       "n": 30,
+      "up": 18,
       "hits": 15,
       "error": 3.223,
       "hold": 2.671,
@@ -140,6 +153,7 @@ export const study={
      {
       "h": 60,
       "n": 9,
+      "up": 6,
       "hits": 5,
       "error": 5.49,
       "hold": 5.925,
@@ -149,6 +163,7 @@ export const study={
      {
       "h": 120,
       "n": 3,
+      "up": 2,
       "hits": 2,
       "error": 5.016,
       "hold": 6.114,
@@ -158,6 +173,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 8.286,
       "hold": 9.332,
@@ -175,6 +191,7 @@ export const study={
      {
       "h": 20,
       "n": 27,
+      "up": 18,
       "hits": 16,
       "error": 4.346,
       "hold": 3.451,
@@ -184,6 +201,7 @@ export const study={
      {
       "h": 60,
       "n": 8,
+      "up": 5,
       "hits": 3,
       "error": 10.112,
       "hold": 8.183,
@@ -193,6 +211,7 @@ export const study={
      {
       "h": 120,
       "n": 4,
+      "up": 3,
       "hits": 3,
       "error": 6.397,
       "hold": 9.407,
@@ -202,6 +221,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 11.216,
       "hold": 11.896,
@@ -213,6 +233,7 @@ export const study={
      {
       "h": 20,
       "n": 28,
+      "up": 17,
       "hits": 15,
       "error": 3.137,
       "hold": 2.56,
@@ -222,6 +243,7 @@ export const study={
      {
       "h": 60,
       "n": 9,
+      "up": 6,
       "hits": 6,
       "error": 5.534,
       "hold": 5.925,
@@ -231,6 +253,7 @@ export const study={
      {
       "h": 120,
       "n": 3,
+      "up": 2,
       "hits": 2,
       "error": 4.973,
       "hold": 6.114,
@@ -240,6 +263,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 3.799,
       "hold": 9.332,
@@ -257,6 +281,7 @@ export const study={
      {
       "h": 20,
       "n": 25,
+      "up": 16,
       "hits": 18,
       "error": 3.952,
       "hold": 3.256,
@@ -266,6 +291,7 @@ export const study={
      {
       "h": 60,
       "n": 8,
+      "up": 5,
       "hits": 6,
       "error": 6.349,
       "hold": 7.082,
@@ -275,6 +301,7 @@ export const study={
      {
       "h": 120,
       "n": 3,
+      "up": 2,
       "hits": 1,
       "error": 10.033,
       "hold": 10.086,
@@ -284,6 +311,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 12.313,
       "hold": 11.896,
@@ -295,6 +323,7 @@ export const study={
      {
       "h": 20,
       "n": 28,
+      "up": 17,
       "hits": 16,
       "error": 3.051,
       "hold": 2.327,
@@ -304,6 +333,7 @@ export const study={
      {
       "h": 60,
       "n": 8,
+      "up": 5,
       "hits": 3,
       "error": 5.069,
       "hold": 5.026,
@@ -313,6 +343,7 @@ export const study={
      {
       "h": 120,
       "n": 3,
+      "up": 2,
       "hits": 1,
       "error": 6.725,
       "hold": 6.114,
@@ -322,6 +353,7 @@ export const study={
      {
       "h": 240,
       "n": 2,
+      "up": 2,
       "hits": 2,
       "error": 3.68,
       "hold": 9.332,
@@ -339,6 +371,7 @@ export const study={
      {
       "h": 20,
       "n": 30,
+      "up": 21,
       "hits": 21,
       "error": 3.393,
       "hold": 3.454,
@@ -348,6 +381,7 @@ export const study={
      {
       "h": 60,
       "n": 3,
+      "up": 1,
       "hits": 2,
       "error": 8.63,
       "hold": 8.644,
@@ -357,6 +391,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -366,6 +401,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -377,6 +413,7 @@ export const study={
      {
       "h": 20,
       "n": 30,
+      "up": 18,
       "hits": 17,
       "error": 2.694,
       "hold": 2.671,
@@ -386,6 +423,7 @@ export const study={
      {
       "h": 60,
       "n": 4,
+      "up": 3,
       "hits": 3,
       "error": 4.946,
       "hold": 4.82,
@@ -395,6 +433,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -404,6 +443,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -421,6 +461,7 @@ export const study={
      {
       "h": 20,
       "n": 5,
+      "up": 3,
       "hits": 3,
       "error": 4.013,
       "hold": 3.38,
@@ -430,6 +471,7 @@ export const study={
      {
       "h": 60,
       "n": 2,
+      "up": 1,
       "hits": 1,
       "error": 7.879,
       "hold": 7.252,
@@ -439,6 +481,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -448,6 +491,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -459,6 +503,7 @@ export const study={
      {
       "h": 20,
       "n": 8,
+      "up": 4,
       "hits": 4,
       "error": 1.918,
       "hold": 1.394,
@@ -468,6 +513,7 @@ export const study={
      {
       "h": 60,
       "n": 2,
+      "up": 1,
       "hits": 1,
       "error": 5.436,
       "hold": 3.387,
@@ -477,6 +523,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -486,6 +533,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -503,6 +551,7 @@ export const study={
      {
       "h": 20,
       "n": 3,
+      "up": 2,
       "hits": 2,
       "error": 4.282,
       "hold": 3.689,
@@ -512,6 +561,7 @@ export const study={
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 0,
       "error": 11.053,
       "hold": 10.996,
@@ -521,6 +571,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -530,6 +581,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -541,6 +593,7 @@ export const study={
      {
       "h": 20,
       "n": 2,
+      "up": 0,
       "hits": 0,
       "error": 3.973,
       "hold": 2.543,
@@ -550,6 +603,7 @@ export const study={
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 0,
       "error": 8.011,
       "hold": 4.454,
@@ -559,6 +613,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -568,6 +623,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -585,6 +641,7 @@ export const study={
      {
       "h": 20,
       "n": 1,
+      "up": 1,
       "hits": 1,
       "error": 2.882,
       "hold": 0.37,
@@ -594,6 +651,7 @@ export const study={
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 0,
       "error": 11.053,
       "hold": 10.996,
@@ -603,6 +661,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -612,6 +671,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -623,6 +683,7 @@ export const study={
      {
       "h": 20,
       "n": 1,
+      "up": 1,
       "hits": 1,
       "error": 0.955,
       "hold": 0.487,
@@ -632,6 +693,7 @@ export const study={
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 0,
       "error": 8.011,
       "hold": 4.454,
@@ -641,6 +703,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -650,6 +713,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -661,30 +725,33 @@ export const study={
   },
   {
    "id": "brother",
-   "score": 24.535,
+   "score": 21.55,
    "stats": {
     "NDX": [
      {
       "h": 20,
-      "n": 1,
+      "n": 0,
+      "up": 0,
       "hits": 0,
-      "error": 9.288,
-      "hold": 8.537,
-      "ready": true,
-      "points": 28.153
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
      },
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 1,
-      "error": 10.544,
+      "error": 10.556,
       "hold": 10.996,
       "ready": false,
-      "points": 25.373
+      "points": 25.37
      },
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -694,6 +761,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -704,25 +772,28 @@ export const study={
     "SPX": [
      {
       "h": 20,
-      "n": 1,
+      "n": 0,
+      "up": 0,
       "hits": 0,
-      "error": 3.485,
-      "hold": 1.882,
-      "ready": true,
-      "points": 25.861
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
      },
      {
       "h": 60,
       "n": 1,
+      "up": 0,
       "hits": 0,
-      "error": 7.955,
+      "error": 7.753,
       "hold": 4.454,
       "ready": false,
-      "points": 16.892
+      "points": 17.028
      },
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -732,6 +803,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -749,6 +821,7 @@ export const study={
      {
       "h": 20,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -758,6 +831,7 @@ export const study={
      {
       "h": 60,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -767,6 +841,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -776,6 +851,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -787,6 +863,7 @@ export const study={
      {
       "h": 20,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -796,6 +873,7 @@ export const study={
      {
       "h": 60,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -805,6 +883,7 @@ export const study={
      {
       "h": 120,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -814,6 +893,7 @@ export const study={
      {
       "h": 240,
       "n": 0,
+      "up": 0,
       "hits": 0,
       "error": null,
       "hold": null,
@@ -1011,54 +1091,63 @@ export const study={
    "wave": {
     "n": 19,
     "hits": 19,
+    "up": 19,
     "error": 6.477,
     "hold": 15.523
    },
    "path": {
     "n": 21,
     "hits": 21,
+    "up": 21,
     "error": 7.045,
     "hold": 16.72
    },
    "indicator": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "trend": {
     "n": 18,
     "hits": 18,
+    "up": 18,
     "error": 9.551,
     "hold": 17.006
    },
    "macro": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "combined": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "brother": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "consensus": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "risk": {
     "n": 20,
     "hits": 20,
+    "up": 20,
     "error": 6.66,
     "hold": 16.14
    }
@@ -1067,56 +1156,197 @@ export const study={
    "wave": {
     "n": 19,
     "hits": 18,
+    "up": 19,
     "error": 5.453,
     "hold": 13.325
    },
    "path": {
     "n": 22,
     "hits": 22,
+    "up": 22,
     "error": 5.79,
     "hold": 13.582
    },
    "indicator": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "trend": {
     "n": 20,
     "hits": 20,
+    "up": 20,
     "error": 4.339,
     "hold": 13.889
    },
    "macro": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "combined": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "brother": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "consensus": {
     "n": 0,
     "hits": 0,
+    "up": 0,
     "error": null,
     "hold": null
    },
    "risk": {
     "n": 22,
     "hits": 22,
+    "up": 22,
     "error": 6.01,
     "hold": 12.696
+   }
+  }
+ },
+ "halfYear": {
+  "NDX": {
+   "wave": {
+    "n": 18,
+    "hits": 12,
+    "up": 13,
+    "error": 8.988,
+    "hold": 10.02
+   },
+   "path": {
+    "n": 21,
+    "hits": 16,
+    "up": 16,
+    "error": 9.11,
+    "hold": 10.627
+   },
+   "indicator": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "trend": {
+    "n": 21,
+    "hits": 17,
+    "up": 17,
+    "error": 7.502,
+    "hold": 10.959
+   },
+   "macro": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "combined": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "brother": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "consensus": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "risk": {
+    "n": 19,
+    "hits": 15,
+    "up": 15,
+    "error": 7.898,
+    "hold": 10.477
+   }
+  },
+  "SPX": {
+   "wave": {
+    "n": 20,
+    "hits": 14,
+    "up": 15,
+    "error": 5.391,
+    "hold": 6.781
+   },
+   "path": {
+    "n": 20,
+    "hits": 17,
+    "up": 17,
+    "error": 5.074,
+    "hold": 7.911
+   },
+   "indicator": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "trend": {
+    "n": 19,
+    "hits": 17,
+    "up": 16,
+    "error": 5.497,
+    "hold": 7.928
+   },
+   "macro": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "combined": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "brother": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "consensus": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "error": null,
+    "hold": null
+   },
+   "risk": {
+    "n": 20,
+    "hits": 16,
+    "up": 16,
+    "error": 5.554,
+    "hold": 7.558
    }
   }
  }

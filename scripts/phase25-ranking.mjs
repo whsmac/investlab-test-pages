@@ -22,15 +22,21 @@ const ranking=researchIds.map(id=>{
    const points=(30*hit+30*accuracy)*reliability+15*n/slots+(r?.ready?10:0)
      +(r?10:0)+(r?5:0);
    score+=points/8;
-   return {h,n,hits:r?.hits??0,error:n?round(r.mape):null,hold:n?round(r.holdMape):null,ready:!!r?.ready,points:round(points)};
+   return {h,n,up:r?.samples.filter(v=>v.actual>v.base).length??0,hits:r?.hits??0,error:n?round(r.mape):null,hold:n?round(r.holdMape):null,ready:!!r?.ready,points:round(points)};
   });
  }
  return {id,score:round(score),stats};
 }).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
 const shown=ranking.slice(0,3).map(r=>r.id);
 const common=Object.fromEntries(['NDX','SPX'].map(symbol=>[symbol,horizons.map(h=>commonSample(results[symbol],shown,h))]));
-// Overlapping annual outcomes are descriptive and do not increase ranking weights.
-const annual=Object.fromEntries(Object.entries(rolling).map(([symbol,rows])=>[symbol,
- Object.fromEntries(rows.map(r=>[r.id,{n:r.samples.length,hits:r.hits,error:r.mape===null?null:round(r.mape),hold:r.holdMape===null?null:round(r.holdMape)}]))]));
+// Rolling origins can overlap. Count up days only on each model's own sample.
+function diagnostics(h){
+ return Object.fromEntries(Object.entries(rolling).map(([symbol,rows])=>[symbol,
+  Object.fromEntries(rows.filter(r=>r.horizon===h).map(r=>[r.id,{
+   n:r.samples.length,hits:r.hits,up:r.samples.filter(v=>v.actual>v.base).length,
+   error:r.mape===null?null:round(r.mape),hold:r.holdMape===null?null:round(r.holdMape)
+  }]))]));
+}
+const annual=diagnostics(240),halfYear=diagnostics(120);
 console.log('// Frozen offline study. Regenerate with scripts/phase25-ranking.mjs after review.');
-console.log('export const study='+JSON.stringify({from,asOf,ranking,common,annual},null,1)+';');
+console.log('export const study='+JSON.stringify({from,asOf,ranking,common,annual,halfYear},null,1)+';');

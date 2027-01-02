@@ -126,6 +126,12 @@ export const CDX_LCH_IG_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'202
 export const CDX_LCH_HY_FOLLOWUP=Object.freeze({date:'2026-12-29',published:'2026-12-30',publishedAt:'10:40 UTC',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',value:1.059074,kind:'보고/공개 검색표 참고',source:'LSEG / LCH CDSClear · CDX-NAHYS47V1-5Y',url:CDX_LCH_REFERENCE.url,note:'검색에 노출된 공개표 · 원표 직접 재확인 미완료 · V1 청산가격 표시값, V2 또는 시장 스프레드와 별도'});
 
 
+// 12/31 publication, new 12/30 valuation; public indexed row could not be reopened
+// in the dynamic page. Do not convert to bp or merge with market spread series.
+export const CDX_LCH_DEC30=Object.freeze({date:'2026-12-30',published:'2026-12-31',publishedAt:'10:40 UTC',maturity:'2031-12-20',series:47,version:1,tenor:'5Y',ig:1.018630,hy:1.057449,kind:'보고/공개 검색표 참고',source:'LSEG / LCH CDSClear',url:CDX_LCH_REFERENCE.url,note:'공개 검색 노출 표의 평가일·만기·V1 확인. 원표 직접 재열람 불가; 시장 스프레드 및 ICE 정산가격과 별도.'});
+export const TF_SERVER_DEC31=Object.freeze({published:'2026-12-31',kind:'전망/정성 공식 공개',source:'TrendForce Server DIMM Price Dec. 2026',url:'https://www.trendforce.com/research/download/RP261231LA',note:'2027년 1분기 서버 DRAM 계약가격 상승률 전망 하향, 하반기 보합 전망. 1·2분기 정량 원표는 유료 내려받기 대상이며 공개 소개에 수치 없음. 11/30 인용 수치는 종전 판본으로 유지.'});
+export const HBM_PUBLIC_DEC26=Object.freeze({published:'2026-12-26',kind:'보고/자료 공개범위',source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 요약에서도 HBM3/3E/4의 월별 동일조건 계약가격 이력 부재를 설명. 단일 보도·호가·현물·ASP는 실계약 일별 시계열과 별도.'});
+
 // One forecast edition, two public secondary citations; never an actual price or collector observation.
 export const TF_SERVER_CONTRACT_SECONDARY=Object.freeze({
  published:'2026-11-30',asOf:null,kind:'전망/2차 인용',unit:'% QoQ',product:'서버 DRAM 고정가',

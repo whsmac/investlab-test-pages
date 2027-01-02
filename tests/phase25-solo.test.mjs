@@ -50,3 +50,28 @@ test('important releases only trigger on their matching session',()=>{
  history.push({date:'2026-12-11',close:101});
  assert.equal(check().hit,false);
 });
+
+import {maturityDay} from '../src/phase25/records.mjs';
+import {retainedNotes} from '../src/phase25/retained-notes.mjs';
+import {factorVector,factors} from '../src/analysis/forecast-periods.mjs';
+test('estimate maturity by exchange sessions only within calendar coverage',()=>{
+ assert.equal(maturityDay(record),rows.at(-1).date);
+ assert.equal(maturityDay({...record,date:'2029-12-31'}),null);
+});
+test('post-cutoff announcements stay separate from earlier reports',()=>{
+ const notes=retainedNotes('2026-12-29');
+ assert.deepEqual(notes.filter(r=>r.late).map(r=>r.title),['DRAM','CDX IG','CDX HY']);
+ assert.ok(notes.every(r=>r.kind&&r.source&&r.url&&r.published));
+});
+test('relative leadership needs aligned sessions and FX cannot switch provider',()=>{
+ const items=new Map(factors.brother.map(k=>[k,{rows:['2026-03-02','2026-03-09'].map((date,i)=>({
+  date,value:100+i*(k==='sp500'?2:1),source:k==='usdkrw'?'Federal Reserve H.10 DEXKOUS':k
+ }))}]));
+ const signal=()=>factorVector(items,'brother')('2026-03-03','2026-03-10').at(-1);
+ assert.equal(signal(),-.04);
+ items.get('sp500').rows[1].date='2026-03-06';
+ assert.ok(Number.isNaN(signal()));
+ items.get('sp500').rows[1].date='2026-03-09';
+ items.get('usdkrw').rows[1].source='KRW=X';
+ assert.ok(Number.isNaN(signal()));
+});

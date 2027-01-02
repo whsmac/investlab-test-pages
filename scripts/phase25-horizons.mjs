@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 export function verifyHorizons(rows,items,rolling=false){
  const results=[];
  const candidates=researchIds.filter(id=>id!=="institution");
- for(const horizon of rolling?[240]:horizons){
+ for(const horizon of rolling?[120,240]:horizons){
   // Same trailing 720 sessions, non-overlapping outcomes within each horizon.
   const series=candidates.map(model=>({id:model,model:models[model],horizon,ready:forecast(rows,model,items,false,horizon).estimates.length===horizon,samples:[],held:[]}));
   for(let i=rows.length-721;i>=0&&i+horizon<rows.length;i+=rolling?20:horizon){

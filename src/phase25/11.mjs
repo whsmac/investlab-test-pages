@@ -1,3 +1,4 @@
+import {retainedPanel} from './retained-notes.mjs';
 import {modelRoles} from './model-roles.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from './public-news.mjs';
@@ -293,6 +294,7 @@ export async function render(root,market){
   const roles=modelRoles(ticker.value,market.model,selected);
   const routes=coverage??{used:[],excluded:roles,roles};
   disposeRoutes=inputRoutePanel(area,routes,!!path.length,ticker.value,last.date,models[market.model],market,selected.cases,previousSessions(rows),shortcut,routeView);
+  retainedPanel(area,last.date,ticker.value);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);

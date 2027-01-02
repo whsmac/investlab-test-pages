@@ -2,7 +2,7 @@ import {minimumComparisons} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
 import {fixedTargets} from './fixed-targets.mjs';
-import {modelRoles} from './model-roles.mjs';
+import {modelRoles,inputEvidence} from './model-roles.mjs';
 import {study} from '../analysis/forecast-study.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {models,basis,forecast,candidates} from '../analysis/phase25-market-forecast.mjs';
@@ -47,13 +47,23 @@ export function priorities(host,market,symbol){
    if(!roles.open||roles.querySelector('article'))return;
    const result=id==='institution'?null:forecast(rows,id,market.items,false,market.horizon);
    const entries=modelRoles(symbol,id,result);
+   const evidence=inputEvidence(symbol,result,market.items);
    el(roles,'small',day+' 기준 · 1.5 저장 자료 · 보고 종가 기반 추정 · 세부 출처는 11에서 확인');
    if(['macro','combined','indicator','brother'].includes(id))el(roles,'small','47개 외 보조 입력 · 금 가격 변화율 · Yahoo Finance 보고'+(result.estimates.length?'':' · 전망 보류'));
+   if(id==='brother')el(roles,'small','원달러는 연준 H.10 보고값만 사용 · 관측일 기준이며 최초 공표 시각 미확인 · 지수 간 상대 방향은 한 번만 반영');
    if(id==='consensus')el(roles,'small','비중복 사례 '+result.matches+'건 · 지표당 최소 '+minimumComparisons(result.matches)+'건 · 독립 비교 축 2개 이상 필요');
    for(const role of ['직접 입력','참고','보류']){
     const group=entries.filter(v=>v.role===role);
     const section=el(roles,'article');
     el(section,'strong',role+' '+group.length+'개');
+    if(role==='직접 입력'){
+     for(const v of group){
+      el(section,'p',v.label+' · '+v.reason);
+      el(section,'small',evidence.get(v.id));
+     }
+     if(evidence.has('gold'))el(section,'small','보조 금 · '+evidence.get('gold'));
+     continue;
+    }
     for(const reason of new Set(group.map(v=>v.reason))){
      el(section,'p',group.filter(v=>v.reason===reason).map(v=>v.label).join(' · '));
      el(section,'small',reason);
@@ -74,13 +84,15 @@ export function priorities(host,market,symbol){
    }
    continue;
   }
-  for(const {h,hits,n,error,hold,ready,points} of stats[symbol]){
+  for(const {h,hits,up,n,error,hold,ready,points} of stats[symbol]){
    const line=el(detail,'article');
    el(line,'strong',periodLabel(h)+' · '+fmt(points)+'점');
    el(line,'p',n?'방향 '+hits+'/'+n+' ('+fmt(100*hits/n)+'%) · 평균 오차 '+fmt(error)+'% / 종가 유지 '+fmt(hold)+'% · 차이 '+fmt(error-hold)+'%p':'평가 0건 · 과거 기준일의 비교 가능 표본 부족');
    el(line,'small','모의 보류 '+(720/h-n)+'건 · 연구 기준일 '+(ready?'산출 가능':'사례 또는 지표 이력 부족'));
-   const annual=h===240&&study.annual[symbol][id];
-   if(annual)el(line,'p','20거래일 간격 추가 검토 · 구간 중복으로 배점 제외 · '+(annual.n?'방향 '+annual.hits+'/'+annual.n+' · 오차 '+fmt(annual.error)+'% / 종가 유지 '+fmt(annual.hold)+'%':'표본 부족'));
+   if(n)el(line,'small','동일 표본에서 항상 상승 예상 시 '+up+'/'+n+' 적중');
+   const rolling=(h===240?study.annual:h===120?study.halfYear:null)?.[symbol][id];
+   if(rolling)el(line,'p','20거래일 간격 · 구간 중복으로 배점 제외 · '+(rolling.n?
+    '방향 '+rolling.hits+'/'+rolling.n+' · 항상 상승 '+rolling.up+'/'+rolling.n+' · 오차 '+fmt(rolling.error)+'% / 종가 유지 '+fmt(rolling.hold)+'%':'표본 부족'));
    const actual=el(line,'p');
    function scoreIssued(){
     const result=issuedBins(records,rows,{symbol,model:models[id],horizon:h,compareHold:true}).find(([k])=>k===h)?.[1];

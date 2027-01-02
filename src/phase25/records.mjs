@@ -166,6 +166,14 @@ export function issuedBins(archive,history,{symbol,model,peer=null,horizon=10,tr
  return [...bins].sort(([a],[b])=>a-b);
 }
 
+// Calendar estimate only. Scoring requires observed consecutive closes.
+export function maturityDay(record){
+ if(!horizons.includes(record.horizon))return null;
+ let day=record.date;
+ for(let i=0;i<record.horizon&&day;i++)day=nextIndexSession(day);
+ return day;
+}
+
 // Retain the first reported maturity even after price corrections.
 export function settleIssues(store,records,indices,now=new Date()){
  const key=archiveKey+'.maturity';
