@@ -332,8 +332,10 @@ export function render(root,market){
      el(details,'strong',g.threshold+'% · '+g.timing+' · 비중복 만기 '+g.n+'건');
      el(details,'p','발행 기준 회복 '+g.recovered+'건 · 관측 종가보다 추가 하락 '+g.belowSignal+'건 · 중복 제외 '+g.overlap+'건');
     }
-    for(const {first:v,status,timing} of seen.reverse()){
+    for(const {first:v,status,timing,recovery} of seen.reverse()){
      el(details,'p',v.date+' 전망 · '+v.threshold+'% 기준 · '+v.day+' 보고 종가 '+fmt(v.close)+' · '+status);
+     if(recovery)el(details,'small','보고 경로 재현 · 관측 종가 이후 '+recovery.sessions+'거래일 만에 '+recovery.recovered+' 첫 기준가 회복'+
+      (v.checked>=recovery.recovered+'T17:00:00.000Z'?' · 기기 확인 전 회복으로 알람 제외':''));
      el(details,'small',new Date(v.checked).toLocaleString('ko-KR')+' 최초 확인 · '+timing);
     }
    }

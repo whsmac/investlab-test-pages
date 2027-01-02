@@ -1448,3 +1448,42 @@ test('leader dip uses continuous pre-maturity closes and freezes the first low s
   if(v.h===240)assert.equal(v.fallCases.length,v.falls);
  }
 });
+
+import {dailyInputs} from '../src/analysis/daily-inputs.mjs';
+import {recoveryPath} from '../src/phase25/leader-dip.mjs';
+test('daily input coverage and recovery groups reconcile without pooling outcomes',()=>{
+ for(const [symbol,d] of Object.entries(dailyInputs)){
+  assert.equal(Object.keys(d.usage).length,47);
+  assert.equal(d.through,archiveLeaders[symbol].asOf);
+  assert.ok(d.ready<=240&&d.ready>0);
+  for(const row of Object.values(d.usage)){
+   assert.ok(row.n+row.short<=d.ready);
+   if(row.n)assert.ok(d.from<=row.first&&row.first<=row.last&&row.last<=d.through);
+  }
+  for(const {recovery,dips} of archiveLeaders[symbol].periods){
+   assert.ok(recovery.n<=dips.breach&&recovery.relapse<=dips.caught);
+   assert.ok(recovery.n-recovery.relapse<=dips.breach-dips.caught);
+  }
+ }
+});
+test('first recovery after an observed dip requires an intact, still open issue',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:'2026-03-02',rank:1,n:12,hits:8,points:70}};
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const path=rows.map((p,i)=>({...p,close:i===3?95:i===4?93:100}));
+ const check=(kind,i,history=path,storage=store)=>decide({kind,horizon:20,symbol:'NDX'},
+  {indices:new Map([['NDX',history.slice(0,i+1)]])},[],new Date(rows[i].date+'T22:00:00Z'),[r],[],storage);
+ const recovery='firstRankRecovery';
+ assert.equal(check(recovery,5).hit,false);
+ const first=observeDip(store,check('firstRankDip',3),new Date(rows[3].date+'T22:00:00Z'));
+ assert.equal(check(recovery,4).hit,false);
+ assert.equal(check(recovery,5).focusModel,r.model);
+ assert.equal(check(recovery,6).hit,false);
+ assert.equal(check(recovery,5,rows).hit,false);
+ assert.equal(check(recovery,5,path,{getItem:()=>JSON.stringify([{...first,checked:rows[5].date+'T22:00:00.000Z'}])}).hit,false);
+ const receipt=settleIssues(store,[r],new Map([['NDX',path]]),new Date('2026-05-01'))[0];
+ const outcome=dipOutcomes([r],new Map([[r,receipt]]),path,[first])[0];
+ assert.equal(outcome.recovery.sessions,2);
+ assert.deepEqual(outcome.recovery,recoveryPath(100,path));
+ r.periodRank.rank=2;
+ assert.equal(check(recovery,5).hit,false);
+});

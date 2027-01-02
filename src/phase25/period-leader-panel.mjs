@@ -1,4 +1,5 @@
-import {dipLabel} from './leader-dip.mjs';
+import {dailyInputs} from '../analysis/daily-inputs.mjs';
+import {dipLabel,dipLimit} from './leader-dip.mjs';
 import {archiveLeaders} from '../analysis/archive-leaders.mjs';
 import {leaderReplay} from '../analysis/leader-replay.mjs';
 import {study} from '../analysis/forecast-study.mjs';
@@ -10,7 +11,7 @@ import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
-export function leaderPanel(host,symbol,rows,market){
+export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
  if(leaderReplay.asOf===study.asOf&&rows.at(-1).date>=study.asOf){
   const history=fold(host,'각 예측일에 다시 고른 기간별 1위 · 사후 모의');
   el(history,'small',leaderReplay.from+' ~ '+leaderReplay.asOf+' · 1.5 Yahoo Finance 보고 종가 기반 추정 · 발표 당시 판본은 미확인 · 실제 발행 및 순위 배점 제외');
@@ -27,6 +28,21 @@ export function leaderPanel(host,symbol,rows,market){
    if(shifted?.n)el(row,'small','20거래일 간격 별도 모의 · 기간 중복으로 합산 제외 · 방향 '+shifted.hits+'/'+shifted.n+'건 · 항상 상승 예상 시 '+shifted.up+'건 · 오차 '+shifted.error+'% / 종가 유지 '+shifted.hold+'%');
   }
  }
+ const daily=dailyInputs[symbol];
+ if(daily?.through===study.asOf&&rows.at(-1).date>=daily.through){
+  const count=Object.values(daily.usage).filter(r=>r.n).length;
+  const inputs=fold(host,'트래커 방향 합의 v3 · 1개월 모의 직접 입력 '+count+'/47개 · 최근 240거래일');
+  el(inputs,'small',daily.from+' ~ '+daily.through+' · 1.5 저장 종가와 보관 자료로 매일 재현한 추정 · 산출 '+daily.ready+'일 · 기간이 겹쳐 성과와 순위 집계에서 제외');
+  el(inputs,'small','기준 지수 포함 · 관측 쌍은 있으나 같은 출처·보고 구분의 유사사례가 부족한 날은 참고, 사용할 관측 쌍이 없는 날은 보류');
+  for(const d of trackerDefinitions){
+   const v=daily.usage[d.id];
+   const row=el(inputs,'article');
+   el(row,'strong',d.label+' · 직접 입력 '+v.n+'일');
+   if(v.n)el(row,'small','첫 입력 '+v.first+' · 마지막 입력 '+v.last);
+   if(!v.n&&archiveGaps[d.id])el(row,'small',archiveGaps[d.id]);
+   el(row,'small','참고 '+v.short+'일 · 보류 '+(daily.ready-v.n-v.short)+'일');
+  }
+ }
  const long=archiveLeaders[symbol];
  if(long?.asOf===study.asOf&&rows.at(-1).date>=long.asOf){
   const history=fold(host,'장기 보관 자료 · 5개 후보의 하락 구간 검증');
@@ -38,6 +54,10 @@ export function leaderPanel(host,symbol,rows,market){
    el(row,'p','하락 구간 평균 절대 오차율 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
    el(row,'small','전체 방향 '+v.hits+'/'+v.n+'건 · 항상 상승 '+v.up+'건 · 오차 '+v.error+'% / 종가 유지 '+v.hold+'% · 공동 선두·보류 제외 '+(v.held+v.ties)+'건');
    el(row,'small',dipLabel(v.dips));
+   const rec=v.recovery;
+   el(row,'small',dipLimit+'% 하락 후 만기 전에 기준가 회복 '+rec.n+'/'+v.dips.breach+'건'+
+    (rec.n?' · 첫 회복까지 중앙값 '+rec.median+'거래일 · 이 중 만기에 다시 기준가 미만 '+rec.relapse+'건':''));
+
    const used=fold(row,'하락 구간의 단독 1위 직접 입력 · '+Object.keys(v.fallUsage).length+'/47개');
    const labels=ids=>trackerDefinitions.filter(d=>ids.includes(d.id)).map(d=>d.label).join(' · ');
    for(const d of trackerDefinitions)if(v.fallUsage[d.id])el(used,'small',d.label+' · '+v.fallUsage[d.id]+'/'+v.falls+'건');

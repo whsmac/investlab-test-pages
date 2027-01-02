@@ -45,6 +45,11 @@ export const archiveLeaders={
      "down": 80,
      "caught": 42
     },
+    "recovery": {
+     "n": 15,
+     "relapse": 5,
+     "median": 7
+    },
     "fallUsage": {
      "nasdaq100": 91,
      "m2": 8,
@@ -173,6 +178,11 @@ export const archiveLeaders={
      "down": 22,
      "caught": 19
     },
+    "recovery": {
+     "n": 17,
+     "relapse": 2,
+     "median": 21
+    },
     "fallUsage": {
      "nasdaq100": 22,
      "us2y": 1,
@@ -287,6 +297,11 @@ export const archiveLeaders={
      "down": 13,
      "caught": 12
     },
+    "recovery": {
+     "n": 21,
+     "relapse": 9,
+     "median": 23
+    },
     "fallUsage": {
      "nasdaq100": 13
     },
@@ -385,6 +400,11 @@ export const archiveLeaders={
      "breach": 11,
      "down": 3,
      "caught": 3
+    },
+    "recovery": {
+     "n": 9,
+     "relapse": 1,
+     "median": 34
     },
     "fallUsage": {
      "nasdaq100": 3
@@ -569,6 +589,11 @@ export const archiveLeaders={
      "down": 85,
      "caught": 32
     },
+    "recovery": {
+     "n": 5,
+     "relapse": 4,
+     "median": 10
+    },
     "fallUsage": {
      "sp500": 93,
      "m2": 3,
@@ -678,6 +703,11 @@ export const archiveLeaders={
      "breach": 28,
      "down": 26,
      "caught": 19
+    },
+    "recovery": {
+     "n": 12,
+     "relapse": 3,
+     "median": 29.5
     },
     "fallUsage": {
      "sp500": 26,
@@ -797,6 +827,11 @@ export const archiveLeaders={
      "breach": 20,
      "down": 14,
      "caught": 12
+    },
+    "recovery": {
+     "n": 11,
+     "relapse": 3,
+     "median": 32
     },
     "fallUsage": {
      "sp500": 14,
@@ -918,6 +953,11 @@ export const archiveLeaders={
      "breach": 10,
      "down": 4,
      "caught": 4
+    },
+    "recovery": {
+     "n": 7,
+     "relapse": 1,
+     "median": 25
     },
     "fallUsage": {
      "sp500": 4

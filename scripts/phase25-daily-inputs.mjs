@@ -1,0 +1,27 @@
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+
+// Count input use, never outcomes. Consecutive forecast windows overlap.
+export function dailyInputs(full,symbol,replay){
+ const index=symbol==='NDX'?'nasdaq100':'sp500';
+ const usage=Object.fromEntries(trackerDefinitions.map(d=>[d.id,{n:0,short:0}]));
+ let ready=0;
+ for(let i=full.length-240;i<full.length;i++){
+  const date=full[i].date;
+  const result=replay(full.slice(0,i+1),20);
+  if(result.predicted==null)continue;
+  ready++;
+  const ids=new Set([index]);
+  for(const v of result.inputs){
+   if(!usage[v.id]||v.date>date||v.published>date||v.previousDate>=v.date||v.comparable<result.minimum)throw Error('시점·비교 수 확인 '+v.id);
+   ids.add(v.id);
+  }
+  for(const id of ids){
+   const row=usage[id];
+   row.n++;
+   row.first??=date;
+   row.last=date;
+  }
+  for(const v of result.held)if(v.date&&!ids.has(v.id)&&usage[v.id])usage[v.id].short++;
+ }
+ return {from:full.at(-240).date,through:full.at(-1).date,ready,usage};
+}

@@ -1,3 +1,4 @@
+import {dipObservations,recoveryAlert} from './rebound-observations.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {firstRankOutcome} from './period-leaders.mjs';
 import {leaderResult,rankLabel,issuedRank} from './period-rank.mjs';
@@ -14,7 +15,7 @@ import {horizons} from '../analysis/forecast-periods.mjs';
 import {creditConditionSample} from './credit.mjs';
 export const creditKinds={cdx_ig:'CDX IG 거래 중앙값',cdx_hy:'CDX HY 환산 추정'};
 export {alertKey} from './records.mjs';
-export function decide(condition,market,items,now=new Date(),issues=[],settlements=[]){
+export function decide(condition,market,items,now=new Date(),issues=[],settlements=[],store){
  if(condition.paused)return {hit:false,reason:'조건 확인을 일시정지했습니다.'};
  const {symbol,kind,threshold,word}=condition;
  if(Object.hasOwn(creditKinds,kind)){
@@ -73,6 +74,11 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
+ }
+ if(kind==='firstRankRecovery'){
+  let seen;
+  try{seen=dipObservations(store);}catch{return {hit:false,reason:'기기 하락 관측 기록 확인 필요'};}
+  return recoveryAlert(condition,rows,issues,seen,now);
  }
  if(kind==='firstRankDip'){
   const end=rows?.at(-1),stamp=now.toISOString();

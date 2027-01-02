@@ -17,3 +17,13 @@ export function countDip(g,event){
 export function dipLabel(g){
  return '상승·보합 전망 '+g.n+'건 중 만기 전 '+dipLimit+'% 이상 하락 '+g.breach+'건 · 이 중 만기 기준가 회복 '+(g.breach-g.caught)+'건 · 만기 하락 '+g.down+'건 중 사전 도달 '+g.caught+'건';
 }
+
+// Only pre-maturity points. An observed alert may be later than the first dip.
+export function recoveryPath(base,points){
+ const start=points.findIndex(p=>p.close<=base*(1-dipLimit/100));
+ if(start<0)return;
+ const index=points.findIndex((p,i)=>i>start&&p.close>=base);
+ const first=points[start].date;
+ if(index<0)return {first};
+ return {first,recovered:points[index].date,sessions:index-start};
+}
