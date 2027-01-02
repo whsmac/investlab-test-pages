@@ -1,3 +1,5 @@
+import {interimLow} from '../src/phase25/interim-loss.mjs';
+import {leaderDip,dipCounts,countDip} from '../src/phase25/leader-dip.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {downside} from '../src/phase25/downside.mjs';
@@ -22,6 +24,7 @@ export function archiveLeaders(full,symbol,consensus){
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const periods=horizons.map(h=>{
   const series=ids.map(id=>({id,horizon:h,samples:[]}));
+  const dips=dipCounts(),fallUsage={},fallCases=[];
   const selected=[],usage={},wins={},allInputs={};
   let held=0,ties=0;
   for(let i=start-720;i+h<full.length;i+=h){
@@ -55,6 +58,13 @@ export function archiveLeaders(full,symbol,consensus){
     if(i<start)continue;
     if(id==='consensus')for(const k of inputs)allInputs[k]=(allInputs[k]??0)+1;
     if(leaders.length!==1||leaders[0].id!==id)continue;
+    const low=interimLow(base,full.slice(i+1,i+h));
+    countDip(dips,leaderDip(base,predicted,low,actual));
+    if(actual<base){
+     for(const k of inputs)fallUsage[k]=(fallUsage[k]??0)+1;
+     if(h===240)fallCases.push({asOf,date,id,inputs,v3Inputs:series.find(row=>row.id==='consensus').ready?series.find(row=>row.id==='consensus').inputs:[],
+      change:Number((100*(actual/base-1)).toFixed(2)),lowDate:low.date,loss:Number(low.loss.toFixed(2))});
+    }
     selected.push(s);
     wins[id]=(wins[id]??0)+1;
     for(const k of inputs)usage[k]=(usage[k]??0)+1;
@@ -62,7 +72,7 @@ export function archiveLeaders(full,symbol,consensus){
   }
   if(selected.length+held+ties!==span/h||Object.keys(allInputs).some(k=>!trackerDefinitions.some(d=>d.id===k)))throw Error('표본·지표 확인');
   const v3=series.find(r=>r.id==='consensus').samples.filter(s=>s.asOf>=full[start].date);
-  return {h,held,ties,wins,usage,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
+  return {h,held,ties,wins,usage,dips,fallUsage,fallCases,...describe(selected),consensus:{...describe(v3),usage:allInputs}};
  });
  return {from:full[start].date,asOf:full.at(-1).date,periods};
 }

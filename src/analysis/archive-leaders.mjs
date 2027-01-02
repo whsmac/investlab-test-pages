@@ -39,6 +39,38 @@ export const archiveLeaders={
      "bank_reserves": 4,
      "tga": 4
     },
+    "dips": {
+     "n": 228,
+     "breach": 54,
+     "down": 80,
+     "caught": 42
+    },
+    "fallUsage": {
+     "nasdaq100": 91,
+     "m2": 8,
+     "us10y": 8,
+     "sp500": 9,
+     "sox": 9,
+     "hy_spread": 9,
+     "vix": 9,
+     "margin_debt": 9,
+     "pce_headline": 6,
+     "pce_core": 6,
+     "us2y": 8,
+     "usdkrw": 8,
+     "wti": 7,
+     "nasdaq100_futures": 7,
+     "cpi_headline": 5,
+     "cpi_core": 5,
+     "fed_assets": 2,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "dow": 2,
+     "nasdaq": 2,
+     "nasdaq100_forward_pe": 2
+    },
+    "fallCases": [],
     "n": 264,
     "hits": 159,
     "up": 173,
@@ -135,6 +167,25 @@ export const archiveLeaders={
      "pce_headline": 1,
      "pce_core": 1
     },
+    "dips": {
+     "n": 87,
+     "breach": 34,
+     "down": 22,
+     "caught": 19
+    },
+    "fallUsage": {
+     "nasdaq100": 22,
+     "us2y": 1,
+     "usdkrw": 1,
+     "sp500": 1,
+     "sox": 1,
+     "hy_spread": 1,
+     "vix": 1,
+     "margin_debt": 1,
+     "cpi_headline": 1,
+     "cpi_core": 1
+    },
+    "fallCases": [],
     "n": 88,
     "hits": 65,
     "up": 66,
@@ -230,6 +281,16 @@ export const archiveLeaders={
      "nasdaq": 1,
      "nasdaq100_forward_pe": 1
     },
+    "dips": {
+     "n": 44,
+     "breach": 24,
+     "down": 13,
+     "caught": 12
+    },
+    "fallUsage": {
+     "nasdaq100": 13
+    },
+    "fallCases": [],
     "n": 44,
     "hits": 31,
     "up": 31,
@@ -319,6 +380,93 @@ export const archiveLeaders={
      "pce_headline": 1,
      "pce_core": 1
     },
+    "dips": {
+     "n": 22,
+     "breach": 11,
+     "down": 3,
+     "caught": 3
+    },
+    "fallUsage": {
+     "nasdaq100": 3
+    },
+    "fallCases": [
+     {
+      "asOf": "2007-11-28",
+      "date": "2008-11-10",
+      "id": "risk",
+      "inputs": [
+       "nasdaq100"
+      ],
+      "v3Inputs": [
+       "nasdaq100",
+       "us2y",
+       "usdkrw",
+       "sp500",
+       "vix",
+       "cpi_headline",
+       "cpi_core"
+      ],
+      "change": -40.3,
+      "lowDate": "2008-10-27",
+      "loss": 44.17
+     },
+     {
+      "asOf": "2015-07-16",
+      "date": "2016-06-28",
+      "id": "wave",
+      "inputs": [
+       "nasdaq100"
+      ],
+      "v3Inputs": [
+       "nasdaq100",
+       "m2",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "wti",
+       "nasdaq100_futures",
+       "sp500",
+       "sox",
+       "hy_spread",
+       "vix",
+       "margin_debt",
+       "pce_headline",
+       "pce_core"
+      ],
+      "change": -6.63,
+      "lowDate": "2016-02-09",
+      "loss": 14.08
+     },
+     {
+      "asOf": "2022-03-17",
+      "date": "2023-03-02",
+      "id": "path",
+      "inputs": [
+       "nasdaq100"
+      ],
+      "v3Inputs": [
+       "nasdaq100",
+       "m2",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "wti",
+       "nasdaq100_futures",
+       "sp500",
+       "sox",
+       "hy_spread",
+       "vix",
+       "margin_debt",
+       "cpi_headline",
+       "cpi_core",
+       "pce_headline",
+       "pce_core"
+      ],
+      "change": -14.69,
+      "lowDate": "2022-12-28",
+      "loss": 24.36
+     }
+    ],
     "n": 22,
     "hits": 19,
     "up": 19,
@@ -415,6 +563,28 @@ export const archiveLeaders={
      "nasdaq": 1,
      "nasdaq100_forward_pe": 1
     },
+    "dips": {
+     "n": 231,
+     "breach": 34,
+     "down": 85,
+     "caught": 32
+    },
+    "fallUsage": {
+     "sp500": 93,
+     "m2": 3,
+     "us2y": 3,
+     "us10y": 3,
+     "usdkrw": 3,
+     "nasdaq100_futures": 2,
+     "nasdaq100": 3,
+     "sox": 3,
+     "hy_spread": 3,
+     "vix": 3,
+     "margin_debt": 3,
+     "pce_headline": 1,
+     "pce_core": 1
+    },
+    "fallCases": [],
     "n": 263,
     "hits": 154,
     "up": 170,
@@ -503,6 +673,29 @@ export const archiveLeaders={
      "pce_core": 1,
      "nasdaq100_futures": 1
     },
+    "dips": {
+     "n": 87,
+     "breach": 28,
+     "down": 26,
+     "caught": 19
+    },
+    "fallUsage": {
+     "sp500": 26,
+     "us2y": 2,
+     "usdkrw": 2,
+     "nasdaq100": 2,
+     "sox": 2,
+     "hy_spread": 2,
+     "vix": 2,
+     "margin_debt": 2,
+     "cpi_headline": 1,
+     "cpi_core": 1,
+     "m2": 1,
+     "us10y": 1,
+     "pce_headline": 1,
+     "pce_core": 1
+    },
+    "fallCases": [],
     "n": 88,
     "hits": 61,
     "up": 62,
@@ -599,6 +792,38 @@ export const archiveLeaders={
      "pce_headline": 2,
      "pce_core": 2
     },
+    "dips": {
+     "n": 43,
+     "breach": 20,
+     "down": 14,
+     "caught": 12
+    },
+    "fallUsage": {
+     "sp500": 14,
+     "us2y": 4,
+     "usdkrw": 4,
+     "nasdaq100": 4,
+     "sox": 4,
+     "hy_spread": 4,
+     "vix": 4,
+     "margin_debt": 4,
+     "cpi_headline": 1,
+     "cpi_core": 1,
+     "fed_assets": 1,
+     "fed_treasuries": 1,
+     "bank_reserves": 1,
+     "tga": 1,
+     "m2": 1,
+     "us10y": 1,
+     "wti": 1,
+     "nasdaq100_futures": 1,
+     "dow": 1,
+     "nasdaq": 1,
+     "nasdaq100_forward_pe": 1,
+     "pce_headline": 1,
+     "pce_core": 1
+    },
+    "fallCases": [],
     "n": 44,
     "hits": 29,
     "up": 30,
@@ -688,6 +913,119 @@ export const archiveLeaders={
      "pce_headline": 1,
      "pce_core": 1
     },
+    "dips": {
+     "n": 22,
+     "breach": 10,
+     "down": 4,
+     "caught": 4
+    },
+    "fallUsage": {
+     "sp500": 4
+    },
+    "fallCases": [
+     {
+      "asOf": "2007-11-28",
+      "date": "2008-11-10",
+      "id": "wave",
+      "inputs": [
+       "sp500"
+      ],
+      "v3Inputs": [
+       "sp500",
+       "us2y",
+       "usdkrw",
+       "nasdaq100",
+       "vix"
+      ],
+      "change": -37.43,
+      "lowDate": "2008-10-27",
+      "loss": 42.21
+     },
+     {
+      "asOf": "2015-07-16",
+      "date": "2016-06-28",
+      "id": "path",
+      "inputs": [
+       "sp500"
+      ],
+      "v3Inputs": [
+       "sp500",
+       "m2",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "nasdaq100_futures",
+       "nasdaq100",
+       "sox",
+       "hy_spread",
+       "vix",
+       "margin_debt",
+       "pce_headline",
+       "pce_core"
+      ],
+      "change": -4.15,
+      "lowDate": "2016-02-11",
+      "loss": 13.9
+     },
+     {
+      "asOf": "2019-05-09",
+      "date": "2020-04-22",
+      "id": "risk",
+      "inputs": [
+       "sp500"
+      ],
+      "v3Inputs": [
+       "sp500",
+       "m2",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "wti",
+       "nasdaq100_futures",
+       "nasdaq100",
+       "sox",
+       "hy_spread",
+       "vix",
+       "margin_debt",
+       "nasdaq100_forward_pe",
+       "pce_headline",
+       "pce_core"
+      ],
+      "change": -2.49,
+      "lowDate": "2020-03-23",
+      "loss": 22.06
+     },
+     {
+      "asOf": "2022-03-17",
+      "date": "2023-03-02",
+      "id": "risk",
+      "inputs": [
+       "sp500"
+      ],
+      "v3Inputs": [
+       "sp500",
+       "m2",
+       "us2y",
+       "us10y",
+       "usdkrw",
+       "wti",
+       "nasdaq100_futures",
+       "nasdaq100",
+       "sox",
+       "hy_spread",
+       "vix",
+       "margin_debt",
+       "nasdaq100_forward_pe",
+       "cpi_headline",
+       "cpi_core",
+       "pce_headline",
+       "pce_core"
+      ],
+      "change": -9.75,
+      "lowDate": "2022-10-12",
+      "loss": 18.92
+     }
+    ],
     "n": 22,
     "hits": 18,
     "up": 18,

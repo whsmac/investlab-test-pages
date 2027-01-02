@@ -1410,3 +1410,41 @@ test('missed declines require original first place and matching latest settlemen
  assert.equal(check().hit,false);
  assert.equal(firstRankSummary([receipt])[0].fallHits,1);
 });
+
+import {dipObservations,observeDip,dipOutcomes,reboundObservations as readRebounds} from '../src/phase25/rebound-observations.mjs';
+test('leader dip uses continuous pre-maturity closes and freezes the first low separately',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:'2026-03-02',rank:1,n:12,hits:8,points:70}};
+ const history=rows.slice(0,6).map((p,i)=>({...p,close:i===3||i===5?95:100}));
+ const check=(path=history,stamp=history.at(-1).date)=>decide({symbol:'NDX',kind:'firstRankDip',horizon:20},
+  {indices:new Map([['NDX',path]])},[],new Date(stamp+'T22:00:00Z'),[r]);
+ assert.equal(check().focusModel,r.model);
+ assert.ok(check().reason.includes(rows[3].date));
+ assert.equal(check(history.slice(0,-1)).hit,false);
+ assert.equal(check(history.filter((_,i)=>i!==3)).hit,false);
+ assert.equal(check(history,rows.at(-1).date).hit,false);
+ r.periodRank.rank=2;
+ assert.equal(check().hit,false);
+ r.periodRank.rank=1;
+ const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const now=new Date(history.at(-1).date+'T22:00:00Z');
+ const first=observeDip(storage,check(),now);
+ assert.equal(first.day,history.at(-1).date);
+ assert.deepEqual(observeDip(storage,check(),new Date(+now+60000)),first);
+ assert.equal(observeDip(storage,check(),new Date('2026-05-01')),undefined);
+ assert.deepEqual(readRebounds(storage),[]);
+ const seen=dipObservations(storage);
+ assert.equal(seen.length,1);
+ const pathToMaturity=[...history,...rows.slice(6)];
+ const receipt=settleIssues(storage,[r],new Map([['NDX',pathToMaturity]]),new Date('2026-05-01'))[0];
+ const matched=path=>dipOutcomes([r],new Map([[r,receipt]]),path,seen)[0].match;
+ assert.equal(matched(pathToMaturity),true);
+ assert.equal(matched(rows),false);
+ const summary=path=>firstRankSummary(settleIssues(storage,[r],new Map([['NDX',path]]),new Date('2026-05-01')))[0].dips;
+ assert.deepEqual(summary([...history,...rows.slice(6)]),{n:1,breach:1,down:0,caught:0});
+ assert.equal(summary(rows).breach,1);
+ for(const g of Object.values(archiveLeaders))for(const v of g.periods){
+  assert.equal(v.dips.down,v.falls-v.hit);
+  assert.ok(v.dips.caught<=v.dips.down&&v.dips.caught<=v.dips.breach);
+  if(v.h===240)assert.equal(v.fallCases.length,v.falls);
+ }
+});

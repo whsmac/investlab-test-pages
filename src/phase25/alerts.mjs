@@ -1,3 +1,4 @@
+import {dipLimit} from './leader-dip.mjs';
 import {firstRankOutcome} from './period-leaders.mjs';
 import {leaderResult,rankLabel,issuedRank} from './period-rank.mjs';
 import {overshoot} from './hold-loss.mjs';
@@ -72,6 +73,27 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
+ }
+ if(kind==='firstRankDip'){
+  const end=rows?.at(-1),stamp=now.toISOString();
+  if(!end||stamp<end.date+'T17:00:00.000Z'||!horizons.includes(condition.horizon))return {hit:false,reason:'보고 종가 확인 대기'};
+  let worst;
+  for(const r of issues){
+   if(r.symbol!==symbol||r.horizon!==condition.horizon||issuedRank(r)?.rank!==1||
+      r.created>stamp||r.values.at(-1)<r.values[0]||stamp>=maturityDay(r)+'T17:00:00.000Z')continue;
+   const points=evaluate(r,rows),last=points.at(-1);
+   if(last?.date!==end.date||last.i>=r.horizon)continue;
+   const base=r.values[0],limit=base*(1-dipLimit/100);
+   if(last.close>limit)continue;
+   const loss=100*(base-last.close)/base;
+   if(!worst||loss>worst.loss)worst={r,loss,first:points.find(p=>p.close<=limit).date};
+  }
+  if(!worst)return {hit:false,reason:'진행 중인 기간별 1위 상승·보합 전망의 하락 조건 미확인 · 연속 종가 필요'};
+  const {r,loss,first}=worst;
+  const dipObservation={symbol,model:r.model,horizon:r.horizon,date:r.date,created:r.created,threshold:dipLimit,day:end.date,close:end.close,base:r.values[0]};
+  return {hit:true,dipObservation,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 당시 1위 '+r.model+' · 기준 '+r.values[0].toFixed(2)+
+   ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
+   ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
  }
  if(kind==='firstRankLoss'||kind==='firstRankDrop'){
   const drop=kind==='firstRankDrop';

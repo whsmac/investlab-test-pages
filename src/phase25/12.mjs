@@ -1,10 +1,11 @@
+import {dipLabel} from './leader-dip.mjs';
 import {firstRankSummary} from './period-leaders.mjs';
 import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
 import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
-import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
+import {dipObservations,dipOutcomes,reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
 import {trendLabel,fallingOutcomes,reboundText,reboundCohorts,reboundTrace} from './issue-trend.mjs';
 import {observations,observedOutcomes,observedSummary,signalChange} from './alert-observations.mjs';
@@ -109,6 +110,7 @@ export function render(root,market){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.dips.n)el(panel,'small','최초 만기 확인 때 저장한 중간 최저 종가 기준 · '+dipLabel(g.dips)+' · 알람 수신 이력과 별도');
     if(g.falls)el(panel,'small','실제 하락 적중 '+g.fallHits+'/'+g.falls+'건 · 오차 '+fmt(g.fallError/g.falls)+'% / 종가 유지 '+fmt(g.fallHold/g.falls)+'%');
     if(g.worst)el(panel,'small','놓친 최대 하락 '+g.worst.from+' → '+g.worst.date+' · −'+fmt(g.worst.fall)+'%');
     if(g.roleCount){
@@ -318,11 +320,14 @@ export function render(root,market){
    el(summary,'small','발행 당시 직접 입력을 1.5 지표군 기준으로 분류합니다.');
    for(const row of usage.rows)el(summary,'p',row.label+' · 직접 입력 '+row.direct+' · 참고 '+row.reference+' · 보류 '+row.held);
   }
-  try{
-   const seen=reboundOutcomes(records,firstReceipts,market.indices.get(ticker.value)??[],reboundObservations(localStorage));
+  for(const [label,read,outcomes] of [
+   ['기간별 1위 하락',dipObservations,dipOutcomes],
+   ['반등 전망 추가 하락',reboundObservations,reboundOutcomes]
+  ])try{
+   const seen=outcomes(records,firstReceipts,market.indices.get(ticker.value)??[],read(localStorage));
    if(seen.length){
-    const details=fold(area,'이 기기에서 확인한 반등 전망 추가 하락 알람 · '+seen.length+'건');
-    el(details,'small','발행 당시 설정과 일치한 조건별 첫 관측 · 미접속일 제외 · 기간 중복 가능 · 보고 종가 재현과 별도');
+    const details=fold(area,'이 기기에서 확인한 '+label+' 알람 · '+seen.length+'건');
+    el(details,'small',(read===dipObservations?'발행 당시 1위의 조건별 첫 관측':'발행 당시 설정과 일치한 조건별 첫 관측')+' · 미접속일 제외 · 기간 중복 가능 · 보고 종가 재현과 별도');
     for(const g of observedSummary(seen)){
      el(details,'strong',g.threshold+'% · '+g.timing+' · 비중복 만기 '+g.n+'건');
      el(details,'p','발행 기준 회복 '+g.recovered+'건 · 관측 종가보다 추가 하락 '+g.belowSignal+'건 · 중복 제외 '+g.overlap+'건');
@@ -332,7 +337,7 @@ export function render(root,market){
      el(details,'small',new Date(v.checked).toLocaleString('ko-KR')+' 최초 확인 · '+timing);
     }
    }
-  }catch{el(area,'small','반등 전망 알람 기록 확인 필요');}
+  }catch{el(area,'small',label+' 알람 기록 확인 필요');}
   const falling=fallingOutcomes(records,firstReceipts);
   if(falling.n){
    const review=fold(area,'발행 전 20거래일 하락 · 실제 만기 '+falling.n+'건');

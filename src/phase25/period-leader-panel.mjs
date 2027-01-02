@@ -1,3 +1,4 @@
+import {dipLabel} from './leader-dip.mjs';
 import {archiveLeaders} from '../analysis/archive-leaders.mjs';
 import {leaderReplay} from '../analysis/leader-replay.mjs';
 import {study} from '../analysis/forecast-study.mjs';
@@ -36,6 +37,15 @@ export function leaderPanel(host,symbol,rows,market){
    el(row,'strong',periodLabel(v.h)+' · 하락 적중 '+v.hit+'/'+v.falls+'건');
    el(row,'p','하락 구간 평균 절대 오차율 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
    el(row,'small','전체 방향 '+v.hits+'/'+v.n+'건 · 항상 상승 '+v.up+'건 · 오차 '+v.error+'% / 종가 유지 '+v.hold+'% · 공동 선두·보류 제외 '+(v.held+v.ties)+'건');
+   el(row,'small',dipLabel(v.dips));
+   const used=fold(row,'하락 구간의 단독 1위 직접 입력 · '+Object.keys(v.fallUsage).length+'/47개');
+   const labels=ids=>trackerDefinitions.filter(d=>ids.includes(d.id)).map(d=>d.label).join(' · ');
+   for(const d of trackerDefinitions)if(v.fallUsage[d.id])el(used,'small',d.label+' · '+v.fallUsage[d.id]+'/'+v.falls+'건');
+   for(const c of v.fallCases){
+    el(used,'strong',c.asOf+' → '+c.date+' · '+models[c.id]+' · 실제 '+c.change+'%');
+    el(used,'small','만기 전 최저 '+c.lowDate+' · 기준 대비 하락폭 '+c.loss+'% · 1위 입력 '+labels(c.inputs));
+    el(used,'small','같은 날 v3 직접 입력 · '+(labels(c.v3Inputs)||'산출 보류'));
+   }
    if(v.worst)el(row,'small','놓친 최대 하락 '+v.worst.asOf+' → '+v.worst.date+' · 전망 +'+fmt(v.worst.forecast)+'% / 실제 −'+fmt(v.worst.drop)+'%');
    const detail=fold(row,'선택 횟수와 v3의 직접 입력 '+Object.keys(v.consensus.usage).length+'/47개');
    el(detail,'p',Object.entries(v.wins).map(([id,n])=>models[id]+' '+n+'건').join(' · '));
@@ -64,7 +74,8 @@ export function leaderPanel(host,symbol,rows,market){
       const {first,last,dates,ebay,newegg}=GPU_OFFER_RECEIPT;
       el(note,'small',first+' ~ '+last+' · '+dates+'일 · eBay '+ebay+'건, Newegg '+newegg+'건 · 보고 호가 · 체결가 미확인 · 판매처별 이력 부족');
       el(note,'small','2026-11-01 기준 재게시 자료는 기존 관측과 겹칠 수 있어 추가 집계하지 않습니다.');
-      for(const [label,url] of [['원출처',GPU_OFFER_URL],['재게시 자료','https://api.github.com/repos/33sakib33/AI_FIN/git/blobs/2da3f8c7275c2f4d39bc5e3ae0562b619bc177d3']]){
+      el(note,'small','별도 참고 · 2026-10-03 PicClick·eBay 중고 단품 8건의 보고 호가 중앙값 43,000달러 · 동일 판매처 연속 자료가 없어 직접 입력 제외');
+      for(const [label,url] of [['중고 호가 집계','https://api.github.com/repos/phantomic12/inference-research/git/blobs/e74ed1c40849baaa2336ad263e26a1315ea25ebc'],['원출처',GPU_OFFER_URL],['재게시 자료','https://api.github.com/repos/33sakib33/AI_FIN/git/blobs/2da3f8c7275c2f4d39bc5e3ae0562b619bc177d3']]){
        const a=el(note,'a',label+' ↗ ');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
       }
      }
