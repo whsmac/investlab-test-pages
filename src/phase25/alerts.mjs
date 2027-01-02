@@ -34,6 +34,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   if(!end||end.date>now.toISOString().slice(0,10)||!Number.isFinite(threshold)||threshold<=0)
    return {hit:false,reason:'보고 종가와 이탈률 기준 확인 필요'};
   let worst;
+  const hits=[];
   const batches=new Map();
   for(const r of issues){
    if(!r.lineup||r.symbol!==symbol||r.horizon!==condition.horizon||r.date>=end.date||
@@ -50,15 +51,19 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    if(!gap)continue;
    const prior=days===2?interimFloor(spread,points.at(-2)):gap;
    const hit=gap.shortfall>=threshold&&prior?.shortfall>=threshold;
+   const observation=hit?{symbol,horizon:condition.horizon,days,threshold,date:record.date,
+    created:record.created,day:end.date,close:end.close,floor:gap.floor}:undefined;
+   if(hit){
+    if(days===2)observation.previous={day:points.at(-2).date,close:points.at(-2).close,floor:prior.floor};
+    hits.push(observation);
+   }
    if(!worst||(hit&&!worst.hit)||(hit===worst.hit&&gap.shortfall>worst.shortfall))
-    worst={...gap,hit,record,previous:days===2&&hit?{
-      day:points.at(-2).date,close:points.at(-2).close,floor:prior.floor}:null,trace:floorTrace(spread,points,threshold,days)};
+    worst={...gap,hit,record,observation,trace:floorTrace(spread,points,threshold,days)};
   }
   if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
-  const observation=worst.hit?{symbol,horizon:condition.horizon,days,threshold,date:worst.record.date,
-   created:worst.record.created,...(worst.previous?{previous:worst.previous}:{}),day:end.date,close:end.close,floor:worst.floor}:undefined;
-  return {hit:worst.hit,observation,issueDate:worst.record.date,focusModel:worst.record.model,
-   reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
+  return {hit:worst.hit,observation:worst.observation,otherHits:hits.filter(v=>v!==worst.observation),
+   issueDate:worst.record.date,focusModel:worst.record.model,
+   reason:(hits.length>1?'동시 충족 '+hits.length+'건 · 최대 이탈 ':'')+worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};

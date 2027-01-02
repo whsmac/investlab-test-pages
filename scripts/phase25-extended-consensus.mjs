@@ -265,3 +265,19 @@ export function monthlyPairs(rows,source){
    fields:[b.value],signs:[Math.sign(b.value-a.value)]};
  };
 }
+
+// A release-to-release change, not a revised monthly series. Only used in
+// the fixed-window archive diagnostic. Never fill the tail with later editions.
+export function releaseMoney(csv){
+ const [header,...data]=csv.trim().split(/\r?\n/);
+ if(header!=='date,realtime_start,value,alignment_date')throw Error('M2SL 발표판 열 확인');
+ const rows=data.map(line=>{
+  const [month,published,value,aligned,...extra]=line.split(',');
+  if(extra.length||!validDay(month)||!month.endsWith('-01')||!validDay(published)||published!==aligned||
+    !(Number.isFinite(+value)&&+value>0))throw Error('M2SL 발표판 날짜·값 확인');
+  const end=new Date(month);
+  end.setUTCMonth(end.getUTCMonth()+1,0);
+  return [end.toISOString().slice(0,10),published,value];
+ });
+ return monthlyPairs(rows,'Federal Reserve H.6 M2SL · ALFRED realtime_start 재게시');
+}

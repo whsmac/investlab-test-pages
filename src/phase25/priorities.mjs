@@ -61,6 +61,7 @@ export function priorities(host,market,symbol){
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
   el(section,'p','지표 보강은 같은 지수 구간에서 보관 지표를 사용하고, 이력 보강은 1990년부터 지수 사례를 찾습니다.');
+  el(section,'small','M2는 연준 H.6 M2SL의 ALFRED 재게시 보고값(2000년 1월~2026년 6월)을 발표 다음 날부터 적용한 방향 추정입니다. 수정판과 연결하지 않았습니다.');
   for(const {id,n,frequency} of periods){
    const count=Object.keys(frequency).length;
    const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
@@ -74,6 +75,11 @@ export function priorities(host,market,symbol){
    const card=el(section,'article');
    el(card,'strong',title+' · '+v.n+'건');
    for(const r of v.scores)el(card,'p',labels[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+   const down=v.declines;
+   if(down.n){
+    el(card,'small','실제 하락 구간 · 종가 유지 오차 '+fmt(down.hold)+'%');
+    for(const r of down.scores)el(card,'small',labels[r.id]+' · 하락 적중 '+r.hits+'/'+down.n+' · 오차 '+fmt(r.error)+'%');
+   }else el(card,'small','하락 표본이 없어 하락 예측력 판단 보류');
    el(card,'small','항상 상승 '+v.up+'/'+v.n+' · 종가 유지 오차 '+fmt(v.hold)+'%'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
   }
   el(section,'small','각 비교 안에서 만기 구간 중복 제외 · 비교 간 합산 금지 · 최초 발표판 미확인 및 수정치 포함 가능 · 출처와 시차는 v3 장기 대조 참조');

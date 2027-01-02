@@ -1,6 +1,7 @@
+import {readFileSync} from 'node:fs';
 // Compare input availability on fixed 1.5 origins. No issues, quotes or weights exported.
 import {loadArchive} from './phase25-archive.mjs';
-import {historicalReaders,replayConsensus} from './phase25-extended-consensus.mjs';
+import {historicalReaders,replayConsensus,releaseMoney} from './phase25-extended-consensus.mjs';
 import {forecast,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {modelRoles} from '../src/phase25/model-roles.mjs';
 import {nextIndexSession} from '../src/phase25/index-sessions.mjs';
@@ -9,6 +10,7 @@ import {study} from '../src/analysis/forecast-study.mjs';
 
 const {histories,items,extended}=await loadArchive(process.argv[2],process.argv[3]);
 const readers=historicalReaders(process.argv[3],items,extended);
+readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-dates.csv','utf8')));
 const report={asOf:study.asOf,from:study.from};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
@@ -46,7 +48,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const matched=groups.find(g=>g.id===ids[0]).samples.filter(s=>ids.every(id=>
     groups.find(g=>g.id===id).samples.some(v=>v.asOf===s.asOf)));
    if(matched.length!==result.n)throw Error('공통 구간 수 확인');
-   return {...result,up:matched.filter(s=>s.actual>s.base).length};
+   const down=matched.filter(s=>s.actual<s.base);
+   const declines=commonSample(groups.map(g=>({...g,samples:g.samples.filter(s=>s.actual<s.base)})),ids,h);
+   if(declines.n!==down.length)throw Error('하락 표본 수 확인');
+   return {...result,up:matched.filter(s=>s.actual>s.base).length,declines};
   };
   report[symbol][h]={periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:compare(['extended'])};
  }

@@ -744,3 +744,30 @@ test('archived tracker use is counted only in scored windows, never added to ran
   }
  }
 });
+
+import {releaseMoney} from '../scripts/phase25-extended-consensus.mjs';
+test('M2 release editions wait until the next day and never bridge a missing month',()=>{
+ const input='date,realtime_start,value,alignment_date\n2024-02-01,2024-03-26,100,2024-03-26\n2024-03-01,2024-04-23,102,2024-04-23\n2024-05-01,2024-06-25,99,2024-06-25';
+ const read=releaseMoney(input);
+ assert.equal(read('2024-04-23'),undefined);
+ assert.equal(read('2024-04-24').previousDate,'2024-02-29');
+ assert.deepEqual(read('2024-04-24').signs,[1]);
+ assert.equal(read('2024-06-26'),undefined);
+ assert.throws(()=>releaseMoney(input.replace(',102,2024-04-23',',102,2024-04-24')));
+});
+test('simultaneous breaches preserve every hitting origin once in a single write',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const issues=[1,2].flatMap(i=>lineup.map(model=>({...record,model,lineup,date:rows[i].date,
+  created:rows[i].date+'T22:00:00.000Z',values:[100,...Array(20).fill(120-i*5)]})));
+ const now=new Date(rows[4].date+'T22:00:00Z');
+ const result=decide({symbol:'NDX',horizon:20,kind:'pathFloor2',threshold:3},
+  {indices:new Map([['NDX',rows.slice(0,5)]])},[],now,issues);
+ let payload=null,writes=0;
+ const store={getItem:()=>payload,setItem:(k,v)=>{writes++;payload=v;}};
+ assert.equal(observeFloor(store,result,now).date,rows[1].date);
+ observeFloor(store,result,now);
+ assert.equal(writes,1);
+ assert.deepEqual(observations(store).map(v=>v.date),[rows[1].date,rows[2].date]);
+ assert.throws(()=>observeFloor(store,{...result,otherHits:[{...result.observation,close:200}]},now));
+ assert.equal(writes,1);
+});

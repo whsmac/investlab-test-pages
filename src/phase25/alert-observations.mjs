@@ -22,13 +22,20 @@ export function observations(store){
 }
 export function observeFloor(store,result,now=new Date()){
  if(!result.hit||!result.observation)return;
- const v={...result.observation,checked:now.toISOString()};
- if(!valid(v))throw Error('경로 알림 판정 근거 확인 필요');
+ const checked=now.toISOString();
  const rows=observations(store);
- const first=rows.find(r=>['symbol','date','created','day','horizon','threshold','days'].every(k=>r[k]===v[k]));
- if(first)return first;
- store.setItem(key,JSON.stringify([...rows,v]));
- return v;
+ const initial=rows.length;
+ const fields=['symbol','date','created','day','horizon','threshold','days'];
+ const saved=[result.observation,...(result.otherHits??[])].map(hit=>{
+  const v={...hit,checked};
+  if(!valid(v))throw Error('경로 알림 판정 근거 확인 필요');
+  const first=rows.find(r=>fields.every(k=>r[k]===v[k]));
+  if(first)return first;
+  rows.push(v);
+  return v;
+ });
+ if(rows.length!==initial)store.setItem(key,JSON.stringify(rows));
+ return saved[0];
 }
 
 import {evaluate} from './records.mjs';

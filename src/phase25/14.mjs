@@ -219,19 +219,30 @@ export function render(root,market){
     link.href=sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
    }
    if(hit&&condition.kind!=='event'){
-    const action=el(row,'a',usesModel(condition.kind)?'발행 근거 확인 →':'시장 경로 확인 →');
-    action.href=usesModel(condition.kind)?'#12':'market-forecast.html';
-    action.onclick=()=>{
-     sessionStorage.setItem('phase25.index',condition.symbol);
-     if(usesModel(condition.kind)){
-      const id=options.find(id=>models[id]===(focusModel??condition.model));
+    function actionLink(host,title,model,date){
+     const action=el(host,'a',title);
+     action.href=usesModel(condition.kind)?'#12':'market-forecast.html';
+     action.onclick=()=>{
+      sessionStorage.setItem('phase25.index',condition.symbol);
+      if(!usesModel(condition.kind))return;
+      const id=options.find(id=>models[id]===model);
       if(id){
        sessionStorage.setItem('phase25.candidate',id);
-       if(issueDate)sessionStorage.setItem('phase25.issueDate',issueDate);
+       if(date)sessionStorage.setItem('phase25.issueDate',date);
       }
       sessionStorage.setItem('phase25.horizon',condition.horizon);
+     };
+    }
+    actionLink(row,usesModel(condition.kind)?'발행 근거 확인 →':'시장 경로 확인 →',focusModel??condition.model,issueDate);
+    if(result.otherHits?.length){
+     const more=fold(row,'같은 조건에 도달한 다른 발행 '+result.otherHits.length+'건');
+     for(const v of result.otherHits){
+      const issue=issues.find(r=>r.symbol===v.symbol&&r.horizon===v.horizon&&r.date===v.date&&r.created===v.created&&r.lineup);
+      const entry=el(more,'p');
+      el(entry,'small','하단 추정 '+fmt(v.floor)+' · 이탈률 '+fmt(100*(v.floor-v.close)/v.floor)+'%');
+      actionLink(entry,v.date+' 발행 확인 →',issue.model,v.date);
      }
-    };
+    }
    }
    if(condition.kind==='event'&&hit){
     for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){
