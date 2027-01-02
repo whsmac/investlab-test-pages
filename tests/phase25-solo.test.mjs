@@ -2431,3 +2431,55 @@ test('a changed intermediate close can alter path errors without changing the lo
  assert.equal([...m.values()][0],snapshot);
  assert.equal(run(100).changedInterim,null);
 });
+
+import {sameEndForecasts} from '../src/phase25/common-maturity.mjs';
+import {commonCalendar} from '../scripts/phase25-common-calendar.mjs';
+test('common maturity replays hide future closes and exclude every term of an incomplete set',()=>{
+ const history=Array.from({length:481},(_,i)=>({date:new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10),close:i+100}));
+ const result=commonCalendar(history,'NDX',(prefix,h)=>{
+  const end=prefix.length-1+h;
+  assert.ok([240,480].includes(end));
+  return {predicted:end===240&&h===60?null:prefix.at(-1).close+1,cases:3,groups:2,inputs:[],held:[]};
+ },480);
+ assert.equal(result.skipped.length,1);
+ assert.equal(result.skipped[0].missing[0].h,60);
+ for(const p of result.periods){
+  assert.equal(p.n,1);
+  assert.equal(p.direct.nasdaq100,1);
+  assert.equal(p.cases[0].date,history[480].date);
+  assert.equal(p.cases[0].from,history[480-p.h].date);
+ }
+});
+test('same maturity uses distinct issue bases and withholds mismatched, duplicated or pending receipts',()=>{
+ const history=[{date:'2026-01-02'}];
+ while(history.length<=60)history.push({date:nextIndexSession(history.at(-1).date)});
+ const receipt=(horizon,base)=>{
+  const date=history[60-horizon].date;
+  return {record:{...record,horizon,date,created:date+'T22:00:00.000Z',values:[base,...Array(horizon).fill(105)]},
+   date:history[60].date,checked:history[60].date+'T23:00:00.000Z',close:101,status:'일치'};
+ };
+ const a=receipt(20,110),b=receipt(60,100),run=(...list)=>sameEndForecasts(list,new Date('2026-06-01'));
+ assert.deepEqual(run(a,b)[0].points.map(v=>v.hit),[true,true]);
+ assert.equal(run(a,{...b,close:102})[0].points[0].error,undefined);
+ assert.match(run(a,b,b)[0].held,/중복/);
+ assert.ok(run(a,{...b,status:'재대조 보류'})[0].held);
+ assert.equal(run(a,{...b,checked:'2026-08-01T23:00:00Z'}).length,0);
+ assert.equal(run(a,{...b,record:{...b.record,model:'B'}}).length,0);
+});
+
+import {commonStudy} from '../src/analysis/common-calendar.mjs';
+test('all archived terms share the same dates and carry dated direct or reference evidence',()=>{
+ for(const [symbol,study] of Object.entries(commonStudy)){
+  const index=symbol==='NDX'?'nasdaq100':'sp500';
+  for(const p of study.periods){
+   assert.deepEqual(p.cases.map(v=>v.date),study.periods[0].cases.map(v=>v.date));
+   assert.equal(p.n+study.skipped.length,study.scheduled);
+   assert.equal(p.direct[index],p.n);
+   for(const id of Object.keys(p.direct))if(id!==index)assert.ok(p.latest[id].date<=p.latest[id].asOf);
+   for(const [id,n] of Object.entries(p.reference)){
+    assert.ok(n+(p.direct[id]??0)<=p.n);
+    assert.ok(p.nearest[id].comparable<p.nearest[id].minimum);
+   }
+  }
+ }
+});

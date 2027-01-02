@@ -34,6 +34,10 @@ const requirements=[
  ['dram_price nand_price hbm_price gpu_price','동일 규격·가격 기준의 연속 관측 필요 · 호가와 거래가 구분']
 ];
 const needed=new Map(requirements.flatMap(([keys,reason])=>keys.split(' ').map(key=>[key,reason])));
+export function archiveRequirement(id){
+ if(id==='sp500_growth_margin')return '매출 성장률·순이익률의 동일 전망연도 발표판 이력 필요';
+ return gaps[id]??needed.get(id)??'시점이 확인된 비교 관측 쌍 필요';
+}
 export function modelRoles(symbol,id,result){
  const index=symbol==='NDX'?'nasdaq100':'sp500';
  const direct=new Set([index,...(factors[id]??[]),...(result?.coverage?.used??[]).map(v=>v.id)]);

@@ -1,3 +1,4 @@
+import {sameEndForecasts} from './common-maturity.mjs';
 import {dipLimit} from './leader-dip.mjs';
 import {observeDip,observeRebound} from './rebound-observations.mjs';
 import {settledRanges} from './issued-spread.mjs';
@@ -189,6 +190,13 @@ export function render(root,market){
   if(market&&issues.length&&(needsSettlement||localStorage.getItem(archiveKey+'.maturity'))){
    try{settlements=settleIssues(localStorage,issues,market.indices,new Date(),{readOnly:!needsSettlement});}
    catch{el(list,'small','최초 만기 종가 저장소 확인 필요 · 세 모델 범위 이탈은 보류하고 나머지는 현재 게시 종가로 판정');}
+  }
+  const blocked=sameEndForecasts(settlements).filter(g=>g.held);
+  if(blocked.length){
+   const link=el(list,'a','기간별 공통 만기 비교 보류 '+blocked.length+'묶음 · 화면 12에서 확인 →');
+   link.href='#12';
+   link.onclick=()=>sessionStorage.setItem('phase25.maturityFocus','calendar');
+   el(list,'small',[...new Set(blocked.map(g=>g.held))].join(' / '));
   }
   const changedPaths=settlements.filter(r=>r.changedInterim);
   if(changedPaths.length){

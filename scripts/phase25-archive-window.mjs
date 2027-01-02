@@ -1,3 +1,4 @@
+import {commonCalendar} from './phase25-common-calendar.mjs';
 import {archiveOutlook,priorInterval} from './phase25-outlook.mjs';
 import {fixedHistory,originCheck} from './phase25-fixed-history.mjs';
 import {weightAudit} from './phase25-weight-audit.mjs';
@@ -97,7 +98,8 @@ const replays=blocks||prior||shifted||process.argv[4]==='--nine'?new Map():null;
 const offsets=process.argv[4]==='--start-months';
 const fixed=process.argv[4]==='--fixed';
 const outlook=process.argv[4]==='--outlook';
-const early=replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
+const calendar=process.argv[4]==='--common-calendar';
+const early=calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -134,6 +136,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    ...fixedHistory(full,symbol,h,recent.length,run),
    latest:originCheck(forecast(recent,'consensus',items,true,h),run(recent,h),chosen,recent)
   }));
+  continue;
+ }
+ if(calendar){
+  report[symbol]=commonCalendar(full,symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
   continue;
  }
  if(offsets){
@@ -315,6 +321,7 @@ if(outlook){
 else if(fixed)console.log('export const fixedStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(process.argv[4]==='--weights')console.log('export const weightStudy='+JSON.stringify({asOf:study.asOf,from:study.from,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
+else if(calendar)console.log('export const commonStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(replays){
  const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior,blocks);
  if(!blocks)data.early=early;

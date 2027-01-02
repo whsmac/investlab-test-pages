@@ -1,3 +1,4 @@
+import {sameEndForecasts} from './common-maturity.mjs';
 import {depthText,inputDepth,jointShort} from './input-depth.mjs';
 import {weightLabel,weightWarning} from './weighted-cases.mjs';
 import {blockText,blockWarning} from './block-rank.mjs';
@@ -148,6 +149,26 @@ export function render(root,market){
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
   const checkedAt=new Date();
+  const common=sameEndForecasts(list,checkedAt);
+  if(common.length){
+   const group=fold(receipts,'실제 발행 · 같은 모델의 기간별 공통 만기 '+common.length+'묶음');
+   el(group,'small','같은 지수와 만기일의 발행 기록만 비교 · 방향과 종가 유지 오차는 각각의 발행 기준 종가로 계산 · 모의 제외');
+   let focused=false;
+   for(const g of common){
+    const item=fold(group,g.date+' · '+g.symbol+' · '+g.model+' · '+(g.held?'비교 보류 · '+g.held:g.points.length+'개 기간'));
+    if(focus==='calendar'&&g.held){
+     receipts.open=group.open=item.open=true;
+     if(!focused)requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+     focused=true;
+    }
+    for(const v of g.points){
+     el(item,'p',periodLabel(v.h)+' · '+v.from+' 기준 · '+v.created+' 발행');
+     el(item,'small','기준 '+fmt(v.base)+' · 전망 '+fmt(v.predicted)+' · 최초 만기 종가 '+v.close);
+     el(item,'small',v.direct?'발행 당시 직접 입력 '+v.direct.length+'/47개 · '+v.direct.join(' · '):'발행 당시 지표 역할 기록 없음');
+     if(!g.held)el(item,'small',(v.hit?'적중':'미적중')+' · 절대 오차율 '+v.error.toFixed(3)+'% / 종가 유지 '+v.hold.toFixed(3)+'%');
+    }
+   }
+  }
   const paired=pairedVerdicts(list,checkedAt);
   if(paired.length){
    const comparison=fold(receipts,'종가 정정 전후 · 동일 발행분 성과 비교');

@@ -1,3 +1,5 @@
+import {archiveRequirement} from './model-roles.mjs';
+import {commonStudy} from '../analysis/common-calendar.mjs';
 import {showOutlook} from './archive-outlook.mjs';
 import {fixedStudy} from '../analysis/fixed-study.mjs';
 import {historyFloor} from './input-depth.mjs';
@@ -53,6 +55,37 @@ function showMatureInputs(host,m,h){
    for(const v of evidence)el(roles,'small',v.source+' · '+(v.estimated?'추정':'보고')+' '+v.n+'건 · 마지막 관측 '+v.date+' · 사용 기준일 '+v.asOf);
   }
  };
+}
+
+function showCalendar(host,study){
+ const panel=fold(host,'트래커 방향 합의 v3 · 네 기간 공통 만기 '+study.periods[0].n+'건 · 장기 모의');
+ el(panel,'small',study.from+' ~ '+study.asOf+' · 240거래일마다 만기 고정 · 각 기간 시작일까지의 보관 자료와 1.5 보고 종가로 재현한 추정');
+ el(panel,'small','같은 만기를 네 번 합산하지 않음 · 기간별 기준 종가가 다름 · 실제 발행과 순위에 미반영');
+ for(const v of study.skipped)for(const r of v.missing)
+  el(panel,'small',v.date+' 만기 전체 제외 · '+r.date+' 기준 '+periodLabel(r.h)+' · '+(r.cases<r.minimum?'유사사례 '+r.cases+'건 / 필요 '+r.minimum+'건':'직접 입력 '+r.inputs+'개 · 지표군 '+r.groups+'개'));
+ for(const p of study.periods){
+  if(!p.n)continue;
+  const item=fold(panel,periodLabel(p.h)+' · 방향 적중 '+p.hits+'/'+p.n+'건 · 오차 '+p.error+'%');
+  el(item,'small','상승 예상 적중 '+p.up+'건 · 종가 유지 오차 '+p.hold+'% · '+(p.falls?'하락 적중 '+p.fallHits+'/'+p.falls+'건':'하락 표본 없음'));
+  const roles=fold(item,'직접 입력 '+Object.keys(p.direct).length+'/47개 · 기간별 역할');
+  roles.ontoggle=()=>{
+   if(!roles.open||roles.querySelector('p'))return;
+   el(roles,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 관측 쌍 부재');
+   for(const d of trackerDefinitions){
+    const n=p.direct[d.id]??0,ref=p.reference[d.id]??0;
+    el(roles,'p',d.label+' · 직접 입력 '+n+'건 · 참고 '+ref+'건 · 보류 '+(p.n-n-ref)+'건');
+    const a=p.latest[d.id],b=p.nearest[d.id];
+    if(!n&&!ref)el(roles,'small',archiveRequirement(d.id));
+    if(n&&!a)el(roles,'small','기준 지수 · 1.5 및 보관 종가 보고 · 최근 기준일 '+p.cases.at(-1).from);
+    for(const v of [a,b])if(v){
+     const label=v===a?'최근 직접 입력':'참고 중 최소 기준에 가장 근접 · 비교 '+v.comparable+'건 / 필요 '+v.minimum+'건';
+     el(roles,'small',label+' · '+v.asOf+' 기준 · '+v.source+' · '+v.date+' 관측'+(v.published?' · '+v.published+' 사용 가능일':'')+' · '+(v.estimated?'추정':'보고'));
+    }
+   }
+  };
+  const trail=fold(item,'기준일별 만기 대조');
+  for(const v of [...p.cases].reverse())el(trail,'small',v.from+' → '+v.date+' · '+(v.hit?'적중':'미적중')+' · 절대 오차율 '+v.error+'% / 종가 유지 '+v.hold+'%');
+ }
 }
 
 export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
@@ -194,6 +227,8 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    if(shifted?.n)el(row,'small','20거래일 간격 별도 모의 · 기간 중복으로 합산 제외 · 방향 '+shifted.hits+'/'+shifted.n+'건 · 항상 상승 예상 시 '+shifted.up+'건 · 오차 '+shifted.error+'% / 종가 유지 '+shifted.hold+'%');
   }
  }
+ const calendar=commonStudy[symbol];
+ if(calendar&&calendar.asOf===study.asOf&&rows.at(-1).date>=calendar.asOf)showCalendar(host,calendar);
  for(const primary of dailyInputs[symbol]??[]){
   if(primary.through!==study.asOf||rows.at(-1).date<primary.through)continue;
   showBlocks(host,symbol,primary.h);
