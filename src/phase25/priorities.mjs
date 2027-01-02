@@ -21,6 +21,23 @@ import {models,basis,forecast,candidates} from '../analysis/phase25-market-forec
 import {record,readIssues,archiveKey,issuedBins} from './records.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
+// Retrospective coverage only. Live issuance uses the current modelRoles.
+const archiveGaps={
+ on_rrp:'낙찰액과 잔액 정의 차이',
+ srf:'정규 사용액과 시험 거래 구분 미확인',
+ cdx_ig:'계약별 이력은 2016년 4월까지 · 최근 평가기간 시세 부족',
+ cdx_hy:'계약별 중간 가격은 2020년 8월까지 · 최근 평가기간 시세 부족',
+ retail_buying:'개인 순매수의 동일 기준 추정 이력 부족',
+ algo_buying:'알고리즘 순매수의 동일 기준 추정 이력 부족',
+ pension_buying:'연기금 순매수의 동일 기준 추정 이력 부족',
+ sox_forward_pe:'선행 배수와 원문 산식 미확인',
+ sp500_growth_margin:'동일 전망연도 성장률·순이익률 발표 이력 부족',
+ nasdaq100_growth_margin:'동일 전망연도·구성의 성장률·순이익률 이력 부족',
+ dram_price:'동일 규격·시간대의 연속 호가 비교 사례 부족',
+ hbm_price:'동일 규격의 연속 가격 부족',
+ gpu_price:'규격·관측일이 일치하는 판매 가격 부족'
+};
+
 export function priorities(host,market,symbol){
  const expanded=new Set([...host.querySelectorAll('details[open]')].map(node=>node.dataset.rank));
  host.replaceChildren();
@@ -85,10 +102,13 @@ export function priorities(host,market,symbol){
    el(chips,'p',label+' · '+v.from+' ~ '+v.through+' · 보고 '+v.n+'일 · 연속 '+v.pairs+'쌍');
    el(chips,'small','평가 기준일 '+(720/h)+'건 중 방향 추정 가능 '+coverage[id]+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency[id]??0)+'건');
   }
-  el(chips,'small','TrendForce·DRAMeXchange 재게시 · DRAM은 두 자료 일치 후 다음 날만, NAND는 월요일 관측 후 목~일에만 추정 · 11월 16일과 23일 NAND 날짜 충돌 제외 · 비교 사례 부족으로 참고용');
+  const wafer=archiveWindow.chipStats.nand_price;
+  el(chips,'small','NAND · 두 보관본 일치 '+wafer.overlap+'일 · 추가 충돌 '+wafer.conflicts+'일 · 같은 규격의 연속 월요일만 비교 · 최초 발표 시각 미확인으로 사후 모의 전용');
+  el(chips,'small','TrendForce·DRAMeXchange 재게시 · DRAM은 두 자료 일치 후 다음 날만, NAND는 월요일 관측 후 목요일부터 다음 화요일까지 방향 추정 · 2026년 11월 16일과 23일 NAND 날짜 충돌 제외');
   for(const [name,path] of [
    ['DRAM 갱신 시각','hw-codekim/dram_price/git/blobs/6377c5421dbee8559e089c7b49f1f8f2aacba730'],
    ['DRAM 호가','karakotaram/memory-spot-tracker/git/blobs/d842a98189ab66429096ccc889fc668fc7d21b54'],
+   ['NAND 보관 이력','bluelagoon1222/Memory-Price-Desk/git/blobs/0791e2b83b5656cd47097f98690253f34e85fa32'],
    ['NAND 호가','karakotaram/memory-spot-tracker/git/blobs/b460bc6326c572ae6eb8ccb58c0963cfd8a62b8f']]){
    const link=el(chips,'a',name+' ↗ ');
    link.href='https://api.github.com/repos/'+path;link.target='_blank';link.rel='noopener noreferrer';
@@ -118,6 +138,16 @@ export function priorities(host,market,symbol){
   for(const {id,n,frequency,breadth} of periods){
    const count=Object.keys(frequency).length;
    const title=labels[id]+' · 산출 '+n+'/'+(720/h)+'건';
+   if(id==='archive'){
+    const rest=trackerDefinitions.filter(d=>!frequency[d.id]);
+    const skipped=panel(section,'archive-held','지표 보강 · 직접 입력 제외 '+rest.length+'개 사유');
+    for(const d of rest){
+     const reason=archiveGaps[d.id];
+     const reference=['sp500_growth_margin','dram_price'].includes(d.id);
+     el(skipped,'p',d.label+' · '+(reference?'참고':'보류')+' · '+
+      (reason??(n?'해당 기간의 산출 표본에서 비교 가능한 관측 쌍 부족':'해당 기간에 산출된 전망 없음')));
+    }
+   }
    if(!n){el(section,'p',title+' · 비교 자료 부족');continue;}
    const inputs=panel(section,'archive-'+id,title+' · 누적 지표 '+count+'/47개');
    el(inputs,'p',breadthText(breadth));
@@ -146,6 +176,21 @@ export function priorities(host,market,symbol){
    el(span,'p','하락 예상 '+pooledStats.risk.predictedDown+'/'+n+'건 · '+missedText(pooledStats.risk));
    const {ndxPE,none,minority,max,spxMonthly,spxWeekly,recovered}=pooledStats.evidence;
    el(span,'p',recoveredText(recovered));
+   const credit=fold(span,'CDX 5년물 · 과거 비교 가능 범위');
+   for(const [id,label] of [['cdx_ig','투자등급 · 스프레드'],['cdx_hy','하이일드 · 중간 가격']]){
+    const {from,through,n:pairs}=archiveWindow.creditStats[id];
+    const {available,used}=pooledStats.evidence.creditUsage[id];
+    el(credit,'p',label+' · '+from+' ~ '+through+' · 보고 호가 '+pairs+'쌍');
+    el(credit,'small','전망 '+n+'건 중 방향 추정 가능 '+available+'건 · 직접 입력 '+used+'건'+
+     (!used?' · 유사사례의 비교 자료 부족':''));
+   }
+   el(credit,'small','같은 계약의 연속 거래일 변화만 다음 거래일에 적용 · 3월·9월 20일 교체 가정 · 최초 공표 시각 미확인 · 사후 모의 전용');
+   for(const [name,path] of [
+    ['DROP 투자등급','lakshmiDRIP/DROP/tree/HEAD/Daemons/Transforms/CreditCDXMarks'],
+    ['Markit 하이일드 재게시','cyftogi/Fixed-Income-Backtesting/tree/HEAD/prices']]){
+    const link=el(credit,'a',name+' ↗ ');
+    link.href='https://github.com/'+path;link.target='_blank';link.rel='noopener noreferrer';
+   }
    el(span,'small','S&P 500 선행 P/E 방향 사용 · 주간 '+spxWeekly+'건 · 월별 '+spxMonthly+'건');
    el(span,'small','나스닥100 선행 P/E 방향을 사용한 모의 전망 '+ndxPE+'/'+n+'건');
    if(declines.n)el(span,'small','실제 하락 '+declines.n+'건 중 과거 하락 사례가 없었던 전망 '+none+'건 · 하락 사례 가중치가 0% 초과 50% 미만인 전망 '+minority+'건 · 최대 비중 '+(100*max).toFixed(1)+'% · 가중 중앙값 산출 기준');

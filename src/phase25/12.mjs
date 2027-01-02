@@ -1,4 +1,4 @@
-import {recoveredText} from './interim-loss.mjs';
+import {interimLow,recoveredText} from './interim-loss.mjs';
 import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
@@ -204,6 +204,8 @@ export function render(root,market){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
+   if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
+    ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');
    if(focus==='recovered'&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
     receipts.open=detail.open=true;
     requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
@@ -323,6 +325,13 @@ export function render(root,market){
      return v?v.date+' · 방향 '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%':undefined;
     }});
    el(fold(chart,r.date+' · 출처와 전망 저장 시각'),'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
+   const latest=results.at(-1);
+   if(latest&&latest.date===history.at(-1).date&&latest.i<r.horizon&&r.values.at(-1)>r.values[0]){
+    const low=interimLow(r.values[0],results);
+    el(box,'small','상승 전망 진행 중 · '+r.date+' 기준 '+fmt(r.values[0])+' → '+latest.date+' 보고 종가 '+fmt(latest.close)+
+     ' ('+fmt(100*(latest.close/r.values[0]-1))+'%) · 기준 대비 최대 하락폭 '+low.loss.toFixed(2)+'%'+
+     (low.loss?' ('+low.date+')':'')+' · 만기 성과 제외');
+   }
    if(Array.isArray(r.directIds)){
     const labels=trackerDefinitions.filter(v=>r.directIds.includes(v.id)).map(v=>v.label);
     el(box,'small','발행 시점 트래커 직접 입력 · '+labels.join(' · '));

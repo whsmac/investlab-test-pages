@@ -332,7 +332,11 @@ export function settleIssues(store,records,indices,now=new Date()){
   const saved=frozen.low;
   const low=saved&&validDay(saved.date)&&saved.date>r.date&&saved.date<frozen.date&&price(saved.close)
    ?interimLow(r.values[0],[saved]):null;
-  list.push({record:r,revisions,low,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  // Recheck the path separately: a revised low need not change the maturity.
+  const currentLow=low&&last?.i===r.horizon&&last.date===frozen.date
+   ?interimLow(r.values[0],points.slice(0,-1)):null;
+  const changedLow=currentLow&&(low.date!==currentLow.date||low.close!==currentLow.close)?currentLow:null;
+  list.push({record:r,revisions,low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed)store.setItem(key,JSON.stringify(results));

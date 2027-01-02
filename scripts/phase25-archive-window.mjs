@@ -1,5 +1,6 @@
+import {creditArchive} from './phase25-cdx-history.mjs';
 import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
-import {chipPairs} from './phase25-chip-pairs.mjs';
+import {chipPairs,waferHistory} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
 import {forwardPairs,monthlyNdx,monthlySpx} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
@@ -36,13 +37,25 @@ if(!directions.length)throw Error('WALCL 대조 자료 누락');
 readers.set('fed_assets',agreedAssets(readers.get('fed_assets'),directions));
 const chips=JSON.parse(readFileSync(process.argv[3]+'/chip265/matched.json','utf8'));
 const chipStats={};
+const wafer=waferHistory(chips.nand,JSON.parse(readFileSync(process.argv[3]+'/cdx268/prices.json','utf8')),study.asOf);
+if(!wafer.overlap)throw Error('NAND 중복 대조 자료 없음');
+chips.nand=wafer.rows;
 for(const key of ['dram','nand']){
  const id=key+'_price',pairs=chipPairs(chips[key],id);
  if(!pairs.size||chips.asOf!==study.asOf)throw Error('현물 자료 확인');
  readers.set(id,date=>pairs.get(date));
  chipStats[id]={n:chips[key].length,from:chips[key][0][0],through:chips[key].at(-1)[0],pairs:new Set([...pairs.values()].map(p=>p.date)).size};
 }
-const report={asOf:study.asOf,from:study.from,chipStats};
+Object.assign(chipStats.nand_price,{overlap:wafer.overlap,conflicts:wafer.conflicts});
+const credit=creditArchive(process.argv[3]+'/cdx268',[...extended.SPX.keys()]);
+const creditStats={};
+for(const [id,pairs] of Object.entries(credit)){
+ const series=[...pairs.values()];
+ if(!series.length)throw Error('CDX 거래일 확인');
+ creditStats[id]={from:series[0].previousDate,through:series.at(-1).date,n:pairs.size};
+ readers.set(id,date=>pairs.get(date));
+}
+const report={asOf:study.asOf,from:study.from,chipStats,creditStats};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
  const scoped=new Map(readers);
@@ -131,7 +144,11 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    if(full[i+h]?.date!==v.date)throw Error('만기 불일치');
    return {...v,low:interimLow(v.base,full.slice(i+1,i+h))};
   }));
-  const evidence={recovered,spxMonthly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&!pe.pairs.has(s.asOf)).length,
+  const creditUsage=Object.fromEntries(Object.entries(credit).map(([id,pairs])=>[id,{
+   available:pooled.samples.filter(v=>pairs.has(v.asOf)).length,
+   used:pooled.samples.filter(v=>v.ids.includes(id)).length
+  }]));
+  const evidence={creditUsage,recovered,spxMonthly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&!pe.pairs.has(s.asOf)).length,
    spxWeekly:pooled.samples.filter(s=>s.ids.includes('sp500_forward_pe')&&pe.pairs.has(s.asOf)).length,ndxPE:pooled.samples.filter(s=>s.ids.includes('nasdaq100_forward_pe')).length,
    none:falls.filter(s=>s.downWeight===0).length,minority:falls.filter(s=>s.downWeight>0&&s.downWeight<.5).length,
    max:falls.length?Math.max(...falls.map(s=>s.downWeight)):null};

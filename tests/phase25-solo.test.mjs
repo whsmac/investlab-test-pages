@@ -1007,12 +1007,12 @@ test('single-user issue alert identifies missing or revised bases and clears aft
  assert.equal(check(rows.slice(0,7)).hit,false);
 });
 
-import {chipPairs} from '../scripts/phase25-chip-pairs.mjs';
+import {chipPairs,waferHistory} from '../scripts/phase25-chip-pairs.mjs';
 test('memory evidence excludes conflict weeks, gaps and same day quotes',()=>{
  const dram=chipPairs([['2026-05-11',40],['2026-05-12',39],['2026-05-14',41]],'dram_price');
  assert.deepEqual([...dram.keys()],['2026-05-13']);
  const nand=chipPairs([['2026-11-09',14],['2026-11-16',14.238],['2026-11-23',13.786],['2026-11-30',12.659],['2026-12-07',10.069]],'nand_price');
- assert.deepEqual([...nand.keys()],['2026-12-10','2026-12-11','2026-12-12','2026-12-13']);
+ assert.deepEqual([...nand.keys()],['2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14','2026-12-15']);
  for(const s of ['NDX','SPX'])for(const {pooledStats:g} of Object.values(archiveWindow[s])){
   assert.equal(g.risk.riseMiss+g.risk.flatMiss+g.risk.hit,g.declines.n);
   assert.equal(g.risk.hit,g.declines.scores[0].hits);
@@ -1096,11 +1096,49 @@ test('interim loss is frozen at first maturity, not inferred for older receipts'
  const first=check(90,108);
  assert.equal(first.alert.hit,true);
  assert.equal(first.summary.worst.day,rows[4].date);
- assert.equal(check(91,108).summary.worst.loss,10);
+ const revision=check(91,108);
+ assert.equal(revision.summary.worst.loss,10);
+ assert.equal(revision.list[0].changedLow.close,91);
+ assert.equal(revision.alert.hit,false);
+ assert.equal(check(90,108).alert.hit,true);
  assert.equal(check(90,109).alert.hit,false);
  const [k]=data.keys(),legacy=JSON.parse(data.get(k));
  delete Object.values(legacy)[0].low;
  data.set(k,JSON.stringify(legacy));
  assert.equal(check(70,108).alert.hit,false);
  assert.equal(check(70,108).summary.hits,0);
+});
+
+test('wafer reposts only add compatible Mondays, conflicts break both adjacent pairs',()=>{
+ const feed={name:'512Gb TLC',sec:'wafer_spot',kind:'spot',backfill:'web.archive.org (DRAMeXchange)',
+  t:['2026-03-02','2026-03-09','2026-03-16','2026-03-23'],avg:[5,6,7,8],lo:[4,5,6,7],hi:[6,7,8,9]};
+ const read=v=>waferHistory([['2026-03-02',5],['2026-03-09',5]],{items:{wafer_spot_512gb_tlc:v}},'2026-03-16');
+ const result=read(feed);
+ assert.deepEqual(result,{overlap:1,conflicts:1,rows:[['2026-03-02',5],['2026-03-16',7]]});
+ assert.equal(chipPairs(result.rows,'nand_price').size,0);
+ assert.throws(()=>read({...feed,kind:'contract'}));
+ assert.throws(()=>read({...feed,hi:[1,7,8,9]}));
+});
+
+test('bullish decline alert uses latest reported close and frozen issue base only before maturity',()=>{
+ const active=rows.slice(0,-1).map((v,i)=>i===20?{...v,close:95}:v);
+ const check=(history,r=record)=>decide({kind:'bullDrop',symbol:'NDX',model:'A',horizon:20,threshold:5},
+  {indices:new Map([['NDX',history]])},[],new Date('2026-06-01'),[r]);
+ assert.equal(check(active).hit,true);
+ assert.equal(check(active).issueDate,record.date);
+ assert.equal(check(active,{...record,values:Array(21).fill(100)}).hit,false);
+ assert.equal(check(active.filter((_,i)=>i!==3)).hit,false);
+ assert.equal(check([...active,{...rows.at(-1),close:90}]).hit,false);
+ assert.equal(check(rows.slice(0,-1)).hit,false);
+});
+
+import {creditPairs} from '../scripts/phase25-cdx-history.mjs';
+test('CDX changes do not cross rolls or missing sessions and lag one session',()=>{
+ const days=rows.slice(0,8).map(v=>v.date);
+ const series=new Map([15,15,16,16,null,16,16,16].flatMap((s,i)=>s?[[days[i],{series:s,value:110-i}]]:[]));
+ const pairs=creditPairs(days,series,'hy');
+ assert.deepEqual([...pairs.keys()],[days[2],days[4],days[7]]);
+ assert.deepEqual(pairs.get(days[2]).signs,[-1]);
+ assert.equal(pairs.get(days[4]).series,16);
+ assert.equal(pairs.get(days[4]).date,days[3]);
 });

@@ -9,20 +9,44 @@ export const archiveWindow={
    "pairs": 79
   },
   "nand_price": {
-   "n": 40,
-   "from": "2026-01-26",
+   "n": 334,
+   "from": "2019-01-14",
    "through": "2026-12-21",
-   "pairs": 37
+   "pairs": 276,
+   "overlap": 33,
+   "conflicts": 0
+  }
+ },
+ "creditStats": {
+  "cdx_ig": {
+   "from": "2011-09-09",
+   "through": "2016-04-08",
+   "n": 1115
+  },
+  "cdx_hy": {
+   "from": "2018-09-27",
+   "through": "2020-08-07",
+   "n": 446
   }
  },
  "NDX": {
   "20": {
    "coverage": {
     "dram_price": 3,
-    "nand_price": 5
+    "nand_price": 19
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 53,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 22,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 192,
       "dipped": 139,
@@ -320,6 +344,7 @@ export const archiveWindow={
       "pce_core": 23,
       "cpi_headline": 12,
       "cpi_core": 12,
+      "nand_price": 6,
       "institutional_buying": 12,
       "fed_target_range": 1,
       "btc_etf": 9
@@ -329,12 +354,12 @@ export const archiveWindow={
       "inputs": [
        24,
        28,
-       32
+       33
       ],
       "groups": [
        6,
        7,
-       7
+       8
       ]
      }
     },
@@ -396,7 +421,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3624
+      "error": 3.3655
      }
     ],
     "up": 21,
@@ -413,7 +438,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4456
+       "error": 4.4543
       }
      ]
     }
@@ -426,7 +451,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 21,
-      "error": 3.3624
+      "error": 3.3655
      },
      {
       "id": "extended",
@@ -443,7 +468,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 2,
-       "error": 4.4456
+       "error": 4.4543
       },
       {
        "id": "extended",
@@ -503,10 +528,20 @@ export const archiveWindow={
   "60": {
    "coverage": {
     "dram_price": 1,
-    "nand_price": 2
+    "nand_price": 6
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 19,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 8,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 82,
       "dipped": 66,
@@ -979,10 +1014,20 @@ export const archiveWindow={
   "120": {
    "coverage": {
     "dram_price": 0,
-    "nand_price": 1
+    "nand_price": 3
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 10,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 4,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 41,
       "dipped": 35,
@@ -1347,10 +1392,20 @@ export const archiveWindow={
   "240": {
    "coverage": {
     "dram_price": 0,
-    "nand_price": 0
+    "nand_price": 1
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 5,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 2,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 22,
       "dipped": 20,
@@ -1687,10 +1742,20 @@ export const archiveWindow={
   "20": {
    "coverage": {
     "dram_price": 3,
-    "nand_price": 5
+    "nand_price": 19
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 53,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 22,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 195,
       "dipped": 147,
@@ -1988,6 +2053,7 @@ export const archiveWindow={
       "pce_core": 24,
       "cpi_headline": 12,
       "cpi_core": 12,
+      "nand_price": 8,
       "institutional_buying": 10,
       "fed_target_range": 1,
       "btc_etf": 10
@@ -1996,13 +2062,13 @@ export const archiveWindow={
       "n": 30,
       "inputs": [
        24,
-       27,
-       32
+       28,
+       33
       ],
       "groups": [
        6,
        7,
-       7
+       8
       ]
      }
     },
@@ -2064,7 +2130,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6536
+      "error": 2.6537
      }
     ],
     "up": 18,
@@ -2081,7 +2147,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0456
+       "error": 3.0453
       }
      ]
     }
@@ -2094,7 +2160,7 @@ export const archiveWindow={
      {
       "id": "archive",
       "hits": 15,
-      "error": 2.6536
+      "error": 2.6537
      },
      {
       "id": "extended",
@@ -2111,7 +2177,7 @@ export const archiveWindow={
       {
        "id": "archive",
        "hits": 3,
-       "error": 3.0456
+       "error": 3.0453
       },
       {
        "id": "extended",
@@ -2171,10 +2237,20 @@ export const archiveWindow={
   "60": {
    "coverage": {
     "dram_price": 1,
-    "nand_price": 2
+    "nand_price": 6
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 19,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 8,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 77,
       "dipped": 62,
@@ -2647,10 +2723,20 @@ export const archiveWindow={
   "120": {
    "coverage": {
     "dram_price": 0,
-    "nand_price": 1
+    "nand_price": 3
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 10,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 4,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 36,
       "dipped": 30,
@@ -3015,10 +3101,20 @@ export const archiveWindow={
   "240": {
    "coverage": {
     "dram_price": 0,
-    "nand_price": 0
+    "nand_price": 1
    },
    "pooledStats": {
     "evidence": {
+     "creditUsage": {
+      "cdx_ig": {
+       "available": 5,
+       "used": 0
+      },
+      "cdx_hy": {
+       "available": 2,
+       "used": 0
+      }
+     },
      "recovered": {
       "hits": 20,
       "dipped": 19,

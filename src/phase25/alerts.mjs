@@ -107,7 +107,8 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   if(!changes)return {hit:false,reason:'최신 종가와 일치하는 사전 발행 및 직전 발행의 지표 기록 대기'};
   return {hit:kind==='groupLoss'?changes.lost.length>0:changes.added.length+changes.removed.length>0,issueDate:current.date,reason:changeLabel(changes)};
  }
- if(kind==='pathError'||kind==='reboundDrop'){
+ if(kind==='pathError'||kind==='reboundDrop'||kind==='bullDrop'){
+  const bullish=kind==='bullDrop';
   const rebound=kind==='reboundDrop';
   const latest=rows?.at(-1)?.date;
   if(!latest||latest>now.toISOString().slice(0,10)||!horizons.includes(condition.horizon)||
@@ -116,6 +117,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   for(const r of issues){
    if(r.symbol!==symbol||r.model!==condition.model||r.horizon!==condition.horizon||r.created>now.toISOString()||
       r.date>=latest||maturityDay(r)<=latest)continue;
+   if(bullish&&!(r.values.at(-1)>r.values[0]))continue;
    if(rebound){
     const trend=issueTrend(r);
     if(!trend?.falling||!trend.up)continue;
@@ -123,18 +125,20 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    const points=evaluate(r,rows),point=points.at(-1);
    if(point?.date!==latest||point.i>=r.horizon)continue;
    count++;
-   const error=rebound?100*(1-point.close/r.values[0]):Math.abs(point.error);
+   const error=(rebound||bullish)?100*(1-point.close/r.values[0]):Math.abs(point.error);
    if(!worst||error>worst.error)worst={error,point,r,date:r.date,base:r.values[0],
     trace:rebound?reboundTrace(r,points,threshold):null};
   }
-  if(!worst)return {hit:false,reason:latest+(rebound?' 기준 · 만기 전 반등 전망과 연속 종가 대기':' 기준 · 연속 종가가 있는 만기 전 전망 대기')};
+  if(!worst)return {hit:false,reason:latest+(bullish?' 기준 · 만기 전 상승 전망과 연속 종가 대기':rebound?' 기준 · 만기 전 반등 전망과 연속 종가 대기':' 기준 · 연속 종가가 있는 만기 전 전망 대기')};
   const {date,error,point,r}=worst;
   const frozen=rebound&&Array.isArray(r.reboundThresholds)&&r.reboundThresholds.includes(threshold);
   const eligible=frozen&&now.toISOString()>=latest+'T17:00:00.000Z'&&now.toISOString()<maturityDay(r)+'T17:00:00.000Z';
   return {hit:error+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:date,
    ...(eligible&&worst.trace.count&&error+4*Number.EPSILON*Math.max(100,threshold)>=threshold?
     {reboundObservation:{symbol,model:r.model,horizon:r.horizon,date,created:r.created,threshold,day:latest,close:point.close,base:worst.base}}:{}),
-   reason:rebound?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 반등 전망 '+count+'건 중 최대 추가 하락 '+Math.max(0,error).toFixed(3)+'% · '+date+' 기준 종가 '+worst.base.toFixed(2)+' 대비 · '+point.i+'거래일째'+
+   reason:bullish?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 상승 전망 '+count+'건 중 최대 하락 '+Math.max(0,error).toFixed(3)+
+    '% · '+date+' 발행 기준 '+worst.base.toFixed(2)+' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · 만기 성과 제외':
+    rebound?latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 반등 전망 '+count+'건 중 최대 추가 하락 '+Math.max(0,error).toFixed(3)+'% · '+date+' 기준 종가 '+worst.base.toFixed(2)+' 대비 · '+point.i+'거래일째'+
      (worst.trace.first?' · 현재 조건 재현 첫 도달 '+worst.trace.first+' · 총 '+worst.trace.count+'거래일':'')+' · 만기 성과 제외':
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
@@ -146,6 +150,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    v.record.created<=now.toISOString()&&v.checked<=now.toISOString()&&v.status==='일치'&&
    v.date===latest.date&&v.close===latest.close&&maturityDay(v.record)===v.date&&!lateIssue(v.record));
   if(!receipt?.low)return {hit:false,reason:'최근 만기의 최초 중간 종가 기록과 현재 만기 종가 일치 확인 대기'};
+  if(receipt.changedLow)return {hit:false,reason:'중간 최저 종가 변경 · 최초 기록과 현재 보고값을 화면 12에서 확인하세요.'};
   const {record:r,low,close,date}=receipt,base=r.values[0];
   if(r.values.at(-1)<=base||close<=base)return {hit:false,reason:date+' 만기 상승 전망·실제 상승 동시 충족 안 됨'};
   return {hit:Number.isFinite(threshold)&&threshold>0&&low.loss+4*Number.EPSILON*Math.max(100,threshold)>=threshold,
