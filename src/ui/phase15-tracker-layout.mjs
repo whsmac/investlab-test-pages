@@ -13,18 +13,18 @@ const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const ns='http://www.w3.org/2000/svg';
 const num=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
-function pointLine(series,{label,unit,reference=null,referenceLabel='',references=[],domain=null,connect=true,reported=false,compact=false,direction=null,bar=false,barWidth=18,gapDays=Infinity,money:fixedMoney=null}={}){
+function pointLine(series,{label,unit,reference=null,referenceLabel='',references=[],domain=null,connect=true,reported=false,compact=false,direction=null,bar=false,barWidth=18,gapDays=Infinity,money:fixedMoney=null,window=null}={}){
  const wrap=el('div','tracker-series');
  const money=fixedMoney||moneySpec(unit,bar,{value:series[0]?.points.at(-1)?.value}),shownUnit=money?.unit||unit;
  const valid=series.map(s=>({...s,points:s.points.filter(p=>/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.value)).sort((a,b)=>a.date.localeCompare(b.date))}));
  const all=valid.flatMap(s=>s.points);
  if(!all.length){wrap.append(el('p','muted','선택 기간에 확인된 관측값 없음'));return wrap;}
- const W=420,H=bar?142:compact?126:152,L=bar?70:62,R=18,T=bar?12:10,B=bar?30:26,days=[...new Set(all.map(p=>p.date))].sort(),from=Date.parse(days[0]),to=Date.parse(days.at(-1));
+ const W=420,H=bar?170:compact?154:174,L=bar?84:78,R=18,T=18,B=32,days=[...new Set(all.map(p=>p.date))].sort(),from=Date.parse(window?.start||days[0]),to=Date.parse(window?.end||days.at(-1));
  const refs=[...references,...(Number.isFinite(reference)?[{value:reference,label:referenceLabel||num(reference)+' '+unit+' 참고선'}]:[])];const vs=all.map(p=>p.value).concat(refs.map(r=>r.value),bar?[0]:[]);
  const lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.08||Math.max(Math.abs(lo)*.03,.1),min=domain?domain[0]:lo-pad,max=domain?domain[1]:hi+pad;
  const geometry=bar?flowBarGeometry(all,{left:L,right:W-R,top:T,bottom:H-B,factor:money?.factor||1,maxWidth:Math.min(barWidth,18),references:refs.map(r=>r.value)}):null;
  const x=geometry?.x||(d=>from===to?(L+W-R)/2:L+(Date.parse(d)-from)/(to-from)*(W-L-R)),y=geometry?.y||(v=>T+(max-v)/(max-min)*(H-T-B));
- const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label',label+' · '+shownUnit+' · '+days[0]+'~'+days.at(-1));
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label',label+' · '+shownUnit+' · '+(window?.start||days[0])+'~'+(window?.end||days.at(-1)));
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);};
  const axisTicks=geometry?.ticks||Array.from({length:4},(_,i)=>min+(max-min)*i/3);
  for(const v of axisTicks){const yy=y(v),zero=bar&&v===0;add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:zero?'#aabdd1':'#344660',...(zero?{'stroke-width':1.6,class:'tracker-zero-line'}:{})});add('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:zero?'#e4edf8':'#aabdd1','font-size':12,...(bar?{class:'tracker-bar-y-tick'}:{})},geometry?geometry.tickLabel(v):money?moneyNumber(v,money,{step:(max-min)/3}):v.toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(hi-lo)<1?3:Math.abs(hi-lo)<10?1:0}));}
@@ -47,7 +47,7 @@ function pointLine(series,{label,unit,reference=null,referenceLabel='',reference
   if(days.length>1)shown.push(days.at(-1));
   for(const d of days)add('line',{x1:x(d),x2:x(d),y1:H-B+2,y2:H-B+5,stroke:'#62758b'});
   for(const d of shown)add('text',{x:x(d),y:H-7,'text-anchor':'middle',fill:'#bccbe0','font-size':12,class:'tracker-bar-date'},labelDate(d));
- }else ticks.forEach((d,i)=>add('text',{x:x(d),y:H-7,'text-anchor':i===0?'start':i===ticks.length-1?'end':'middle',fill:'#bccbe0','font-size':12},sameYear?d.slice(5):d.slice(0,7)));
+ }else (window?[window.start,window.end]:ticks).forEach((d,i,labels)=>add('text',{x:x(d),y:H-7,'text-anchor':i===0?'start':i===labels.length-1?'end':'middle',fill:'#bccbe0','font-size':12},window?d:sameYear?d.slice(5):d.slice(0,7)));
  wrap.prepend(svg);if(money)wrap.append(el('small','muted','단위: '+money.unit));return wrap;
 }
 function details(label){const d=el('details','tracker-details');d.append(el('summary','',label));return d;}
@@ -108,7 +108,7 @@ function spot(id,sku){
  return {date:g.asOf.slice(0,10),value:row[1],change:row[2]};
 }
 const p=(date,value,url)=>({date,value,url});
-export function chipPriceViews(period,releases=[]){
+export function chipPriceViews(period,releases=[],marketEnd=null){
  const dram=spot('dram_price','DDR5 16Gb (2Gx8) 4800/5600'),dramNew=DRAM_LATEST_PUBLIC,nand=spot('nand_price','512Gb TLC wafer');
  const hbm=[p('2025-08-10',300,HBM_INDEX),p('2025-11-05',370,HBM_INDEX),p('2026-10-02',432,HBM_INDEX)];
  // Already authenticated and validated by the existing account reader. Same
@@ -133,11 +133,13 @@ export function chipPriceViews(period,releases=[]){
    points:[p('2026-12-22',39247,GPU_REPORT),p('2026-12-25',47811,GPU_REPORT)],basis:'직전 보도 호가 대비',note:'eBay 매물 3건 평균 · 12/22는 12/29 기사상 1주 전 참고 · 12/25 매물 표본을 12/30 기사에서 재확인(새 관측으로 중복 계산하지 않음) · 체결가 아님'}
  ];
  return data.map(s=>{
-  const latest=s.points.at(-1),prev=s.points.at(-2),start=calendarStart(latest.date,period);
-  const selected=s.points.filter(r=>r.date>=start),fallback=selected.length<2;
+  const latest=s.points.at(-1),prev=s.points.at(-2),strict=s.id==='hbm_price';
+  // Use the shared market endpoint, not the last old HBM report as today's date.
+  const end=strict&&validDay(marketEnd)&&marketEnd>=latest.date?marketEnd:latest.date,start=calendarStart(end,period);
+  const selected=s.points.filter(r=>r.date>=start&&r.date<=end),fallback=!strict&&selected.length<2;
   const shown=fallback?s.points.slice(-Math.min(5,s.points.length)):selected;
   const delta=s.reportedChange??(prev?(latest.value/prev.value-1)*100:null);
-  return {...s,latest,shown,fallback,delta,windowStart:start,windowCount:selected.length};
+  return {...s,latest,shown,fallback,delta,windowStart:start,windowEnd:end,windowCount:selected.length,strict,period};
  });
 }
 function chipPriceCard(s){
@@ -149,12 +151,18 @@ function chipPriceCard(s){
  const prefix=s.delta>0?'▲ +':s.delta<0?'▼ ':'— ';
  const change=el('p',s.delta<0?'negative':s.delta>0?'positive':'muted',Number.isFinite(s.delta)?prefix+s.delta.toFixed(2)+'% ('+s.basis+')':'변화율 미확인');
  metrics.append(change);card.append(metrics,el('p','muted',s.spec+' · '+s.unit+' · 기준 '+s.latest.date));
- card.append(pointLine([{label:s.title,points:s.shown}],{label:s.spec,unit:s.unit,reported:s.kind==='추정',compact:true,direction:s.delta}));
- const range=s.shown[0]?.date+' ~ '+s.latest.date;
- card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'확인 이력')+' · '+range+' · '+s.shown.length+'점'));
- 
+ if(s.strict){
+  const periodLabel={'1d':'1일','1w':'1주','1m':'1개월','6m':'6개월','1y':'1년','3y':'3년'}[s.period];
+  card.append(el('p','tracker-chip-window',periodLabel+' · '+s.windowStart+' ~ '+s.windowEnd+' · '+s.windowCount+'점'));
+  if(s.windowCount)card.append(pointLine([{label:s.title,points:s.shown}],{label:s.spec,unit:s.unit,reported:true,compact:true,direction:s.delta,window:{start:s.windowStart,end:s.windowEnd}}));
+  card.append(el('p','tracker-chip-window-note',s.windowCount===0?'선택 기간 신규 가격 보도 없음 · 최근 확인값만 표시':s.windowCount===1?'관측 1점 · 기간 추세 산출 불가':'비정기 보도 표본 · 일별 실제 계약가격 이력 아님'));
+ }else{
+  card.append(pointLine([{label:s.title,points:s.shown}],{label:s.spec,unit:s.unit,reported:s.kind==='추정',compact:true,direction:s.delta}));
+  const range=s.shown[0]?.date+' ~ '+s.latest.date;
+  card.append(el('p','muted',(s.fallback?'선택 기간 '+s.windowCount+'점 · 최근 확인 이력 표시':'확인 이력')+' · '+range+' · '+s.shown.length+'점'));
+ }
  const a=el('a','muted','출처: '+s.source);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
- const d=details('관측값·변동 기준 상세');d.append(a);d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}for(let prior=s.priorSession;prior;prior=prior.prior)addSource(d,prior.asOf+' 세션 기록',prior.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
+ const d=details('관측값·변동 기준 상세');d.append(a);d.append(el('p','muted',s.note+(s.kind==='추정'?' · 점선은 확인된 보도 표본 간 연결':' · 선은 실제 확인된 관측점만 연결')));for(const r of s.strict?s.points:s.shown){const line=el('p','muted',r.date+' · $'+num(r.value)+' · ');const link=el('a','muted','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);d.append(line);}for(let prior=s.priorSession;prior;prior=prior.prior)addSource(d,prior.asOf+' 세션 기록',prior.url);if(s.conflictSource)addSource(d,'NAND 날짜 충돌 원문',s.conflictSource);card.append(d);
  return card;
 }
 const scalarRows=m=>(m?.points||[]).filter(r=>Number.isFinite(r.value));
@@ -543,8 +551,11 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
  const dash=makeDashboard(root),byId=new Map(chartRows.map(c=>[c.model.item.id,c]));
  for(const {key,ids} of TRACKER_LAYOUT){
   const target=grid(key);target.replaceChildren();if(key==='chip-prices'){
-   const displayPrices=period=>chipPriceViews(period,releases);
-   for(const price of displayPrices(['1d','1w','1m'].includes(period)?'6m':period)){
+   const marketEnd=byId.get('nasdaq100')?.model.view.latest?.date;
+   const displayPrices=period=>chipPriceViews(period,releases,marketEnd);
+   const selectedHBM=displayPrices(period).find(p=>p.id==='hbm_price');
+   // Other chip cards retain their previously approved short-period fallback.
+   for(const price of displayPrices(['1d','1w','1m'].includes(period)?'6m':period).map(p=>p.id==='hbm_price'?selectedHBM:p)){
     const card=chipPriceCard(price),primaryCount=card.children.length;
     if(price.id==='gpu_price'){
      const monthly=gpuDisplayMonths(byId.get(price.id)?.model.gpuMonthly||[]);
