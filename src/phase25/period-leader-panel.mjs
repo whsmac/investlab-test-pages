@@ -19,6 +19,15 @@ import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {scalarReferences} from './scalar-reference.mjs';
 import {el,fold,fmt} from './ui.mjs';
 
+function showRestored(panel,s){
+ el(panel,'small','만기 도달 '+s.matured+'건 · 대기 '+s.pending+'건 · 겹치는 기간 제외 후 '+s.n+'건');
+ if(!s.n)return;
+ el(panel,'p','방향 적중 '+s.hits+'/'+s.n+'건 · 단순 상승 예상 '+s.up+'/'+s.n+'건 · 종가 유지보다 오차가 작은 경우 '+s.better+'건');
+ el(panel,'small','평균 절대 오차율 '+s.error+'% · 종가 유지 '+s.hold+'%');
+ if(s.n<5||s.up===s.n)el(panel,'small','표본이 적거나 상승에 편중돼 우열 판단 보류');
+ for(const v of s.windows)el(panel,'small',v.date+' → '+v.through+' · 오차 '+v.error+'% / 종가 유지 '+v.hold+'%');
+}
+
 export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
  const archive=factorArchive[symbol];
  if(archive&&rows.at(-1)?.date>=archive.asOf){
@@ -162,11 +171,27 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   const inputs=fold(host,'트래커 방향 합의 v3 · '+periodLabel(primary.h)+' · 최근 240거래일 입력');
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
   const extra=primary.extended;
-  if(extra&&extra.from===primary.from&&extra.through===primary.through&&primary.ready){
+  if(extra&&extra.from===primary.from&&extra.through===primary.through){
+   const studyPanel=fold(inputs,'720거래일 고정 간격 · 1.5 보류 '+primary.heldStudy.held+'건 중 장기 이력 대조');
+   el(studyPanel,'small',study.from+' ~ '+study.asOf+' · '+primary.h+'거래일 간격 · 1.5 Yahoo Finance 보고 종가와 v3 사후 추정 · 아래 매일 재현한 결과와 별도 집계');
+   const sample=primary.heldStudy;
+   showRestored(studyPanel,sample);
+   const roles=fold(studyPanel,'추가 산출분의 지표 역할 · 직접 입력 '+Object.keys(sample.usage).length+'/47개');
+   el(roles,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 해당 기준일에 사용 가능한 관측 쌍 없음');
+   roles.ontoggle=()=>{
+    if(!roles.open||roles.querySelector('p'))return;
+    for(const d of trackerDefinitions){
+     const used=sample.usage[d.id]??0,ref=sample.reference[d.id]??0;
+     el(roles,'p',d.label+' · 직접 입력 '+used+'건 · 참고 '+ref+'건 · 보류 '+(sample.n-used-ref)+'건');
+    }
+   };
    if(primary.restored){
     const added=primary.restored;
     const gap=fold(inputs,'1.5 보류일 중 장기 이력으로 산출 가능 '+added.days+'일');
     el(gap,'small','기존 산출일 제외 · 보류일에 추가로 쓴 직접 입력만 집계한 사후 모의 · 발행과 성과 집계 제외');
+    const maturity=fold(gap,'추가 산출일의 만기 대조 · 사후 모의');
+    el(maturity,'small','가장 이른 기준일부터 만기까지 한 건씩 선택 · 실제 성과와 발행 순위 제외');
+    showRestored(maturity,added.settlement);
     for(const d of trackerDefinitions){
      const n=added.usage[d.id];
      if(n)el(gap,'p',d.label+' · 추가 '+n+'일 · 기존 '+primary.usage[d.id].n+'일');

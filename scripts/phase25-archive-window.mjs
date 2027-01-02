@@ -1,6 +1,6 @@
 import {extendIndices} from './phase25-early-index.mjs';
 import {factorStudy} from './phase25-factor-archive.mjs';
-import {dailyInputs} from './phase25-daily-inputs.mjs';
+import {dailyInputs,restoredMaturities} from './phase25-daily-inputs.mjs';
 import {archiveLeaders} from './phase25-archive-leaders.mjs';
 import {PUBLIC_SCALAR_HISTORY} from '../src/market/phase15-public-scalar-history.mjs';
 import {srfHistory} from './phase25-srf-history.mjs';
@@ -114,15 +114,34 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    const missing=new Set();
    const primary=audit(recent,h,(date,r)=>{if(r.predicted==null)missing.add(date)});
    // Use the same origins and rules for the independent long-history check.
-   const restored={days:0,usage:{}};
+   const restored={days:0,usage:{}},forecasts=new Map();
    primary.extended=audit(full,h,(date,r)=>{
     // Diagnostic only. No outcome or subsequent close enters this choice.
     if(!missing.has(date)||r.predicted==null)return;
+    forecasts.set(date,r.predicted);
     restored.days++;
     const ids=new Set([symbol==='NDX'?'nasdaq100':'sp500',...r.inputs.map(v=>v.id)]);
     for(const id of ids)restored.usage[id]=(restored.usage[id]??0)+1;
    });
-   if(primary.ready&&restored.days)primary.restored=restored;
+   if(restored.days)primary.restored={...restored,settlement:restoredMaturities(recent,h,forecasts)};
+   // Preceding origins fill the full three-year maturity calendar. Count
+   // each slot once, including when the recent series was insufficient.
+   const matched=new Map(),usage={},reference={};
+   let held=0;
+   for(let i=recent.length-721;i+h<recent.length;i+=h){
+    const date=recent[i].date;
+    if(replay(recent.slice(0,i+1),h,atOrigin(scoped,date)).predicted!=null)continue;
+    held++;
+    const history=full.slice(0,full.length-recent.length+i+1);
+    if(history.at(-1).date!==date)throw Error('장기 지수 연결일 확인');
+    const r=replay(history,h,atOrigin(scoped,date));
+    if(r.predicted==null)continue;
+    matched.set(date,r.predicted);
+    const direct=new Set([symbol==='NDX'?'nasdaq100':'sp500',...r.inputs.map(v=>v.id)]);
+    for(const id of direct)usage[id]=(usage[id]??0)+1;
+    for(const v of r.held)if(v.date&&!direct.has(v.id))reference[v.id]=(reference[v.id]??0)+1;
+   }
+   primary.heldStudy={held,usage,reference,...restoredMaturities(recent,h,matched)};
    return primary;
   });
   continue;

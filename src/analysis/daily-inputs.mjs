@@ -704,6 +704,94 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "heldStudy": {
+    "held": 6,
+    "usage": {
+     "nasdaq100": 6,
+     "fed_assets": 6,
+     "fed_treasuries": 6,
+     "bank_reserves": 6,
+     "tga": 6,
+     "m2": 6,
+     "us2y": 6,
+     "us10y": 6,
+     "usdkrw": 6,
+     "wti": 6,
+     "btc": 6,
+     "nasdaq100_futures": 6,
+     "sp500": 6,
+     "dow": 6,
+     "nasdaq": 6,
+     "sox": 6,
+     "hy_spread": 6,
+     "vix": 6,
+     "margin_debt": 6,
+     "sp500_forward_pe": 5,
+     "nasdaq100_forward_pe": 6,
+     "cpi_headline": 3,
+     "cpi_core": 3,
+     "pce_headline": 4,
+     "pce_core": 4
+    },
+    "reference": {
+     "sofr": 6,
+     "btc_etf": 6,
+     "ppi_headline": 5,
+     "ppi_core": 5,
+     "fear_greed": 6,
+     "cnn_fear_greed": 5,
+     "institutional_buying": 6,
+     "nand_price": 3,
+     "dram_price": 2,
+     "sp500_forward_pe": 1
+    },
+    "matured": 6,
+    "pending": 0,
+    "n": 6,
+    "hits": 4,
+    "up": 4,
+    "better": 4,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-03-14",
+      "error": 0.5986,
+      "hold": 1.1501
+     },
+     {
+      "date": "2024-03-14",
+      "through": "2024-04-12",
+      "error": 0.0743,
+      "hold": 0.0629
+     },
+     {
+      "date": "2024-04-12",
+      "through": "2024-05-10",
+      "error": 0.8196,
+      "hold": 0.8683
+     },
+     {
+      "date": "2024-05-10",
+      "through": "2024-06-10",
+      "error": 4.154,
+      "hold": 4.789
+     },
+     {
+      "date": "2024-06-10",
+      "through": "2024-07-10",
+      "error": 7.6325,
+      "hold": 7.7421
+     },
+     {
+      "date": "2024-07-10",
+      "through": "2024-08-07",
+      "error": 16.1972,
+      "hold": 15.7159
+     }
+    ],
+    "error": 4.9127,
+    "hold": 5.0547
    }
   },
   {
@@ -1461,7 +1549,149 @@ export const dailyInputs={
      "cpi_core": 27,
      "pce_headline": 29,
      "pce_core": 29
+    },
+    "settlement": {
+     "matured": 45,
+     "pending": 0,
+     "n": 2,
+     "hits": 1,
+     "up": 2,
+     "better": 1,
+     "windows": [
+      {
+       "date": "2026-01-15",
+       "through": "2026-04-14",
+       "error": 0.4736,
+       "hold": 1.1413
+      },
+      {
+       "date": "2026-04-17",
+       "through": "2026-07-15",
+       "error": 9.9821,
+       "hold": 9.593
+      }
+     ],
+     "error": 5.2278,
+     "hold": 5.3671
     }
+   },
+   "heldStudy": {
+    "held": 9,
+    "usage": {
+     "nasdaq100": 9,
+     "fed_assets": 7,
+     "fed_treasuries": 8,
+     "bank_reserves": 8,
+     "tga": 8,
+     "m2": 9,
+     "us2y": 9,
+     "us10y": 9,
+     "usdkrw": 9,
+     "wti": 9,
+     "btc": 6,
+     "nasdaq100_futures": 9,
+     "sp500": 9,
+     "dow": 8,
+     "nasdaq": 8,
+     "sox": 9,
+     "hy_spread": 9,
+     "vix": 9,
+     "margin_debt": 9,
+     "sp500_forward_pe": 2,
+     "nasdaq100_forward_pe": 7,
+     "cpi_headline": 3,
+     "cpi_core": 3,
+     "pce_headline": 8,
+     "pce_core": 8
+    },
+    "reference": {
+     "sofr": 9,
+     "btc_etf": 9,
+     "ppi_headline": 9,
+     "ppi_core": 9,
+     "fear_greed": 9,
+     "cnn_fear_greed": 6,
+     "institutional_buying": 8,
+     "nand_price": 4,
+     "nasdaq": 1,
+     "dow": 1,
+     "btc": 3,
+     "fed_assets": 2,
+     "bank_reserves": 1,
+     "tga": 1,
+     "fed_treasuries": 1,
+     "nasdaq100_forward_pe": 1,
+     "dram_price": 7,
+     "sp500_forward_pe": 6,
+     "cpi_headline": 2,
+     "cpi_core": 2,
+     "fed_target_range": 1,
+     "srf": 4
+    },
+    "matured": 9,
+    "pending": 0,
+    "n": 9,
+    "hits": 7,
+    "up": 7,
+    "better": 7,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-05-10",
+      "error": 1.6705,
+      "hold": 1.9467
+     },
+     {
+      "date": "2024-05-10",
+      "through": "2024-08-07",
+      "error": 2.4113,
+      "hold": 1.6444
+     },
+     {
+      "date": "2024-08-07",
+      "through": "2024-10-31",
+      "error": 8.2721,
+      "hold": 10.171
+     },
+     {
+      "date": "2024-10-31",
+      "through": "2025-01-30",
+      "error": 6.6177,
+      "hold": 7.5213
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2025-04-28",
+      "error": 12.3465,
+      "hold": 10.7109
+     },
+     {
+      "date": "2025-04-28",
+      "through": "2025-07-24",
+      "error": 12.5267,
+      "hold": 16.3333
+     },
+     {
+      "date": "2025-07-24",
+      "through": "2025-10-17",
+      "error": 4.7459,
+      "hold": 6.4392
+     },
+     {
+      "date": "2025-10-17",
+      "through": "2026-01-14",
+      "error": 1.6057,
+      "hold": 2.5445
+     },
+     {
+      "date": "2026-07-09",
+      "through": "2026-10-02",
+      "error": 0.9386,
+      "hold": 3.5083
+     }
+    ],
+    "error": 5.6817,
+    "hold": 6.7577
    }
   },
   {
@@ -2013,6 +2243,152 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "restored": {
+    "days": 240,
+    "usage": {
+     "nasdaq100": 240,
+     "fed_assets": 219,
+     "fed_treasuries": 224,
+     "bank_reserves": 224,
+     "tga": 224,
+     "m2": 157,
+     "us2y": 238,
+     "us10y": 240,
+     "usdkrw": 236,
+     "wti": 240,
+     "btc": 120,
+     "nasdaq100_futures": 232,
+     "sp500": 240,
+     "dow": 228,
+     "nasdaq": 228,
+     "sox": 236,
+     "hy_spread": 240,
+     "vix": 240,
+     "margin_debt": 240,
+     "sp500_forward_pe": 43,
+     "nasdaq100_forward_pe": 114,
+     "cpi_headline": 110,
+     "cpi_core": 110,
+     "pce_headline": 209,
+     "pce_core": 209
+    },
+    "settlement": {
+     "matured": 120,
+     "pending": 120,
+     "n": 1,
+     "hits": 1,
+     "up": 1,
+     "better": 1,
+     "windows": [
+      {
+       "date": "2026-01-15",
+       "through": "2026-07-10",
+       "error": 8.843,
+       "hold": 14.3437
+      }
+     ],
+     "error": 8.843,
+     "hold": 14.3437
+    }
+   },
+   "heldStudy": {
+    "held": 6,
+    "usage": {
+     "nasdaq100": 6,
+     "fed_assets": 5,
+     "fed_treasuries": 5,
+     "bank_reserves": 5,
+     "tga": 5,
+     "m2": 6,
+     "us2y": 6,
+     "us10y": 6,
+     "usdkrw": 6,
+     "wti": 6,
+     "btc": 4,
+     "nasdaq100_futures": 6,
+     "sp500": 6,
+     "dow": 5,
+     "nasdaq": 5,
+     "sox": 6,
+     "hy_spread": 6,
+     "vix": 6,
+     "margin_debt": 6,
+     "sp500_forward_pe": 2,
+     "nasdaq100_forward_pe": 4,
+     "cpi_headline": 4,
+     "cpi_core": 4,
+     "pce_headline": 4,
+     "pce_core": 4
+    },
+    "reference": {
+     "sofr": 6,
+     "btc_etf": 6,
+     "ppi_headline": 5,
+     "ppi_core": 5,
+     "fear_greed": 6,
+     "cnn_fear_greed": 5,
+     "institutional_buying": 6,
+     "nasdaq": 1,
+     "dow": 1,
+     "btc": 2,
+     "fed_assets": 1,
+     "bank_reserves": 1,
+     "tga": 1,
+     "fed_treasuries": 1,
+     "nasdaq100_forward_pe": 1,
+     "dram_price": 5,
+     "sp500_forward_pe": 3,
+     "fed_target_range": 2,
+     "nand_price": 3,
+     "srf": 3
+    },
+    "matured": 6,
+    "pending": 0,
+    "n": 6,
+    "hits": 5,
+    "up": 5,
+    "better": 4,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-08-07",
+      "error": 2.5938,
+      "hold": 0.3343
+     },
+     {
+      "date": "2024-08-07",
+      "through": "2025-01-30",
+      "error": 9.4803,
+      "hold": 16.9273
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2025-07-24",
+      "error": 3.4991,
+      "hold": 7.3719
+     },
+     {
+      "date": "2025-07-24",
+      "through": "2026-01-14",
+      "error": 6.6883,
+      "hold": 8.8199
+     },
+     {
+      "date": "2026-01-14",
+      "through": "2026-07-09",
+      "error": 11.5998,
+      "hold": 14.3343
+     },
+     {
+      "date": "2026-07-09",
+      "through": "2026-12-29",
+      "error": 12.3204,
+      "hold": 7.1024
+     }
+    ],
+    "error": 7.697,
+    "hold": 9.1484
    }
   },
   {
@@ -2562,6 +2938,121 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "restored": {
+    "days": 240,
+    "usage": {
+     "nasdaq100": 240,
+     "fed_assets": 162,
+     "fed_treasuries": 197,
+     "bank_reserves": 197,
+     "tga": 197,
+     "m2": 157,
+     "us2y": 238,
+     "us10y": 240,
+     "usdkrw": 236,
+     "wti": 240,
+     "nasdaq100_futures": 232,
+     "sp500": 240,
+     "dow": 226,
+     "nasdaq": 226,
+     "sox": 236,
+     "hy_spread": 240,
+     "vix": 240,
+     "margin_debt": 240,
+     "nasdaq100_forward_pe": 114,
+     "cpi_headline": 98,
+     "cpi_core": 98,
+     "pce_headline": 209,
+     "pce_core": 209,
+     "sp500_forward_pe": 3
+    },
+    "settlement": {
+     "matured": 0,
+     "pending": 240,
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "better": 0,
+     "windows": []
+    }
+   },
+   "heldStudy": {
+    "held": 3,
+    "usage": {
+     "nasdaq100": 3,
+     "m2": 3,
+     "us2y": 3,
+     "us10y": 3,
+     "usdkrw": 3,
+     "wti": 3,
+     "nasdaq100_futures": 3,
+     "sp500": 3,
+     "sox": 3,
+     "hy_spread": 3,
+     "vix": 3,
+     "margin_debt": 3,
+     "nasdaq100_forward_pe": 3,
+     "cpi_headline": 3,
+     "cpi_core": 3,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "dow": 2,
+     "nasdaq": 2,
+     "pce_headline": 1,
+     "pce_core": 1,
+     "fed_assets": 1
+    },
+    "reference": {
+     "sofr": 3,
+     "btc_etf": 3,
+     "nasdaq": 1,
+     "dow": 1,
+     "ppi_headline": 2,
+     "ppi_core": 2,
+     "fear_greed": 3,
+     "btc": 3,
+     "fed_assets": 2,
+     "bank_reserves": 1,
+     "tga": 1,
+     "fed_treasuries": 1,
+     "cnn_fear_greed": 3,
+     "institutional_buying": 3,
+     "sp500_forward_pe": 3,
+     "fed_target_range": 2,
+     "dram_price": 2,
+     "nand_price": 1,
+     "srf": 1
+    },
+    "matured": 3,
+    "pending": 0,
+    "n": 3,
+    "hits": 3,
+    "up": 3,
+    "better": 3,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2025-01-30",
+      "error": 12.4564,
+      "hold": 17.2051
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2026-01-14",
+      "error": 7.3999,
+      "hold": 15.5416
+     },
+     {
+      "date": "2026-01-14",
+      "through": "2026-12-29",
+      "error": 1.3481,
+      "hold": 8.2499
+     }
+    ],
+    "error": 7.0681,
+    "hold": 13.6655
    }
   }
  ],
@@ -3265,6 +3756,102 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "heldStudy": {
+    "held": 6,
+    "usage": {
+     "sp500": 6,
+     "fed_assets": 4,
+     "fed_treasuries": 4,
+     "bank_reserves": 4,
+     "tga": 4,
+     "m2": 6,
+     "us2y": 6,
+     "us10y": 6,
+     "usdkrw": 6,
+     "wti": 6,
+     "btc": 3,
+     "nasdaq100_futures": 6,
+     "dow": 5,
+     "nasdaq": 5,
+     "nasdaq100": 6,
+     "sox": 6,
+     "hy_spread": 6,
+     "vix": 6,
+     "margin_debt": 6,
+     "sp500_forward_pe": 3,
+     "nasdaq100_forward_pe": 5,
+     "cpi_headline": 3,
+     "cpi_core": 3,
+     "pce_headline": 4,
+     "pce_core": 4
+    },
+    "reference": {
+     "sofr": 6,
+     "btc_etf": 6,
+     "ppi_headline": 5,
+     "ppi_core": 5,
+     "fear_greed": 6,
+     "cnn_fear_greed": 5,
+     "institutional_buying": 6,
+     "nand_price": 3,
+     "btc": 3,
+     "sp500_forward_pe": 3,
+     "fed_assets": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "fed_treasuries": 2,
+     "dram_price": 2,
+     "nasdaq": 1,
+     "dow": 1,
+     "nasdaq100_forward_pe": 1
+    },
+    "matured": 6,
+    "pending": 0,
+    "n": 6,
+    "hits": 5,
+    "up": 5,
+    "better": 5,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-03-14",
+      "error": 2.9026,
+      "hold": 2.9096
+     },
+     {
+      "date": "2024-03-14",
+      "through": "2024-04-12",
+      "error": 0.9833,
+      "hold": 0.5284
+     },
+     {
+      "date": "2024-04-12",
+      "through": "2024-05-10",
+      "error": 1.6298,
+      "hold": 1.9007
+     },
+     {
+      "date": "2024-05-10",
+      "through": "2024-06-10",
+      "error": 2.423,
+      "hold": 2.5763
+     },
+     {
+      "date": "2024-06-10",
+      "through": "2024-07-10",
+      "error": 4.3521,
+      "hold": 4.8478
+     },
+     {
+      "date": "2024-08-07",
+      "through": "2024-09-05",
+      "error": 4.9397,
+      "hold": 5.5222
+     }
+    ],
+    "error": 2.8718,
+    "hold": 3.0475
    }
   },
   {
@@ -4007,7 +4594,149 @@ export const dailyInputs={
      "cpi_core": 19,
      "pce_headline": 23,
      "pce_core": 23
+    },
+    "settlement": {
+     "matured": 30,
+     "pending": 0,
+     "n": 3,
+     "hits": 3,
+     "up": 3,
+     "better": 2,
+     "windows": [
+      {
+       "date": "2026-01-15",
+       "through": "2026-04-14",
+       "error": 0.5652,
+       "hold": 0.3288
+      },
+      {
+       "date": "2026-04-17",
+       "through": "2026-07-15",
+       "error": 5.8008,
+       "hold": 5.8943
+      },
+      {
+       "date": "2026-07-16",
+       "through": "2026-10-09",
+       "error": 1.8175,
+       "hold": 3.5559
+      }
+     ],
+     "error": 2.7278,
+     "hold": 3.2597
     }
+   },
+   "heldStudy": {
+    "held": 8,
+    "usage": {
+     "sp500": 8,
+     "fed_assets": 6,
+     "fed_treasuries": 6,
+     "bank_reserves": 6,
+     "tga": 6,
+     "m2": 8,
+     "us2y": 8,
+     "us10y": 8,
+     "usdkrw": 8,
+     "wti": 8,
+     "btc": 4,
+     "nasdaq100_futures": 8,
+     "dow": 7,
+     "nasdaq": 7,
+     "nasdaq100": 8,
+     "sox": 8,
+     "hy_spread": 8,
+     "vix": 8,
+     "margin_debt": 8,
+     "sp500_forward_pe": 3,
+     "nasdaq100_forward_pe": 7,
+     "cpi_headline": 4,
+     "cpi_core": 4,
+     "pce_headline": 6,
+     "pce_core": 6
+    },
+    "reference": {
+     "sofr": 8,
+     "btc_etf": 8,
+     "ppi_headline": 7,
+     "ppi_core": 7,
+     "fear_greed": 8,
+     "cnn_fear_greed": 7,
+     "institutional_buying": 8,
+     "btc": 4,
+     "nand_price": 3,
+     "nasdaq": 1,
+     "dow": 1,
+     "fed_assets": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "fed_treasuries": 2,
+     "nasdaq100_forward_pe": 1,
+     "dram_price": 6,
+     "sp500_forward_pe": 5,
+     "cpi_headline": 2,
+     "cpi_core": 2,
+     "fed_target_range": 2,
+     "srf": 3
+    },
+    "matured": 8,
+    "pending": 0,
+    "n": 8,
+    "hits": 5,
+    "up": 5,
+    "better": 5,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-05-10",
+      "error": 3.8927,
+      "hold": 4.2518
+     },
+     {
+      "date": "2024-05-10",
+      "through": "2024-08-07",
+      "error": 0.8916,
+      "hold": 0.4458
+     },
+     {
+      "date": "2024-08-07",
+      "through": "2024-10-31",
+      "error": 7.8306,
+      "hold": 8.8678
+     },
+     {
+      "date": "2024-10-31",
+      "through": "2025-01-30",
+      "error": 4.9735,
+      "hold": 6.0239
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2025-04-28",
+      "error": 10.4678,
+      "hold": 9.8109
+     },
+     {
+      "date": "2025-04-28",
+      "through": "2025-07-24",
+      "error": 10.9454,
+      "hold": 13.1157
+     },
+     {
+      "date": "2025-07-24",
+      "through": "2025-10-17",
+      "error": 3.6865,
+      "hold": 4.5117
+     },
+     {
+      "date": "2026-01-14",
+      "through": "2026-04-13",
+      "error": 3.7127,
+      "hold": 0.5861
+     }
+    ],
+    "error": 5.8001,
+    "hold": 5.9517
    }
   },
   {
@@ -4564,6 +5293,145 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "restored": {
+    "days": 240,
+    "usage": {
+     "sp500": 240,
+     "fed_assets": 156,
+     "fed_treasuries": 167,
+     "bank_reserves": 167,
+     "tga": 167,
+     "m2": 157,
+     "us2y": 238,
+     "us10y": 240,
+     "usdkrw": 236,
+     "wti": 240,
+     "nasdaq100_futures": 232,
+     "dow": 181,
+     "nasdaq": 181,
+     "nasdaq100": 240,
+     "sox": 236,
+     "hy_spread": 240,
+     "vix": 240,
+     "margin_debt": 240,
+     "sp500_forward_pe": 27,
+     "nasdaq100_forward_pe": 109,
+     "btc": 76,
+     "cpi_headline": 103,
+     "cpi_core": 103,
+     "pce_headline": 209,
+     "pce_core": 209
+    },
+    "settlement": {
+     "matured": 120,
+     "pending": 120,
+     "n": 1,
+     "hits": 1,
+     "up": 1,
+     "better": 1,
+     "windows": [
+      {
+       "date": "2026-01-15",
+       "through": "2026-07-10",
+       "error": 5.492,
+       "hold": 8.3285
+      }
+     ],
+     "error": 5.492,
+     "hold": 8.3285
+    }
+   },
+   "heldStudy": {
+    "held": 6,
+    "usage": {
+     "sp500": 6,
+     "fed_assets": 6,
+     "fed_treasuries": 6,
+     "bank_reserves": 6,
+     "tga": 6,
+     "m2": 6,
+     "us2y": 6,
+     "us10y": 6,
+     "usdkrw": 6,
+     "wti": 6,
+     "nasdaq100_futures": 6,
+     "dow": 6,
+     "nasdaq": 6,
+     "nasdaq100": 6,
+     "sox": 6,
+     "hy_spread": 6,
+     "vix": 6,
+     "margin_debt": 6,
+     "sp500_forward_pe": 2,
+     "nasdaq100_forward_pe": 5,
+     "cpi_headline": 4,
+     "cpi_core": 4,
+     "pce_headline": 4,
+     "pce_core": 4,
+     "btc": 3
+    },
+    "reference": {
+     "sofr": 6,
+     "btc_etf": 6,
+     "ppi_headline": 5,
+     "ppi_core": 5,
+     "fear_greed": 6,
+     "btc": 3,
+     "cnn_fear_greed": 5,
+     "institutional_buying": 6,
+     "dram_price": 5,
+     "sp500_forward_pe": 3,
+     "fed_target_range": 2,
+     "nand_price": 3,
+     "srf": 3
+    },
+    "matured": 6,
+    "pending": 0,
+    "n": 6,
+    "hits": 5,
+    "up": 5,
+    "better": 5,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2024-08-07",
+      "error": 2.7061,
+      "hold": 3.825
+     },
+     {
+      "date": "2024-08-07",
+      "through": "2025-01-30",
+      "error": 11.6217,
+      "hold": 14.3575
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2025-07-24",
+      "error": 2.1285,
+      "hold": 4.5916
+     },
+     {
+      "date": "2025-07-24",
+      "through": "2026-01-14",
+      "error": 6.4046,
+      "hold": 8.1317
+     },
+     {
+      "date": "2026-01-14",
+      "through": "2026-07-09",
+      "error": 6.8795,
+      "hold": 8.1796
+     },
+     {
+      "date": "2026-07-09",
+      "through": "2026-12-29",
+      "error": 4.9496,
+      "hold": 2.0321
+     }
+    ],
+    "error": 5.7817,
+    "hold": 6.8529
    }
   },
   {
@@ -5113,6 +5981,121 @@ export const dailyInputs={
       "short": 0
      }
     }
+   },
+   "restored": {
+    "days": 240,
+    "usage": {
+     "sp500": 240,
+     "fed_treasuries": 215,
+     "bank_reserves": 215,
+     "tga": 215,
+     "m2": 157,
+     "us2y": 238,
+     "us10y": 240,
+     "usdkrw": 236,
+     "wti": 240,
+     "nasdaq100_futures": 232,
+     "dow": 235,
+     "nasdaq": 235,
+     "nasdaq100": 240,
+     "sox": 236,
+     "hy_spread": 240,
+     "vix": 240,
+     "margin_debt": 240,
+     "nasdaq100_forward_pe": 114,
+     "cpi_headline": 103,
+     "cpi_core": 103,
+     "fed_assets": 184,
+     "pce_headline": 209,
+     "pce_core": 209,
+     "sp500_forward_pe": 5
+    },
+    "settlement": {
+     "matured": 0,
+     "pending": 240,
+     "n": 0,
+     "hits": 0,
+     "up": 0,
+     "better": 0,
+     "windows": []
+    }
+   },
+   "heldStudy": {
+    "held": 3,
+    "usage": {
+     "sp500": 3,
+     "fed_assets": 2,
+     "fed_treasuries": 2,
+     "bank_reserves": 2,
+     "tga": 2,
+     "m2": 3,
+     "us2y": 3,
+     "us10y": 3,
+     "usdkrw": 3,
+     "wti": 3,
+     "nasdaq100_futures": 3,
+     "dow": 2,
+     "nasdaq": 2,
+     "nasdaq100": 3,
+     "sox": 3,
+     "hy_spread": 3,
+     "vix": 3,
+     "margin_debt": 3,
+     "nasdaq100_forward_pe": 3,
+     "cpi_headline": 3,
+     "cpi_core": 3,
+     "pce_headline": 1,
+     "pce_core": 1
+    },
+    "reference": {
+     "sofr": 3,
+     "btc_etf": 3,
+     "ppi_headline": 2,
+     "ppi_core": 2,
+     "fear_greed": 3,
+     "btc": 3,
+     "cnn_fear_greed": 3,
+     "institutional_buying": 3,
+     "sp500_forward_pe": 3,
+     "nasdaq": 1,
+     "dow": 1,
+     "fed_target_range": 2,
+     "fed_assets": 1,
+     "bank_reserves": 1,
+     "tga": 1,
+     "fed_treasuries": 1,
+     "dram_price": 2,
+     "nand_price": 1,
+     "srf": 1
+    },
+    "matured": 3,
+    "pending": 0,
+    "n": 3,
+    "hits": 3,
+    "up": 3,
+    "better": 3,
+    "windows": [
+     {
+      "date": "2024-02-14",
+      "through": "2025-01-30",
+      "error": 14.2502,
+      "hold": 17.6333
+     },
+     {
+      "date": "2025-01-30",
+      "through": "2026-01-14",
+      "error": 8.7811,
+      "hold": 12.3499
+     },
+     {
+      "date": "2026-01-14",
+      "through": "2026-12-29",
+      "error": 3.2536,
+      "hold": 6.3137
+     }
+    ],
+    "error": 8.7617,
+    "hold": 12.099
    }
   }
  ]

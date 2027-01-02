@@ -1918,3 +1918,58 @@ test('balance disjoint realized groups without crediting a flat prediction as an
  delete w.history.pooled;
  assert.equal(frozenSplit(w),'');
 });
+
+import {restoredMaturities} from '../scripts/phase25-daily-inputs.mjs';
+import {closedBy,validReceipt as validDatedReceipt} from '../src/phase25/records.mjs';
+test('restored forecasts select earlier origin even if next overlapping prediction is better',()=>{
+ const forecasts=new Map([[rows[0].date,115],[rows[1].date,100],[rows[2].date,99]]);
+ const r=restoredMaturities(rows,20,forecasts);
+ assert.deepEqual([r.matured,r.pending,r.n,r.error,r.hold],[2,1,1,15,0]);
+ assert.equal(r.windows[0].through,rows[20].date);
+ for(const terms of Object.values(dailyInputs))for(const term of terms){
+  const study=term.heldStudy;
+  assert.ok(study.n<=study.held&&study.held<=720/term.h);
+  assert.equal(study.pending,0);
+  for(const id of new Set([...Object.keys(study.usage),...Object.keys(study.reference)])){
+   assert.ok(term.usage[id],id);
+   assert.ok((study.usage[id]??0)+(study.reference[id]??0)<=study.n);
+  }
+  assert.equal(study.usage[terms===dailyInputs.NDX?'nasdaq100':'sp500'],study.n);
+  if(!term.restored)continue;
+  const a=term.restored.settlement;
+  assert.equal(a.matured+a.pending,term.restored.days);
+  assert.ok(a.windows.every((v,i)=>v.through<=term.through&&(!i||a.windows[i-1].through<=v.date)));
+ }
+});
+test('do not freeze intraday quotes or trigger maturity alerts before the New York close',()=>{
+ for(const [day,hour] of [['2026-12-24',18],['2026-11-27',18],['2026-12-29',21],['2026-03-31',20]]){
+  assert.equal(closedBy(day,day+'T'+(hour-1)+':59:59.999Z'),false);
+  assert.equal(closedBy(day,day+'T'+hour+':00:00.000Z'),true);
+ }
+ const date=rows.at(-1).date,indices=new Map([['NDX',rows]]);
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const check=now=>decide({symbol:'NDX',model:'A',kind:'maturity',threshold:1,horizon:20},{indices},[],now,[record]);
+ const before=new Date(date+'T19:59:59.999Z'),after=new Date(date+'T20:00:00Z');
+ assert.equal(settleIssues(store,[record],indices,before).length,0);
+ assert.equal(data.size,0);
+ assert.equal(check(before).hit,false);
+ const [v]=settleIssues(store,[record],indices,after);
+ assert.equal(validDatedReceipt(v),true);
+ assert.equal(validDatedReceipt({...v,checked:before.toISOString()}),false);
+ assert.equal(check(after).hit,true);
+ assert.equal(settleIssues(store,[record],indices,before).length,0);
+});
+
+test('preserve pre-close legacy data while restoring the earliest post-close quote',()=>{
+ const date=rows.at(-1).date;
+ const id=JSON.stringify([record.symbol,record.model,record.date,record.horizon,record.created]);
+ const old={date,close:103,checked:date+'T17:00:00.000Z',revisions:[
+  {checked:date+'T18:00:00.000Z',close:99},{checked:date+'T20:01:00.000Z',close:102}]};
+ let saved=JSON.stringify({[id]:old});
+ const store={getItem:()=>saved,setItem:(k,v)=>saved=v};
+ const read=()=>settleIssues(store,[record],new Map([['NDX',rows]]),new Date(date+'T21:00:00Z'))[0];
+ assert.equal(read().close,102);
+ assert.equal(read().revisions.length,1);
+ assert.deepEqual(JSON.parse(saved)[id].beforeClose,old);
+ assert.equal(read().status,'게시값 변경');
+});

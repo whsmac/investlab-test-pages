@@ -1,3 +1,4 @@
+import {closeBoundaryDay,timestampDay} from './observation-status.mjs';
 import {rankWindow} from './rank-window.mjs';
 import {validBalance} from './case-balance.mjs';
 import {freezeRank} from './period-rank.mjs';
@@ -322,6 +323,15 @@ export function maturityGap(r,rows,results){
  return expected&&expected<=latest?expected:null;
 }
 
+// A date-stamped intraday row is not a maturity close. Reuse the
+// publication calendar including early closes and NY daylight saving.
+export function closedBy(date,stamp){
+ const day=timestampDay(stamp);
+ if(!day||!validDay(date))return false;
+ if(day!==date)return day>date;
+ return closeBoundaryDay(new Date(Date.parse(stamp)+1).toISOString())>date;
+}
+
 // Retain the first reported maturity even after price corrections.
 export function settleIssues(store,records,indices,now=new Date()){
  const key=archiveKey+'.maturity';
@@ -333,13 +343,32 @@ export function settleIssues(store,records,indices,now=new Date()){
   if(!horizons.includes(r.horizon)||!validIssue(r)||r.created>now.toISOString())continue;
   const id=JSON.stringify([r.symbol,r.model,r.date,r.horizon,r.created]);
   const points=evaluate(r,indices.get(r.symbol)??[]),last=points.at(-1);
-  if(!results[id]&&last?.i===r.horizon&&last.date<=now.toISOString().slice(0,10)){
+  const old=results[id];
+  // Legacy saves could capture an intraday quote. Preserve that record
+  // intact and prefer its first genuine post-close correction if present.
+  if(old&&old.date===maturityDay(r)&&price(old.close)&&timestampDay(old.checked)===old.date&&
+     !closedBy(old.date,old.checked)&&closedBy(old.date,now.toISOString())){
+   const edits=old.revisions??[];
+   if(!Array.isArray(edits)||edits.some((v,i)=>!price(v?.close)||!timestampDay(v.checked)||
+      Date.parse(v.checked)<Date.parse((edits[i-1]??old).checked)))throw Error('만기 변경 이력 확인 필요');
+   const index=edits.findIndex(v=>closedBy(old.date,v.checked));
+   if(index>=0){
+    const first=edits[index];
+    if(Date.parse(first.checked)>+now)continue;
+    results[id]={date:old.date,close:first.close,checked:first.checked,revisions:edits.slice(index+1),beforeClose:old};
+   }else if(last?.i===r.horizon&&last.date===old.date){
+    results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
+   }else continue;
+   changed=true;
+  }
+  if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
    const low=interimLow(r.values[0],points.slice(0,-1));
    results[id]={date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
-  if(!frozen||!validDay(frozen.date)||!price(frozen.close)||!Number.isFinite(Date.parse(frozen.checked)))continue;
+  if(!frozen||!validReceipt({...frozen,record:r})||
+     Date.parse(frozen.checked)>+now)continue;
   // Keep the first receipt immutable. Only record a change observed at the
   // same maturity, including a return to the original quote.
   const revisions=frozen.revisions??[];
@@ -347,12 +376,12 @@ export function settleIssues(store,records,indices,now=new Date()){
   let previous=frozen;
   for(const revision of revisions){
    if(!price(revision?.close)||typeof revision.checked!=='string'||
-      !Number.isFinite(Date.parse(revision.checked))||revision.checked<previous.checked)
+      !timestampDay(revision.checked)||Date.parse(revision.checked)<Date.parse(previous.checked))
     throw Error('만기 변경 시각·종가 확인 필요');
    previous=revision;
   }
   if(last?.i===r.horizon&&last.date===frozen.date&&last.close!==previous.close&&
-     now.toISOString()>=previous.checked){
+     +now>=Date.parse(previous.checked)){
    revisions.push({close:last.close,checked:now.toISOString()});
    frozen.revisions=revisions;
    changed=true;
@@ -364,7 +393,7 @@ export function settleIssues(store,records,indices,now=new Date()){
   const currentLow=low&&last?.i===r.horizon&&last.date===frozen.date
    ?interimLow(r.values[0],points.slice(0,-1)):null;
   const changedLow=currentLow&&(low.date!==currentLow.date||low.close!==currentLow.close)?currentLow:null;
-  list.push({record:r,revisions,low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  list.push({record:r,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed)store.setItem(key,JSON.stringify(results));
@@ -373,7 +402,7 @@ export function settleIssues(store,records,indices,now=new Date()){
 
 export function validReceipt({record:r,date,close,checked}){
  return validIssue(r)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
-  typeof checked==='string'&&Number.isFinite(Date.parse(checked))&&checked.slice(0,10)>=date;
+  closedBy(date,checked);
 }
 
 // One observation per dated issue, using the first recorded maturity only.

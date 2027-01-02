@@ -38,3 +38,31 @@ export function dailyInputs(full,symbol,h,replay,observed){
  }
  return {h,caseShort,inputShort,from:full.at(-240).date,through:full.at(-1).date,ready,usage};
 }
+
+// Pick the earliest eligible origin before reading its outcome. Overlapping
+// forecasts and forecasts still awaiting a close never enter the average.
+export function restoredMaturities(rows,h,forecasts){
+ const result={matured:0,pending:0,n:0,hits:0,up:0,better:0,windows:[]};
+ let end=-1,error=0,hold=0;
+ for(let i=0;i<rows.length;i++){
+  const {date,close:base}=rows[i];
+  if(!forecasts.has(date))continue;
+  const predicted=forecasts.get(date);
+  if(!Number.isFinite(predicted)||predicted<=0)throw Error('전망값 확인');
+  if(i+h>=rows.length){result.pending++;continue}
+  result.matured++;
+  if(i<end)continue;
+  end=i+h;
+  const {date:through,close:actual}=rows[end];
+  if(![base,actual].every(v=>Number.isFinite(v)&&v>0))throw Error('기준·만기 종가 확인');
+  const a=100*Math.abs(predicted-actual)/actual,b=100*Math.abs(base-actual)/actual;
+  result.n++;error+=a;hold+=b;
+  result.up+=Number(actual>base);
+  result.hits+=Number(Math.sign(predicted-base)===Math.sign(actual-base));
+  result.better+=Number(a<b);
+  result.windows.push({date,through,error:+a.toFixed(4),hold:+b.toFixed(4)});
+ }
+ if(result.pending+result.matured!==forecasts.size)throw Error('기준일 대조 필요');
+ if(result.n)Object.assign(result,{error:+(error/result.n).toFixed(4),hold:+(hold/result.n).toFixed(4)});
+ return result;
+}

@@ -30,7 +30,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {closedBy,reviewCandidates,archiveKey,pendingMaturities,commonMaturities,maturitySummary,maturityDay,issueBlock,maturityGap,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function reviewOptions(){
@@ -38,6 +38,14 @@ export function reviewOptions(){
 }
 export function render(root,market){
  if(!market)return;
+ const stamp=new Date().toISOString();
+ const closed=new Map();
+ for(const [symbol,rows] of market.indices){
+  const available=rows.filter(r=>closedBy(r.date,stamp));
+  if(available.length!==rows.length)el(root,'small',symbol+' · 뉴욕 장 마감 전 관측값은 만기 대조에서 제외합니다.');
+  closed.set(symbol,available);
+ }
+ market={...market,indices:closed};
  const {records,rejected,duplicates}=readIssues(localStorage.getItem(archiveKey));
  const all=records.reverse(),options=reviewCandidates(all);
  let requested=sessionStorage.getItem('phase25.issueDate');
@@ -330,6 +338,7 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(r.beforeClose)el(detail,'small','장 마감 전 기록 '+r.beforeClose+' 제외 · 최초 마감 후 확인 '+r.checked);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));
    const window=savedWindow(issue);
