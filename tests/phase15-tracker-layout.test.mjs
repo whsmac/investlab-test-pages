@@ -18,18 +18,19 @@ test('the new continuous dashboard is mounted; private data controls remain orig
  const ui=readFileSync('src/ui/phase15-tracker-layout.mjs','utf8'),mobile=readFileSync('src/ui/phase15-mobile.mjs','utf8');
  assert.match(mobile,/mountTrackerLayout\(root,chartRows,period/);assert.match(ui,/\$\('mb-nav'\).hidden=true/);
  assert.match(ui,/relocate\('il-watch','watch',null\)/);assert.match(ui,/relocate\('il-etfs','heatmaps',null\)/);assert.match(ui,/\['il-core','il-groups','il-admin'\]/);
- assert.match(ui,/chipPriceViews\(period,releases\)/);assert.match(ui,/tracker-chip-alternatives/);
+ assert.match(ui,/chipPriceViews\(period,releases,marketEnd\)/);assert.match(ui,/tracker-chip-alternatives/);
 });
 
-test('confirmed chip specifications have real dated line points and explicit short-window fallback',()=>{
+test('confirmed chip specifications preserve dated observations and show honest HBM window coverage',()=>{
  for(const period of ['1d','1w','1m','6m','1y','3y']){
   const c=chipPriceViews(period);assert.deepEqual(c.map(x=>x.id),['dram_price','nand_price','hbm_price','gpu_price']);
   assert.deepEqual(c.map(x=>x.latest.value),[47.729,9.236,432,47811]);
   assert.deepEqual(c.map(x=>x.latest.date),['2026-12-31','2026-12-21','2026-10-02','2026-12-25']);
-  assert.ok(c.every(x=>x.shown.length>=2&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
+  assert.ok(c.every(x=>(x.id==='hbm_price'||x.shown.length>=2)&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
   assert.equal(c[0].delta,-1.38);assert.equal(c[1].delta,-1.48);
   assert.ok(c[2].note.includes('실측 계약일 미확인'));assert.ok(c[3].note.includes('중복'));
-  if(period==='1w')assert.equal(c[2].fallback,true);
+  assert.equal(c[2].fallback,false);
+  assert.ok(c[2].shown.every(x=>x.date>=c[2].windowStart&&x.date<=c[2].windowEnd));
  }
 });
 
@@ -811,8 +812,8 @@ test('contract price title is explicit and adjacent negative axis labels do not 
  assert.match(ssd,/class="tracker-contract-axis-leader"/);
  const baseline=125-96*5/65;
  // Both the actual gridline and the low end of the -5% range stay fixed.
- assert.ok(ssd.includes('M31 '+baseline+'H337'));
- assert.ok(ssd.includes('M31 125H337'));
+ assert.ok(ssd.includes('M42 '+baseline+'H347'));
+ assert.ok(ssd.includes('M42 125H347'));
  assert.match(ssd,/-5~0% CFM 전망/);
  const dram=contractQuarterBars(server),b=labels(dram);
  assert.ok(b[0]-b[Math.max(...Object.keys(b).map(Number))]>=18);assert.doesNotMatch(dram,/tracker-contract-axis-leader/);
@@ -994,12 +995,12 @@ test('all four buying cards and sparse public comparison charts render separate 
     const bw=Number(bars[0].attrs.width),zero=Number(zeros[0].attrs.y1);
     for(const [i,b] of bars.entries()){
      const {x,y,width,height,fill}=b.attrs;
-     assert.ok(+x>=70&&+x+ +width<=402&&+width===bw&&bw<=18,id);
+     assert.ok(+x>=84&&+x+ +width<=402&&+width===bw&&bw<=18,id);
      assert.ok(i===0||+x>=+bars[i-1].attrs.x+ +bars[i-1].attrs.width-1e-8,id);
      assert.ok(Math.abs((fill==='#ff796f'?+y+ +height:+y)-zero)<1e-8,id);
      assert.match(b.children[0].textContent,/\d{4}-\d{2}-\d{2} · .*억 달러/);
     }
-    for(const t of nodes.filter(n=>n.attrs.class==='tracker-bar-y-tick'))assert.ok(+t.attrs.x<70);
+    for(const t of nodes.filter(n=>n.attrs.class==='tracker-bar-y-tick'))assert.ok(+t.attrs.x<84);
    }
   }
   assert.ok(chartCount>=12,'primary, public and collapsed subordinate charts');
@@ -1061,4 +1062,27 @@ test('QQQ exact latest six-month reference reconciles the split basis and reject
  assert.equal(supplementFilingPrices({...f,baseline:'2026-06-29'}).priceCount,0);
  assert.equal(supplementFilingPrices({...f,version:'different'}).priceCount,0);
  assert.equal(supplementFilingPrices({...f,priceDate:'2026-12-30'}).priceCount,0);
+});
+
+test('HBM uses each selected market period, no fallback into out-of-window observations',()=>{
+ const periods=['1d','1w','1m','6m','1y','3y'],counts=[0,0,0,1,1,3];
+ const starts=['2026-12-30','2026-12-24','2026-11-30','2026-06-30','2025-12-31','2023-12-31'];
+ for(const [i,p] of periods.entries()){
+  const h=chipPriceViews(p,[],'2026-12-31').find(r=>r.id==='hbm_price');
+  assert.equal(h.windowStart,starts[i]);assert.equal(h.windowEnd,'2026-12-31');
+  assert.equal(h.shown.length,counts[i]);assert.equal(h.windowCount,counts[i]);
+  assert.equal(h.latest.value,432);assert.equal(h.latest.date,'2026-10-02');
+  assert.equal(h.points.length,3);assert.equal(h.fallback,false);
+ }
+});
+test('numeric chart labels use the same 12 rendered CSS-pixel floor as major index axes',async()=>{
+ const {chartLabelSize,CHART_LABEL_FLOOR}=await import('../src/ui/phase15-chart-labels.mjs');
+ assert.equal(CHART_LABEL_FLOOR,12);
+ for(const width of [280,320,360,390,420,600]){
+  for(const [viewBox,original] of [[400,12],[420,12],[350,11.5],[400,9],[322,11.5],[width,12]]){
+   const scale=width/viewBox,size=chartLabelSize(original,scale);
+   assert.ok(size*scale>=12-1e-7);assert.ok(size>=original);
+  }
+ }
+ assert.equal(chartLabelSize(15,1),15);assert.equal(chartLabelSize(12,0),null);
 });
