@@ -109,17 +109,43 @@ function* cutoffRuns(symbol,rows,items,files){
  }
 }
 
+function referenceRows(excluded,asOf,fx,cache){
+ return excluded.map(({id,reason})=>{
+  const key=id+'@'+asOf;
+  if(!cache.has(key))cache.set(key,cutoffReference(id,asOf,fx));
+  return {id,reason,reference:cache.get(key)};
+ });
+}
+
+// The same offline reference library is used on both sides. Compare only
+// shared non-inputs here. Changes of role are handled by changedDecisions.
+export function compareReferences(current,saved){
+ const prior=new Map(saved.map(h=>[h.id,h.reference]));
+ const changes=[];
+ let compared=0;
+ for(const {id,reference:now} of current){
+  if(!prior.has(id))continue;
+  compared++;
+  const old=prior.get(id);
+  if(isDeepStrictEqual(now,old))continue;
+  const fields=[...new Set([...Object.keys(old),...Object.keys(now)])]
+   .filter(k=>!isDeepStrictEqual(now[k],old[k]));
+  const category=Boolean(now.display)!==Boolean(old.display)?'보류 상태':
+   now.date!==old.date?'관측 기준':
+   now.display!==old.display?'표시값':
+   fields.every(k=>['source','url','published','checked','collection'].includes(k))?'출처·시점':'근거·사유';
+  changes.push({id,category,fields,current:now,saved:old});
+ }
+ return {compared,changes};
+}
+
 export function checkCutoffs(symbol,rows,items,files,fx,cache=new Map()){
  return Array.from(cutoffRuns(symbol,rows,items,files),([asOf,{full,inputs}])=>{
   const {used,excluded}=full.coverage;
   return {asOf,inputs:used.length,excluded:excluded.length,horizon:full.estimates.length,
    caseEnds:full.cases.map(r=>r.end),path:full.estimates.map(r=>r.close),
    evidence:used.map(({id})=>({id,...inputs[id]})),
-   holds:excluded.map(({id,reason})=>{
-    const key=id+'@'+asOf;
-    if(!cache.has(key))cache.set(key,cutoffReference(id,asOf,fx));
-    return {id,reason,reference:cache.get(key)};
-   })};
+   holds:referenceRows(excluded,asOf,fx,cache)};
  });
 }
 
@@ -233,6 +259,7 @@ function alignItems(items,ranges){
 export function compareCutoffs(current,saved,files,archived){
  const ranges=Object.fromEntries(directSeries.map(id=>[id,commonHistory(
   current.items.get(id)?.rows??[],saved.items.get(id)?.rows??[])]));
+ const currentCache=new Map(),savedCache=new Map();
  const active=alignItems(current.items,ranges),prior=alignItems(saved.items,ranges);
  const results={};
  for(const symbol of ['NDX','SPX']){
@@ -252,7 +279,10 @@ export function compareCutoffs(current,saved,files,archived){
    const complete=f=>f.estimates.length===proposal.horizon&&f.estimates.every(r=>Number.isFinite(r.close));
    const decisions=f=>new Map([...f.coverage.used.map(r=>[r.id,'입력']),...f.coverage.excluded.map(r=>[r.id,r.reason])]);
    const left=decisions(full),right=decisions(other);
-   sessions.push({asOf,verifiedPairs:Object.keys(inputs).length,changedInputs:changes,changedDecisions:trackerDefinitions.map(d=>d.id).filter(id=>left.get(id)!==right.get(id)),
+   const references=compareReferences(
+    referenceRows(full.coverage.excluded,asOf,current.fx,currentCache),
+    referenceRows(other.coverage.excluded,asOf,saved.fx,savedCache));
+   sessions.push({asOf,references,verifiedPairs:Object.keys(inputs).length,changedInputs:changes,changedDecisions:trackerDefinitions.map(d=>d.id).filter(id=>left.get(id)!==right.get(id)),
     pathChanged:!isDeepStrictEqual(full.estimates,other.estimates),
     casesChanged:!isDeepStrictEqual(full.cases,other.cases),
     alignedMatch:complete(a)&&complete(b)&&isDeepStrictEqual(a,b)});
@@ -770,6 +800,7 @@ async function main(){
   const roles=async(dir,data,files)=>publicRoles(await audit(dir,today,{savedSnapshot:{data,files}}));
   const roleReview=compareRoles(await roles(args[2],saved,archived),await roles(process.argv[2],data,files));
   console.log(JSON.stringify({scope:'저장본 공통 기간 사후 대조 · 실제 발행 실적 제외',
+   referenceScope:'공통 참고 라이브러리와 각 저장본 환율을 적용한 사후 비교 · 당시 공개 여부 미확인',
    model:focusModel,...comparison,roleReview},null,2));
   return;
  }

@@ -1,9 +1,10 @@
+import {historyReviewDay} from '../src/phase25/public-history-reference.mjs';
 import {unclosedMonth} from '../src/phase25/observation-status.mjs';
 import {hostedIndexReference,publicIndexReference} from '../src/market/phase15-index-public-history.mjs';
-import {reportFacts} from '../src/phase25/report-samples.mjs';
+import {reportFacts,hostedCloseFacts} from '../src/phase25/report-samples.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
-import {referencePlot,priceIds} from '../src/phase25/reference-history.mjs';
+import {referencePlot,priceIds,hostedPlot} from '../src/phase25/reference-history.mjs';
 import {h6Calendar,samplePublication} from '../src/phase25/receipt-calendar.mjs';
 import {observationSplit,observationHeld} from '../src/phase25/input-routes.mjs';
 
@@ -172,6 +173,9 @@ export function cutoffReference(id,asOf,fx){
  }
  const checked=id==='margin_debt'?ref.finraReview:reading.creditChecked;
  if(validDay(checked))metadata.checked=checked;
+ const hosted=hostedPlot(id,asOf);
+ const review=hosted&&hostedCloseFacts(id,asOf,ref,hosted);
+ if(review)metadata.closeReview={...review,checked:historyReviewDay,date:hosted.date,source:hosted.source,url:hosted.url};
  const other=reading.other;
  if(other?.source&&other.url?.startsWith('https://')){
   metadata.alternate={source:other.source,url:other.url,date,kind,checked:other.checked??null};

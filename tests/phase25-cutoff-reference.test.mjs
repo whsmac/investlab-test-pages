@@ -121,3 +121,15 @@ test('NQ 당일 단일 마감 보도는 정산가와 분리하고 이월하지 �
  assert.equal(nq('2026-11-23').separate,undefined);
  assert.equal(nq('2026-12-01').separate.citations.length,2);
 });
+
+test('1.5 후속 종가 대조는 원래 참고값을 덮어쓰거나 앞선 날짜에 노출하지 않는다',()=>{
+ for(const [id,display,last,delta] of [['hy_spread','3.52 %','3.51 %','-1 bp'],['vix','15.55점','15.55점','+0.12점']]){
+  assert.equal(cutoffReference(id,'2026-12-28').closeReview,undefined);
+  const r=cutoffReference(id,'2026-12-29');
+  assert.equal(r.display,display);
+  assert.equal(r.closeReview.checked,'2026-12-31');
+  assert.equal(r.closeReview.facts[1][1],last);
+  assert.equal(r.closeReview.facts[2][1],delta);
+  assert.match(r.closeReview.kind,/보고.*모델 제외/);
+ }
+});

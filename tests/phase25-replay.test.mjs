@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cutoffCoverage,verifiedInputs,commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {compareReferences,cutoffCoverage,verifiedInputs,commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1435,4 +1435,16 @@ test('공통 관측일 재인용과 값 변경을 분리하고 보류·대안은
  }
  assert.throws(()=>cutoffCoverage([sessions[0],sessions[0]]),/중복/);
  assert.throws(()=>cutoffCoverage([day('2026-12-27','10','2026-12-28')]),/발표일/);
+});
+
+test('저장본 공통 참고자료는 표시값·관측 기준·보류·출처 변화를 구분한다',()=>{
+ const row=(id,fields={})=>({id,reference:{date:'2026-12-24',display:'0',source:'FRED',...fields}});
+ const saved=['a','b','c','d','e','f'].map(id=>row(id));
+ const current=[row('e',{reason:'확인 중'}),row('b',{source:'ALFRED'}),row('a'),
+  row('c',{display:'1'}),row('d',{date:'2026-12-28'}),row('g')];
+ delete current[0].reference.display;
+ const {compared,changes}=compareReferences(current,saved);
+ assert.equal(compared,5);
+ assert.deepEqual(changes.map(r=>[r.id,r.category]),[['e','보류 상태'],['b','출처·시점'],['c','표시값'],['d','관측 기준']]);
+ assert.equal(changes[2].saved.display,'0');
 });
