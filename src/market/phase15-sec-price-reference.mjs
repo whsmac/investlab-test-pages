@@ -86,7 +86,12 @@ const PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trend
 // NYSE is closed. Last sale/official close and fair-value alternatives
 // are defined in the report; this does NOT identify a different measurement day.
 const DIA_PRIOR_QUOTE_DATE='2026-10-30';
-export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,priceAtFilingDate=false}={}){
+// Previously verified period endpoints only; not a generic substitute for the current day.
+export const STORED_FILING_COMPARISONS=Object.freeze({
+ '2026-12-29':Object.freeze({'1d':'2026-12-28','1w':'2026-12-22','1m':'2026-11-27','6m':'2026-06-29'}),
+ '2026-12-31':Object.freeze({'1d':'2026-12-30','1w':'2026-12-24','1m':'2026-11-30','6m':'2026-06-30'})
+});
+export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,priceAtFilingDate=false,storedComparison=null}={}){
  // Historical reference is descriptive hindsight, never a PIT backtest or daily breadth.
  const historical=priceAtFilingDate===true;
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
@@ -100,6 +105,12 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingValuationCount:tiles.filter(t=>Number.isFinite(t.filingValuationPerShare)&&t.category==='equity').length,filingQuoteCount:0,filingQuoteWithinCent:0,filingPriorQuoteCount:0,filingPriorQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
+ // Explicit, already verified archival endpoint pair; never substitute for the
+ // live comparison day or infer an earlier period boundary from sparse data.
+ const savedBaseline=STORED_FILING_COMPARISONS[storedComparison?.date]?.[period];
+ const stored=storedComparison!==null&&!historical&&storedComparison.baseline===savedBaseline&&validDay(savedBaseline)&&storedComparison.date<=today;
+ if(storedComparison!==null&&!stored)return result;
+
  // Exact known filing edition, not a PIT backtest. Annual SPY has an
  // exact acceptance record and observed date; DIA has neither matching daily
  // observation nor verified acceptance clock, so it remains unavailable.
@@ -140,7 +151,7 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
   result.filingPriorQuoteCount=tiles.filter(t=>t.filingPriorQuote!==null).length;
   result.filingPriorQuoteWithinCent=tiles.filter(t=>t.filingPriorQuote?.withinCent).length;
  }
- const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&(historical||!trends.stale.has(ticker))&&good(rows));
+ const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&(historical||stored||!trends.stale.has(ticker))&&good(rows));
  const extra=mapped.filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
   if(!good(x.rows))return false;
   const p=primaryOk?trends.series.get(x.ticker):null;
@@ -152,11 +163,11 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
   return inputs[0].rows.findLast(r=>r.date>=view.date&&common.every(s=>s.has(r.date)))?.date??null;
  };
  // Preserve primary common price day. Supplementary prices may not shift it.
- const current=historical?view.date:commonLatest(primary.length?primary:extra);
- if(!current||(!historical&&(Date.parse(today)-Date.parse(current))/86400000>7))return result;
+ const current=historical?view.date:stored?storedComparison.date:commonLatest(primary.length?primary:extra);
+ if(!current||(!historical&&!stored&&(Date.parse(today)-Date.parse(current))/86400000>7))return result;
  if(historical&&!primary.some(x=>x.rows.some(r=>r.date===current)))return result;
  const calculated=(x,url)=>({ticker:x.ticker,notBefore:x.notBefore,rows:x.rows,url,v:periodView({kind:'price',cadence:'일간'},x.rows.filter(r=>r.date<=current).map(r=>({date:r.date,value:r.close})),period)});
- const comparable=x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore)&&validDay(x.v.baseline);
+ const comparable=x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore)&&validDay(x.v.baseline)&&(!stored||x.v.baseline===savedBaseline);
  const primaryChanges=primary.map(x=>calculated(x,PRICE_URL)).filter(comparable);
  if(historical&&!primaryChanges.length)return result; // Supplement never establishes the historical date or baseline.
  if(primaryChanges.some(x=>x.v.baseline!==primaryChanges[0].v.baseline))return result;
@@ -165,11 +176,11 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  if(primaryChanges.length)extraChanges=extraChanges.filter(x=>x.v.baseline===primaryChanges[0].v.baseline);
  else if(extraChanges.some(x=>x.v.baseline!==extraChanges[0].v.baseline))return result;
  const changes=[...primaryChanges,...extraChanges];
- if(!changes.length)return result;
+ if(!changes.length)return stored?{...result,priceDate:current,baseline:savedBaseline,priceBasis:'unadjusted_close',storedComparison:true}:result;
  const primaryGeneratedOn=validDay(trends?.generatedOn)&&trends.generatedOn>=current&&trends.generatedOn<=today?trends.generatedOn:null;
  const byTicker=new Map(changes.map(x=>[x.ticker,x]));
  for(const tile of tiles){const x=byTicker.get(tile.ticker);if(x){tile.change=x.v.change.value;tile.baselineClose=x.rows.find(r=>r.date===x.v.baseline).close;tile.priceClose=x.v.latest.value;tile.priceSourceUrl=x.url;tile.priceGeneratedOn=x.url===PRICE_URL?primaryGeneratedOn:null;}}
  const observed=tiles.filter(r=>Number.isFinite(r.change));
  const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===PRICE_URL?'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)':'1단계 공개 포트폴리오 Yahoo 종가 (비교구간 분할계수 1·배당 제외)'})).filter(x=>x.count);
- return {...result,priceCount:observed.length,priceDirections:{up:observed.filter(r=>r.change>0).length,down:observed.filter(r=>r.change<0).length,flat:observed.filter(r=>r.change===0).length,missing:tiles.length-observed.length},knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,priceSources,priceGeneratedOn:priceSources.length===1?priceSources[0].generatedOn:null,priceBasis:'unadjusted_close'};
+ return {...result,...(stored?{storedComparison:true}:{}),priceCount:observed.length,priceDirections:{up:observed.filter(r=>r.change>0).length,down:observed.filter(r=>r.change<0).length,flat:observed.filter(r=>r.change===0).length,missing:tiles.length-observed.length},knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,priceSources,priceGeneratedOn:priceSources.length===1?priceSources[0].generatedOn:null,priceBasis:'unadjusted_close'};
 }

@@ -1018,3 +1018,45 @@ test('public S&P FSR displays its original full monthly chart, without private h
   }
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
+
+test('latest heatmap supplemental closes are exact-date, reuse primary and preserve archived values',async()=>{
+ const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const get=(id,period='1m',date='2026-12-31',baseline='2026-11-30')=>referenceSecPrices(secFilingView(id,{now}),null,period,{now,storedComparison:{date,baseline}});
+ for(const [id,count] of [['SPY',473],['QQQ',88],['DIA',19],['SOXX',29]]){
+  for(const [period,baseline] of [['1d','2026-12-30'],['1w','2026-12-24'],['1m','2026-11-30']]){
+   const r=supplementFilingPrices(get(id,period,'2026-12-31',baseline));
+   assert.equal(r.priceCount,count,id+period);assert.equal(r.baseline,baseline);assert.equal(r.priceDate,'2026-12-31');
+   for(const t of r.tiles.filter(x=>Number.isFinite(x.change)))assert.equal(t.change,(t.priceClose/t.baselineClose-1)*100);
+  }
+ }
+ const s=get('SPY'),latest=supplementFilingPrices(s);
+ assert.equal(latest.tiles.find(t=>t.ticker==='MU').priceClose,680.03);
+ assert.equal(latest.tiles.find(t=>t.ticker==='MU').baselineClose,690.46);
+ assert.equal(latest.tiles.find(t=>t.ticker==='MU').priceCheckedOn,'2027-01-02');
+ assert.equal(supplementFilingPrices(get('SPY','1m','2026-12-31','2026-11-27')).priceCount,0);
+ const old=supplementFilingPrices(get('QQQ','6m','2026-12-29','2026-06-29'));
+ assert.equal(old.tiles.find(t=>t.ticker==='MU').priceClose,712.35);
+ assert.equal(old.tiles.find(t=>t.ticker==='MU').baselineClose,1145.28);
+ const p={series:new Map([['MU',[{date:'2026-11-30',close:700},{date:'2026-12-31',close:800}]]]),stale:new Set(),generatedOn:'2027-01-01'};
+ assert.equal(supplementFilingPrices(s,p).tiles.find(t=>t.ticker==='MU').priceClose,800);
+ p.series.get('MU').pop();assert.equal(supplementFilingPrices(s,p).tiles.find(t=>t.ticker==='MU').change,null);
+});
+
+test('QQQ exact latest six-month reference reconciles the split basis and rejects mixed dates',async()=>{
+ const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2027-01-02T00:00:00Z');
+ const f=referenceSecPrices(secFilingView('QQQ',{now}),null,'6m',{now,storedComparison:{date:'2026-12-31',baseline:'2026-06-30'}});
+ const r=supplementFilingPrices(f);
+ assert.equal(r.priceCount,88);
+ const mu=r.tiles.find(t=>t.ticker==='MU'),sndk=r.tiles.find(t=>t.ticker==='SNDK');
+ assert.equal(mu.baselineClose,1154.29);assert.equal(mu.priceClose,680.03);
+ assert.equal(sndk.baselineClose,284.22);assert.equal(sndk.priceClose,83.77);assert.match(sndk.priceCrossCheck.note,/8:1/);
+ assert.equal(supplementFilingPrices({...f,baseline:'2026-06-29'}).priceCount,0);
+ assert.equal(supplementFilingPrices({...f,version:'different'}).priceCount,0);
+ assert.equal(supplementFilingPrices({...f,priceDate:'2026-12-30'}).priceCount,0);
+});

@@ -277,6 +277,7 @@
 #il-markets-b198 #phase15Heatmaps>[hidden]{display:none!important}
 #il-markets-b198 .tracker-etf-tabs{display:flex;gap:8px;flex-wrap:wrap}
 #il-markets-b198 .tracker-etf-tabs button{padding:9px 18px;border-radius:8px;background:#172b40;border:1px solid #3a506a;color:#dce9f6;font-weight:700}
+#il-markets-b198 .tracker-heatmap-compare{align-items:center;justify-content:space-between;margin-bottom:8px}
 #il-markets-b198 .tracker-etf-tabs button[aria-pressed=true]{background:#58e4c0;color:#0b1725}
 #il-markets-b198 .tracker-breadth-strip{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0}
 #il-markets-b198 .tracker-breadth-legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:700;font-size:14px}

@@ -15,7 +15,7 @@ export function sectorSnapshot(id,trends,period,priceDate,baseline){
  const rows=fund.rows.map(([code,weight])=>{
   const proxyCode=({기술:"XLK",경기소비재:"XLY",통신:"XLC",헬스케어:"XLV",산업재:"XLI",필수소비재:"XLP",소재:"XLB",유틸리티:"XLU",에너지:"XLE"})[code]||code;
   const sourceRows=trends?.series?.get(proxyCode);
-  const view=Array.isArray(sourceRows)&&!trends.stale?.has(proxyCode)?periodView({kind:'price',cadence:'일간'},sourceRows.map(r=>({date:r.date,value:r.close})),period):null;
+  const view=Array.isArray(sourceRows)&&!trends.stale?.has(proxyCode)?periodView({kind:'price',cadence:'일간'},sourceRows.filter(r=>r.date<=priceDate).map(r=>({date:r.date,value:r.close})),period):null;
   const change=view?.change&&view.latest?.date===priceDate&&view.baseline===baseline?view.change.value:null;
   return {name:sectorNames.get(code)||code,code,weight,change:Number.isFinite(change)?change:null,proxyCode};
  });
@@ -924,12 +924,887 @@ const qqqJuneCloseFacts={
  GEHC:["CUSIP:36266G107",65.05,"https://finance-nimbus-production.finance.yahoo.com/quote/GEHC/history/"],
  CPRT:["CUSIP:217204106",28.1,"https://ca.finance.yahoo.com/quote/CPRT/history/"],
 };
+// Yahoo Finance regular-session Close; prior 6/29 close matched existing security-specific evidence.
+// SNDK split-adjusted Close from StockQuote; 8:1 split confirmed by issuer 2026-11-20.
+// https://investor.sandisk.com/node/8481/ixbrl-viewer
+const qqqJune30CloseFacts=Object.freeze({
+ "ABNB": [
+  143.1,
+  "https://finance.yahoo.com/quote/ABNB/history/"
+ ],
+ "ADBE": [
+  205.02,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/ADBE/history/"
+ ],
+ "ADI": [
+  397.17,
+  "https://finance.yahoo.com/quote/ADI/history/?p=ADI"
+ ],
+ "ADP": [
+  223.95,
+  "https://uk.finance.yahoo.com/quote/ADP/history/"
+ ],
+ "ADSK": [
+  194.42,
+  "https://ca.finance.yahoo.com/quote/ADSK/history/"
+ ],
+ "AEP": [
+  136.81,
+  "https://sg.finance.yahoo.com/quote/AEP/history/"
+ ],
+ "ALAB": [
+  483.02,
+  "https://nz.finance.yahoo.com/quote/ALAB/history/"
+ ],
+ "ALNY": [
+  301.03,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/ALNY/history/"
+ ],
+ "AMAT": [
+  723,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/AMAT/history/"
+ ],
+ "AMD": [
+  580.91,
+  "https://uk.finance.yahoo.com/quote/AMD/history/?ltr=1"
+ ],
+ "AMGN": [
+  362.12,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/AMGN/history/"
+ ],
+ "APP": [
+  515.23,
+  "https://finance.yahoo.com/quote/APP/history/?period1=1782691200&period2=1790899200"
+ ],
+ "ARM": [
+  354.57,
+  "https://uk.finance.yahoo.com/quote/ARM/history/"
+ ],
+ "ASML": [
+  1989.44,
+  "https://uk.finance.yahoo.com/quote/ASML/history/"
+ ],
+ "AXON": [
+  560.61,
+  "https://au.finance.yahoo.com/quote/AXON/history/"
+ ],
+ "BKNG": [
+  178.24,
+  "https://uk.finance.yahoo.com/quote/BKNG/history/"
+ ],
+ "BKR": [
+  55.5,
+  "https://ca.finance.yahoo.com/quote/BKR/history/"
+ ],
+ "CCEP": [
+  100.07,
+  "https://uk.finance.yahoo.com/quote/CCEP/history/"
+ ],
+ "CDNS": [
+  375.32,
+  "https://uk.finance.yahoo.com/quote/CDNS/history/"
+ ],
+ "CEG": [
+  248.37,
+  "https://finance.yahoo.com/quote/CEG/history/"
+ ],
+ "CMCSA": [
+  24.55,
+  "https://uk.finance.yahoo.com/quote/CMCSA/history/?ltr=1"
+ ],
+ "CPRT": [
+  28.19,
+  "https://sg.finance.yahoo.com/quote/CPRT/history/"
+ ],
+ "CRWD": [
+  190.79,
+  "https://sg.finance.yahoo.com/quote/CRWD/history/"
+ ],
+ "CRWV": [
+  99.54,
+  "https://finance.yahoo.com/quote/CRWV/history/?period1=1780876800&period2=1795478400"
+ ],
+ "CSCO": [
+  117.46,
+  "https://finance.yahoo.com/quote/CSCO/history/"
+ ],
+ "CSX": [
+  47.53,
+  "https://au.finance.yahoo.com/quote/CSX/history/"
+ ],
+ "CTAS": [
+  170.08,
+  "https://uk.finance.yahoo.com/quote/CTAS/history/"
+ ],
+ "DASH": [
+  184.53,
+  "https://finance.yahoo.com/quote/DASH/history/?fr=sycsrp_catchall"
+ ],
+ "DDOG": [
+  260.36,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/DDOG/history/"
+ ],
+ "DXCM": [
+  67.35,
+  "https://uk.finance.yahoo.com/quote/DXCM/history/"
+ ],
+ "EXC": [
+  46.62,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/EXC/history/"
+ ],
+ "FANG": [
+  175.78,
+  "https://ca.finance.yahoo.com/quote/FANG/history/"
+ ],
+ "FAST": [
+  48.03,
+  "https://sg.finance.yahoo.com/quote/FAST/history/"
+ ],
+ "FER": [
+  68.61,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/FER/history/"
+ ],
+ "FTNT": [
+  153.62,
+  "https://finance.yahoo.com/quote/FTNT/history/"
+ ],
+ "GEHC": [
+  64.01,
+  "https://finance.yahoo.com/quote/GEHC/history/"
+ ],
+ "GILD": [
+  126.34,
+  "https://finance.yahoo.com/quote/GILD/history/?p=GILD"
+ ],
+ "GOOG": [
+  353.33,
+  "https://finance.yahoo.com/quote/GOOG/history/?fr=sycsrp_catchall"
+ ],
+ "HON": [
+  223.9,
+  "https://finance.yahoo.com/quote/HON/history/"
+ ],
+ "HONA": [
+  221.08,
+  "https://finance.yahoo.com/quote/HONA/history/"
+ ],
+ "IDXX": [
+  526.44,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/IDXX/history/"
+ ],
+ "INTC": [
+  139.63,
+  "https://finance.yahoo.com/quote/INTC/history/"
+ ],
+ "INTU": [
+  261,
+  "https://uk.finance.yahoo.com/quote/INTU/history/"
+ ],
+ "ISRG": [
+  397.68,
+  "https://finance.yahoo.com/quote/ISRG/history/"
+ ],
+ "KDP": [
+  32.73,
+  "https://ca.finance.yahoo.com/quote/KDP/history/"
+ ],
+ "KLAC": [
+  301.71,
+  "https://finance.yahoo.com/quote/KLAC/history/"
+ ],
+ "LITE": [
+  858.06,
+  "https://sg.finance.yahoo.com/quote/LITE/history/"
+ ],
+ "LRCX": [
+  433.33,
+  "https://finance.yahoo.com/quote/LRCX/history/"
+ ],
+ "MAR": [
+  370.59,
+  "https://finance.yahoo.com/quote/MAR/history/?ltr=1"
+ ],
+ "MCHP": [
+  91.2,
+  "https://au.finance.yahoo.com/quote/MCHP/history/"
+ ],
+ "MDLZ": [
+  57.84,
+  "https://ca.finance.yahoo.com/quote/MDLZ/history/"
+ ],
+ "MELI": [
+  1697.39,
+  "https://finance.yahoo.com/quote/MELI/history/"
+ ],
+ "MNST": [
+  48.06,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/MNST/history/"
+ ],
+ "MPWR": [
+  1382.36,
+  "https://finance.yahoo.com/quote/MPWR/history/?ltr=1"
+ ],
+ "MRVL": [
+  297.89,
+  "https://finance.yahoo.com/quote/MRVL/history/"
+ ],
+ "MSTR": [
+  86.93,
+  "https://finance.yahoo.com/quote/MSTR/history/"
+ ],
+ "MU": [
+  1154.29,
+  "https://uk.finance.yahoo.com/quote/MU/history/"
+ ],
+ "NBIS": [
+  276.17,
+  "https://sg.finance.yahoo.com/quote/NBIS/history/"
+ ],
+ "NFLX": [
+  71.4,
+  "https://finance.yahoo.com/quote/NFLX/history/"
+ ],
+ "NXPI": [
+  281.03,
+  "https://sg.finance.yahoo.com/quote/NXPI/history/"
+ ],
+ "ODFL": [
+  216.6,
+  "https://finance.yahoo.com/quote/ODFL/history/"
+ ],
+ "ORLY": [
+  92.09,
+  "https://nz.finance.yahoo.com/quote/ORLY/history/"
+ ],
+ "PANW": [
+  341.02,
+  "https://finance.yahoo.com/quote/PANW/history/"
+ ],
+ "PAYX": [
+  98.33,
+  "https://finance.yahoo.com/quote/PAYX/history/?ltr=1"
+ ],
+ "PCAR": [
+  120.12,
+  "https://ca.finance.yahoo.com/quote/PCAR/history/"
+ ],
+ "PDD": [
+  76.28,
+  "https://uk.finance.yahoo.com/quote/PDD/history/"
+ ],
+ "PEP": [
+  135.4,
+  "https://finance.yahoo.com/quote/PEP/history/"
+ ],
+ "PYPL": [
+  43.18,
+  "https://finance.yahoo.com/quote/PYPL/history/?guce_referrer=aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS8&guce_referrer_sig=AQAAAGYY2ehac6-LZvd-eyTQybjvMDjeZdo6UY1BoG9s6Gw4-00CYkPGWUuAUs2ApKYAyVrxRjRTq0UXd100AzlfyPy4A2VdLKLvb1SYO11xd8hK2LuVKhRVNi8lIgrmmCv6BqwAuN2J90MkyqnJAhef-kiPmH7qAw8buAl1p9ceCoAJ"
+ ],
+ "QCOM": [
+  184.79,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/QCOM/history/"
+ ],
+ "REGN": [
+  623.54,
+  "https://finance.yahoo.com/quote/REGN/history/"
+ ],
+ "RKLB": [
+  101.65,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/RKLB/history/"
+ ],
+ "ROP": [
+  338.39,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/ROP/history/"
+ ],
+ "ROST": [
+  212.85,
+  "https://ca.finance.yahoo.com/quote/ROST/history/"
+ ],
+ "SBUX": [
+  102.19,
+  "https://finance.yahoo.com/quote/SBUX/history/?p=SBUX"
+ ],
+ "SHOP": [
+  114.18,
+  "https://finance.yahoo.com/quote/SHOP/history/"
+ ],
+ "SNDK": [
+  284.22,
+  "https://www.stockquote.io/stocks/SNDK/history?page=6"
+ ],
+ "SNPS": [
+  446.07,
+  "https://uk.finance.yahoo.com/quote/SNPS/history/"
+ ],
+ "SPCX": [
+  170.86,
+  "https://finance.yahoo.com/quote/SPCX/history/?period1=1780876800&period2=1795478400"
+ ],
+ "STX": [
+  965,
+  "https://finance-nimbus-production.finance.yahoo.com/quote/STX/history/"
+ ],
+ "TER": [
+  483.84,
+  "https://ca.finance.yahoo.com/quote/TER/history/"
+ ],
+ "TMUS": [
+  167.73,
+  "https://finance.yahoo.com/quote/TMUS/history/"
+ ],
+ "TRI": [
+  81.67,
+  "https://uk.finance.yahoo.com/quote/TRI/history/"
+ ],
+ "TTWO": [
+  249.98,
+  "https://ca.finance.yahoo.com/quote/TTWO/history/?err_load=1"
+ ],
+ "TXN": [
+  298.07,
+  "https://finance.yahoo.com/quote/TXN/history/"
+ ],
+ "VRTX": [
+  496.73,
+  "https://au.finance.yahoo.com/quote/VRTX/history/"
+ ],
+ "WDAY": [
+  122.42,
+  "https://uk.finance.yahoo.com/quote/WDAY/history/"
+ ],
+ "WDC": [
+  638.72,
+  "https://ca.finance.yahoo.com/quote/WDC/history/"
+ ],
+ "XEL": [
+  80.3,
+  "https://ca.finance.yahoo.com/quote/XEL/history/"
+ ]
+});
 function retrospectiveQqqFact(data,t,identity){
- if(data.version!=='0001067839-26-000035'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'1067839/000106783926000035/xslFormNPORT-P_X01/primary_doc.xml'||data.baseline!=='2026-06-29'||data.priceDate!=='2026-12-29'||t.category!=='equity')return null;
+ if(data.version!=='0001067839-26-000035'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'1067839/000106783926000035/xslFormNPORT-P_X01/primary_doc.xml'||t.category!=='equity')return null;
  const fact=qqqJuneCloseFacts[identity.ticker];
  if(!fact||fact[0]!==t.securityId)return null;
- return fact;
+ if(data.baseline==='2026-06-29'&&data.priceDate==='2026-12-29')return fact;
+ const latest=qqqJune30CloseFacts[identity.ticker];
+ if(data.baseline==='2026-06-30'&&data.priceDate==='2026-12-31'&&latest)return [fact[0],...latest];
+ return null;
 }
+// 2027-01-02 review, Stock Analysis regular-session Close (split adjusted, not Adj. Close).
+// 496 12/29 closes independently match the stored same-security close; old
+// observations remain in their original tables. Three differences are documented below. 12/24 is reused when already
+// stored there. Only exact selected-period endpoints on 12/31 may be used.
+const lateCloseDates=['2026-11-30','2026-12-24','2026-12-30','2026-12-31'];
+const lateCloseFacts=Object.freeze({
+ "GOOG":[291.78,289.2,278.39,277.68],
+ "MU":[690.46,null,698.22,680.03],
+ "AMD":[427.78,null,473.05,466.37],
+ "BRK.B":[574.12,587.84,591.36,587.01],
+ "INTC":[59.2,null,56.57,55.52],
+ "SPCX":[137.92,155.15,151,152.34],
+ "V":[428.75,447.41,443.11,434.24],
+ "CSCO":[98.13,133.23,137.38,134.31],
+ "LRCX":[198.08,179.05,175.84,172.29],
+ "AMAT":[331.63,null,291.13,286.24],
+ "ABBV":[291.1,292.62,291.99,290.78],
+ "MA":[663.77,685.49,676.52,663.6],
+ "PANW":[403.96,500.95,522.92,514.17],
+ "NFLX":[61.58,65.59,62.28,62.34],
+ "CRWD":[235.24,259.64,272.1,269.57],
+ "TXN":[284.44,293.69,287.08,283.62],
+ "GS":[830.53,819.19,803.22,797.02],
+ "AMGN":[466.52,476.44,472.89,470.33],
+ "UNH":[355.13,350.35,349.5,350.1],
+ "MRVL":[144.93,null,157.96,155.54],
+ "MRK":[142.16,138.86,137.2,137.39],
+ "HD":[355.29,332.4,324.49,319.86],
+ "PG":[172.96,176.49,173.85,172.63],
+ "KO":[95.94,94.07,94.11,93.24],
+ "KLAC":[145.97,138.6,137.29,134.24],
+ "QCOM":[170.73,164.86,160.38,158.28],
+ "ADI":[350.87,359.32,354.56,350.52],
+ "WFC":[81.39,79.84,78.48,78.06],
+ "ORCL":[110.44,120.04,113.42,111.04],
+ "RTX":[199.02,211.38,209.3,207.66],
+ "TRV":[403.64,385.98,385.44,383.08],
+ "MCD":[278.42,287.03,288.72,288.55],
+ "AXP":[315.85,306.66,301.47,298.79],
+ "IBM":[245.24,284.53,285.59,279.22],
+ "CRM":[193.56,156.67,152.95,152.53],
+ "HON":[228.18,234.48,233.21,227.27],
+ "GEV":[776.26,813.74,807.05,796.68],
+ "SNDK":[89.83,87.46,85.55,83.77],
+ "STX":[563.59,601.03,606.58,599.93],
+ "ANET":[182.13,234.54,233.24,228.02],
+ "MPWR":[1315.85,1435.27,1405.98,1383.47],
+ "TER":[236.6,220.35,217.18,215.25],
+ "NXPI":[257.75,null,266.3,261.78],
+ "SKHY":[127.46,124.43,116.08,115.24],
+ "ALAB":[219.25,207.05,195.03,193.04],
+ "TSM":[365.37,null,341.38,339.09],
+ "ASML":[1316.13,1344.54,1367.67,1354.29],
+ "BA":[171.02,162.22,160.59,158.98],
+ "MCHP":[61.94,67.3,65.9,65.04],
+ "MMM":[190.04,186.99,188.44,185.69],
+ "PEP":[142.19,141.93,138.78,139.26],
+ "WDC":[321.63,359.77,352.82,346.05],
+ "DIS":[128.59,136.27,134.86,133.12],
+ "ISRG":[428.83,438.28,429.76,430.44],
+ "TMUS":[169.1,172.89,168.08,168.82],
+ "VRTX":[517.73,525.41,513.85,512.51],
+ "CRDO":[120.43,94.15,88.23,87.68],
+ "ON":[68.29,68.99,66.52,65.46],
+ "FTNT":[144.42,202.14,214.82,213.67],
+ "BKNG":[149.9,153,146.78,145.33],
+ "ARM":[171.32,184.79,175.4,171.56],
+ "SHOP":[136.86,179.99,176.06,172.11],
+ "SBUX":[109.26,106.66,107.37,105.71],
+ "PM":[182.96,184.37,184.48,183.75],
+ "ADP":[315.16,317.59,321.51,317.76],
+ "ADBE":[226.43,209.3,201.79,202.2],
+ "DDOG":[170.86,196.83,202.44,200.73],
+ "TSEM":[133.69,133.07,127.83,125.28],
+ "CDNS":[306.92,279.62,272.15,268.19],
+ "ENTG":[146.33,143.93,141.54,139.45],
+ "TMO":[687.9,728.27,724.79,720.36],
+ "CEG":[239.7,280.66,270.99,267.2],
+ "MAR":[420.95,403.45,408.38,399.81],
+ "LITE":[550.74,632.33,620.41,605.44],
+ "CSX":[51.26,49.51,49.62,49.15],
+ "APP":[408.9,505.65,495.14,493.24],
+ "SNPS":[427.39,425.73,411.41,405.27],
+ "MS":[172.13,168.66,164.37,163.47],
+ "MTSI":[223.85,245.41,229.15,226.23],
+ "CMCSA":[25.6,27.36,27.37,27.28],
+ "C":[117.12,112.22,110.65,109.7],
+ "REGN":[969.6,1049.51,1038.25,1026.73],
+ "INTU":[270.54,284.41,275.7,274.99],
+ "ROST":[216.51,193.74,196.21,195.49],
+ "NKE":[36.27,33.29,32.47,32.44],
+ "MELI":[1542,1529.8,1465.02,1478.85],
+ "MNST":[42.37,44.52,43.93,43.85],
+ "CTAS":[225.8,228.32,228.95,225.65],
+ "DASH":[168.12,177.34,172.37,173.28],
+ "MDLZ":[66.96,63.89,63.17,62.79],
+ "ORLY":[94.6,89.67,89.78,88.67],
+ "ABNB":[178.11,184.62,181.71,178.1],
+ "AEP":[127.02,126.73,124.86,123.77],
+ "PCAR":[107.55,107.53,106.04,105.04],
+ "FAST":[52.86,52.43,51.85,50.83],
+ "NBIS":[95.33,95.17,88.2,85.94],
+ "MSTR":[79.55,65.9,62.42,64.1],
+ "BKR":[47.89,48.82,48.58,47.83],
+ "PDD":[88.16,90.13,86.02,86.48],
+ "FANG":[182.88,174.95,174.69,174.43],
+ "HONA":[164.74,174,170.19,166.8],
+ "PYPL":[59.16,57.17,55.84,54.48],
+ "CCEP":[116.49,116.32,115.36,114.22],
+ "XEL":[80.78,80.22,78.84,78.56],
+ "ADSK":[241.56,218.67,216.19,218.45],
+ "EXC":[45.93,44.05,43.61,43.17],
+ "RKLB":[54.27,56.44,53.46,51.95],
+ "KDP":[34.11,33.41,33.09,33.01],
+ "IDXX":[709.24,732.14,726.3,721.82],
+ "CRWV":[47.96,57.05,53.82,51.57],
+ "FER":[61.07,62.63,61.48,60.39],
+ "TTWO":[237.61,211.25,205.78,204.85],
+ "WDAY":[177.6,167.04,168.55,167.44],
+ "TRI":[107.78,102.19,102.16,101.15],
+ "ODFL":[175.89,172.2,170.94,168.6],
+ "PAYX":[115.3,112.92,114.3,113.88],
+ "ROP":[482.14,452.13,455.86,452.36],
+ "AXON":[366.46,440.53,433.06,423.08],
+ "ALNY":[162.63,172,172.91,170.58],
+ "DXCM":[82.51,81.62,82.01,81.9],
+ "GEHC":[83.2,79.63,79.27,79.07],
+ "CPRT":[31.95,34.14,33.66,33.93],
+ "ASX":[33.27,30.89,30.63,30.53],
+ "CBRS":[99.56,131.31,114.18,111.16],
+ "UMC":[13.8,12.52,12.38,12.31],
+ "STM":[41.67,44.83,44.28,44.22],
+ "NVMI":[321.78,289.33,283.78,278.42],
+ "APH":[79.28,78.47,77.75,76.04],
+ "VZ":[47.25,51.29,51.23,51.16],
+ "ABT":[106.23,108.03,111.44,110.01],
+ "DE":[658.96,641.24,627.68,615.51],
+ "ETN":[330.46,335.28,331.14,324.49],
+ "T":[23.1,24.44,24.21,24.27],
+ "PFE":[28.59,26.71,26.55,26.41],
+ "DELL":[328.4,369.71,359.36,357.6],
+ "UNP":[299.06,290.1,291.18,288.77],
+ "SCHW":[93.82,95.54,93.47,92.25],
+ "BLK":[1163.8,1142.03,1121.94,1104.59],
+ "COP":[138.48,136.24,138.39,139.42],
+ "TJX":[138.75,139.58,139.91,138.42],
+ "UBER":[65.84,61.67,58.27,58.37],
+ "DHR":[228.98,239.49,237.23,236.33],
+ "NOW":[90.68,80.26,81.02,81.63],
+ "BMY":[62.15,56.53,56.04,55.3],
+ "GLW":[108.6,107.11,104.44,102.44],
+ "NEM":[105.56,108.69,104.77,105.95],
+ "PH":[930.88,955.7,950.96,930.84],
+ "PGR":[231.66,230.46,231.75,230.18],
+ "SPGI":[462.05,470.15,469.74,466.76],
+ "COF":[183.87,171.88,166.79,166.28],
+ "CB":[377.24,362.98,364.23,363.74],
+ "MO":[76.43,77.42,77.26,76.61],
+ "ACN":[238.35,225.76,231.25,234.04],
+ "VLO":[339.65,365.52,375.14,378.55],
+ "MPC":[371.64,366.14,376.13,379.12],
+ "MDT":[94.74,94.26,92.99,92.6],
+ "CVS":[82.55,80.43,79.69,79.63],
+ "LMT":[610.65,624.79,634.31,628.87],
+ "LOW":[236.67,219.4,215.55,212.71],
+ "PSX":[245.92,252.81,260.14,260.28],
+ "FCX":[50.71,51.18,50.03,56.3],
+ "EQIX":[983.3,1072.96,1064.84,1049.22],
+ "MCK":[1076.64,1092.86,1105.25,1093],
+ "TT":[412.87,397.33,389.77,380.43],
+ "BNY":[148.28,142.04,140.26,138.68],
+ "PWR":[596.25,667.85,669.24,659.3],
+ "SYK":[326.8,298.98,292.42,289.61],
+ "SO":[94.4,94.38,93.27,92.63],
+ "CME":[317.17,321.96,324.22,323.8],
+ "VRT":[187.74,185.55,180.58,176.13],
+ "HWM":[221.29,249.84,245.71,239.44],
+ "USB":[58.68,53.56,52.61,51.65],
+ "JCI":[139.77,142.37,141.53,139.02],
+ "HOOD":[69.31,76.64,70.28,69.96],
+ "PNC":[220.03,203,200.42,199.65],
+ "EMR":[162.72,164.39,162.81,159.45],
+ "ICE":[178.16,181.88,180.95,179.72],
+ "HPE":[44.65,50.92,49.44,48.69],
+ "GD":[363.08,381.32,382.86,380.81],
+ "ELV":[390.34,387.53,392.07,391.07],
+ "BX":[121.71,115.67,113.42,111.44],
+ "WMB":[67.66,74.81,74.04,72.65],
+ "BE":[192.42,212.42,210.36,205.54],
+ "MRSH":[214.75,214.29,213.24,211.67],
+ "WM":[245.1,241.52,240.8,240.21],
+ "MSI":[546.75,568.7,573.65,565.59],
+ "EOG":[151.52,147.72,149.46,149.2],
+ "SLB":[49.42,47.03,47.07,46.65],
+ "CI":[271.29,264.71,264.25,264.13],
+ "MRNA":[243.8,250.86,259.88,255.01],
+ "HLT":[368.85,357.28,357.42,350.32],
+ "TGT":[170.99,157.95,158.41,156.95],
+ "CMI":[434.98,456.52,446.26,443.19],
+ "UPS":[113.57,115.13,114.45,114.05],
+ "NSC":[326.92,332.45,331.41,329.32],
+ "ECL":[309.72,306.82,304.19,299.56],
+ "CL":[98.7,96.31,94.2,94.06],
+ "MCO":[482.68,485.5,480.68,474.39],
+ "GM":[84.43,91.67,90.63,90.31],
+ "ITW":[284.95,281.11,276.8,272.77],
+ "RCL":[320.93,309.44,306.89,297.06],
+ "SPG":[233.24,223.62,221.99,218.4],
+ "NOC":[558.59,582.24,587.76,586.22],
+ "KKR":[96.43,94.18,91.36,90],
+ "BSX":[44.8,47.05,45.33,45.9],
+ "HCA":[490.66,515.47,512.19,508.76],
+ "FDX":[316.04,311.5,310.75,308.42],
+ "KEYS":[287.3,307.63,299.63,295.01],
+ "URI":[1079.76,1139.31,1120.1,1090.22],
+ "APD":[318.21,296.16,293.59,289.08],
+ "DLR":[164.08,174.65,169.92,167.53],
+ "TEL":[214.74,220.36,216.72,211.1],
+ "TDG":[1184.56,1298.29,1293.24,1263.37],
+ "KMI":[31.98,34.06,34.04,33.37],
+ "AON":[342.36,328.8,325.9,324.77],
+ "AJG":[290.22,286.67,284.88,282.79],
+ "FIX":[1153.02,1191.33,1174.53,1153.66],
+ "TRGP":[289.83,316.52,318.68,311.31],
+ "COR":[348.85,363.28,365.75,363.84],
+ "AME":[236.09,241.45,238.59,235.2],
+ "COHR":[242.64,257.4,244.52,239.46],
+ "TFC":[47.85,42.85,42.04,41.76],
+ "ALL":[265.95,264.27,263.38,262.09],
+ "CRH":[96.48,88.5,86.26,85.27],
+ "APO":[123.58,116.71,114.14,112.75],
+ "GWW":[1432.43,1433.16,1419.45,1394.47],
+ "OKE":[87.9,94.9,94.9,92.98],
+ "D":[68.14,66.98,66.26,65.65],
+ "NUE":[258.87,275.76,278.15,273.97],
+ "CAH":[280.81,278.85,282.94,280.96],
+ "O":[59.62,59.93,58.91,57.68],
+ "SRE":[78.86,79.34,77.88,76.54],
+ "DVN":[43.93,43.59,44.03,44.02],
+ "MET":[100.86,92.18,92.15,91.92],
+ "AFL":[126.28,116.3,116.71,116.69],
+ "EW":[104.94,106.12,104.26,103.63],
+ "CIEN":[276.41,267.35,261.11,254.4],
+ "DAL":[83.83,84.25,84.47,81.71],
+ "A":[181.25,185.35,183.71,182.35],
+ "BDX":[216.79,212.41,213.74,211.2],
+ "ROK":[395.68,404.33,398.02,390.72],
+ "WAB":[293.12,290.83,287.57,282.17],
+ "STT":[163.82,158.82,155.74,153.56],
+ "GRMN":[287.02,285.71,287.82,285.51],
+ "PSA":[333.15,327.18,321.7,316.56],
+ "F":[12.31,12.75,12.43,12.39],
+ "ETR":[107.9,106.73,105.57,104.55],
+ "AZO":[3266.23,3055.06,3050.76,3022.56],
+ "HUM":[413.08,435.11,442.23,439.6],
+ "FITB":[51.36,47.27,46.4,45.76],
+ "CARR":[54.5,50.98,49.4,47.41],
+ "CVNA":[70.99,80.65,78.02,77.39],
+ "LHX":[267.41,274.75,275.91,273.5],
+ "IQV":[254.69,276.67,274.02,272.96],
+ "VST":[126.87,148.74,142.48,138.68],
+ "VTR":[87.56,93.13,91.25,89.39],
+ "VMRK":[65.13,68.72,67.02,66.08],
+ "P":[106.15,140.69,139.17,136.02],
+ "AMP":[504.38,484.98,473.82,470.55],
+ "WAT":[470.91,486.12,480.07,477.26],
+ "FERG":[255.94,241.89,238.9,235.18],
+ "VEEV":[264.85,274.38,277.95,277.59],
+ "EBAY":[109.39,98.54,95.34,95.55],
+ "COIN":[103.91,101.72,93.3,94.46],
+ "ILMN":[212.99,232.75,233.26,232.52],
+ "NTAP":[169.2,206.18,206.05,202.35],
+ "RSG":[251.73,248.44,251.16,250.05],
+ "NDAQ":[109.38,115.11,115.62,114.59],
+ "FLEX":[75.27,85.31,85.99,85.97],
+ "CMG":[37.22,37.17,37.25,36.7],
+ "OXY":[55.13,52.54,52.84,53.13],
+ "XYZ":[77.04,74.35,72.49,71.68],
+ "MSCI":[638.18,654.05,652.18,648.12],
+ "PRU":[121.37,111.3,111.02,110.32],
+ "AIG":[81.94,77.43,77.29,76.93],
+ "IBKR":[79.05,82.87,80.19,77.57],
+ "ADM":[67,61.89,62.02,62.85],
+ "ED":[119.09,118.09,116.61,115.8],
+ "SYY":[81.38,78.58,78.4,77.55],
+ "YUM":[164.62,167.88,165.16,163.78],
+ "CBRE":[137.9,139.8,137.3,135.7],
+ "UAL":[106.79,108.29,109.94,105.31],
+ "DHI":[151.72,131.49,127.09,124.84],
+ "PEG":[74.64,75.58,74.22,73.6],
+ "BIIB":[260.89,304.43,304.38,302.69],
+ "KR":[67.06,69.17,68.09,68.1],
+ "EME":[651.15,690.09,684.75,672.33],
+ "IRM":[105.13,115.56,114.96,112.72],
+ "HIG":[137.17,129.28,128.47,128.15],
+ "WEC":[117.89,117.86,116.59,116],
+ "KMB":[107.8,103.35,99.76,99.18],
+ "RMD":[239.2,243.21,237.79,237.44],
+ "MTB":[214.12,192.07,189.06,188.63],
+ "ACGL":[109.11,103.32,103.47,103.16],
+ "CCL":[28.64,30.51,30.23,29.02],
+ "HBAN":[14.9,13.59,13.26,13.22],
+ "NTRS":[169.05,156.54,154.67,153.14],
+ "CNC":[66.55,64.35,64.22,64.34],
+ "MTD":[1703.42,1692.52,1672.94,1660.33],
+ "EQT":[51.99,48.75,47.06,46.98],
+ "EXPE":[248.7,235.88,229.95,225.03],
+ "JBL":[245.94,300.94,293.89,286.92],
+ "STLD":[219.46,222.76,223.48,222.26],
+ "CBOE":[358.65,373.37,382.36,384.87],
+ "MLM":[544.1,566.03,558.27,550.84],
+ "ZTS":[81.35,84.35,82.85,82.14],
+ "HPQ":[30.66,32.94,32.01,31.83],
+ "CCI":[85.07,91.89,89.15,88.85],
+ "TDY":[648.75,667.25,663.58,653.41],
+ "EXR":[159.75,159.13,156.72,154.52],
+ "AEE":[113.99,109.73,107.99,107.31],
+ "RJF":[163.45,154.88,151.23,150.01],
+ "PCG":[14.32,15.01,14.62,14.49],
+ "CFG":[62.09,55.92,55,54.69],
+ "WSM":[206.69,177.08,173.22,169.42],
+ "LYV":[183.79,197.5,193.19,186.73],
+ "WTW":[356.16,355.69,354.15,351.32],
+ "HAL":[32.44,31.01,31.3,31.12],
+ "ATO":[171.3,166.95,164.58,163.6],
+ "DG":[137.97,139.51,141.92,140.8],
+ "Q":[114.61,107.67,107.2,105.47],
+ "WST":[370.77,383.56,377.15,375.83],
+ "ARES":[137.88,132.31,127.3,126.26],
+ "CTSH":[63.39,60.64,61.02,61.56],
+ "DGX":[262.99,271.21,273.63,273.58],
+ "IR":[85.66,85.41,83.69,82.15],
+ "AWK":[152.53,153.79,152.05,151.26],
+ "CPAY":[453.1,470.85,465.71,461.87],
+ "DTE":[137.44,137.79,135,134.2],
+ "VICI":[24.59,24.09,23.55,23.23],
+ "DOV":[205.09,196.19,193.88,191.29],
+ "FFIV":[328.64,450.1,465.82,466.28],
+ "LH":[370.44,381.27,381.76,381.2],
+ "PPL":[35.13,33.46,32.9,32.63],
+ "OTIS":[78.67,71.34,69.66,68.74],
+ "CINF":[189.89,180.55,180.17,179.13],
+ "EXPD":[199.15,202.91,203.85,203.53],
+ "ES":[72.3,70.31,69.13,68.73],
+ "FISV":[58.59,50.65,48.39,47.99],
+ "CNP":[40.27,40.84,39.98,39.57],
+ "HUBB":[438.21,444.82,440.29,428.6],
+ "XYL":[95.83,98.51,96.18,95.29],
+ "ULTA":[649.79,612.46,590.36,583.54],
+ "PPG":[124.21,116.98,115.49,113.74],
+ "SW":[43.24,39.17,38.46,37.43],
+ "SMCI":[23.78,27.68,26.07,25.65],
+ "RF":[27.74,24.55,24.14,24.04],
+ "VLTO":[119.09,117.65,117.25,115.96],
+ "SYF":[68.2,64.11,62.08,61.75],
+ "HSY":[178.06,174.74,175.74,176.38],
+ "EL":[114.94,104.07,101.13,100.79],
+ "VRSN":[323.26,342.37,351.45,349.98],
+ "TPR":[130.25,129.87,132.41,132.15],
+ "FE":[46.97,45.8,45.36,44.92],
+ "CASY":[687.07,783.73,770.8,766.6],
+ "TROW":[105.25,95.12,92.6,91.92],
+ "CHD":[111.42,110.75,107.33,107.3],
+ "VRSK":[203.26,215.45,214.3,213.49],
+ "DRI":[244.26,244.86,248.3,244.79],
+ "DLTR":[147.31,147.31,149.38,147.44],
+ "PFG":[109.99,99.48,97.86,97.36],
+ "PHM":[130.36,113.93,110.52,108.46],
+ "IFF":[84.66,78.81,78.42,77.19],
+ "RDDT":[95.6,115.27,107.59,104.87],
+ "EIX":[62.79,64.84,64.27,64],
+ "INCY":[120.67,114.94,113.21,112.74],
+ "STE":[257.98,252.4,248.02,245.59],
+ "LUV":[46.51,43.65,43.76,42.09],
+ "VTRS":[20.24,19.58,19.12,19.05],
+ "PKG":[252.07,232.89,229.91,225.01],
+ "NRG":[96.1,109.45,106.74,104.87],
+ "OMC":[90.5,91.25,91.58,89.82],
+ "DOW":[29.91,26.06,26.21,26.39],
+ "CMS":[70.83,70.95,69.86,69.4],
+ "KHC":[25.35,24.57,23.98,24.07],
+ "EXE":[86.79,86.14,82.53,82.69],
+ "AMCR":[45.52,41.39,40.72,40.1],
+ "TPL":[267.52,279.17,280.57,275.18],
+ "SNA":[358.69,352.31,348.15,343.63],
+ "FSLR":[147.97,149.78,146.54,147.05],
+ "NI":[45.02,43.65,42.97,42.63],
+ "BR":[184.7,198.3,196.99,196.21],
+ "KEY":[20.34,18.17,17.87,17.75],
+ "GPN":[94.88,90.33,87.23,86.5],
+ "EVRG":[87.02,84.62,83.31,82.57],
+ "ZBRA":[329.66,325.92,325.77,323.3],
+ "DD":[154.58,151.87,151.81,150.28],
+ "IP":[33.4,30.1,29.94,29.14],
+ "BRO":[76.71,74.2,73.23,72.91],
+ "CHRW":[143.68,147.33,145.42,150.23],
+ "NDSN":[324.98,326.45,322.94,317.18],
+ "CF":[118.67,110.72,110.05,110.03],
+ "BBY":[102.75,92.65,94.11,93.44],
+ "GPC":[122.79,119.51,118.06,116.59],
+ "ESS":[278.07,282.1,275.63,271.7],
+ "GIS":[34.39,30.93,30.18,30.14],
+ "L":[110.22,106.36,105.68,105.41],
+ "RVTY":[153.86,158.55,156.12,156.31],
+ "FIS":[27.6,25.01,23.96,23.98],
+ "SBAC":[178.14,192.57,184.57,183.42],
+ "STZ":[139.36,133.89,128.14,127.32],
+ "ZBH":[108.7,106.63,104.54,103.13],
+ "IEX":[231.66,231.42,229.13,225.67],
+ "BG":[89.43,87.81,87.88,91.16],
+ "FTV":[66.64,65.05,64.19,63.3],
+ "JBHT":[232.35,224.32,224.18,223.49],
+ "TSCO":[38.96,36.53,36.15,35.22],
+ "LNT":[72.58,71.31,70.23,69.65],
+ "EFX":[178.58,173.16,170.14,169.6],
+ "J":[144.66,147.57,143.87,142.7],
+ "CDW":[170.07,188.06,189.61,186.96],
+ "LEN":[82.28,63.16,60.63,60.54],
+ "AKAM":[94.1,118.59,125.32,122.62],
+ "LDOS":[130.76,139.63,142.15,140.02],
+ "HST":[24.93,23.99,24.17,23.48],
+ "WRB":[77.75,74.86,74.79,74.6],
+ "NVR":[5858.53,4857.21,4703.87,4663.01],
+ "PTC":[196.52,196.94,197.14,197.14],
+ "KIM":[25.56,25.04,24.81,24.43],
+ "BALL":[66.09,64.78,64.78,64.02],
+ "LYB":[57.38,47.13,46.95,47.43],
+ "APA":[46.77,41.91,42.95,42.64],
+ "TSN":[62.8,63.68,63.76,64.2],
+ "CRL":[346.64,360.28,360.53,358.59],
+ "INVH":[27.6,28.29,27.28,26.93],
+ "DOC":[20.57,20.99,20.55,20.08],
+ "MAA":[116,123.54,119.91,118.41],
+ "WY":[20.81,19.36,18.78,18.63],
+ "IVZ":[29.27,28.3,27.76,27.18],
+ "RL":[401.72,380.82,372.89,368.18],
+ "TRMB":[54.87,58.29,57.08,57.18],
+ "SWK":[110.13,102.17,99.36,96.9],
+ "TXT":[83.13,82.41,81.31,79.66],
+ "MAS":[86.38,77.62,76.33,74.57],
+ "AIZ":[324.03,305.41,305.8,303.51],
+ "ALLE":[191.13,182.76,182.42,180.2],
+ "AVY":[189.43,176.04,175.07,173.28],
+ "FDXF":[125.71,124.74,121.29,119.76],
+ "EG":[430.8,403.25,408.09,404.83],
+ "SWKS":[85.12,78.44,77.56,76.51],
+ "GL":[154.67,142.88,141.13,140.89],
+ "FICO":[707.19,635.17,604.73,599.32],
+ "SOLV":[86.05,90.23,88.21,88.35],
+ "SJM":[130.46,129.93,128.19,128.47],
+ "FOXA":[66.83,74.13,74.18,73.55],
+ "ALB":[82.45,82.71,79.56,81.12],
+ "BAX":[26.65,26.43,25.8,25.48],
+ "CHTR":[150.23,184.47,179.2,177.66],
+ "ECHO":[91.91,102.89,99.52,98.9],
+ "HAS":[112.06,107.53,103.9,105.58],
+ "TYL":[415.19,409.25,414.52,415.72],
+ "GNRC":[219.48,239.55,238.77,235.59],
+ "GDDY":[103.29,105.16,105.48,106.46],
+ "REG":[73.87,73.57,72.67,71.9],
+ "GEN":[30,32.82,34.86,34.59],
+ "MKC":[48.14,48.09,46.67,46.73],
+ "IT":[183.96,175.25,177.74,175.83],
+ "PNW":[103.2,99.77,99.1,98.25],
+ "LII":[349.1,356.58,343.95,332.64],
+ "CSGP":[33.34,32.16,30.96,30.91],
+ "COO":[60.82,59.07,58.32,58.12],
+ "TKO":[197.64,227.05,224.36,220.12],
+ "DECK":[83.42,76.37,73.45,72.54],
+ "HII":[304.39,322.18,323.12,319.66],
+ "NWSA":[25.84,26.87,26.38,26.12],
+ "JKHY":[177.83,158.8,154.91,154.92],
+ "LULU":[101.06,96.18,97.86,98.66],
+ "UDR":[36.23,38.71,37.66,37.31],
+ "DPZ":[349.9,378.61,378.23,378.11],
+ "CLX":[111.65,105.84,102.74,101.58],
+ "BXP":[62.93,63.85,62.58,60.77],
+ "CPT":[97.96,101.76,99.28,97.83],
+ "LVS":[38.77,36.61,35.85,35.72],
+ "FDS":[321.34,310.44,310.84,310.12],
+ "ALGN":[161.7,147.23,143.22,142.63],
+ "BEN":[34.69,31.39,30.77,30.27],
+ "APTV":[37.71,37.58,36.66,36.54],
+ "PODD":[137.79,143.9,138.88,139.16],
+ "UHS":[186.48,198.05,195.23,194.96],
+ "ROL":[37.49,38.67,38.77,38.3],
+ "PNR":[71.62,66.57,64.9,63.99],
+ "FRT":[112.72,110.4,109.41,107.66],
+ "HSIC":[85.88,86.53,84.78,83.75],
+ "FOX":[59.58,66.17,66.27,65.56],
+ "ARE":[43.08,40.16,39.9,37.94],
+ "MOS":[21.03,22.42,21.43,21.59],
+ "NCLH":[17.52,18.45,17.97,17.06],
+ "AOS":[65.77,61.64,60.77,59.88],
+ "DVA":[165.31,165.17,162.35,160.98],
+ "HRL":[22.27,18.73,18.55,18.64],
+ "WYNN":[87.17,80.87,79.77,78.59],
+ "SKYD":[6.54,8.77,8.13,8.03],
+ "ERIE":[277.37,254.04,252.87,251.39],
+ "MGM":[34.74,33.26,32.15,31.79],
+ "BF.B":[28.31,27.75,26.98,26.98],
+ "NWS":[28.43,30.42,30.01,29.61],
+ "GILD":[175.06,163.33,164.59,163.84],
+ "WELL":[245.35,266.81,261.72,257.01],
+ "VMC":[290.92,286.24,283.67,279.77],
+});
+// Public source disagreement on 12/29: Yahoo/Morningstar and Stock Analysis agree on
+// the regular close, while the existing ChartExchange reference differs.
+// The newly collected 12/31 pair uses one same-source history; the earlier
+// archive is kept unchanged, and its conflicting close is never combined.
+const lateCloseCrossCheck=Object.freeze({
+ GILD:{old:165.93,confirmed:165.89,url:'https://finance.yahoo.com/quote/GILD/history/?p=GILD'},
+ WELL:{old:263.15,confirmed:263.08,url:'https://ca.finance.yahoo.com/quote/WELL/history/'},
+ VMC:{old:287.73,confirmed:287.69,url:'https://www.morningstar.com/stocks/xnys/vmc/historical-data'}
+});
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -953,7 +1828,7 @@ export function supplementFilingPrices(data,trends){
   let a=primary?sourceRows.find(r=>r.date===baseline)?.close:prices[ticker]?.[dates.indexOf(baseline)];
   let b=primary?sourceRows.find(r=>r.date===current)?.close:prices[ticker]?.[dates.indexOf(current)];
   let url=primary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/';
-  let baselinePriceSourceUrl=null,reportFact=false;
+  let baselinePriceSourceUrl=null,reportFact=false,priceCrossCheck=null,priceCheckedOn=null;
   if(!primary&&current==='2026-12-29'){
    const fact=quoteFacts[ticker]?.[quoteDates.indexOf(baseline)];
    if(qqqFact){
@@ -974,10 +1849,21 @@ export function supplementFilingPrices(data,trends){
     const issuer=issuerClose[ticker];a=issuer.values[baseline];b=issuer.values[current];url=issuer.source;baselinePriceSourceUrl=url;reportFact=true;
    }
   }
+  if(!primary&&current==='2026-12-31'&&lateCloseFacts[ticker]){
+   const fact=lateCloseFacts[ticker],i=lateCloseDates.indexOf(baseline);
+   if(qqqFact){
+    [,a,baselinePriceSourceUrl]=qqqFact;b=fact[3];reportFact=true;priceCheckedOn='2027-01-02';priceCrossCheck=ticker==='SNDK'?{note:'8:1 분할 반영 종가 (2026-11-20, 발행사 공시)',url:'https://investor.sandisk.com/node/8481/ixbrl-viewer'}:lateCloseCrossCheck[ticker]??null;
+   }else if(i>=0&&i<3){
+    // If we already have a 12/24 close, require agreement and reuse it.
+    const saved=prices[ticker]?.[dates.indexOf(baseline)];
+    if(saved>0&&fact[i]!=null&&Math.abs(saved-fact[i])>=0.005)return tile;
+    a=saved>0?saved:fact[i];b=fact[3];baselinePriceSourceUrl=url;reportFact=true;priceCrossCheck=lateCloseCrossCheck[ticker]??null;priceCheckedOn='2027-01-02';
+   }
+  }
   if(!(a>0)||!(b>0))return tile;
   const label=primary?'1단계 Yahoo 종가':reportFact?'공개 종가 보도/IR · 기준가 및 종료가 별도 출처':'Stock Analysis · 기존 공개 종가 참고 표본';
   const group=sourceCounts.get(url)||{count:0,label};group.count++;sourceCounts.set(url,group);
-  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceEvidence:qqqFact?'보고/공개 종가 · 공시 구성의 사후 비교':reportFact?'보고/공개 종가 비교':null};
+  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceCrossCheck,priceCheckedOn,priceEvidence:qqqFact?'보고/공개 종가 · 공시 구성의 사후 비교':reportFact?'보고/공개 종가 비교':null};
  });
  for(const [url,{count,label}] of sourceCounts)priceSources.push({url,count,generatedOn:null,label});
  const known=tiles.filter(t=>Number.isFinite(t.change));

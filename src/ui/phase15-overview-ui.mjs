@@ -4,7 +4,7 @@ import {sectorComparison} from '../market/phase15-sector-returns.mjs';
 import {etfArchiveView} from '../market/phase15-etf-history.mjs';
 import {secFilingView} from '../market/phase15-sec-annual.mjs';
 import {compareSecComposition} from '../market/phase15-sec-composition-compare.mjs';
-import {referenceSecPrices} from '../market/phase15-sec-price-reference.mjs';
+import {referenceSecPrices,STORED_FILING_COMPARISONS} from '../market/phase15-sec-price-reference.mjs';
 import {heatColor} from '../market/market-trends-model.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const num=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
@@ -115,6 +115,8 @@ export function renderSecFiling(root,data){
   if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
   if(t.baselinePriceSourceUrl)li.append(el('span','',' · '),link('기준일 보도/공시',t.baselinePriceSourceUrl));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link(t.priceEvidence?'종료일 종가 보고':'참고 종가 원천',t.priceSourceUrl));
+  if(t.priceCheckedOn)li.append(el('span','',' · 공개 종가 확인 '+t.priceCheckedOn));
+  if(t.priceCrossCheck){const q=t.priceCrossCheck;li.append(el('span','',q.note?' · '+q.note+' ':' · 12/29 보관 참고 '+num(q.old)+' / 같은 정규장 종가 대조 '+num(q.confirmed)+' (별도 보존) '),link('공개 종가 대조',q.url));}
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));
   if(t.priceUnavailableReason)li.append(el('span','',' · '+t.priceUnavailableReason+' '),link(t.priceUnavailableLabel||'거래 종료 근거',t.priceUnavailableSourceUrl));list.append(li);
  }
@@ -168,7 +170,7 @@ function compactHeatmap(root,data,id,trends,period){
  const actual=data.tiles.filter(t=>Number.isFinite(t.change)),n=actual.length,total=data.tiles.length;
  const values=[['상승',actual.filter(t=>t.change>.1).length,'#29b46b'],['보합',actual.filter(t=>Math.abs(t.change)<=.1).length,'#94a3b8'],['하락',actual.filter(t=>t.change<-.1).length,'#ef646d']];
  const weight=actual.reduce((s,t)=>s+t.weight,0);
- const note=el('p','muted',(data.date?data.date+' 구성 · ':'')+(data.priceDate||'가격일 미확인')+' · '+n+'/'+total+'종목 가격 확인 ('+num(weight)+'% 비중 · '+num(100*n/Math.max(1,total))+'% 종목)'+(data.compositionScope==='top'?' · 상위 구성':'')+(data.totalMembers>total?' / 전체 '+data.totalMembers:''));
+ const note=el('p','muted',(data.date?data.date+' 구성 · ':'')+(data.baseline&&data.priceDate?data.baseline+' → '+data.priceDate:data.priceDate||'가격일 미확인')+' · '+n+'/'+total+'종목 가격 확인 ('+num(weight)+'% 비중 · '+num(100*n/Math.max(1,total))+'% 종목)'+(data.compositionScope==='top'?' · 상위 구성':'')+(data.totalMembers>total?' / 전체 '+data.totalMembers:''));
  const strip=el('div','tracker-breadth-strip'),legend=el('div','tracker-breadth-legend');
  for(const [name,count,color] of values){const bit=el('span');bit.style.background=color;bit.style.width=(n?count/n*100:0)+'%';strip.append(bit);const item=el('span','',name+' '+(n?Math.round(count/n*100)+'%':'—')+' ('+count+'종목)');item.style.color=color;legend.append(item);}
  const detail=el('details','tracker-details');detail.append(el('summary','','구성·비교 기준 및 출처'));
@@ -213,7 +215,7 @@ function compactHeatmap(root,data,id,trends,period){
   for(const t of [...result.unassigned,...result.ambiguous]){const ref=SECTOR_CLASSIFICATION_REFERENCE[t.ticker];const row=el('p','muted',(t.ticker||t.name)+' · '+(t.priceUnavailableReason||'현재 표시 섹터와 별도 또는 분류 미확인'));if(ref)row.append(link('공개 회사 분류',ref.source));all.append(row);}
  }
  for(const [ticker,ref] of Object.entries(SECTOR_CLASSIFICATION_REFERENCE))if(data.tiles.some(t=>t.ticker===ticker))all.append(link(ticker+' 회사 분류 · '+ref.checkedOn,ref.source));
- root.prepend(head,map,keyLegend,selection);stockDetails.before(all);
+ root.prepend(note,head,map,keyLegend,selection);stockDetails.before(all);
  const ref=FUND_CURRENT_REFERENCE[id];
  if(ref&&(!data.date||data.date<ref.date)){
   const latest=el('p','muted',ref.date+' '+ref.scope+' '+ref.count+'개 · 아래 가격 확보율은 '+(data.date||'별도')+' 구성 기준 · ');latest.append(link(ref.source+' · 보고',ref.url));detail.append(latest);
@@ -276,17 +278,31 @@ export function renderEtfSections(roots,state,period){
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
   const filing=!data.tiles.length?supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices}),state.trends):null;
   if(filing?.tiles.length){
-   renderSecFiling(root,filing);renderFilingDatePrices(root,referenceSecPrices(filing,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices}));renderBreadthHistory(root,filing);
-   for(const older of filing.previousFilings||[]){
-    const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices});
-    const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · '+(historic.priceCount?'공시일 가격 '+historic.priceCount+'/'+historic.tiles.length+'개 참고':'가격 비교 없음')+')'));
-    const body=el('div');renderSecFiling(body,historic);section.append(body);root.append(section);
-    renderSecCompositionComparison(root,compareSecComposition(filing,older));
-   }
-   views.set('heatmap_'+id.toLowerCase(),filing);
+   const saved=Object.entries(STORED_FILING_COMPARISONS).filter(([date,bases])=>date<filing.priceDate&&bases[period]&&(period!=='6m'||id==='QQQ')).map(([date,bases])=>supplementFilingPrices(referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices,storedComparison:{date,baseline:bases[period]}}),state.trends));
+   // The primary display always remains the latest. Only a better covered, exact
+   // historical comparison can be selected; ties prefer the more recent archive.
+   const alternate=saved.filter(v=>v.priceCount>filing.priceCount).sort((a,b)=>b.priceCount-a.priceCount||b.priceDate.localeCompare(a.priceDate))[0]??null;
+   const show=(display)=>{
+    renderSecFiling(root,display);renderFilingDatePrices(root,referenceSecPrices(display,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices}));renderBreadthHistory(root,display);
+    for(const older of display.previousFilings||[]){
+     const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices});
+     const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · '+(historic.priceCount?'공시일 가격 '+historic.priceCount+'/'+historic.tiles.length+'개 참고':'가격 비교 없음')+')'));
+     const body=el('div');renderSecFiling(body,historic);section.append(body);root.append(section);
+     renderSecCompositionComparison(root,compareSecComposition(display,older));
+    }
+    compactHeatmap(root,display,id,state.trends,period);
+    if(alternate){
+     const archived=display===alternate,other=archived?filing:alternate;
+     const row=el('div','tracker-etf-tabs tracker-heatmap-compare');
+     const b=el('button','',(archived?'최신':'기존 확인')+' '+other.priceDate.slice(5)+' · '+other.priceCount+'/'+other.tiles.length+' 보기');
+     b.type='button';b.setAttribute('aria-pressed',String(archived));b.onclick=()=>show(other);
+     row.append(el('small','muted',archived?'과거 확인분 · 최신 아님':'최신 확인분'),b);
+     root.prepend(row);
+    }
+   };
+   show(filing);views.set('heatmap_'+id.toLowerCase(),filing);
   }
-  else {renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);}
-  compactHeatmap(root,filing?.tiles.length?filing:data,id,state.trends,period);
+  else {renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);compactHeatmap(root,data,id,state.trends,period);}
  }
  const host=document.getElementById('phase15Heatmaps');if(host){host.querySelector('.tracker-etf-tabs')?.remove();const tabs=el('div','tracker-etf-tabs');
  const activate=id=>{selectedFund=id;for(const k of ETF_IDS){const card=roots[k]?.parentElement;if(card)card.hidden=k!==id;}for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.textContent===id));};
