@@ -478,6 +478,7 @@ export function render(root,market){
     }
    }
    el(detail,'p','기준일 '+issue.date+' · 발행 '+issue.created+' · 최초 확인 '+r.checked);
+   el(detail,'small',r.maturityCheck===undefined?'기존 기록 · 최초 만기 검사값 없음':'최초 만기일·보고 종가·확인 시각 저장값 일치');
    el(detail,'p','추정 '+fmt(r.predicted)+' · 보고 '+fmt(r.close)+' · 절대 오차 '+fmt(100*Math.abs(r.predicted/r.close-1))+'%');
   }
  }catch{el(receipts,'p','기기 용량과 만기 보관 기록을 확인하세요. 기존 전망은 유지됩니다.');}

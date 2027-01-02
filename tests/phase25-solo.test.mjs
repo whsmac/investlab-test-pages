@@ -2998,3 +2998,41 @@ test('extended final demand releases enter only eligible historical v3 windows a
   }
  }
 });
+import {widthStudy} from '../src/analysis/history-width.mjs';
+test('archive widths follow the case floor, never realized accuracy',()=>{
+ for(const s of ['NDX','SPX'])for(const p of widthStudy[s]){
+  const base=fixedStudy[s].find(x=>x.h===p.h).width;
+  assert.equal(p.width,base*Math.ceil(historyFloor(p.h,base).floor/base));
+  assert.equal(p.scheduled,p.fixed.n+p.restored.n+p.unresolved);
+  assert.equal(p.common.n,p.extended.n);
+  assert.equal(p.common.hold,p.extended.hold);
+  for(const [id,n] of Object.entries(p.fixed.direct))assert.ok(n+(p.fixed.ref[id]??0)<=p.fixed.n);
+  if(p.h===20){
+   const v=p.fixed.earlyCnn;
+   assert.ok(v.n<=p.fixed.direct.cnn_fear_greed&&v.comparable>=v.minimum&&v.previous<v.observed&&v.observed<v.date);
+  }
+ }
+});
+test('receipt close, time and date edits stay out of scores while published revisions preserve the original',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ m.set(receiptArchive,JSON.stringify([record]));
+ const run=prices=>settleIssues(store,[record],new Map([['NDX',prices]]),new Date('2026-06-01'));
+ const [first]=run(rows);
+ const key=receiptArchive+'.maturity';
+ const raw=m.get(key);
+ for(const patch of [{close:first.close+1},{checked:'2026-05-01T22:00:00.000Z'},{date:'2026-04-03'}]){
+  const copy=JSON.parse(raw);
+  Object.assign(Object.values(copy)[0],patch);
+  m.set(key,JSON.stringify(copy));
+  assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'최초 만기일·종가·확인 시각 불일치');
+  assert.equal(run(rows).length,0);
+  assert.equal(maturitySummary([{...first,...patch}]).length,0);
+ }
+ m.set(key,raw);
+ const prices=structuredClone(rows);
+ prices.at(-1).close++;
+ const [updated]=run(prices);
+ assert.equal(updated.close,first.close);
+ assert.equal(updated.status,'게시값 변경');
+ assert.equal(updated.maturityCheck,first.maturityCheck);
+});

@@ -16,7 +16,8 @@ import {interimLow,recoveredSummary} from '../src/phase25/interim-loss.mjs';
 import {chipPairs,waferHistory,dramMonths} from './phase25-chip-pairs.mjs';
 import {downside} from '../src/phase25/downside.mjs';
 import {forwardPairs,monthlyNdx,monthlySpx,replayWithMonthly} from './phase25-forward-pe.mjs';
-import {archivedCnn} from './phase25-cnn-directions.mjs';
+import {historyFloor} from '../src/phase25/input-depth.mjs';
+import {archivedCnn,earlyCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
 import {breadthSummary} from '../src/phase25/input-breadth.mjs';
 import {readFileSync} from 'node:fs';
@@ -103,12 +104,15 @@ const rotate=process.argv[4]==='--shifted-calendars';
 const consecutive=process.argv[4]==="--consecutive";
 const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3],true).data:null;
 const reuse=process.argv[4]==="--case-reuse";
-if(consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
+const scaled=process.argv[4]==='--history-width';
+const pastCnn=scaled?earlyCnn(process.argv[3],[...extended.SPX.keys()]):null;
+if(pastCnn)readers.set('cnn_fear_greed',day=>pastCnn.pairs.get(day)??cnn.pairs.get(day));
+if(scaled||consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
  const inputs=readFileSync(process.argv[3]+'/ppi315/'+id+'.csv','utf8').trim().split(/\r?\n/).map(line=>line.split(','));
  readers.set(id,monthlyPairs(inputs,label));
 }
 const calendar=reuse||consecutive||rotate||process.argv[4]==='--common-calendar';
-const early=calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
+const early=scaled||calendar||replays||offsets||fixed||outlook?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -135,6 +139,18 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     trail.push(priorInterval(symbol,full.slice(0,end),h,run));
    }
    return {...archiveOutlook(symbol,full.at(-1),h,run(full,h)),prior:trail.pop(),trail};
+  });
+  continue;
+ }
+ if(scaled){
+  const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  report[symbol]=horizons.map(h=>{
+   // Choose the first whole multiple that can contain the required cases.
+   // Do not select history length using realised outcomes.
+   const width=recent.length*Math.ceil(historyFloor(h,recent.length).floor/recent.length);
+   const v=fixedHistory(full,symbol,h,width,run,5280);
+   for(const g of [v.fixed,v.common,v.extended,v.restored])delete g.credit;
+   return v;
   });
   continue;
  }
@@ -336,6 +352,7 @@ if(outlook){
  p.trail=terms[i].slice(0,-1);
 }`);
 }
+else if(scaled)console.log('export const widthStudy='+JSON.stringify({cnn:{matched:pastCnn.matched,conflicts:pastCnn.conflicts,pairs:pastCnn.pairs.size},NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(fixed)console.log('export const fixedStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(process.argv[4]==='--weights')console.log('export const weightStudy='+JSON.stringify({asOf:study.asOf,from:study.from,NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');

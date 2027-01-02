@@ -27,6 +27,11 @@ export function fixedHistory(full,symbol,h,width,replay,span=5760){
    g.joint.all+=joint.all;
    const used=new Set([index,...v.inputs.map(x=>x.id)]);
    for(const x of v.inputs)if(x.id==="cdx_ig"||x.id==="cdx_hy")g.credit.push({id:x.id,origin:date,date:x.date,previousDate:x.previousDate,comparable:x.comparable,minimum:v.minimum});
+   const early=v.inputs.find(x=>x.id==='cnn_fear_greed'&&x.source.startsWith('CNN 정수 재게시'));
+   if(early){
+    if(!early.estimated||early.date>=date||early.published!==date||early.date>'2020-09-18')throw Error('CNN 과거판 시점 확인');
+    g.earlyCnn={n:(g.earlyCnn?.n??0)+1,date,observed:early.date,previous:early.previousDate,comparable:early.comparable,minimum:v.minimum};
+   }
    for(const id of used)g.direct[id]=(g.direct[id]??0)+1;
    for(const x of v.held)if(x.date&&!used.has(x.id))g.ref[x.id]=(g.ref[x.id]??0)+1;
    if(v.inputs.some(x=>x.comparable<v.cases)){

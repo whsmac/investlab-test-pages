@@ -111,8 +111,14 @@ function windowStamp(r){
  if(r.model!==models.consensus||!Array.isArray(r.caseWindows)||!r.caseWindows.length)return {};
  return {windowCheck:pathCheck([r.symbol,r.date,r.horizon,r.queryStart,r.caseWindows])};
 }
+// Anchor the first post-close observation, independent of later revisions.
+function maturityCheck(r,v){
+ return pathCheck([receiptId(r),v.date,v.close,v.checked]);
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
+ if(receipt?.maturityCheck!==undefined&&receipt.maturityCheck!==maturityCheck(r,receipt))
+  differences.push({label:'최초 만기일·종가·확인 시각 불일치'});
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
   const current=pathCheck(r.values);
   if(r.pathCheck!==undefined&&r.pathCheck!==current)
@@ -597,6 +603,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    if(old.evidenceCheck!==undefined)results[id].evidenceCheck=old.evidenceCheck;
    if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
    if(old.issuePrices)results[id].issuePrices=old.issuePrices;
+   results[id].maturityCheck=maturityCheck(r,results[id]);
    changed=true;
   }
   if(!results[id]&&last?.i===r.horizon&&closedBy(last.date,now.toISOString())){
@@ -604,6 +611,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
    results[id]={...windowStamp(r),...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id].maturityCheck=maturityCheck(r,results[id]);
    changed=true;
   }
   const frozen=results[id];
@@ -637,15 +645,16 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const current=interim&&interimErrors(r,points);
   const changedInterim=current&&Object.keys(current).some(k=>Object.hasOwn(interim,k)&&current[k]!==interim[k])?current:null;
   const observedChanged=interim?.observedCheck!==undefined&&!!current&&current.observedCheck!==interim.observedCheck;
-  list.push({record:r,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  list.push({record:r,maturityCheck:frozen.maturityCheck,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));
  return list;
 }
 
-export function validReceipt({record:r,date,close,checked}){
- return validIssue(r)&&!receiptDifferences(r,null,new Map()).length&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
+export function validReceipt(receipt){
+ const {record:r,date,close,checked}=receipt;
+ return validIssue(r)&&(receipt.maturityCheck===undefined||receipt.maturityCheck===maturityCheck(r,receipt))&&!receiptDifferences(r,null,new Map()).length&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
   closedBy(date,checked);
 }
 
@@ -654,8 +663,9 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
  const groups=new Map(),seen=new Set();
  const through=new Map(),samples=new Map();
  const ordered=list.slice().sort((a,b)=>a.record.created.localeCompare(b.record.created));
- for(const {record:r,date,close,status,checked,low} of ordered){
-  if(!validReceipt({record:r,date,close,checked}))continue;
+ for(const receipt of ordered){
+  if(!validReceipt(receipt))continue;
+  const {record:r,date,close,status,checked,low}=receipt;
   const key=JSON.stringify([r.symbol,r.model,r.horizon]);
   const issue=key+r.date;
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;

@@ -1,3 +1,4 @@
+import {widthStudy} from '../analysis/history-width.mjs';
 import {caseStudy} from '../analysis/case-reuse.mjs';
 import {balancedRanks,matchedLeaders} from './matched-leaders.mjs';
 import {cpiEditions} from '../analysis/cpi-editions.mjs';
@@ -825,11 +826,34 @@ function showWeights(host,symbol,h){
  }
 }
 
+function showWidth(panel,symbol,h,baseWidth){
+ const w=widthStudy[symbol]?.find(v=>v.h===h&&v.through===study.asOf);
+ if(!w)return;
+ const g=w.fixed,cnn=widthStudy.cnn;
+ const box=fold(panel,'보관 이력 '+w.width+'거래일 · v3 산출 '+g.n+'/'+w.scheduled+'건');
+ el(box,'small',w.from+' ~ '+w.through+' · 1.5 저장본 '+baseWidth+'거래일의 '+(w.width/baseWidth)+'배 · 최소 사례 수를 담을 수 있는 첫 정수 배수로 고정 · 사후 모의');
+ el(box,'p','방향 적중 '+g.hits+'/'+g.n+'건 · 항상 상승 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% · 종가 유지 '+g.hold+'%');
+ el(box,'small','사례 수 부족 '+w.caseShort+'건 · 비교 지표 또는 독립 지표군 부족 '+w.inputShort+'건 · 전체 이력으로 추가 산출 '+w.restored.n+'건 · 남은 보류 '+w.unresolved+'건');
+ if(w.common.n)el(box,'p','같은 만기 '+w.common.n+'건의 오차율 · 고정 길이 '+w.common.error+'% / 전체 이력 '+w.extended.error+'%');
+ const roles=fold(box,'고정 길이에서 누적 직접 입력 '+Object.keys(g.direct).length+'/47종');
+ el(roles,'small','각 전망의 기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 해당 시점 관측 쌍 부족 · 다른 모의 및 실제 발행과 합산 제외');
+ if(g.earlyCnn){
+  const c=g.earlyCnn;
+  el(roles,'small','CNN 주식 심리 과거 정수판 · 재게시 일치 '+cnn.matched+'일 · 충돌 제외 '+cnn.conflicts+'일 · 전 거래일 방향 추정 '+cnn.pairs+'쌍');
+  el(roles,'small','과거판 직접 사용 '+c.n+'건 · 최근 '+c.date+' 기준 · '+c.previous+' → '+c.observed+' · 비교 '+c.comparable+'건 / 최소 '+c.minimum+'건 · 2021년 이후 판본과 분리');
+ }
+ for(const {id,label} of trackerDefinitions){
+  const direct=g.direct[id]??0,ref=g.ref[id]??0;
+  el(roles,'p',label+' · 직접 입력 '+direct+'건 · 참고 '+ref+'건 · 보류 '+(g.n-direct-ref)+'건');
+ }
+}
+
 function showHistoryDepth(host,symbol,h,count){
  const p=fixedStudy[symbol]?.find(v=>v.h===h);
  if(!p||p.through!==study.asOf)return;
  const {floor,capacity,short,required}=historyFloor(h,count);
  const panel=fold(host,periodLabel(h)+' · v3 비교 이력과 장기 복원');
+ showWidth(panel,symbol,h,p.width);
  el(panel,'strong','현재 종가 '+count+'거래일 · 이론상 최소 '+floor+'거래일'+(short?' · '+short+'거래일 부족':''));
  el(panel,'small','최근 비교 구간과 과거 각 사례의 이후 경로까지 겹치지 않게 배치하면 최대 '+capacity+'건 · 최소 '+required+'건 필요 · 유사도와 출처 일치 여부에 따라 추가 이력 필요');
  el(panel,'small',p.from+' ~ '+p.through+' · 1.5 저장 종가 및 보관 자료의 사후 모의 추정 · 각 기준일에 최근 '+p.width+'거래일만 사용한 결과와 장기 이력을 대조 · 실제 발행과 분리');
