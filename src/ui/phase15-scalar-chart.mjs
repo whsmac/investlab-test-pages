@@ -34,7 +34,7 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const indexed=item.kind==='price'&&!view.fxSourceTransition;
  const points=indexed?priceIndex(view.points):view.points;
  if(points.length<2){return el('p','muted',points.length?'관측점 1개 · 추세 미확정':'그래프를 표시할 관측값 없음');}
- const ns='http://www.w3.org/2000/svg',W=400,H=170,L=65,R=12,T=15,B=28;
+ const ns='http://www.w3.org/2000/svg',W=400,H=180,L=80,R=16,T=18,B=32;
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
  const chartUnit=indexed?'시작값=100':item.unit+(view.fxSourceTransition?' · 원천 전환/정의 미확인 (지수화 보류)':'');
  svg.setAttribute('aria-label',item.label+' '+chartUnit+' · '+displayDate(item,points[0].date)+' ~ '+displayDate(item,points.at(-1).date));
@@ -154,6 +154,7 @@ export function hostedChartView(chart){
  const fail=el('small','muted','원출처 그래프 로드 실패 · 원문에서 확인');fail.hidden=true;
  img.onerror=()=>{img.hidden=true;fail.hidden=false;};
  a.append(img,fail);wrap.append(a);
- wrap.append(el('small','muted',chart.start+' ~ '+chart.end+(chart.count?' · '+chart.count+'개 관측':'')+' · 원출처 그래프'));
+ const meta=el('small','muted',chart.start+' ~ '+chart.end+(chart.count?' · '+chart.count+'개 관측':'')+' · 원출처 그래프 · ');
+ const full=el('a','','원본 확대');full.href=chart.image;full.target='_blank';full.rel='noopener noreferrer';meta.append(full);wrap.append(meta);
  return wrap;
 }
