@@ -131,7 +131,8 @@ export function render(root,market){
  el(root,'h2','알림 조건·판정 근거');
  el(root,'small','제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 게시 종가를 확인합니다. 외부 발송 없음');
  const list=el(root,'div'),form=el(root,'form');
- const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
+ const usesModel=k=>k==='forecast'||k==='maturity';
+ const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',regime:'국면 전환 · 20거래일 평균선 돌파·이탈',forecast:'사전 전망 · 예상 변동폭 이상',maturity:'최근 만기 · 절대 오차율 이상',release:'주요 발표 · CPI·PPI·PCE·FOMC',event:'선택한 뉴스 기준일의 단어',...creditKinds});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
  const candidate=select(form,'사전 전망 모델',Object.fromEntries(candidates.map(id=>[models[id],models[id]])));
  const term=select(form,'전망 기간',Object.fromEntries(horizons.map(h=>[h,periodLabel(h)])));
@@ -139,10 +140,10 @@ export function render(root,market){
  const unitLabel=threshold.parentElement.firstChild;
  kind.onchange=()=>{
   const credit=Object.hasOwn(creditKinds,kind.value);
-  for(const field of [candidate,term])field.parentElement.hidden=field.disabled=kind.value!=='forecast';
+  for(const field of [candidate,term])field.parentElement.hidden=field.disabled=!usesModel(kind.value);
   symbol.disabled=credit||kind.value==='event';
   threshold.disabled=['event','release'].includes(kind.value);word.disabled=kind.value!=='event';
-  unitLabel.textContent=credit?'스프레드 기준(bp 이상) ':kind.value==='regime'?'돌파·이탈 당일 평균선 이격률(%) ':kind.value==='forecast'?'예상 등락률 절댓값(%) ':'변동폭(%) ';
+  unitLabel.textContent=kind.value==='maturity'?'절대 오차율(%) ':credit?'스프레드 기준(bp 이상) ':kind.value==='regime'?'돌파·이탈 당일 평균선 이격률(%) ':kind.value==='forecast'?'예상 등락률 절댓값(%) ':'변동폭(%) ';
   threshold.value='';
  };
  kind.onchange();el(form,'button','조건 추가');
@@ -160,17 +161,17 @@ export function render(root,market){
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
   conditions.forEach((condition,i)=>{
    const row=el(list,'article'),{hit,reason}=decide(condition,market,items,new Date(),issues);
-   const name=condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(condition.kind==='forecast'?condition.model+' '+periodLabel(condition.horizon)+' 예상 변동 ':condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
+   const name=condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
    const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
    el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
    if(hit&&condition.kind!=='event'){
-    const action=el(row,'a',condition.kind==='forecast'?'발행 근거 확인 →':'시장 경로 확인 →');
-    action.href=condition.kind==='forecast'?'#12':'market-forecast.html';
+    const action=el(row,'a',usesModel(condition.kind)?'발행 근거 확인 →':'시장 경로 확인 →');
+    action.href=usesModel(condition.kind)?'#12':'market-forecast.html';
     action.onclick=()=>{
      sessionStorage.setItem('phase25.index',condition.symbol);
-     if(condition.kind==='forecast'){
+     if(usesModel(condition.kind)){
       const id=candidates.find(id=>models[id]===condition.model);
       if(id)sessionStorage.setItem('phase25.candidate',id);
       sessionStorage.setItem('phase25.horizon',condition.horizon);
@@ -190,7 +191,7 @@ export function render(root,market){
    el(row,'button',condition.paused?'재개':'일시정지').onclick=()=>{condition.paused=!condition.paused;save();};
    el(row,'button','수정').onclick=()=>{
     editing=condition;kind.value=condition.kind;kind.onchange();symbol.value=condition.symbol;
-    if(condition.kind==='forecast'){
+    if(usesModel(condition.kind)){
      if(![...candidate.options].some(o=>o.value===condition.model))candidate.add(new Option(condition.model,condition.model));
      candidate.value=condition.model;term.value=condition.horizon;
     }
@@ -206,7 +207,7 @@ export function render(root,market){
   e.preventDefault();
   if(kind.value==='event'&&(!word.value.trim()||!day.value))return;
   const next={kind:kind.value,symbol:symbol.value,word:word.disabled?'':word.value.trim(),date:day.value,threshold:+threshold.value};
-  if(kind.value==='forecast')Object.assign(next,{model:candidate.value,horizon:+term.value});
+  if(usesModel(kind.value))Object.assign(next,{model:candidate.value,horizon:+term.value});
   if(editing)Object.assign(editing,next);else conditions.push(next);
   resetEdit();save();
  };refresh();

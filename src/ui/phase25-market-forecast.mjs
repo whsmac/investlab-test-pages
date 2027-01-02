@@ -267,7 +267,9 @@ function show(rows,items,inputIssues,expired=false) {
   display();
   try {
     const now=new Date();
-    if(!expired&&projections.map(f=>record(ticker.value,rows,now,f,inputIssues)).includes('recalculated')){
+    const saves=expired?[]:projections.map(f=>record(ticker.value,rows,now,f,inputIssues));
+    if(saves.includes('expired'))$('#method').textContent+=' 다음 거래일 사전 발행 기한 경과 또는 달력 미확인 · 신규 발행 제외';
+    if(saves.includes('recalculated')){
       $('#method').textContent+=' 같은 기준일의 최초 저장 전망과 재계산값이 다릅니다. 12 성과 검증에는 최초 저장 전망을 사용합니다.';
     }
   } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
@@ -344,7 +346,7 @@ function marketAlerts(market){
   const news=conditions.some(c=>c.kind==='event')?briefingItems():[];
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
   const hits=conditions.filter(c=>decide(c,market,news,new Date(),issues).hit);
-  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',regime:'국면 전환',event:'중요 이벤트',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
+  if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · '+[...new Set(hits.map(c=>({forecast:'사전 전망',maturity:'만기 오차',regime:'국면 전환',event:'중요 이벤트',release:'주요 발표',drop:'지수 하락',turn:'방향 전환'})[c.kind]??'신용'))].join(' · ')+' · 14 확인 →';
  }catch{console.warn('시장 알림 조건 확인 불가');}
 }
 async function refresh(){

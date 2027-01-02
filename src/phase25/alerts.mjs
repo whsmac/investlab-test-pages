@@ -1,3 +1,4 @@
+import {evaluate} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -25,6 +26,16 @@ export function decide(condition,market,items,now=new Date(),issues=[]){
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
+ if(kind==='maturity'){
+  const {model,horizon}=condition;
+  const end=rows?.at(-1),base=rows?.at(-1-horizon);
+  if(!base||!horizons.includes(horizon)||!Number.isFinite(threshold)||threshold<=0||
+     end.date>now.toISOString().slice(0,10))return {hit:false,reason:'만기 종가 또는 오차 기준 확인 필요'};
+  const r=issues.find(v=>v.symbol===symbol&&v.model===model&&v.horizon===horizon&&v.date===base.date);
+  const last=r&&evaluate(r,rows).at(-1);
+  if(last?.i!==horizon||last.date!==end.date)return {hit:false,reason:end.date+' 만기의 사전 발행과 연속 종가 확인 대기'};
+  return {hit:Math.abs(last.error)>=threshold,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'};
+ }
  if(kind==='release'){
   const day=releaseSessions(rows??[],1,reportingCalendar)[0];
   const events=day?.events.filter(e=>['cpi_headline','ppi_headline','pce_headline','fed_target_range'].includes(e.ids[0]))??[];

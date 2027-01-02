@@ -7,7 +7,7 @@ export const similarity=distance=>100/(1+distance/10);
 
 // Market prices only. Align each endpoint strictly before the index close.
 // No backfilling missing values from later observations.
-export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti','gold'],combined:['us10y','gold','nasdaq100','sp500'],brother:['us10y','gold','wti','usdkrw','nasdaq100','sp500']};
+export const factors={indicator:['us10y','gold','wti'],macro:['us10y','wti','gold','usdkrw'],combined:['us10y','gold','nasdaq100','sp500'],brother:['us10y','gold','wti','usdkrw','nasdaq100','sp500']};
 export function factorVector(items,id){
  if(!factors[id])return;
  const series=factors[id].map(key=>{

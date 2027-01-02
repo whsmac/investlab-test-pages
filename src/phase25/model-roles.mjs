@@ -5,7 +5,7 @@ import {trackerDefinitions} from './tracker-model.mjs';
 export const gaps={
  vix:'Cboe 일별 종가 개인 보관 · 최초 게시 시각과 정정 전 판본 미확인 · 전망 가중 제외',
  hy_spread:'ICE BofA OAS · 일별 보고값 개인 보관 · 최초 발표 시각과 정정 전 판본 미확인',
- btc_etf:'Farside · 미국 현물 ETF 전체의 일별 순유입과 집계 완료일 필요',
+ btc_etf:'Farside·Bitbo 재게시 743일 일치 · 12월 29일 집계 차이 및 최초 게시 시각 미확인',
  nasdaq100_growth_margin:'나스닥100 동일 전망연도·동일 구성의 성장률과 순이익률 필요',
  sox_forward_pe:'SOX 선행 배수 원문과 산출 기준 필요 · 대략값 제외'
 };
@@ -25,7 +25,7 @@ export function modelRoles(symbol,id,result){
   if(replay&&id==='risk'&&result?.actual?.at(-1)?.date===replay.asOf){
    const sample=replay.results[symbol]?.periods[result.estimates.length];
    if(sample&&sample.cases===result.matches)return {id:key,label,role:'참고',
-    reason:replay.asOf+' · '+(key==='vix'?'Cboe 보고 종가(datasets/finance-vix)':'ICE BofA OAS 보고값(FRED 재게시)')+' · 과거 '+sample.cases+'건 중 '+sample.linked+'건 연결 · 구간 양 끝 직전 거래일 기준 해당 지표 방향 일치 '+sample.matched+'건 · 전망 가중 제외'};
+    reason:replay.asOf+' · '+(key==='btc_etf'?'미국 현물 ETF 일별 순유입 보고값(Farside·Bitbo 재게시)':key==='vix'?'Cboe 보고 종가(datasets/finance-vix)':'ICE BofA OAS 보고값(FRED 재게시)')+' · 과거 '+sample.cases+'건 중 '+sample.linked+'건 연결 · 구간 양 끝 직전 거래일 기준 해당 지표 방향 일치 '+sample.matched+'건 · 전망 가중 제외'};
   }
   if(key==='sp500_growth_margin')return {id:key,label,role:'참고',reason:'FactSet 2026-12-18 · CY2027 매출 성장률 9.9%, 순이익률 16.4% 추정 · 과거 동일 기준 발표판 부족'};
   const reason=gaps[key]||excluded.get(key);

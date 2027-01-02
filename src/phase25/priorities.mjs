@@ -1,3 +1,4 @@
+import {longHistory} from '../analysis/long-history.mjs';
 import {minimumComparisons} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
@@ -34,6 +35,18 @@ export function priorities(host,market,symbol){
   }
   el(matched,'small','오차 차이가 음수일 때 종가 유지보다 정확합니다.'+(common.n<5?' 표본이 5건 미만이어서 우열 판단을 보류합니다.':''));
  }
+ const extended=longHistory[symbol];
+ const extra=extended.periods[market.horizon];
+ if(day>=extended.asOf&&extra?.n&&extra.scores.every((v,i)=>v.id===candidates[i])){
+  const section=panel(box,'extended','장기 이력 대조 · '+periodLabel(extra.h)+' · 공통 '+extra.n+'건');
+  el(section,'small',extended.from+' ~ '+extended.asOf+' · 2010년부터의 보고 종가와 1.5 저장본 사용 · 기간별 비중복 사후 모의 · 순위 및 실제 발행 성과에서 제외');
+  el(section,'p','항상 상승 예상 시 '+extra.up+'/'+extra.n+' 적중 · 종가 유지 평균 절대 오차율 '+fmt(extra.hold)+'%');
+  for(const r of extra.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+extra.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+  if(extra.scores.every(v=>v.hits===extra.up))el(section,'small','세 모델 모두 항상 상승을 예상한 경우와 적중 건수가 같습니다. 방향 예측 우위는 확인되지 않았습니다.');
+  const link=el(section,'a',symbol+' 과거 종가 재게시 자료 ↗');
+  link.href=symbol==='NDX'?'https://github.com/Yizhan-Oliver-Shu/jump-models/blob/d0fa00ce10126791695a259a45c5ddd41fbced80/examples/nasdaq/data/NDX.csv':'https://github.com/akacmazz/sp500-forecasting-audit/blob/004cc567d2668d3d01c6fd1a866c3339c4c57a96/data/gspc.csv';
+  link.target='_blank';link.rel='noopener noreferrer';
+ }
  const method=panel(box,'method','제안 배점과 사후 정보 차단 기준');
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');
  el(method,'p','720거래일을 기간별로 겹치지 않게 평가합니다. 기준일 이후 입력과 현재 비교 구간에 걸치는 사례를 제외합니다. 과거 저장본의 정정 전 판본이나 정확한 게시 시각까지 보장하지는 않습니다. 보류된 구간은 적중률과 평균 절대백분율오차에서 제외합니다.');
@@ -50,6 +63,7 @@ export function priorities(host,market,symbol){
    const evidence=inputEvidence(symbol,result,market.items);
    el(roles,'small',day+' 기준 · 1.5 저장 자료 · 보고 종가 기반 추정 · 세부 출처는 11에서 확인');
    if(['macro','combined','indicator','brother'].includes(id))el(roles,'small','47개 외 보조 입력 · 금 가격 변화율 · Yahoo Finance 보고'+(result.estimates.length?'':' · 전망 보류'));
+   if(id==='macro')el(roles,'small','원달러는 연준 H.10 보고값만 사용 · 최초 공표 시각 미확인');
    if(id==='brother')el(roles,'small','원달러는 연준 H.10 보고값만 사용 · 관측일 기준이며 최초 공표 시각 미확인 · 지수 간 상대 방향은 한 번만 반영');
    if(id==='consensus')el(roles,'small','비중복 사례 '+result.matches+'건 · 지표당 최소 '+minimumComparisons(result.matches)+'건 · 독립 비교 축 2개 이상 필요');
    for(const role of ['직접 입력','참고','보류']){

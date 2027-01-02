@@ -10,7 +10,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,maturitySummary,maturityDay,settleIssues,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -28,6 +28,16 @@ export function render(root,market){
   const list=settleIssues(localStorage,all,market.indices);
   el(receipts,'small','이 기기에 보관 · Yahoo Finance 보고 종가 · 위 성과표는 현재 게시값으로 재대조 · 사후 모의 제외');
   if(!list.length)el(receipts,'p','사전에 저장한 전망의 만기 종가 대기');
+  const summaries=maturitySummary(list);
+  if(summaries.length){
+   const summary=fold(receipts,'최초 만기 종가 기준 · 모델별 성과');
+   for(const g of summaries){
+    const line=el(summary,'article');
+    el(line,'strong',g.symbol+' · '+g.model+' · '+periodLabel(g.horizon));
+    el(line,'p','방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'% · 종가 유지 '+fmt(g.hold)+'%');
+    if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
+   }
+  }
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);

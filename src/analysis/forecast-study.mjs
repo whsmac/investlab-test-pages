@@ -545,18 +545,18 @@ export const study={
   },
   {
    "id": "macro",
-   "score": 27.544,
+   "score": 27.119,
    "stats": {
     "NDX": [
      {
       "h": 20,
-      "n": 3,
-      "up": 2,
-      "hits": 2,
-      "error": 4.282,
-      "hold": 3.689,
+      "n": 2,
+      "up": 1,
+      "hits": 1,
+      "error": 5.892,
+      "hold": 4.453,
       "ready": true,
-      "points": 45.804
+      "points": 35.894
      },
      {
       "h": 60,
@@ -592,13 +592,13 @@ export const study={
     "SPX": [
      {
       "h": 20,
-      "n": 2,
-      "up": 0,
-      "hits": 0,
-      "error": 3.973,
-      "hold": 2.543,
+      "n": 3,
+      "up": 1,
+      "hits": 1,
+      "error": 3.155,
+      "hold": 1.858,
       "ready": true,
-      "points": 28.459
+      "points": 34.965
      },
      {
       "h": 60,

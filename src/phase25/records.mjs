@@ -63,6 +63,10 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
   if(original.values.length!==values.length||values.some((v,i)=>v!==original.values[i]))return 'recalculated';
   return;
  }
+ if(horizons.includes(horizon)){
+  const next=nextIndexSession(base.date);
+  if(!next||now.toISOString()>=next+'T17:00:00.000Z')return 'expired';
+ }
  // Freeze only the public display value, never the history or account rows.
  const evidence=result.coverage?.used.map(input=>{
   const {id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly}=input;
@@ -196,4 +200,26 @@ export function settleIssues(store,records,indices,now=new Date()){
  }
  if(changed)store.setItem(key,JSON.stringify(results));
  return list;
+}
+
+// One observation per dated issue, using the first recorded maturity only.
+export function maturitySummary(list){
+ const groups=new Map(),seen=new Set();
+ for(const {record:r,date,close,status,checked} of list){
+  if(!validIssue(r)||!price(close)||lateIssue(r)||date!==maturityDay(r)||
+     !Number.isFinite(Date.parse(checked))||checked.slice(0,10)<date)continue;
+  const key=JSON.stringify([r.symbol,r.model,r.horizon]);
+  const issue=key+r.date;
+  if(seen.has(issue))continue;
+  seen.add(issue);
+  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,error:0,hold:0,changes:0};
+  const base=r.values[0],predicted=r.values.at(-1);
+  g.n++;
+  g.hits+=Number(Math.sign(predicted-base)===Math.sign(close-base));
+  g.error+=100*Math.abs(predicted/close-1);
+  g.hold+=100*Math.abs(base/close-1);
+  g.changes+=Number(status!=='일치');
+  groups.set(key,g);
+ }
+ return [...groups.values()].map(g=>({...g,error:g.error/g.n,hold:g.hold/g.n}));
 }

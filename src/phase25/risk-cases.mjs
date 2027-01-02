@@ -121,5 +121,69 @@ export const riskCases={
     }
    }
   }
+ },
+ "btc_etf": {
+  "asOf": "2026-12-29",
+  "from": "2024-01-11",
+  "through": "2026-12-28",
+  "count": 743,
+  "excluded": 0,
+  "results": {
+   "NDX": {
+    "linked": 743,
+    "total": 1254,
+    "periods": {
+     "20": {
+      "cases": 24,
+      "linked": 13,
+      "matched": 8
+     },
+     "60": {
+      "cases": 11,
+      "linked": 6,
+      "matched": 3
+     },
+     "120": {
+      "cases": 6,
+      "linked": 3,
+      "matched": 1
+     },
+     "240": {
+      "cases": 3,
+      "linked": 1,
+      "matched": 0
+     }
+    }
+   },
+   "SPX": {
+    "linked": 743,
+    "total": 1254,
+    "periods": {
+     "20": {
+      "cases": 23,
+      "linked": 14,
+      "matched": 7
+     },
+     "60": {
+      "cases": 12,
+      "linked": 7,
+      "matched": 3
+     },
+     "120": {
+      "cases": 6,
+      "linked": 3,
+      "matched": 1
+     },
+     "240": {
+      "cases": 3,
+      "linked": 1,
+      "matched": 1
+     }
+    }
+   }
+  },
+  "conflicts": [
+   "2026-12-29"
+  ]
  }
 };

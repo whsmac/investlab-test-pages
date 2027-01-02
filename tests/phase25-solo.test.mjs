@@ -75,3 +75,29 @@ test('relative leadership needs aligned sessions and FX cannot switch provider',
  items.get('usdkrw').rows[1].source='KRW=X';
  assert.ok(Number.isNaN(signal()));
 });
+
+import {maturitySummary,record as saveIssue} from '../src/phase25/records.mjs';
+import {flowPairs} from '../scripts/phase25-flow-pairs.mjs';
+test('flow comparison drops holidays, conflicts, one-sided and future dates',()=>{
+ const data='2024-01-15,0\n2024-01-16,-2\n2024-01-17,10\n2024-01-18,0\n2024-01-19,15';
+ const result=flowPairs(data,data.replace(',10',',20'),'2024-01-18');
+ assert.deepEqual([...result.quotes],[['2024-01-16',-2],['2024-01-18',0]]);
+ assert.deepEqual(result.conflicts,['2024-01-17']);
+ assert.throws(()=>flowPairs(data,data.replace(',10',','),'2024-01-18'));
+});
+test('first maturity summary keeps initial close, alarm requires complete live horizon',()=>{
+ const receipt={record,date:rows.at(-1).date,close:100,status:'게시값 변경',checked:'2026-06-01T00:00:00.000Z'};
+ const [g]=maturitySummary([receipt,receipt]);
+ assert.equal(g.n,1);assert.equal(g.changes,1);assert.equal(g.hold,0);assert.ok(Math.abs(g.error-10)<1e-8);
+ const check=series=>decide({symbol:'NDX',kind:'maturity',threshold:9,model:'A',horizon:20},
+  {indices:new Map([['NDX',series]])},[],new Date('2026-06-01'),[record]);
+ assert.ok(check(rows).hit);
+ assert.ok(!check(rows.slice(0,-1)).hit);
+ assert.ok(!check(rows.filter((_,i)=>i!==8)).hit);
+});
+test('do not create retrospective issues when reopening an expired forecast',t=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>assert.fail()}});
+ t.after(()=>original?Object.defineProperty(globalThis,'localStorage',original):delete globalThis.localStorage);
+ assert.equal(saveIssue('NDX',rows.slice(0,2),new Date(rows[2].date+'T17:00:00Z'),{actual:[rows[1]],model:'risk',estimates:rows.slice(2)}),'expired');
+});

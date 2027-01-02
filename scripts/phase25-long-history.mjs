@@ -1,0 +1,53 @@
+// Offline diagnostic. Extend only the pre-snapshot history, never the issued path.
+import {readFileSync} from 'node:fs';
+import {publishedSnapshot} from './phase25-tracker-audit.mjs';
+import {forecast,candidates} from '../src/analysis/phase25-market-forecast.mjs';
+import {commonSample} from './phase25-common-sample.mjs';
+import {validDay} from '../src/market/phase15-model.mjs';
+const {indices}=await publishedSnapshot(process.argv[2],new Date(),new Map());
+function read(name){
+ const rows=new Map();
+ let last='';
+ for(const line of readFileSync(process.argv[3]+'/'+name+'.csv','utf8').trim().split(/\r?\n/)){
+  const [d,v,...extra]=line.split(',');
+  if(!validDay(d)||d<=last||extra.length||!Number.isFinite(+v)||+v<=0)throw Error('일별 지수 자료 확인 '+d);
+  rows.set(d,+v); last=d;
+ }
+ return rows;
+}
+const earlier={NDX:read('ndx-full-before'),SPX:read('spx-before')};
+const check=read('ndx-before');
+const dates=[...read('vix-daily-reported').keys()].filter(d=>d>='2010-01-04'&&d<='2021-12-31');
+if(dates.length!==3021||Object.values(earlier).some(m=>m.size!==dates.length||dates.some(d=>!m.has(d))))throw Error('지수 거래일 불일치');
+// NASDAQ100 public archive corroborates the missing date and three disputed closes.
+const exceptions=read('ndx-crosscheck');
+for(const [day,close] of earlier.NDX){
+ const other=exceptions.get(day)??check.get(day);
+ if(!other||Math.abs(close-other)>.006)throw Error('NDX 대조 필요 '+day);
+}
+const study={};
+if(!candidates.every(id=>['risk','path','trend','wave'].includes(id)))throw Error('지수 외 입력은 별도 시점 검증 필요');
+for(const [symbol,recent] of indices){
+ const past=earlier[symbol];
+ if(recent[0].date!=='2021-12-30'||recent.slice(0,2).some(r=>Math.abs(past.get(r.date)-r.close)>.006)||
+    recent.some(r=>r.breakBefore))throw Error('1.5 연결 확인 필요');
+ const rows=[...past].filter(([date])=>date<recent[0].date).map(([date,close])=>({date,close})).concat(recent);
+ const start=rows.length-1-2880;
+ study[symbol]={from:rows[start].date,asOf:rows.at(-1).date,periods:{}};
+ for(const h of [120,240]){
+  const series=candidates.map(id=>({id,horizon:h,samples:[]}));
+  for(let i=start;i+h<rows.length;i+=h){
+   const history=rows.slice(0,i+1);
+   for(const {id,samples} of series){
+    const f=forecast(history,id,new Map(),true,h);
+    if(f.estimates.length!==h)continue;
+    if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date))throw Error('비교기간 중복');
+    samples.push({asOf:rows[i].date,date:rows[i+h].date,base:rows[i].close,actual:rows[i+h].close,predicted:f.estimates.at(-1).close});
+   }
+  }
+  const common=commonSample(series,candidates,h);
+  const up=series[0].samples.filter(s=>s.actual>s.base&&series.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length;
+  study[symbol].periods[h]={...common,up,slots:2880/h};
+ }
+}
+console.log('// Independent long-window diagnostic, excluded from ranking.\nexport const longHistory='+JSON.stringify(study,null,1)+';');
