@@ -79,6 +79,10 @@ export function historicalReaders(dir,items,earlier){
   const rows=id==='sox'?prepend(read('sox-1990'),recent,id):recent;
   readers.set(id,indexPairs(rows,name,hostedIndexReference(id,'3y').points));
  }
+ for(const id of ['pce_headline','pce_core','m2']){
+  const rows=readFileSync(dir+'/'+id+'-244.csv','utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));
+  readers.set(id,monthlyPairs(rows,{m2:'H.6 M2SL',pce_headline:'BEA PCEPI',pce_core:'BEA PCEPILFE'}[id]));
+ }
  for(const id of ['cpi_headline','cpi_core']){
   const rows=readFileSync(dir+'/'+id+'-243.csv','utf8').trimEnd().split(/\r?\n/).map(line=>line.split(','));
   readers.set(id,inflationPairs(rows,'BLS / FRED '+(id==='cpi_core'?'CPILFENS':'CPIAUCNS')));
@@ -221,6 +225,28 @@ export function inflationPairs(rows,source){
   if(i<1)return;
   const a=timeline[i-1],b=timeline[i];
   if(a.value===null||b.value===null||a.published.slice(0,7)!==b.date.slice(0,7)||
+     Date.parse(day)-Date.parse(b.date)>trackerAges['월간']*86400000)return;
+  return {date:b.date,previousDate:a.date,published:b.published,source,estimated:false,
+   fields:[b.value],signs:[Math.sign(b.value-a.value)]};
+ };
+}
+
+// Month-end series can be issued together after a delay. A missing or
+// disputed release invalidates both adjacent changes, even during a backlog.
+export function monthlyPairs(rows,source){
+ const timeline=[];
+ for(const [date,published,raw,...extra] of rows){
+  const next=new Date(Date.parse(date)+86400000);
+  if(extra.length||!validDay(date)||next.getUTCDate()!==1||!validDay(published)||published<=date||
+     timeline.at(-1)?.date>=date||timeline.at(-1)?.published>published||
+     raw==null||raw!==''&&(!raw.trim()||!Number.isFinite(+raw)))throw Error('월말 관측·발표 순서 확인');
+  timeline.push({date,published,value:raw===''?null:+raw});
+ }
+ return day=>{
+  const i=timeline.findLastIndex(r=>r.published<day);
+  if(i<1)return;
+  const a=timeline[i-1],b=timeline[i];
+  if(a.value===null||b.value===null||Date.parse(b.date)-Date.parse(a.date)>31*86400000||
      Date.parse(day)-Date.parse(b.date)>trackerAges['월간']*86400000)return;
   return {date:b.date,previousDate:a.date,published:b.published,source,estimated:false,
    fields:[b.value],signs:[Math.sign(b.value-a.value)]};

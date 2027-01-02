@@ -346,3 +346,24 @@ test('downside alert only fires on a mature, unexpected decline at or beyond thr
  assert.equal(group.downError,37.5);
  assert.equal(group.downHold,25);
 });
+
+import {monthlyPairs} from '../scripts/phase25-extended-consensus.mjs';
+test('monthly replay waits for publication, rejects stale and disputed months',()=>{
+ const read=monthlyPairs([['2025-10-31','2026-01-22','1'],['2025-11-30','2026-01-22','2'],
+  ['2025-12-31','2026-02-20',''],['2026-01-31','2026-03-13','3'],['2026-03-31','2026-04-30','5']],'BEA');
+ assert.equal(read('2026-01-22'),undefined);
+ assert.deepEqual(read('2026-01-23').signs,[1]);
+ for(const day of ['2026-02-05','2026-02-21','2026-03-14','2026-05-01'])assert.equal(read(day),undefined);
+ assert.throws(()=>monthlyPairs([['2026-02-20','2026-03-10','1']],'BEA'));
+});
+test('missed rally counts from base close, not forecast error',()=>{
+ const check=(close,issued)=>decide({kind:'missedRise',symbol:'NDX',model:'A',horizon:20,threshold:5},
+  {indices:new Map([['NDX',[...rows.slice(0,-1),{...rows.at(-1),close}]]])},[],new Date('2026-06-01'),[issued]);
+ const bearish={...record,values:[100,...Array(20).fill(95)]};
+ assert.ok(check(105,bearish).hit);
+ assert.ok(!check(104,bearish).hit);
+ assert.ok(!check(105,record).hit);
+ const [result]=maturitySummary([{record:bearish,close:105,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'}]);
+ assert.equal(result.predictedDown,1);
+ assert.equal(result.downHits,0);
+});

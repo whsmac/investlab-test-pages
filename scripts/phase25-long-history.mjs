@@ -97,6 +97,11 @@ for(const [symbol,recent] of indices){
   const allModels=[...comparison,v3];
   const declines=allModels.map(row=>({...row,samples:row.samples.filter(s=>s.actual<s.base)}));
   consensus.declines=commonSample(declines,[...candidates,'consensus'],h);
+  const sharedDates=new Set(matched.map(s=>s.asOf));
+  for(const score of validation.scores){
+   const issued=allModels.find(r=>r.id===score.id).samples.filter(s=>sharedDates.has(s.asOf));
+   score.predictedDown=issued.filter(s=>s.predicted<s.base).length;
+  }
   if(h===240){
    consensus.indexOnly={...commonSample(comparison,candidates,h),
     up:comparison[0].samples.filter(s=>s.actual>s.base&&comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length};

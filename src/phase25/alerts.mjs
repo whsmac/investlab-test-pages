@@ -26,7 +26,7 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
  }
  const rows=market?.indices.get(symbol);
- if(kind==='maturity'||kind==='missedDrop'){
+ if(['maturity','missedDrop','missedRise'].includes(kind)){
   const {model,horizon}=condition;
   const end=rows?.at(-1);
   if(!end||!horizons.includes(horizon)||!Number.isFinite(threshold)||threshold<=0||
@@ -39,13 +39,14 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   const first=settlements.find(v=>v.record===r&&v.date===end.date);
   const revision=first&&first.close!==end.close?
    ' · 게시값 변경 · 최초 '+first.close.toFixed(2)+' (오차 '+Math.abs(100*(last.predicted/first.close-1)).toFixed(3)+'%) · 현재 게시값 기준 판정':'';
-  if(kind==='missedDrop'){
-   const base=r.values[0],drop=100*(base-end.close)/base;
-   const missed=last.predicted>=base&&end.close<base;
-   return {hit:missed&&drop+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,
-    reason:r.date+' 기준 종가 '+base.toFixed(2)+' · 만기 추정 '+last.predicted.toFixed(2)+' · '+end.date+
-     ' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 실제 등락률 '+(-drop).toFixed(3)+'% · '+
-     (last.predicted<base?'하락 예상':end.close>=base?'실제 하락 없음':'상승·보합 예상 후 하락')+revision};
+  if(kind!=='maturity'){
+   const base=r.values[0],change=100*(end.close-base)/base;
+   const direction=kind==='missedRise'?1:-1;
+   const missed=(last.predicted-base)*direction<=0&&change*direction>0;
+   const predicted=last.predicted<base?'하락':last.predicted>base?'상승':'보합';
+   return {hit:missed&&Math.abs(change)+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,
+    reason:r.date+' 기준 종가 '+base.toFixed(2)+' · 만기 추정 '+last.predicted.toFixed(2)+' ('+predicted+') · '+end.date+
+     ' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 실제 등락률 '+change.toFixed(3)+'%'+revision};
   }
   return {hit:Math.abs(last.error)+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:r.date,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'+revision};
  }

@@ -67,6 +67,13 @@ export const longHistory={
        "published": "2026-12-28"
       },
       {
+       "id": "m2",
+       "comparable": 26,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
+      },
+      {
        "id": "us2y",
        "comparable": 30,
        "date": "2026-12-29",
@@ -137,6 +144,20 @@ export const longHistory={
        "comparable": 16,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -186,7 +207,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 87,
-        "error": 4.1133
+        "error": 4.1157
        }
       ]
      },
@@ -203,6 +224,9 @@ export const longHistory={
       "sox": 142,
       "nasdaq": 142,
       "dow": 142,
+      "pce_headline": 125,
+      "pce_core": 125,
+      "m2": 106,
       "cpi_headline": 62,
       "cpi_core": 62,
       "fed_target_range": 0,
@@ -231,6 +255,9 @@ export const longHistory={
       "sox": 262,
       "nasdaq": 113,
       "dow": 113,
+      "pce_headline": 178,
+      "pce_core": 178,
+      "m2": 162,
       "cpi_headline": 100,
       "cpi_core": 100,
       "fed_target_range": 0,
@@ -282,7 +309,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_assets",
@@ -311,6 +338,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 20,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -377,6 +411,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 20,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 20,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -389,22 +437,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 155,
-        "error": 3.9822
+        "error": 3.9822,
+        "predictedDown": 47
        },
        {
         "id": "path",
         "hits": 155,
-        "error": 4.054
+        "error": 4.054,
+        "predictedDown": 33
        },
        {
         "id": "trend",
         "hits": 163,
-        "error": 4.0045
+        "error": 4.0045,
+        "predictedDown": 33
        },
        {
         "id": "consensus",
-        "hits": 157,
-        "error": 3.9881
+        "hits": 156,
+        "error": 3.9843,
+        "predictedDown": 34
        }
       ]
      },
@@ -431,8 +483,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 10,
-        "error": 5.0299
+        "hits": 9,
+        "error": 5.0166
        }
       ]
      }
@@ -501,6 +553,13 @@ export const longHistory={
        "published": "2026-12-28"
       },
       {
+       "id": "m2",
+       "comparable": 25,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
+      },
+      {
        "id": "us2y",
        "comparable": 30,
        "date": "2026-12-29",
@@ -571,6 +630,20 @@ export const longHistory={
        "comparable": 16,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -620,7 +693,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 36,
-        "error": 6.519
+        "error": 6.4993
        }
       ]
      },
@@ -637,6 +710,9 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "pce_headline": 43,
+      "pce_core": 43,
+      "m2": 36,
       "cpi_headline": 21,
       "cpi_core": 21,
       "fed_target_range": 0,
@@ -665,6 +741,9 @@ export const longHistory={
       "sox": 88,
       "nasdaq": 33,
       "dow": 33,
+      "pce_headline": 58,
+      "pce_core": 58,
+      "m2": 54,
       "cpi_headline": 40,
       "cpi_core": 40,
       "fed_target_range": 0,
@@ -716,7 +795,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_assets",
@@ -745,6 +824,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -811,6 +897,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -823,22 +923,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 65,
-        "error": 6.5322
+        "error": 6.5322,
+        "predictedDown": 1
        },
        {
         "id": "path",
         "hits": 63,
-        "error": 6.6045
+        "error": 6.6045,
+        "predictedDown": 3
        },
        {
         "id": "trend",
         "hits": 66,
-        "error": 6.5939
+        "error": 6.5939,
+        "predictedDown": 2
        },
        {
         "id": "consensus",
         "hits": 63,
-        "error": 6.5549
+        "error": 6.5575,
+        "predictedDown": 3
        }
       ]
      },
@@ -866,7 +970,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.8046
+        "error": 10.7876
        }
       ]
      }
@@ -927,6 +1031,13 @@ export const longHistory={
        "date": "2026-12-23",
        "previousDate": "2026-12-16",
        "published": "2026-12-28"
+      },
+      {
+       "id": "m2",
+       "comparable": 19,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
       },
       {
        "id": "us2y",
@@ -993,6 +1104,20 @@ export const longHistory={
        "comparable": 23,
        "date": "2026-12-29",
        "previousDate": "2026-12-28"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 21,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 21,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -1056,7 +1181,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 14,
-        "error": 9.9315
+        "error": 9.8804
        }
       ]
      },
@@ -1073,6 +1198,9 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "pce_headline": 15,
+      "pce_core": 15,
+      "m2": 13,
       "cpi_headline": 6,
       "cpi_core": 6,
       "fed_target_range": 0,
@@ -1101,6 +1229,9 @@ export const longHistory={
       "sox": 44,
       "nasdaq": 13,
       "dow": 13,
+      "pce_headline": 26,
+      "pce_core": 26,
+      "m2": 27,
       "cpi_headline": 16,
       "cpi_core": 16,
       "fed_target_range": 0,
@@ -1152,7 +1283,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_assets",
@@ -1181,6 +1312,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 18,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -1247,6 +1385,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -1259,22 +1411,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 31,
-        "error": 9.6954
+        "error": 9.6954,
+        "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 30,
-        "error": 9.5161
+        "error": 9.5161,
+        "predictedDown": 1
        },
        {
         "id": "trend",
         "hits": 31,
-        "error": 9.5217
+        "error": 9.5217,
+        "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 30,
-        "error": 9.8512
+        "error": 9.853,
+        "predictedDown": 1
        }
       ]
      },
@@ -1302,7 +1458,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 13.9299
+        "error": 13.9183
        }
       ]
      }
@@ -1363,6 +1519,13 @@ export const longHistory={
        "date": "2026-12-23",
        "previousDate": "2026-12-16",
        "published": "2026-12-28"
+      },
+      {
+       "id": "m2",
+       "comparable": 11,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
       },
       {
        "id": "us2y",
@@ -1429,6 +1592,20 @@ export const longHistory={
        "comparable": 12,
        "date": "2026-12-29",
        "previousDate": "2026-12-28"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 10,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 10,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -1492,7 +1669,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 2,
-        "error": 4.6351
+        "error": 4.6733
        }
       ]
      },
@@ -1509,6 +1686,9 @@ export const longHistory={
       "sox": 2,
       "nasdaq": 2,
       "dow": 2,
+      "pce_headline": 1,
+      "pce_core": 1,
+      "m2": 1,
       "cpi_headline": 0,
       "cpi_core": 0,
       "fed_target_range": 0,
@@ -1537,6 +1717,9 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 3,
       "dow": 3,
+      "pce_headline": 12,
+      "pce_core": 12,
+      "m2": 11,
       "cpi_headline": 11,
       "cpi_core": 11,
       "fed_target_range": 0,
@@ -1595,7 +1778,7 @@ export const longHistory={
       ],
       "cases": 26,
       "minimum": 13,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_assets",
@@ -1624,6 +1807,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 17,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -1684,6 +1874,20 @@ export const longHistory={
         "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 16,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 16,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -1696,22 +1900,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 22,
-        "error": 14.324
+        "error": 14.324,
+        "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 22,
-        "error": 16.1369
+        "error": 16.1369,
+        "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 22,
-        "error": 15.6548
+        "error": 15.6548,
+        "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 22,
-        "error": 15.1913
+        "error": 15.396,
+        "predictedDown": 0
        }
       ]
      },
@@ -1739,7 +1947,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 48.3675
+        "error": 48.2052
        }
       ]
      },
@@ -1775,7 +1983,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 14.5112
+       "error": 14.5114
       },
       {
        "from": "2001-09-18",
@@ -1785,7 +1993,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.3388
+       "error": 13.3507
       },
       {
        "from": "2001-12-12",
@@ -1795,7 +2003,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 13.5335
+       "error": 13.8907
       }
      ]
     }
@@ -1861,6 +2069,13 @@ export const longHistory={
        "date": "2026-12-23",
        "previousDate": "2026-12-16",
        "published": "2026-12-28"
+      },
+      {
+       "id": "m2",
+       "comparable": 24,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
       },
       {
        "id": "us2y",
@@ -1933,6 +2148,20 @@ export const longHistory={
        "comparable": 15,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 29,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 29,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -1988,8 +2217,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 83,
-        "error": 3.036
+        "hits": 82,
+        "error": 3.0396
        }
       ]
      },
@@ -2006,6 +2235,9 @@ export const longHistory={
       "sox": 143,
       "nasdaq": 143,
       "dow": 143,
+      "pce_headline": 126,
+      "pce_core": 126,
+      "m2": 107,
       "cpi_headline": 55,
       "cpi_core": 55,
       "fed_target_range": 0,
@@ -2034,6 +2266,9 @@ export const longHistory={
       "sox": 259,
       "nasdaq": 70,
       "dow": 70,
+      "pce_headline": 151,
+      "pce_core": 151,
+      "m2": 148,
       "cpi_headline": 96,
       "cpi_core": 96,
       "fed_target_range": 0,
@@ -2100,7 +2335,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -2122,6 +2357,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -2182,6 +2424,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -2194,22 +2450,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 160,
-        "error": 3.0089
+        "error": 3.0089,
+        "predictedDown": 22
        },
        {
         "id": "path",
         "hits": 155,
-        "error": 3.0113
+        "error": 3.0113,
+        "predictedDown": 21
        },
        {
         "id": "trend",
         "hits": 160,
-        "error": 2.9856
+        "error": 2.9856,
+        "predictedDown": 38
        },
        {
         "id": "consensus",
-        "hits": 157,
-        "error": 3.0505
+        "hits": 156,
+        "error": 3.0465,
+        "predictedDown": 22
        }
       ]
      },
@@ -2236,8 +2496,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 6,
-        "error": 4.064
+        "hits": 5,
+        "error": 4.0458
        }
       ]
      }
@@ -2306,6 +2566,13 @@ export const longHistory={
        "published": "2026-12-28"
       },
       {
+       "id": "m2",
+       "comparable": 26,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
+      },
+      {
        "id": "us2y",
        "comparable": 29,
        "date": "2026-12-29",
@@ -2376,6 +2643,20 @@ export const longHistory={
        "comparable": 16,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 28,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -2424,8 +2705,8 @@ export const longHistory={
        },
        {
         "id": "consensus",
-        "hits": 34,
-        "error": 4.8803
+        "hits": 33,
+        "error": 4.8631
        }
       ]
      },
@@ -2442,6 +2723,9 @@ export const longHistory={
       "sox": 48,
       "nasdaq": 48,
       "dow": 48,
+      "pce_headline": 43,
+      "pce_core": 43,
+      "m2": 36,
       "cpi_headline": 16,
       "cpi_core": 16,
       "fed_target_range": 0,
@@ -2470,6 +2754,9 @@ export const longHistory={
       "sox": 87,
       "nasdaq": 21,
       "dow": 21,
+      "pce_headline": 51,
+      "pce_core": 51,
+      "m2": 51,
       "cpi_headline": 35,
       "cpi_core": 35,
       "fed_target_range": 0,
@@ -2536,7 +2823,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -2558,6 +2845,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 18,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -2618,6 +2912,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -2630,22 +2938,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 60,
-        "error": 5.0734
+        "error": 5.0734,
+        "predictedDown": 2
        },
        {
         "id": "path",
         "hits": 60,
-        "error": 4.9253
+        "error": 4.9253,
+        "predictedDown": 4
        },
        {
         "id": "trend",
         "hits": 61,
-        "error": 4.7916
+        "error": 4.7916,
+        "predictedDown": 1
        },
        {
         "id": "consensus",
         "hits": 60,
-        "error": 5.1655
+        "error": 5.1589,
+        "predictedDown": 2
        }
       ]
      },
@@ -2673,7 +2985,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 7.2582
+        "error": 7.2471
        }
       ]
      }
@@ -2740,6 +3052,13 @@ export const longHistory={
        "date": "2026-12-23",
        "previousDate": "2026-12-16",
        "published": "2026-12-28"
+      },
+      {
+       "id": "m2",
+       "comparable": 18,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
       },
       {
        "id": "us2y",
@@ -2812,6 +3131,20 @@ export const longHistory={
        "comparable": 12,
        "date": "2026-12-28",
        "previousDate": "2026-12-27"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 21,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 21,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -2861,7 +3194,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 13,
-        "error": 6.7981
+        "error": 6.7392
        }
       ]
      },
@@ -2878,6 +3211,9 @@ export const longHistory={
       "sox": 19,
       "nasdaq": 19,
       "dow": 19,
+      "pce_headline": 15,
+      "pce_core": 15,
+      "m2": 13,
       "cpi_headline": 8,
       "cpi_core": 8,
       "fed_target_range": 0,
@@ -2906,6 +3242,9 @@ export const longHistory={
       "sox": 43,
       "nasdaq": 11,
       "dow": 11,
+      "pce_headline": 26,
+      "pce_core": 26,
+      "m2": 29,
       "cpi_headline": 20,
       "cpi_core": 20,
       "fed_target_range": 0,
@@ -2972,7 +3311,7 @@ export const longHistory={
       ],
       "cases": 30,
       "minimum": 15,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -2994,6 +3333,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -3054,6 +3400,20 @@ export const longHistory={
         "comparable": 30,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 19,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -3066,22 +3426,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 30,
-        "error": 7.5972
+        "error": 7.5972,
+        "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 30,
-        "error": 7.7379
+        "error": 7.7379,
+        "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 29,
-        "error": 7.5764
+        "error": 7.5764,
+        "predictedDown": 1
        },
        {
         "id": "consensus",
         "hits": 30,
-        "error": 8.077
+        "error": 8.0883,
+        "predictedDown": 0
        }
       ]
      },
@@ -3109,7 +3473,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 10.9025
+        "error": 10.8867
        }
       ]
      }
@@ -3170,6 +3534,13 @@ export const longHistory={
        "date": "2026-12-23",
        "previousDate": "2026-12-16",
        "published": "2026-12-28"
+      },
+      {
+       "id": "m2",
+       "comparable": 10,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-22"
       },
       {
        "id": "us2y",
@@ -3236,6 +3607,20 @@ export const longHistory={
        "comparable": 12,
        "date": "2026-12-29",
        "previousDate": "2026-12-28"
+      },
+      {
+       "id": "pce_headline",
+       "comparable": 11,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
+      },
+      {
+       "id": "pce_core",
+       "comparable": 11,
+       "date": "2026-11-30",
+       "previousDate": "2026-10-31",
+       "published": "2026-12-23"
       }
      ],
      "held": [
@@ -3299,7 +3684,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 3,
-        "error": 5.9116
+        "error": 5.9309
        }
       ]
      },
@@ -3316,6 +3701,9 @@ export const longHistory={
       "sox": 3,
       "nasdaq": 3,
       "dow": 3,
+      "pce_headline": 1,
+      "pce_core": 1,
+      "m2": 0,
       "cpi_headline": 0,
       "cpi_core": 0,
       "fed_target_range": 0,
@@ -3344,6 +3732,9 @@ export const longHistory={
       "sox": 18,
       "nasdaq": 2,
       "dow": 2,
+      "pce_headline": 11,
+      "pce_core": 11,
+      "m2": 11,
       "cpi_headline": 9,
       "cpi_core": 9,
       "fed_target_range": 0,
@@ -3410,7 +3801,7 @@ export const longHistory={
       ],
       "cases": 26,
       "minimum": 13,
-      "groups": 4,
+      "groups": 5,
       "inputs": [
        {
         "id": "fed_treasuries",
@@ -3432,6 +3823,13 @@ export const longHistory={
         "date": "2026-12-23",
         "previousDate": "2026-12-16",
         "published": "2026-12-28"
+       },
+       {
+        "id": "m2",
+        "comparable": 16,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-22"
        },
        {
         "id": "us2y",
@@ -3492,6 +3890,20 @@ export const longHistory={
         "comparable": 26,
         "date": "2026-12-29",
         "previousDate": "2026-12-28"
+       },
+       {
+        "id": "pce_headline",
+        "comparable": 17,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
+       },
+       {
+        "id": "pce_core",
+        "comparable": 17,
+        "date": "2026-11-30",
+        "previousDate": "2026-10-31",
+        "published": "2026-12-23"
        }
       ],
       "ready": true
@@ -3504,22 +3916,26 @@ export const longHistory={
        {
         "id": "risk",
         "hits": 19,
-        "error": 10.7668
+        "error": 10.7668,
+        "predictedDown": 0
        },
        {
         "id": "path",
         "hits": 19,
-        "error": 10.3186
+        "error": 10.3186,
+        "predictedDown": 0
        },
        {
         "id": "trend",
         "hits": 19,
-        "error": 10.3344
+        "error": 10.3344,
+        "predictedDown": 0
        },
        {
         "id": "consensus",
         "hits": 19,
-        "error": 10.8825
+        "error": 10.9486,
+        "predictedDown": 0
        }
       ]
      },
@@ -3547,7 +3963,7 @@ export const longHistory={
        {
         "id": "consensus",
         "hits": 0,
-        "error": 27.4932
+        "error": 27.4879
        }
       ]
      },
@@ -3583,7 +3999,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.4217
+       "error": 11.399
       },
       {
        "from": "2001-09-18",
@@ -3593,7 +4009,7 @@ export const longHistory={
        "up": 20,
        "id": "consensus",
        "hits": 20,
-       "error": 11.453
+       "error": 11.4684
       },
       {
        "from": "2001-12-12",
@@ -3603,7 +4019,7 @@ export const longHistory={
        "up": 19,
        "id": "consensus",
        "hits": 19,
-       "error": 11.0677
+       "error": 11.0664
       }
      ]
     }

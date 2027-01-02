@@ -305,10 +305,11 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
   through.set(key,date);
   seen.add(issue);
-  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
+  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,predictedDown:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
   g.up+=Number(close>base);
+  g.predictedDown+=Number(predicted<base);
   if(close<base){
    g.down++;
    g.downHits+=Number(predicted<base);
