@@ -1,0 +1,59 @@
+import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
+import {study} from '../analysis/forecast-study.mjs';
+import {periodRanks,issuedRank} from './period-rank.mjs';
+import {modelRoles,inputEvidence} from './model-roles.mjs';
+import {readIssues,archiveKey,recordBatch,validReceipt} from './records.mjs';
+
+// All eligible models, independently for each horizon. Never substitute the
+// overall top three or another candidate when a winner is currently held.
+export function leaderPreview(symbol,rows,items){
+ const day=rows.at(-1)?.date;
+ if(!day||day<study.asOf)return [];
+ return horizons.flatMap(h=>periodRanks(symbol,h).filter(v=>v.rank===1).map(v=>{
+  const result=forecast(rows,v.id,items,false,h);
+  const roles=modelRoles(symbol,v.id,result);
+  const evidence=inputEvidence(symbol,result,items);
+  const direct=roles.filter(r=>r.role==='직접 입력');
+  const ready=result.estimates.length===h&&roles.length===47&&direct.length>0&&direct.every(r=>evidence.has(r.id));
+  return {...v,symbol,day,result,roles,evidence,direct,ready};
+ }));
+}
+
+export function saveLeaders(symbol,rows,items,inputIssues,preview,now=new Date()){
+ const ready=preview.filter(v=>v.ready);
+ if(ready.some(v=>v.symbol!==symbol||v.day!==rows.at(-1)?.date||v.result.model!==v.id||v.h!==v.result.estimates.length||
+   !periodRanks(symbol,v.h).some(s=>s.id===v.id&&s.rank===1)))throw Error('기간별 후보 재계산 필요');
+ const read=()=>readIssues(localStorage.getItem(archiveKey)).records;
+ const before=read();
+ const statuses=recordBatch(symbol,rows,now,ready.map(v=>v.result),inputIssues,items);
+ const after=read();
+ return ready.map((v,i)=>{
+  const match=r=>r.date===v.day&&r.symbol===symbol&&r.horizon===v.h&&r.model===models[v.id];
+  if(before.some(match))return 'existing';
+  return after.some(match)?'saved':statuses[i]??'held';
+ });
+}
+
+// A rank is evidence captured at issuance. Do not query the current study.
+export function firstRankOutcome(v){
+ const r=v.record;
+ if(issuedRank(r)?.rank!==1||!validReceipt(v))return;
+ const base=r.values[0],predicted=r.values.at(-1);
+ const hold=Math.abs(base-v.close),error=Math.abs(predicted-v.close);
+ return {lost:error>hold,hit:Math.sign(predicted-base)===Math.sign(v.close-base),excess:100*(error-hold)/v.close};
+}
+
+export function firstRankSummary(list){
+ const groups=new Map();
+ for(const v of list.slice().sort((a,b)=>a.date.localeCompare(b.date))){
+  const result=firstRankOutcome(v);
+  if(!result)continue;
+  const r=v.record,key=JSON.stringify([r.symbol,r.horizon,r.model]);
+  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0};
+  if(r.date<g.through)continue;
+  g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  g.changed+=Number(v.status!=='일치');g.through=v.date;
+  groups.set(key,g);
+ }
+ return [...groups.values()];
+}

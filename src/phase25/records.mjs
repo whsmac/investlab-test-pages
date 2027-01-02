@@ -350,7 +350,7 @@ export function settleIssues(store,records,indices,now=new Date()){
  return list;
 }
 
-function validReceipt({record:r,date,close,checked}){
+export function validReceipt({record:r,date,close,checked}){
  return validIssue(r)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
   typeof checked==='string'&&Number.isFinite(Date.parse(checked))&&checked.slice(0,10)>=date;
 }

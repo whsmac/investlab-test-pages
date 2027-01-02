@@ -1,0 +1,56 @@
+import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from '../market/phase15-gpu-offer-local-history.mjs';
+import {leaderPreview,saveLeaders} from './period-leaders.mjs';
+import {models} from '../analysis/phase25-market-forecast.mjs';
+import {periodLabel} from '../analysis/forecast-periods.mjs';
+import {scalarReferences} from './scalar-reference.mjs';
+import {el,fold,fmt} from './ui.mjs';
+
+export function leaderPanel(host,symbol,rows,market){
+ const box=fold(host,'기간별 모의 1위 · 네 기간 전망과 47개 지표');
+ box.ontoggle=()=>{
+  if(!box.open||box.querySelector('article'))return;
+  const preview=leaderPreview(symbol,rows,market.items);
+  el(box,'small',rows.at(-1).date+' 기준 · 전체 후보 중 기간별 1위 · 공동 1위 포함 · Yahoo Finance 보고 종가 기반 추정 · 자동 발행 없음');
+  for(const v of preview){
+   const row=el(box,'article');
+   el(row,'strong',periodLabel(v.h)+' · '+models[v.id]+' · '+(v.ready?fmt(v.result.estimates.at(-1).close):'보류'));
+   el(row,'small','모의 방향 적중 '+v.hits+'/'+v.n+'건'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
+   if(!v.ready)el(row,'p',v.result.coverage?.hold??'현재 전망 또는 입력 근거 부족');
+   const audit=fold(row,['직접 입력','참고','보류'].map(role=>role+' '+v.roles.filter(r=>r.role===role).length+'개').join(' · '));
+   audit.ontoggle=()=>{
+    if(!audit.open||audit.querySelector('p'))return;
+    for(const role of ['직접 입력','참고','보류'])for(const r of v.roles.filter(r=>r.role===role)){
+     el(audit,'p',r.label+' · '+role+' · '+r.reason);
+     if(r.id==='gpu_price'&&role!=='직접 입력'&&v.day>=GPU_OFFER_RECEIPT.retrievedAt.slice(0,10)){
+      const note=fold(audit,'1.5 사후 참고 · GPUDojo H100 PCIe 80GB');
+      const {first,last,dates,ebay,newegg}=GPU_OFFER_RECEIPT;
+      el(note,'small',first+' ~ '+last+' · '+dates+'일 · eBay '+ebay+'건, Newegg '+newegg+'건 · 보고 호가 · 체결가 미확인 · 판매처별 이력 부족');
+      el(note,'small','2026-11-01 기준 재게시 자료는 기존 관측과 겹칠 수 있어 추가 집계하지 않습니다.');
+      for(const [label,url] of [['원출처',GPU_OFFER_URL],['재게시 자료','https://api.github.com/repos/33sakib33/AI_FIN/git/blobs/2da3f8c7275c2f4d39bc5e3ae0562b619bc177d3']]){
+       const a=el(note,'a',label+' ↗ ');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+      }
+     }
+     if(role==='직접 입력')el(audit,'small',v.evidence.get(r.id)??'근거 확인 필요');
+     else for(const ref of scalarReferences(r.id,v.day)){
+      const note=fold(audit,'1.5 사후 참고 · '+ref.source);
+      el(note,'small',ref.detail);
+      const a=el(note,'a','원출처 ↗');a.href=ref.url;a.target='_blank';a.rel='noopener noreferrer';
+     }
+    }
+   };
+  }
+  const save=el(box,'button','산출 가능한 기간별 1위 전망을 이 기기에 저장');
+  save.disabled=!preview.some(v=>v.ready);
+  el(box,'small','기존 발행은 그대로 유지합니다. 다음 거래일 발행 기한이 지난 전망은 새로 저장하지 않습니다.');
+  const status=el(box,'p');status.setAttribute('role','status');
+  save.onclick=()=>{
+   try{
+    const results=saveLeaders(symbol,rows,market.items,market.inputIssues,preview);
+    const saved=results.filter(v=>v==='saved').length;
+    status.textContent='신규 저장 '+saved+'건 · 기한 경과 '+results.filter(v=>v==='expired').length+'건 · 기존 발행 유지 또는 보류 '+results.filter(v=>v!=='saved'&&v!=='expired').length+'건';
+    save.disabled=true;
+    if(saved)el(box,'button','저장 기록 다시 보기').onclick=()=>location.reload();
+   }catch{status.textContent='저장하지 못했습니다. 기기 저장 공간과 발행 기록을 확인하세요.';}
+  };
+ };
+}

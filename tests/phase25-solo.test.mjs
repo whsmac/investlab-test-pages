@@ -1312,3 +1312,27 @@ test('stored overnight awards require matching amounts, operation counts and no 
  stored.rows[2].value=3;
  assert.equal(run().stats.pairs,0);
 });
+
+import {firstRankSummary,saveLeaders} from '../src/phase25/period-leaders.mjs';
+test('overall horizon winner can be outside the three and never derives a rank from current results',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:'2026-03-02',rank:1,n:12,hits:8,points:70}};
+ const receipt={record:r,date:rows.at(-1).date,status:'일치',close:100,checked:'2026-04-30T00:00:00.000Z'};
+ const check=()=>decide({symbol:'NDX',kind:'firstRankLoss',horizon:20},
+  {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),[r],[receipt]);
+ assert.equal(check().focusModel,models.consensus);
+ assert.equal(firstRankSummary([receipt,receipt])[0].n,1);
+ receipt.status='게시값 변경';
+ assert.equal(check().hit,false);
+ assert.equal(firstRankSummary([receipt])[0].changed,1);
+ receipt.status='일치';
+ r.periodRank.rank=2;
+ assert.equal(check().hit,false);
+ delete r.periodRank;
+ assert.deepEqual(firstRankSummary([receipt]),[]);
+ assert.equal(check().hit,false);
+});
+test('personal winner preview cannot be saved on a different index or later session',()=>{
+ const preview=[{ready:true,symbol:'NDX',day:rows[1].date}];
+ assert.throws(()=>saveLeaders('SPX',rows.slice(0,2),null,{},preview),/재계산/);
+ assert.throws(()=>saveLeaders('NDX',rows,null,{},preview),/재계산/);
+});

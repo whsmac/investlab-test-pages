@@ -1,3 +1,4 @@
+import {firstRankSummary} from './period-leaders.mjs';
 import {issuedRank,rankLabel,leaderResult} from './period-rank.mjs';
 import {lossText,overshoot} from './hold-loss.mjs';
 import {interimLow,recoveredText} from './interim-loss.mjs';
@@ -96,6 +97,15 @@ export function render(root,market){
    for(const {receipt:v,revision,impact} of changed){
     el(panel,'p',v.record.symbol+' · '+v.record.model+' · '+periodLabel(v.record.horizon)+' · '+v.date+' 만기 '+fmt(v.close)+' → '+fmt(revision.close));
     el(panel,'small',impact.text);
+   }
+  }
+  const leaders=firstRankSummary(list);
+  if(leaders.length){
+   const panel=fold(receipts,'전체 후보 중 발행 당시 기간별 1위 · 실제 만기 성과');
+   el(panel,'small','최초 확인 종가 · 공동 1위 포함 · 지수·모델·기간별 중복 구간 제외 · 순위 미기록분 제외');
+   for(const g of leaders){
+    el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
+    if(g.changed)el(panel,'small','게시값 변경 또는 대조 보류 '+g.changed+'건 · 최초 종가 유지');
    }
   }
   const ranges=settledRanges(list);
@@ -226,7 +236,7 @@ export function render(root,market){
    if(r.low)el(detail,'small','최초 만기 확인 당시 Yahoo Finance 보고 · 만기 전 최저 종가 '+r.low.date+' · '+fmt(r.low.close)+' · 발행 기준 대비 하락폭 '+r.low.loss.toFixed(2)+'%');
    if(r.changedLow)el(detail,'small','중간 최저 종가 변경 · 현재 Yahoo Finance 보고 '+r.changedLow.date+' · '+fmt(r.changedLow.close)+
     ' · 하락폭 '+r.changedLow.loss.toFixed(2)+'% · 집계는 최초 기록 유지');
-   if(['recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
+   if(['firstRankLoss','recovered','overshoot'].includes(focus)&&issue.symbol===ticker.value&&issue.horizon===market.horizon&&issue.date===requested&&issue.model===models[sessionStorage.getItem('phase25.candidate')]){
     receipts.open=detail.open=true;
     requestAnimationFrame(()=>detail.scrollIntoView({block:'start'}));
    }

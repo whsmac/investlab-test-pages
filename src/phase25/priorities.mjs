@@ -1,3 +1,4 @@
+import {leaderPanel} from './period-leader-panel.mjs';
 import {periodRanks} from './period-rank.mjs';
 import {lossText} from './hold-loss.mjs';
 import {recoveredText} from './interim-loss.mjs';
@@ -54,6 +55,7 @@ export function priorities(host,market,symbol){
  const box=panel(host,'all','전체 모델안 순위 · '+symbol+' 기간별 사후 모의와 실제 기록');
  el(box,'p',study.from+' ~ '+study.asOf+' · 1.5 저장본 · Yahoo Finance 보고 종가 · 추정 오차');
  el(box,'small','두 지수와 네 기간을 같은 비중으로 평가한 검토 순위입니다. 상위 세 후보를 표시하며 실제 발행 성과에 모의 결과를 합산하지 않습니다.');
+ leaderPanel(box,symbol,rows,market);
  const links=new Map();
  const term=panel(box,'term-order',symbol+' · '+periodLabel(market.horizon)+' 모의 순위');
  el(term,'small','선택한 지수와 기간의 점수 순입니다. 현재 산출 가능하고 평가 표본이 있는 후보만 순위를 매깁니다. 동점은 공동 순위이며 화면 08은 종합 상위 세 후보를 유지합니다.');

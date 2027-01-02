@@ -1,3 +1,4 @@
+import {firstRankOutcome} from './period-leaders.mjs';
 import {leaderResult,rankLabel} from './period-rank.mjs';
 import {overshoot} from './hold-loss.mjs';
 import {changedVerdicts} from './maturity-revisions.mjs';
@@ -71,6 +72,21 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+
     (days===2?(worst.hit?' · 2거래일 연속 확인':' · 2거래일 연속 미충족'):'')+
     (worst.trace.first?' · 현재 조건으로 재현한 첫 충족 '+worst.trace.first+' · 누적 '+worst.trace.count+'거래일':'')};
+ }
+ if(kind==='firstRankLoss'){
+  const end=rows?.at(-1),stamp=now.toISOString();
+  const ranked=[];
+  if(end&&end.date<=stamp.slice(0,10))for(const v of settlements){
+   const r=v.record;
+   if(r.symbol!==symbol||r.horizon!==condition.horizon||r.created>stamp||v.checked>stamp||
+      v.status!=='일치'||v.date!==end.date||v.close!==end.close)continue;
+   const result=firstRankOutcome(v);
+   if(result?.lost)ranked.push({r,...result});
+  }
+  if(!ranked.length)return {hit:false,reason:'최신 만기의 기간별 1위 초과 오차 미확인 · 최초 종가 일치 필요'};
+  const {r,excess}=ranked.sort((a,b)=>b.excess-a.excess)[0];
+  return {hit:true,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 · 전체 후보 중 기간별 1위 '+ranked.length+'건 초과 · '+r.model+
+   ' 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 최대 초과 오차 '+excess.toFixed(3)+'%p'};
  }
  if(kind==='leaderLoss'||kind==='rangeExit'||kind==='jointRise'||kind==='jointLoss'){
   const end=rows?.at(-1);
