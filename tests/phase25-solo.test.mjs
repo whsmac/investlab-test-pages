@@ -3102,3 +3102,53 @@ test('longer annual windows reuse the same maturity grid with a separate denomin
   }
  }
 });
+
+import {pairedDepth} from '../src/analysis/paired-depth.mjs';
+import {sparseStudy} from '../src/analysis/sparse-audit.mjs';
+test('matched depth comparisons separate additional maturities and sparse daily coverage',()=>{
+ for(const k of ['SPX','NDX']){
+  const annual=annualDepth[k].find(p=>p.offset===180).extra;
+  assert.deepEqual(pairedDepth[k].map(x=>x.h),[20,60,120,240]);
+  for(const {through,h,scheduled,fixed,all,restored,gaps} of pairedDepth[k]){
+   assert.equal(through,annual.through);
+   assert.equal(scheduled*h,4800);
+   assert.equal(fixed.n+gaps.length,scheduled);
+   assert.equal(all.n,fixed.n);
+   assert.equal(all.up,fixed.up);
+   assert.equal(all.hold,fixed.hold);
+   assert.equal(restored.n,gaps.filter(x=>x.restored).length);
+   if(h===240){
+    assert.equal(fixed.error,annual.error);
+    assert.deepEqual(gaps.map(v=>v.date),annual.held);
+   }
+   for(const g of gaps)assert.ok(g.date<g.end&&g.end<=through);
+  }
+  for(const {closest:x,eligible,direct,source} of sparseStudy[k]){
+   assert.ok(eligible>0&&direct<=eligible&&source);
+   assert.ok(x.previous<x.observed&&x.observed<x.origin&&x.comparable<x.minimum);
+  }
+ }
+});
+test('daily close snapshots isolate data revisions, local damage and unrecorded older paths',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ m.set(receiptArchive,JSON.stringify([record]));
+ const key=receiptArchive+'.maturity';
+ const run=prices=>settleIssues(store,[record],new Map([['NDX',prices]]),new Date('2026-06-01'));
+ const [first]=run(rows);
+ assert.deepEqual(first.pathEdits,[]);
+ const original=m.get(key),changed=structuredClone(rows);
+ for(const i of [2,7,20])changed[i].close++;
+ assert.deepEqual(run(changed)[0].pathEdits,[2,7,20].map(i=>({date:rows[i].date,initial:rows[i].close,close:changed[i].close})));
+ assert.equal(m.get(key),original);
+ assert.equal(run(rows.slice(0,-1))[0].pathEdits,null);
+ const data=JSON.parse(original),v=Object.values(data)[0];
+ v.observedCloses[1]++;
+ m.set(key,JSON.stringify(data));
+ assert.equal(readStoredIssues(store).conflicts[0].differences[0].label,'최초 중간 종가 저장값 불일치');
+ assert.equal(run(rows).length,0);
+ delete v.observedCloses;
+ delete v.snapshotCheck;
+ m.set(key,JSON.stringify(data));
+ assert.equal(run(changed)[0].pathEdits,null);
+ assert.equal(m.get(key),JSON.stringify(data));
+});

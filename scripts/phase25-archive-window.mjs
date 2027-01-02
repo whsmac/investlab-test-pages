@@ -1,3 +1,4 @@
+import {sparseAudit} from './phase25-sparse-audit.mjs';
 import {caseReuse} from './phase25-case-reuse.mjs';
 import {commonCalendar,shiftedCalendars} from './phase25-common-calendar.mjs';
 import {archiveOutlook,priorInterval} from './phase25-outlook.mjs';
@@ -106,7 +107,9 @@ const factorData=consecutive?factorArchiveInputs({items,extended},process.argv[3
 const reuse=process.argv[4]==="--case-reuse";
 const shift=Number(process.argv[5]??0);
 const annual=process.argv[4]==='--annual-depth';
-const scaled=annual||process.argv[4]==='--history-width';
+const sparse=process.argv[4]==='--sparse-audit';
+const paired=process.argv[4]==='--paired-depth';
+const scaled=sparse||paired||annual||process.argv[4]==='--history-width';
 const pastCnn=scaled?earlyCnn(process.argv[3],[...extended.SPX.keys()]):null;
 if(pastCnn)readers.set('cnn_fear_greed',day=>pastCnn.pairs.get(day)??cnn.pairs.get(day));
 if(scaled||consecutive||reuse)for(const [id,label] of [['ppi_headline','BLS WPUFD4'],['ppi_core','BLS WPUFD49104 대안']]){
@@ -146,6 +149,22 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(scaled){
   const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  if(sparse){
+   report[symbol]=sparseAudit(full,recent.length,run,scoped);
+   continue;
+  }
+  if(paired){
+   const offset=180;
+   const history=full.slice(0,-offset);
+   report[symbol]=horizons.map(h=>{
+    const width=recent.length*Math.ceil(historyFloor(h,recent.length).floor/recent.length)+(h===240?260:0);
+    const v=fixedHistory(history,symbol,h,width,run,4800,true);
+    const stats=({n,hits,up,error,hold})=>({n,hits,up,error,hold});
+    return {h,width,from:v.from,through:v.through,scheduled:v.scheduled,gaps:v.gaps,
+     fixed:stats(v.common),all:stats(v.extended),restored:stats(v.restored)};
+   });
+   continue;
+  }
   if(annual){
    // Give one additional non-overlapping comparison room (20 + 240).
    // Use equal calendar spans for both lengths, including the oldest start.
@@ -370,6 +389,7 @@ if(outlook){
  p.trail=terms[i].slice(0,-1);
 }`);
 }
+else if(sparse||paired)console.log('export const '+(sparse?'sparseStudy':'pairedDepth')+'='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(annual)console.log('export const annualDepth='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(scaled)console.log('export const widthStudy='+JSON.stringify({cnn:{matched:pastCnn.matched,conflicts:pastCnn.conflicts,pairs:pastCnn.pairs.size},NDX:report.NDX,SPX:report.SPX},null,1)+';');
 else if(fixed)console.log('export const fixedStudy='+JSON.stringify({NDX:report.NDX,SPX:report.SPX},null,1)+';');

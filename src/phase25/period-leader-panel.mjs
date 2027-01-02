@@ -1,3 +1,5 @@
+import {pairedDepth} from '../analysis/paired-depth.mjs';
+import {sparseStudy} from '../analysis/sparse-audit.mjs';
 import {annualDepth} from '../analysis/annual-depth.mjs';
 import {offsetStudy} from '../analysis/width-offsets.mjs';
 import {widthStudy} from '../analysis/history-width.mjs';
@@ -828,6 +830,24 @@ function showWeights(host,symbol,h){
  }
 }
 
+function showPairedDepth(box,symbol,h){
+ const p=pairedDepth[symbol].find(v=>v.h===h);
+ const panel=fold(box,'같은 만기 '+p.fixed.n+'건 · 저장 이력 길이별 대조');
+ el(panel,'small',p.from+' ~ '+p.through+' · 180거래일 앞당긴 일정 · 사후 모의 · 추가 산출은 공통 만기에서 제외');
+ for(const [name,g] of [[p.width+'거래일',p.fixed],['당시 전체 이력',p.all],['전체 이력에서 추가 산출',p.restored]]){
+  if(g.n)el(panel,'p',name+' '+g.n+'건 · 적중 '+g.hits+' 대 항상 상승 '+g.up+'건 · 평균 절대 오차율 '+g.error+'% 대 종가 유지 '+g.hold+'%');
+ }
+ for(const g of p.gaps)el(panel,'small',g.date+' → '+g.end+' 만기 · 유사사례 '+g.limited.cases+' → '+g.all.cases+'건 · 비교 지표 '+g.all.inputs+'종 · '+(g.restored?'추가 산출':'계속 보류'));
+ if(h!==20)return;
+ const audit=fold(panel,'참고 지표 · 관측 쌍이 있는 모든 기준일 확인');
+ el(audit,'small','별도 1개월 점검 · 1,254거래일 이력과 2026-12-29까지 만기 종가가 있는 날 · 겹치는 구간은 성과 집계 제외');
+ for(const row of sparseStudy[symbol]){
+  el(audit,'p',row.source+' · 방향 추정 · 직접 입력 '+row.direct+'/'+row.eligible+'일');
+  const x=row.closest;
+  if(x)el(audit,'small','기준에 가장 가까운 미사용일 '+x.origin+' · '+x.previous+' → '+x.observed+' · 비교 '+x.comparable+'건 / 최소 '+x.minimum+'건');
+ }
+}
+
 function showOffsetStudy(box,symbol,h){
  const block=offsetStudy[symbol].find(v=>v.h===h);
  const {runs,gaps,nearest}=block;
@@ -874,6 +894,7 @@ function showWidth(panel,symbol,h,baseWidth){
  el(box,'small','사례 수 부족 '+w.caseShort+'건 · 비교 지표 또는 독립 지표군 부족 '+w.inputShort+'건 · 전체 이력으로 추가 산출 '+w.restored.n+'건 · 남은 보류 '+w.unresolved+'건');
  if(w.common.n)el(box,'p','같은 만기 '+w.common.n+'건의 오차율 · 고정 길이 '+w.common.error+'% / 전체 이력 '+w.extended.error+'%');
  showOffsetStudy(box,symbol,h);
+ showPairedDepth(box,symbol,h);
  const roles=fold(box,'고정 길이에서 누적 직접 입력 '+Object.keys(g.direct).length+'/47종');
  el(roles,'small','각 전망의 기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 해당 시점 관측 쌍 부족 · 다른 모의 및 실제 발행과 합산 제외');
  if(g.earlyCnn){

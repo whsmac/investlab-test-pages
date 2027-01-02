@@ -121,12 +121,22 @@ function revisionCheck(r,v){
  if(!Array.isArray(v.revisions))return;
  return pathCheck([maturityCheck(r,v),v.revisions.map(x=>[x?.checked,x?.close])]);
 }
+// Store only closes. Dates follow the same exchange calendar as evaluate().
+function pathSnapshotCheck(r,closes){
+ return pathCheck([receiptId(r),closes]);
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
  if(receipt?.maturityCheck!==undefined&&receipt.maturityCheck!==maturityCheck(r,receipt))
   differences.push({label:'최초 만기일·종가·확인 시각 불일치'});
  else if(receipt?.revisionCheck!==undefined&&receipt.revisionCheck!==revisionCheck(r,receipt))
   differences.push({label:'만기 정정 이력 불일치'});
+ if(receipt?.observedCloses!==undefined||receipt?.snapshotCheck!==undefined){
+  const closes=receipt.observedCloses;
+  if(!Array.isArray(closes)||closes.length!==r.horizon-1||!closes.every(price)||
+     receipt.snapshotCheck!==pathSnapshotCheck(r,closes))
+   differences.push({label:'최초 중간 종가 저장값 불일치'});
+ }
  if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
   const current=pathCheck(r.values);
   if(r.pathCheck!==undefined&&r.pathCheck!==current)
@@ -618,7 +628,8 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
-   results[id]={...windowStamp(r),...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   const observedCloses=points.slice(0,-1).map(v=>v.close);
+   results[id]={observedCloses,snapshotCheck:pathSnapshotCheck(r,observedCloses),...windowStamp(r),...comparisonStamp(r),pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles,evidenceCheck:evidenceCheck(r)}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    results[id].maturityCheck=maturityCheck(r,results[id]);
    changed=true;
   }
@@ -654,7 +665,11 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
   const current=interim&&interimErrors(r,points);
   const changedInterim=current&&Object.keys(current).some(k=>Object.hasOwn(interim,k)&&current[k]!==interim[k])?current:null;
   const observedChanged=interim?.observedCheck!==undefined&&!!current&&current.observedCheck!==interim.observedCheck;
-  list.push({record:r,revisionsChecked:frozen.revisionCheck!==undefined,maturityCheck:frozen.maturityCheck,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
+  const pathEdits=current&&frozen.observedCloses?frozen.observedCloses.flatMap((initial,i)=>{
+   const {date,close}=points[i];
+   return initial===close?[]:[{date,initial,close}];
+  }):null;
+  list.push({record:r,pathEdits,revisionsChecked:frozen.revisionCheck!==undefined,maturityCheck:frozen.maturityCheck,interimPending:!!interim&&!current,observedChanged,rolesChecked:frozen.issueRoles!==undefined,interim,changedInterim,beforeClose:frozen.beforeClose?.checked,revisions:revisions.filter(v=>Date.parse(v.checked)<=+now),low,changedLow,date:frozen.date,close:frozen.close,checked:frozen.checked,predicted:r.values.at(-1),
    status:last?.i!==r.horizon?'재대조 보류':last.date!==frozen.date||last.close!==frozen.close?'게시값 변경':'일치'});
  }
  if(changed&&!readOnly)store.setItem(key,JSON.stringify(results));

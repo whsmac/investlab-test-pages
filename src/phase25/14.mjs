@@ -187,6 +187,8 @@ export function render(root,market){
   }
   if(receiptError)el(list,'small','만기 기록 저장소 확인 필요 · 발행 기반 알람 보류');
   if(conflicts.length){
+   const snapshots=conflicts.filter(r=>r.differences.some(d=>d.label==='최초 중간 종가 저장값 불일치'));
+   if(snapshots.length)el(list,'small','최초 중간 종가 저장값 확인 필요 '+snapshots.length+'건 · 발행 기반 알람과 성과 제외');
    const edits=conflicts.filter(r=>r.differences.some(d=>d.label==='만기 정정 이력 불일치'));
    if(edits.length)el(list,'small','만기 정정 이력 확인 필요 '+edits.length+'건 · 발행 기반 알람과 성과 제외');
    const altered=conflicts.filter(r=>r.differences.some(d=>d.label==='최초 만기일·종가·확인 시각 불일치'));
@@ -240,6 +242,8 @@ export function render(root,market){
   if(changedPaths.length){
    const changedCloses=changedPaths.filter(v=>v.observedChanged);
    if(changedCloses.length)el(list,'small','중간 보고 종가 경로 변경 '+changedCloses.length+'건 · 최초 대조 유지');
+   const days=new Set(changedPaths.flatMap(r=>(r.pathEdits??[]).map(x=>r.record.symbol+' '+x.date)));
+   if(days.size)el(list,'small','변경된 지수별 중간 종가 '+days.size+'건 · 같은 지수와 날짜는 한 번만 표시 · '+[...days].sort().slice(0,3).join(' · ')+(days.size>3?' 외':''));
    const revised=changedPaths.filter(({interim:a,changedInterim:b})=>a.belowDays!==undefined&&
     (a.firstRecovery!==b.firstRecovery||a.firstRelapse!==b.firstRelapse||a.belowDays!==b.belowDays));
    if(revised.length)el(list,'small','기준 미만 일수 또는 회복·재하회 기록 변경 '+revised.length+'건 · 최초 대조 유지');
