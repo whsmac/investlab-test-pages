@@ -1,3 +1,4 @@
+import {startText,startWarning} from './start-risk.mjs';
 import {splitLabel,fallComparison,frozenPool,missedAll,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
@@ -75,6 +76,14 @@ export function render(root,market){
     el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
     el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
     el(item,'p',[...g.models].join(' · '));
+    const v3=all.find(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&startText(r));
+    if(v3){
+     el(item,'small','발행 당시 '+startText(v3));
+     if(focus==='v3FallRisk'&&startWarning(v3)&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested){
+      schedule.open=true;
+      requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+     }
+    }
     const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
     if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
     for(const r of winners){
@@ -331,6 +340,7 @@ export function render(root,market){
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
     if(subset)el(line,'small','비중복 '+holdComparison(subset));
     if(subset)el(line,'small','비중복 '+worstLabel(subset.worst));
+    if(subset?.warned)el(line,'small','비중복 · v3 상승·보합 전망과 모든 시작점의 하락 오차 열세 '+subset.warned+'건 · 실제 하락 '+(subset.warnedFalls??0)+'건 · 그중 종가 유지보다 오차가 큰 경우 '+(subset.warnedLoss??0)+'건');
     if(subset?.down)el(line,'small','비중복 실제 하락 구간 · 하락 적중 '+subset.downHits+'/'+subset.down+'건 · 평균 절대 오차율 '+fmt(subset.downError)+'% / 종가 유지 '+fmt(subset.downHold)+'%');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }
@@ -338,6 +348,7 @@ export function render(root,market){
   for(const r of list){
    const issue=r.record;
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
+   if(startText(issue))el(detail,'small','발행 당시 '+startText(issue));
    if(r.beforeClose)el(detail,'small','장 마감 전 기록 '+r.beforeClose+' 제외 · 최초 마감 후 확인 '+r.checked);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));

@@ -1,3 +1,4 @@
+import {startMonths} from './phase25-start-months.mjs';
 import {extendIndices} from './phase25-early-index.mjs';
 import {factorStudy} from './phase25-factor-archive.mjs';
 import {dailyInputs,restoredMaturities} from './phase25-daily-inputs.mjs';
@@ -89,7 +90,8 @@ const prior=process.argv[4]==='--prior-nine';
 const replays=prior||shifted||process.argv[4]==='--nine'?new Map():null;
 // Keep the earlier diagnostic editions reproducible. Only the common nine
 // comparison uses the independently reconciled index extension.
-const early=replays?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
+const offsets=process.argv[4]==='--start-months';
+const early=replays||offsets?extendIndices(process.argv[3],[...extended.SPX.keys()],readers):null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -104,6 +106,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
  }
  if(recent.at(-1).date!==study.asOf||recent.at(-721).date!==study.from||
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
+ if(offsets){
+  report[symbol]=Object.fromEntries(horizons.map(h=>[h,startMonths(full,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)))]));
+  continue;
+ }
  if(replays){
   replays.set(symbol,(history,h)=>replay(history,h,atOrigin(scoped,history.at(-1).date)));
   continue;
@@ -250,7 +256,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
-if(replays){
+if(offsets)console.log('export const startStudy='+JSON.stringify({asOf:study.asOf,NDX:report.NDX,SPX:report.SPX},null,1)+';');
+else if(replays){
  const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted,prior);
  data.early=early;
  console.log((prior?'export const priorArchive=':shifted?'export const shiftedArchive=':'export const factorArchive=')+JSON.stringify(data,null,2)+';');

@@ -1,3 +1,4 @@
+import {startStudy} from '../analysis/start-study.mjs';
 import {collateral} from '../analysis/srf-collateral.mjs';
 import {priorArchive} from '../analysis/prior-archive.mjs';
 import {rrpReview} from '../analysis/rrp-review.mjs';
@@ -172,6 +173,29 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   el(inputs,'small',primary.from+' ~ '+primary.through+' · 1.5 저장 종가와 보관 지표로 매일 재현한 추정 · 기간이 겹쳐 성과와 순위 집계에서 제외');
   const extra=primary.extended;
   if(extra&&extra.from===primary.from&&extra.through===primary.through){
+   const runs=startStudy[symbol]?.[primary.h];
+   if(runs&&startStudy.asOf===primary.through){
+    const starts=fold(inputs,'v3 장기 검증 · 시작점 '+runs.length+'개 · 하락 시 오차 비교');
+    el(starts,'small',runs[0].from+' ~ '+startStudy.asOf+' · 장기 보관 지수와 1.5 보고 종가로 재현한 사후 추정 · 20거래일씩 이동 · 각 시작점 안에서 만기 비중복 · 시작점끼리는 기간이 겹쳐 합산 제외');
+    el(starts,'strong','종가 유지보다 평균 오차가 큰 경우 · 전체 '+runs.filter(r=>r.n&&r.error>r.hold).length+'개 · 하락 시 '+runs.filter(r=>r.falls&&r.fallError>r.fallHold).length+'개');
+    el(starts,'p','하락을 한 번도 맞히지 못한 시작점 '+runs.filter(r=>r.falls&&!r.fallHits).length+'개 · 발행 순위에 미반영');
+    for(const v of runs){
+     const item=fold(starts,v.from+' 시작 · 하락 적중 '+v.fallHits+'/'+v.falls+'건');
+     el(item,'small',v.through+'까지 · 산출 '+v.n+'/'+v.scheduled+'건 · 방향 적중 '+v.hits+'건 / 단순 상승 예상 적중 '+v.up+'건');
+     if(v.n)el(item,'p','평균 절대 오차율 '+v.error+'% / 종가 유지 '+v.hold+'%');
+     if(v.falls)el(item,'p','하락 시 오차 '+v.fallError+'% / 종가 유지 '+v.fallHold+'%');
+     for(const x of v.declines)el(item,'small',x.date+' → '+x.through+' · 하락 '+(x.hit?'적중':'미적중'));
+     const roles=fold(item,'직접 입력 '+Object.keys(v.direct).length+'/47개 · 역할별 횟수');
+     roles.ontoggle=()=>{
+      if(!roles.open||roles.querySelector('p'))return;
+      el(roles,'small','기준 지수 포함 · 참고는 비교 이력 부족 · 보류는 관측 쌍 부재');
+      for(const d of trackerDefinitions){
+       const direct=v.direct[d.id]??0,ref=v.ref[d.id]??0;
+       el(roles,'p',d.label+' · 직접 입력 '+direct+'건 · 참고 '+ref+'건 · 보류 '+(v.n-direct-ref)+'건');
+      }
+     };
+    }
+   }
    const studyPanel=fold(inputs,'720거래일 고정 간격 · 1.5 보류 '+primary.heldStudy.held+'건 중 장기 이력 대조');
    el(studyPanel,'small',study.from+' ~ '+study.asOf+' · '+primary.h+'거래일 간격 · 1.5 Yahoo Finance 보고 종가와 v3 사후 추정 · 아래 매일 재현한 결과와 별도 집계');
    const sample=primary.heldStudy;
@@ -297,6 +321,13 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
     if(!audit.open||audit.querySelector('p'))return;
     for(const role of ['직접 입력','참고','보류'])for(const r of v.roles.filter(r=>r.role===role)){
      el(audit,'p',r.label+' · '+role+' · '+r.reason);
+     if(r.id==='sox_forward_pe'&&role!=='직접 입력'&&v.day>='2026-12-06'){
+      const note=fold(audit,'SOX 선행 P/E · 공개 재인용 참고');
+      el(note,'small','2026-12-03 기준 · 12월 6일 자료의 History of Market 재인용 추정 · 원문 수치 미대조 · 동일 산식의 연속 관측 쌍 부족으로 직접 입력 제외');
+      const a=el(note,'a','12월 6일 재인용 자료 ↗');
+      a.href='https://github.com/Tingyu3266/tw-stock-research/blob/main/reports/2026-12-06-00830.md';
+      a.target='_blank';a.rel='noopener noreferrer';
+     }
      if(r.id==='srf'&&role!=='직접 입력'){
       const x=collateral;
       const note=fold(audit,'SRF 담보 범위 대조 · 사후 참고');

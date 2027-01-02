@@ -1973,3 +1973,46 @@ test('preserve pre-close legacy data while restoring the earliest post-close quo
  assert.deepEqual(JSON.parse(saved)[id].beforeClose,old);
  assert.equal(read().status,'게시값 변경');
 });
+
+import {startStudy} from '../src/analysis/start-study.mjs';
+import {startMonths} from '../scripts/phase25-start-months.mjs';
+import {freezeStartRisk,issuedStartRisk,startWarning} from '../src/phase25/start-risk.mjs';
+test('shifted starts are separate, anchored before outcomes and reconcile all tracker roles',()=>{
+ for(const symbol of ['NDX','SPX'])for(const [h,cohorts] of Object.entries(startStudy[symbol])){
+  assert.equal(cohorts.length,h/20);
+  for(const [i,c] of cohorts.entries()){
+   assert.equal(c.offset,i*20);
+   assert.equal(c.scheduled,Math.floor((5760-c.offset)/h));
+   assert.ok(c.n<=c.scheduled&&c.fallHits<=c.falls&&c.hits-c.fallHits<=c.n-c.falls);
+   if(+h===240)assert.equal(c.declines.length,c.falls);
+   const roles=dailyInputs[symbol][0].usage;
+   for(const id of new Set([...Object.keys(c.direct),...Object.keys(c.ref)])){
+    assert.ok(roles[id]&&(c.direct[id]??0)+(c.ref[id]??0)<=c.n);
+   }
+  }
+ }
+ const [one]=startMonths(rows,'NDX',20,history=>{
+  assert.equal(history.at(-1).date,rows[1].date);
+  return {inputs:[],held:[],predicted:110};
+ },20);
+ assert.equal(one.error,10);
+ assert.equal(one.fallError,null);
+});
+
+test('v3 downside alert requires frozen evidence and maturity uses only original issue',()=>{
+ const path=[{date:'2026-12-29',close:100}];
+ while(path.length<=20)path.push({date:nextIndexSession(path.at(-1).date),close:90});
+ const model=models.consensus,date=path[0].date;
+ const r={...record,model,date,created:date+'T23:00:00.000Z',startRisk:freezeStartRisk('NDX',20,model,date)};
+ const check=v=>decide({symbol:'NDX',kind:'v3FallRisk',horizon:20},{indices:new Map([['NDX',path.slice(0,1)]])},[],new Date(r.created),[v]);
+ assert.equal(check(r).hit,true);
+ assert.equal(check({...r,startRisk:undefined}).hit,false);
+ assert.equal(freezeStartRisk('NDX',20,model,'2026-12-28'),undefined);
+ assert.equal(issuedStartRisk({...r,startRisk:{...r.startRisk,eligible:2}}),undefined);
+ assert.equal(startWarning({...r,values:[100,90]}),false);
+ const other={...r,startRisk:{...r.startRisk,weaker:0}};
+ for(const pair of [[r,other],[other,r]])assert.equal(check(restoredIssues(JSON.stringify(pair)).records[0]).hit,false);
+ const receipt={record:r,date:path.at(-1).date,close:90,checked:path.at(-1).date+'T23:00:00.000Z',status:'일치'};
+ const [g]=maturitySummary([receipt,receipt],{nonOverlapping:true});
+ assert.deepEqual([g.warned,g.warnedFalls,g.warnedLoss],[1,1,1]);
+});

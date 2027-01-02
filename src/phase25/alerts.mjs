@@ -1,3 +1,4 @@
+import {startWarning,startText} from './start-risk.mjs';
 import {frozenSplit,disjointText,fallComparison,frozenPool,pooledText,missedAll,fallRecord,bothBetter,marginText,savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {pairVsHold,missedFall,rankPairs,pairLabel,issuePairs,predictionLabel} from './rank-pairs.mjs';
@@ -103,6 +104,13 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
   return {hit:true,dipObservation,focusModel:r.model,issueDate:r.date,reason:r.date+' 발행 당시 1위 '+r.model+' · 기준 '+r.values[0].toFixed(2)+
    ' · 만기 추정 '+r.values.at(-1).toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+
    ' · '+loss.toFixed(2)+'% 하락 · 보고 경로 첫 도달 '+first+' · 만기 성과 제외'};
+ }
+ if(kind==='v3FallRisk'){
+  const end=rows?.at(-1);
+  const issue=end&&closedBy(end.date,now.toISOString())&&issues.find(r=>r.symbol===symbol&&r.horizon===condition.horizon&&
+   r.date===end.date&&r.created<=now.toISOString()&&!lateIssue(r)&&r.values[0]===end.close&&startWarning(r));
+  return issue?{hit:true,focusModel:issue.model,issueDate:issue.date,reason:issue.date+' 발행 · '+issue.model+' · 만기 추정 '+issue.values.at(-1).toFixed(2)+' · '+startText(issue)}:
+   {hit:false,reason:'최신 종가 기준 v3 상승·보합 발행과 모든 시작점의 하락 오차 열세 확인 대기'};
  }
  if(kind==='fallReversal'||kind==='outsidePool'||kind==='noFallCase'||kind==='windowSplit'||kind==='missedAll'){
   const end=rows?.at(-1),stamp=now.toISOString(),next=end&&nextIndexSession(end.date);
