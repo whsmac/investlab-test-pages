@@ -2,7 +2,7 @@ import {changedVerdicts} from './maturity-revisions.mjs';
 import {issueTrend,trendLabel,reboundTrace} from './issue-trend.mjs';
 import {issuedSpread,spreadLabel,settledRanges,interimFloor,floorTrace} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
-import {issueBlock,approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
+import {maturitySummary,issueBlock,approachingMaturity,evaluate,lateIssue,maturityDay,maturityGap} from './records.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {reportingCalendar} from './receipt-calendar.mjs';
 import {consecutiveIndexCloses,nextIndexSession} from './index-sessions.mjs';
@@ -132,6 +132,17 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
      (worst.trace.first?' · 현재 조건 재현 첫 도달 '+worst.trace.first+' · 총 '+worst.trace.count+'거래일':'')+' · 만기 성과 제외':
     latest+' Yahoo Finance 보고 종가 '+point.close.toFixed(2)+' · 진행 중 '+count+'건 중 최대 이탈 '+error.toFixed(3)+
     '% · '+date+' 기준 '+point.i+'거래일째 추정 '+point.predicted.toFixed(2)+' · 만기 성과 제외'};
+ }
+ if(kind==='worstDrop'){
+  const list=settlements.filter(({record:r,checked})=>r.symbol===symbol&&r.model===condition.model&&
+   r.horizon===condition.horizon&&checked<=now.toISOString()&&r.created<=now.toISOString());
+  const [group]=maturitySummary(list,{nonOverlapping:true});
+  if(!group||!Number.isFinite(threshold)||threshold<=0)return {hit:false,reason:'최초 만기 종가 또는 기준 하락률 확인 필요'};
+  const worst=group.risk.worst;
+  if(!worst)return {hit:false,reason:'비중복 만기 '+group.n+'건 중 놓친 하락 없음'};
+  return {hit:worst.drop+4*Number.EPSILON*Math.max(100,threshold)>=threshold,issueDate:worst.asOf,
+   reason:'최초 만기 종가 기준 · 비중복 '+group.n+'건 중 놓친 최대 하락 '+worst.drop.toFixed(3)+'% · '+
+    worst.asOf+' → '+worst.date+' · 전망 +'+worst.forecast.toFixed(3)+'% · 누적 기록'+(group.changes?' · 정정 또는 재대조 보류 포함':'')};
  }
  if(kind==='issueBlock'){
   const blocked=[];

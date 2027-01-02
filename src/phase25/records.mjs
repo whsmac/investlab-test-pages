@@ -1,3 +1,4 @@
+import {downside} from './downside.mjs';
 import {trendAnchor} from './issue-trend.mjs';
 import {worstMiss} from './direction-balance.mjs';
 import {modelRoles,inputEvidence,freezeRoles} from './model-roles.mjs';
@@ -341,7 +342,7 @@ function validReceipt({record:r,date,close,checked}){
 // One observation per dated issue, using the first recorded maturity only.
 export function maturitySummary(list,{nonOverlapping=false}={}){
  const groups=new Map(),seen=new Set();
- const through=new Map();
+ const through=new Map(),samples=new Map();
  const ordered=list.slice().sort((a,b)=>a.record.created.localeCompare(b.record.created));
  for(const {record:r,date,close,status,checked} of ordered){
   if(!validReceipt({record:r,date,close,checked}))continue;
@@ -350,6 +351,8 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
   through.set(key,date);
   seen.add(issue);
+  if(!samples.has(key))samples.set(key,[]);
+  samples.get(key).push({asOf:r.date,date,base:r.values[0],predicted:r.values.at(-1),actual:close});
   const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,better:0,tied:0,up:0,upHits:0,predictedDown:0,down:0,downHits:0,downError:0,downHold:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
@@ -372,7 +375,7 @@ export function maturitySummary(list,{nonOverlapping=false}={}){
   g.changes+=Number(status!=='일치');
   groups.set(key,g);
  }
- return [...groups.values()].map(g=>({...g,error:g.error/g.n,hold:g.hold/g.n,
+ return [...groups].map(([key,g])=>({...g,risk:downside(samples.get(key)),error:g.error/g.n,hold:g.hold/g.n,
   downError:g.down?g.downError/g.down:null,downHold:g.down?g.downHold/g.down:null}));
 }
 

@@ -1,3 +1,4 @@
+import {missedText} from './downside.mjs';
 import {pairedVerdicts,changedVerdicts,revisionImpact} from './maturity-revisions.mjs';
 import {reboundObservations,reboundOutcomes} from './rebound-observations.mjs';
 import {breadthText,issuedBreadth} from './input-breadth.mjs';
@@ -139,6 +140,10 @@ export function render(root,market){
   const summaries=maturitySummary(list);
   if(summaries.length){
    const summary=fold(receipts,'최초 만기 종가 기준 · 모델별 성과');
+   if(focus==='downside'){
+    receipts.open=summary.open=true;
+    requestAnimationFrame(()=>summary.scrollIntoView({block:'start'}));
+   }
    const common=fold(summary,'상위 후보 공통 발행분 · 비중복 비교');
    el(common,'small','세 후보의 기준일·기준 종가·만기일·최초 만기 종가가 같은 경우만 포함합니다. 발행 시각은 다를 수 있습니다.');
    const matched=commonMaturities(list,candidates.map(id=>models[id]));
@@ -172,6 +177,7 @@ export function render(root,market){
     const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
     if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(subset)el(line,'small','비중복 하락 예상 '+subset.predictedDown+'건 · 하락을 예상했으나 보합·상승 '+(subset.predictedDown-subset.downHits)+'건 · 놓친 하락 '+(subset.down-subset.downHits)+'건');
+    if(subset?.risk.worst)el(line,'small','비중복 '+missedText(subset.risk));
     if(subset)el(line,'small','비중복 '+balanceLabel(subset));
     if(subset)el(line,'small','비중복 '+holdComparison(subset));
     if(subset)el(line,'small','비중복 '+worstLabel(subset.worst));

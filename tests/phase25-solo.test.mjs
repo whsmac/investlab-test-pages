@@ -1006,3 +1006,25 @@ test('single-user issue alert identifies missing or revised bases and clears aft
  assert.equal(check(rows).hit,false);
  assert.equal(check(rows.slice(0,7)).hit,false);
 });
+
+import {chipPairs} from '../scripts/phase25-chip-pairs.mjs';
+test('memory evidence excludes conflict weeks, gaps and same day quotes',()=>{
+ const dram=chipPairs([['2026-05-11',40],['2026-05-12',39],['2026-05-14',41]],'dram_price');
+ assert.deepEqual([...dram.keys()],['2026-05-13']);
+ const nand=chipPairs([['2026-11-09',14],['2026-11-16',14.238],['2026-11-23',13.786],['2026-11-30',12.659],['2026-12-07',10.069]],'nand_price');
+ assert.deepEqual([...nand.keys()],['2026-12-10','2026-12-11','2026-12-12','2026-12-13']);
+ for(const s of ['NDX','SPX'])for(const {pooledStats:g} of Object.values(archiveWindow[s])){
+  assert.equal(g.risk.riseMiss+g.risk.flatMiss+g.risk.hit,g.declines.n);
+  assert.equal(g.risk.hit,g.declines.scores[0].hits);
+ }
+});
+test('missed downside uses independent original receipts, not corrected or future prices',()=>{
+ const condition={kind:'worstDrop',model:record.model,symbol:'NDX',horizon:20,threshold:10};
+ const receipt={record,date:rows.at(-1).date,checked:'2026-05-01T00:00:00.000Z',close:90,status:'게시값 변경',revisions:[{close:112,checked:'2026-05-02T00:00:00.000Z'}]};
+ const check=v=>decide(condition,null,[],new Date('2026-06-01'),[],[v,v]);
+ assert.equal(check(receipt).hit,true);
+ assert.match(check(receipt).reason,/비중복 1건/);
+ assert.equal(check({...receipt,close:91}).hit,false);
+ assert.equal(check({...receipt,checked:'2026-07-01T00:00:00.000Z'}).hit,false);
+ assert.equal(check({...receipt,record:{...record,values:[100,...Array(20).fill(95)]}}).hit,false);
+});

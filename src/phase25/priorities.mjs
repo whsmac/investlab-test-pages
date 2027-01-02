@@ -1,3 +1,4 @@
+import {missedText} from './downside.mjs';
 import {cnnReposts,esUpdatesUrl,nqTimingUrl} from './archived-reports.mjs';
 import {reboundText} from './issue-trend.mjs';
 import {breadthText} from './input-breadth.mjs';
@@ -59,7 +60,7 @@ export function priorities(host,market,symbol){
  }
  if(archiveWindow.asOf===study.asOf&&archiveWindow.from===study.from){
   const h=market.horizon;
-  const {periods,same,depth,long,previous,older,early,pooledStats}=archiveWindow[symbol][h];
+  const {periods,same,depth,long,previous,older,early,pooledStats,coverage}=archiveWindow[symbol][h];
   const labels={snapshot:'1.5 기본',archive:'지표 보강',extended:'지표·지수 이력 보강'};
   const section=panel(box,'archive-window','v3 보관 자료 대조 · '+periodLabel(h)+' · 최근 720거래일');
   el(section,'small',study.from+' ~ '+study.asOf+' · 동일 v3 사후 모의 · Yahoo Finance 보고 종가와 보관 지표로 추정 · 실제 발행 및 순위 제외');
@@ -76,6 +77,20 @@ export function priorities(host,market,symbol){
     const link=el(note,'a',label+' ↗ ');
     link.href=url;link.target='_blank';link.rel='noopener noreferrer';
    }
+  }
+  const chips=panel(section,'chip-pairs','DRAM·NAND 현물 호가 대조 · '+periodLabel(h));
+  for(const [id,label] of [['dram_price','DDR5 16Gb 4800/5600 · 18:10'],['nand_price','512Gb TLC 웨이퍼 · 주간']]){
+   const v=archiveWindow.chipStats[id];
+   el(chips,'p',label+' · '+v.from+' ~ '+v.through+' · 보고 '+v.n+'일 · 연속 '+v.pairs+'쌍');
+   el(chips,'small','평가 기준일 '+(720/h)+'건 중 방향 추정 가능 '+coverage[id]+'건 · 지표 보강 모의 직접 입력 '+(periods[1].frequency[id]??0)+'건');
+  }
+  el(chips,'small','TrendForce·DRAMeXchange 재게시 · DRAM은 두 자료 일치 후 다음 날만, NAND는 월요일 관측 후 목~일에만 추정 · 11월 16일과 23일 NAND 날짜 충돌 제외 · 비교 사례 부족으로 참고용');
+  for(const [name,path] of [
+   ['DRAM 갱신 시각','hw-codekim/dram_price/git/blobs/6377c5421dbee8559e089c7b49f1f8f2aacba730'],
+   ['DRAM 호가','karakotaram/memory-spot-tracker/git/blobs/d842a98189ab66429096ccc889fc668fc7d21b54'],
+   ['NAND 호가','karakotaram/memory-spot-tracker/git/blobs/b460bc6326c572ae6eb8ccb58c0963cfd8a62b8f']]){
+   const link=el(chips,'a',name+' ↗ ');
+   link.href='https://api.github.com/repos/'+path;link.target='_blank';link.rel='noopener noreferrer';
   }
   if(periods.some(p=>p.frequency.sp500_forward_pe)){
    const note=el(section,'small','S&P 500 선행 P/E · FactSet Earnings Insight 재게시 추정치 · 직전 거래일 종가를 대조한 연속 금요일 판본의 방향만 다음 거래일부터 사용했습니다. 원문과 최초 게시 시각 미확인 · 실제 발행 제외. ');
@@ -118,6 +133,7 @@ export function priorities(host,market,symbol){
    el(span,'strong','방향 적중 '+scores[0].hits+'/'+n+'건 · 항상 상승 '+up+'/'+n+'건');
    el(span,'p','평균 절대 오차율 '+fmt(scores[0].error)+'% · 종가 유지 '+fmt(hold)+'%');
    el(span,'p',declines.n?'하락 적중 '+declines.scores[0].hits+'/'+declines.n+'건 · 하락 시 오차 '+fmt(declines.scores[0].error)+'% · 종가 유지 '+fmt(declines.hold)+'%':'하락 표본 없음');
+   el(span,'p','하락 예상 '+pooledStats.risk.predictedDown+'/'+n+'건 · '+missedText(pooledStats.risk));
    if(declines.n<5)el(span,'small','하락 표본 5건 미만 · 하락 예측력 판단 보류');
   }
   for(const [key,title,block] of [['archive-before','이전',previous],['archive-older','추가 과거',older],['archive-early','초기',early]]){

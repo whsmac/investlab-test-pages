@@ -1,3 +1,5 @@
+import {chipPairs} from './phase25-chip-pairs.mjs';
+import {downside} from '../src/phase25/downside.mjs';
 import {forwardPairs} from './phase25-forward-pe.mjs';
 import {archivedCnn} from './phase25-cnn-directions.mjs';
 import {reboundStats} from '../src/phase25/issue-trend.mjs';
@@ -24,7 +26,15 @@ readers.set('m2',releaseMoney(readFileSync(process.argv[3]+'/macro-244/M2SL-date
 const directions=JSON.parse(readFileSync(process.argv[3]+'/walcl-directions-257.json','utf8'));
 if(!directions.length)throw Error('WALCL 대조 자료 누락');
 readers.set('fed_assets',agreedAssets(readers.get('fed_assets'),directions));
-const report={asOf:study.asOf,from:study.from};
+const chips=JSON.parse(readFileSync(process.argv[3]+'/chip265/matched.json','utf8'));
+const chipStats={};
+for(const key of ['dram','nand']){
+ const id=key+'_price',pairs=chipPairs(chips[key],id);
+ if(!pairs.size||chips.asOf!==study.asOf)throw Error('현물 자료 확인');
+ readers.set(id,date=>pairs.get(date));
+ chipStats[id]={n:chips[key].length,from:chips[key][0][0],through:chips[key].at(-1)[0],pairs:new Set([...pairs.values()].map(p=>p.date)).size};
+}
+const report={asOf:study.asOf,from:study.from,chipStats};
 for(const [symbol,{recent,rows,prefix}] of histories){
  const full=prefix.concat(rows);
  const scoped=new Map(readers);
@@ -38,10 +48,12 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    recent.slice(-720).some((r,i)=>nextIndexSession(recent.at(i-721).date)!==r.date))throw Error('1.5 평가일 확인');
  report[symbol]={};
  for(const h of horizons){
+  const coverage={dram_price:0,nand_price:0};
   const groups=['snapshot','archive','extended'].map(id=>({id,horizon:h,samples:[]}));
   for(let offset=720;offset>=h;offset-=h){
    const short=recent.slice(0,-offset),base=short.at(-1),end=recent.at(h-offset-1);
    const data=new Map([...items].map(([key,v])=>[key,{...v,rows:(v.rows??[]).filter(r=>r.date<=base.date)}]));
+   for(const id of Object.keys(coverage))if(scoped.get(id)(base.date))coverage[id]++;
    const f=forecast(short,'consensus',data,true,h);
    const same=replayConsensus(short,h,scoped),long=replayConsensus(full.slice(0,-offset),h,scoped);
    if(same.cases!==f.cases.length||full.at(-offset-1).date!==base.date)throw Error('비교 구간 불일치');
@@ -102,10 +114,10 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   const previous=historical(2880,720),older=historical(5040,2880),early=historical(7200,5040);
   pooled.samples.sort((a,b)=>a.asOf.localeCompare(b.asOf));
   if(pooled.samples.some((v,i)=>i&&v.asOf<pooled.samples[i-1].date))throw Error('만기 구간 중복');
-  const pooledStats={...commonSample([pooled],['extended'],h),slots:7200/h,
+  const pooledStats={risk:downside(pooled.samples),...commonSample([pooled],['extended'],h),slots:7200/h,
    up:pooled.samples.filter(s=>s.actual>s.base).length,
    declines:commonSample([{...pooled,samples:pooled.samples.filter(s=>s.actual<s.base)}],['extended'],h)};
-  report[symbol][h]={pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
+  report[symbol][h]={coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
 console.log('export const archiveWindow='+JSON.stringify(report,null,1)+';');

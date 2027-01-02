@@ -1,9 +1,39 @@
 export const archiveWindow={
  "asOf": "2026-12-29",
  "from": "2024-02-14",
+ "chipStats": {
+  "dram_price": {
+   "n": 113,
+   "from": "2026-05-11",
+   "through": "2026-12-29",
+   "pairs": 79
+  },
+  "nand_price": {
+   "n": 40,
+   "from": "2026-01-26",
+   "through": "2026-12-21",
+   "pairs": 37
+  }
+ },
  "NDX": {
   "20": {
+   "coverage": {
+    "dram_price": 3,
+    "nand_price": 5
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 48,
+     "flatMiss": 0,
+     "riseMiss": 120,
+     "hit": 15,
+     "worst": {
+      "asOf": "2001-01-24",
+      "date": "2001-02-22",
+      "drop": 25.455442772585855,
+      "forecast": 1.3626522040172806
+     }
+    },
     "h": 20,
     "n": 360,
     "hold": 5.0384,
@@ -449,7 +479,23 @@ export const archiveWindow={
    }
   },
   "60": {
+   "coverage": {
+    "dram_price": 1,
+    "nand_price": 2
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 4,
+     "flatMiss": 0,
+     "riseMiss": 34,
+     "hit": 0,
+     "worst": {
+      "asOf": "2008-08-15",
+      "date": "2008-11-10",
+      "drop": 36.09391475635946,
+      "forecast": 0.13210776998219956
+     }
+    },
     "h": 60,
     "n": 120,
     "hold": 9.1222,
@@ -886,7 +932,23 @@ export const archiveWindow={
    }
   },
   "120": {
+   "coverage": {
+    "dram_price": 0,
+    "nand_price": 1
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 1,
+     "flatMiss": 0,
+     "riseMiss": 18,
+     "hit": 0,
+     "worst": {
+      "asOf": "2000-09-28",
+      "date": "2001-03-22",
+      "drop": 54.313247284726316,
+      "forecast": 13.129541646015351
+     }
+    },
     "h": 120,
     "n": 60,
     "hold": 14.6938,
@@ -1217,7 +1279,23 @@ export const archiveWindow={
    }
   },
   "240": {
+   "coverage": {
+    "dram_price": 0,
+    "nand_price": 0
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 0,
+     "flatMiss": 0,
+     "riseMiss": 3,
+     "hit": 0,
+     "worst": {
+      "asOf": "2007-11-28",
+      "date": "2008-11-10",
+      "drop": 40.29750720001206,
+      "forecast": 13.149040062380427
+     }
+    },
     "h": 240,
     "n": 25,
     "hold": 18.0765,
@@ -1521,7 +1599,23 @@ export const archiveWindow={
  },
  "SPX": {
   "20": {
+   "coverage": {
+    "dram_price": 3,
+    "nand_price": 5
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 44,
+     "flatMiss": 0,
+     "riseMiss": 120,
+     "hit": 17,
+     "worst": {
+      "asOf": "2009-02-06",
+      "date": "2009-03-09",
+      "drop": 22.1125894183334,
+      "forecast": 0.5347972300869331
+     }
+    },
     "h": 20,
     "n": 359,
     "hold": 3.3682,
@@ -1966,7 +2060,23 @@ export const archiveWindow={
    }
   },
   "60": {
+   "coverage": {
+    "dram_price": 1,
+    "nand_price": 2
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 4,
+     "flatMiss": 0,
+     "riseMiss": 39,
+     "hit": 1,
+     "worst": {
+      "asOf": "2008-08-15",
+      "date": "2008-11-10",
+      "drop": 29.193494334760025,
+      "forecast": 0.09592688293043557
+     }
+    },
     "h": 60,
     "n": 120,
     "hold": 5.8327,
@@ -2403,7 +2513,23 @@ export const archiveWindow={
    }
   },
   "120": {
+   "coverage": {
+    "dram_price": 0,
+    "nand_price": 1
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 2,
+     "flatMiss": 0,
+     "riseMiss": 22,
+     "hit": 0,
+     "worst": {
+      "asOf": "2008-05-21",
+      "date": "2008-11-10",
+      "drop": 33.903542234428095,
+      "forecast": 0.9802969267016742
+     }
+    },
     "h": 120,
     "n": 60,
     "hold": 8.9688,
@@ -2734,7 +2860,23 @@ export const archiveWindow={
    }
   },
   "240": {
+   "coverage": {
+    "dram_price": 0,
+    "nand_price": 0
+   },
    "pooledStats": {
+    "risk": {
+     "predictedDown": 0,
+     "flatMiss": 0,
+     "riseMiss": 4,
+     "hit": 0,
+     "worst": {
+      "asOf": "2007-11-28",
+      "date": "2008-11-10",
+      "drop": 37.42699148062208,
+      "forecast": 6.79778978358034
+     }
+    },
     "h": 240,
     "n": 24,
     "hold": 12.8661,
