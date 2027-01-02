@@ -1,3 +1,4 @@
+import {savedWindow,splitTop} from './rank-window.mjs';
 import {countDip,dipCounts,leaderDip} from './leader-dip.mjs';
 import {models,forecast,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {study} from '../analysis/forecast-study.mjs';
@@ -62,9 +63,17 @@ export function firstRankSummary(list){
   const result=firstRankOutcome(v);
   if(!result)continue;
   const r=v.record,key=JSON.stringify([r.symbol,r.horizon,r.model]);
-  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,priorBetter:0,reversed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,roleCount:0,usage:new Map()};
+  const g=groups.get(key)??{symbol:r.symbol,h:r.horizon,model:r.model,n:0,hits:0,losses:0,changed:0,priorBetter:0,reversed:0,dips:dipCounts(),falls:0,fallHits:0,fallError:0,fallHold:0,error:0,hold:0,up:0,windows:0,split:0,splitLoss:0,roleCount:0,usage:new Map()};
   if(r.date<g.through)continue;
   g.n++;g.hits+=Number(result.hit);g.losses+=Number(result.lost);
+  const window=savedWindow(r);
+  if(window){
+   g.windows++;
+   if(splitTop(window)){
+    g.split++;
+    g.splitLoss+=Number(result.lost);
+   }
+  }
   if(result.baseline?.advantage>0){
    g.priorBetter++;
    g.reversed+=Number(result.lost);

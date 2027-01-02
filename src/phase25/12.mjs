@@ -1,3 +1,4 @@
+import {savedWindow,splitTop,windowText} from './rank-window.mjs';
 import {caseLabel} from './case-balance.mjs';
 import {directionText} from './pair-direction.mjs';
 import {rankPairs,pairSummary,pairLabel,issuePairs,pairInputs,predictionLabel} from './rank-pairs.mjs';
@@ -66,6 +67,17 @@ export function render(root,market){
     el(item,'strong',g.due+' · '+g.symbol+' · '+g.remaining+'거래일 남음');
     el(item,'small',g.date+' 기준 · '+periodLabel(g.horizon));
     el(item,'p',[...g.models].join(' · '));
+    const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
+    if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
+    for(const r of winners){
+     const w=savedWindow(r);
+     if(!w)continue;
+     el(item,'small',r.model+' · '+windowText(w));
+     if(focus==='windowSplit'&&g.symbol===ticker.value&&g.horizon===market.horizon&&g.date===requested&&splitTop(w)){
+      schedule.open=true;
+      requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+     }
+    }
     const evidence=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&caseLabel(r));
     if(evidence.length){
      const detail=fold(item,'발행 당시 유사사례의 만기 방향');
@@ -75,8 +87,6 @@ export function render(root,market){
       requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
      }
     }
-    const winners=all.filter(r=>r.symbol===g.symbol&&r.horizon===g.horizon&&r.date===g.date&&g.models.has(r.model)&&issuedRank(r)?.rank===1);
-    if(winners.length)el(item,'small','발행 당시 전체 후보 중 기간별 1위 · '+winners.map(r=>r.model+' 추정 '+fmt(r.values.at(-1))).join(' · '));
    }
   }
   const schedule=calendar.querySelector('details');
@@ -178,6 +188,7 @@ export function render(root,market){
     el(panel,'p',g.symbol+' · '+periodLabel(g.h)+' · '+g.model+' · 방향 적중 '+g.hits+'/'+g.n+'건 · 종가 유지보다 큰 오차 '+g.losses+'건');
     el(panel,'small','평균 절대 오차율 '+fmt(g.error/g.n)+'% / 종가 유지 '+fmt(g.hold/g.n)+'%');
     el(panel,'small','같은 구간 항상 상승 예상 시 '+g.up+'/'+g.n+'건 적중');
+    if(g.windows)el(panel,'small','발행 당시 두 모의 순위 기록 '+g.windows+'/'+g.n+'건 · 상위 3위 포함 여부가 다른 '+g.split+'건 중 실제 오차가 종가 유지보다 큰 경우 '+g.splitLoss+'건');
     if(g.priorBetter)el(panel,'small','발행 당시 모의 평균 오차가 종가 유지보다 작았던 '+g.priorBetter+'건 중 실제 오차가 더 컸던 경우 '+g.reversed+'건 · 당시 오차 미기록분 제외');
     if(g.dips.n)el(panel,'small','최초 만기 확인 때 저장한 중간 최저 종가 기준 · '+dipLabel(g.dips)+' · 알람 수신 이력과 별도');
     if(g.falls)el(panel,'small','실제 하락 적중 '+g.fallHits+'/'+g.falls+'건 · 오차 '+fmt(g.fallError/g.falls)+'% / 종가 유지 '+fmt(g.fallHold/g.falls)+'%');
@@ -313,6 +324,8 @@ export function render(root,market){
    const detail=fold(receipts,issue.symbol+' · '+issue.model+' · '+periodLabel(issue.horizon)+' · '+r.date+' · '+r.status);
    const frozen=issuedRank(issue);
    if(frozen)el(detail,'small',rankLabel(frozen));
+   const window=savedWindow(issue);
+   if(window)el(detail,'small','발행 당시 '+windowText(window));
    if(caseLabel(issue))el(detail,'small',caseLabel(issue));
    const contrast=rankContrast(firstRankOutcome(r));
    if(contrast)el(detail,'small',contrast);

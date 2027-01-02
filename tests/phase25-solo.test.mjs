@@ -1662,3 +1662,37 @@ test('shared model outcomes distinguish minority cases and false alarms',()=>{
   for(const [id,n] of Object.entries(c.short))assert.ok(n+(c.usage[id]??0)<=c.n);
  }
 });
+
+import {rankWindow,savedWindow,splitTop} from '../src/phase25/rank-window.mjs';
+import {shiftedArchive} from '../src/analysis/shifted-archive.mjs';
+test('offset windows stay separate and never supply later evidence to an old issue',()=>{
+ for(const symbol of ['NDX','SPX'])for(const {h,comparison:c,asOf} of shiftedArchive[symbol].periods){
+  assert.ok(c.n>0&&c.n<=2880/h&&c.scores.length===9);
+  for(const row of c.scores){
+   assert.equal(rankWindow(symbol,h,row.id,asOf),undefined);
+   const w=rankWindow(symbol,h,row.id,'2026-12-29');
+   assert.equal(w.earlier,asOf);
+   assert.equal(w.m,c.n);
+   assert.ok(w.b>=1&&w.b<=9);
+  }
+  for(const [key,n] of Object.entries(c.short))assert.ok(n+(c.usage[key]??0)<=c.n);
+ }
+});
+test('only frozen top-three disagreement triggers an alert and a separate maturity count',()=>{
+ const r={...record,model:models.consensus,periodRank:{symbol:'NDX',horizon:20,asOf:rows[0].date,rank:1,n:12,hits:8,points:70}};
+ const w={symbol:r.symbol,h:r.horizon,model:r.model,date:r.date,asOf:rows[0].date,earlier:'2026-02-13',a:3,b:4,n:100,m:101};
+ const issue={...r,rankWindow:w};
+ const check=(v,stamp=r.created)=>decide({symbol:'NDX',kind:'windowSplit',horizon:20},
+  {indices:new Map([['NDX',rows.slice(0,2)]])},[],new Date(stamp),[v]).hit;
+ assert.equal(check(issue),true);
+ assert.equal(check(r),false);
+ assert.equal(check(issue,rows[2].date+'T17:00:00Z'),false);
+ assert.equal(check({...issue,rankWindow:{...w,b:3}}),false);
+ assert.equal(check({...issue,rankWindow:{...w,asOf:rows[2].date}}),false);
+ const restored=restoredIssues(JSON.stringify([issue,{...issue,rankWindow:{...w,a:5}}])).records[0];
+ assert.equal(splitTop(savedWindow(restored)),false);
+ assert.deepEqual(restored.periodRank,r.periodRank);
+ const receipt={record:issue,close:90,date:rows.at(-1).date,checked:'2026-06-01T00:00:00.000Z',status:'일치'};
+ const [g]=firstRankSummary([receipt,receipt]);
+ assert.deepEqual([g.n,g.windows,g.split,g.splitLoss],[1,1,1,1]);
+});

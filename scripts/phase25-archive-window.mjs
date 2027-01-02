@@ -83,7 +83,8 @@ const srf=srfHistory(ny('srf'),ny('srf_ops'),histories.get('SPX').recent.map(r=>
  JSON.parse(readFileSync(process.argv[3]+'/ny271/90.json','utf8')),PUBLIC_SCALAR_HISTORY.srf);
 if(!srf.stats.pairs||!srf.stats.verified||!srf.stats.exercise)throw Error('SRF 대조 누락');
 readers.set('srf',srf.read);
-const replays=process.argv[4]==='--nine'?new Map():null;
+const shifted=process.argv[4]==='--shifted';
+const replays=shifted||process.argv[4]==='--nine'?new Map():null;
 const dailyOnly=process.argv[4]==='--daily-inputs';
 const leaders=process.argv[4]==='--leaders';
 const report=leaders||dailyOnly?{}:{asOf:study.asOf,from:study.from,chipStats,creditStats,srfStats:srf.stats};
@@ -216,5 +217,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   report[symbol][h]={nearest,srfNearest,monthlyUses,coverage,pooledStats,early,older,previous,periods,same:compare(['snapshot','archive']),depth:compare(['archive','extended']),long:{...compare(['extended']),regime:regime(groups[2])}};
  }
 }
-if(replays)console.log('export const factorArchive='+JSON.stringify(factorStudy({items,histories,extended},process.argv[3],replays),null,2)+';');
+if(replays){
+ const data=factorStudy({items,histories,extended},process.argv[3],replays,shifted);
+ console.log((shifted?'export const shiftedArchive=':'export const factorArchive=')+JSON.stringify(data,null,2)+';');
+}
 else console.log((dailyOnly?'export const dailyInputs=':leaders?'export const archiveLeaders=':'export const archiveWindow=')+JSON.stringify(report,null,1)+';');

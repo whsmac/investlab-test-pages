@@ -1,3 +1,5 @@
+import {rankWindow,windowRank,windowText} from './rank-window.mjs';
+import {shiftedArchive} from '../analysis/shifted-archive.mjs';
 import {balanceLabel} from './direction-balance.mjs';
 import {factorArchive} from '../analysis/factor-archive.mjs';
 import {directionText} from './pair-direction.mjs';
@@ -46,6 +48,28 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
       el(diagnostic,'small','하락 구간에서 과거 하락 사례의 최대 비중 '+(100*a.peak).toFixed(1)+'% · '+(r.id==='consensus'?'v3 지표 가중 적용':'사례 수 기준'));
      }
      el(card,'small','종가 유지보다 오차가 작은 경우 '+r.better+'/'+c.n+'건');
+    }
+    const alt=shiftedArchive[symbol].periods.find(p=>p.h===v.h);
+    const other=alt?.comparison;
+    if(other?.n){
+     const check=fold(nine,'평가 시작일을 '+v.h/2+'거래일 앞당긴 순위 · '+other.n+'건');
+     el(check,'small',alt.from+' → '+alt.asOf+' · 각 만기까지 같은 길이로 이동 · 기존 평가와 겹쳐 합산 제외 · 종가 유지 오차 '+other.hold+'%');
+     for(const s of other.scores){
+      const a=windowRank(c,s.id),b=windowRank(other,s.id);
+      el(check,'strong',models[s.id]+' · 기준 '+a+'위 / 앞당긴 구간 '+b+'위');
+      el(check,'p','오차 '+s.error+'% · 방향 적중 '+s.hits+'/'+other.n+'건 · 하락 적중 '+s.fallHits+'/'+other.falls+'건');
+     }
+     const inputs=fold(check,'두 평가 구간에서 v3가 사용한 47개 지표 대조');
+     const counts=(sample,id)=>{
+      const used=sample.usage[id]??0,ref=sample.short[id]??0;
+      return '직접 '+used+' · 참고 '+ref+' · 보류 '+(sample.n-used-ref);
+     };
+     el(inputs,'small','참고는 비교 이력 부족 · 보류는 사용 가능한 관측 쌍이나 보관 자료 없음 · 기준 지수 포함');
+     for(const {id,label} of trackerDefinitions){
+      el(inputs,'strong',label);
+      el(inputs,'small','기준 '+counts(c,id));
+      el(inputs,'small','앞당긴 구간 '+counts(other,id));
+     }
     }
     const direct=fold(nine,'공통 표본의 v3 직접 입력 '+Object.keys(c.usage).length+'/47개');
     el(direct,'small','기준 지수 포함 · 각 전망 기준일에 직접 사용된 횟수 · 전체 기간 누적');
@@ -164,6 +188,8 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
    const row=el(box,'article');
    el(row,'strong',periodLabel(v.h)+' · '+models[v.id]+' · '+(v.ready?fmt(v.result.estimates.at(-1).close):'보류'));
    el(row,'small','모의 방향 적중 '+v.hits+'/'+v.n+'건'+(v.n<5?' · 표본 부족으로 우열 판단 보류':''));
+   const w=rankWindow(symbol,v.h,v.id,v.day);
+   if(w)el(row,'small',windowText(w));
    if(!v.ready)el(row,'p',v.result.coverage?.hold??'현재 전망 또는 입력 근거 부족');
    const audit=fold(row,['직접 입력','참고','보류'].map(role=>role+' '+v.roles.filter(r=>r.role===role).length+'개').join(' · '));
    audit.ontoggle=()=>{

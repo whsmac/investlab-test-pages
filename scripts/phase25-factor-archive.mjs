@@ -11,7 +11,7 @@ import {validDay} from '../src/market/phase15-model.mjs';
 import {pathToFileURL} from 'node:url';
 import {compareNine,fallShare} from './phase25-nine.mjs';
 
-export function factorStudy({items,histories,extended},dir,replays){
+export function factorStudy({items,histories,extended},dir,replays,shifted=false){
 const data=new Map(items);
 function read(name,skip=0,column=1){
  const rows=readFileSync(dir+'/'+name+'.csv','utf8').trim().split(/\r?\n/).slice(skip).map(line=>{
@@ -48,15 +48,18 @@ const past=read('gold281/wenjianma',1).filter(r=>r.date<boundary).map(r=>{
 data.set('gold',{...gold,rows:past.concat(gold.rows.map(r=>({...r,source:'1.5 GC=F'})))});
 const report={boundary,from:past[0].date,through:past.at(-1).date,accepted:past.length-excluded,excluded};
 for(const [symbol,{prefix,rows,recent}] of histories){
- const full=prefix.concat(rows),end=full.length-1;
+ const entire=prefix.concat(rows);
  const ids=Object.keys(factors);
  const periods=horizons.map(h=>{
+  // Shift every origin and maturity by half a horizon, keeping the same
+  // number of slots. These windows overlap the original study, never pool them.
+  const full=shifted?entire.slice(0,-h/2):entire,end=full.length-1;
   const series=ids.map(id=>({id,horizon:h,samples:[],inputs:[],primary:0}));
   for(let i=end-2880;i+h<=end;i+=h){
    const history=full.slice(0,i+1),{date:asOf,close:base}=full[i];
    for(const row of series){
     const id=row.id;
-    if(i>=end-720&&forecast(recent.filter(v=>v.date<=asOf),id,items,false,h).estimates.length===h)row.primary++;
+    if(!shifted&&i>=end-720&&forecast(recent.filter(v=>v.date<=asOf),id,items,false,h).estimates.length===h)row.primary++;
     const f=forecast(history,id,data,true,h);
     if(f.estimates.length!==h)continue;
     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date||c.futurePathPct.length!==h))throw Error('구간 중첩');
@@ -71,13 +74,14 @@ for(const [symbol,{prefix,rows,recent}] of histories){
    }
   }
   const comparison=replays&&compareNine(full,symbol,h,series,replays.get(symbol));
+  if(shifted)return {h,from:full[end-2880].date,asOf:full[end].date,comparison};
   const shared=commonSample(series,ids,h);
   const down=commonSample(series.map(r=>({...r,samples:r.samples.filter(s=>s.actual<s.base)})),ids,h);
   for(const score of shared.scores??[])score.fallHits=down.scores?.find(s=>s.id===score.id)?.hits??0;
   const usage=series.map(r=>({id:r.id,inputs:r.inputs,primary:r.primary,extended:r.samples.filter(v=>v.asOf>=full[end-720].date).length,total:r.samples.length}));
   return {...shared,comparison,falls:down.n,usage,scores:shared.scores?.sort((a,b)=>a.error-b.error||b.hits-a.hits)};
  });
- report[symbol]={from:full[end-2880].date,asOf:full[end].date,periods};
+ report[symbol]=shifted?{periods}:{from:entire.at(-2881).date,asOf:entire.at(-1).date,periods};
 }
 return report;
 }
