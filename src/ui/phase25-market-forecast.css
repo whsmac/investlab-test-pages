@@ -130,13 +130,13 @@ header:has(.forecast-picker) span{white-space:nowrap}
 .candidate-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:10px 0;color:#d6e7f9;font-size:15px}
 .candidate-controls label{margin:0;max-width:100%}
 .candidate-controls span{flex:1 1 380px;line-height:1.55;color:#bad3ed;word-break:keep-all}
-.candidate-grid{display:grid;grid-template-columns:minmax(115px,1.45fr) repeat(3,minmax(0,1fr));gap:5px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0;line-height:1.4}
+.candidate-grid{display:grid;grid-template-columns:minmax(115px,1.45fr) repeat(4,minmax(0,1fr));gap:5px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0;line-height:1.4}
 .candidate-grid strong{text-align:left;word-break:keep-all}
 .candidate-grid button{font:inherit;font-weight:600;cursor:pointer;min-height:46px;border-radius:8px;background:#162841;color:#edf6ff;border:1px solid #35516f;padding:5px 1px;white-space:normal}
 .candidate-grid button[aria-pressed=true]{background:#174565;border:2px solid #7cdcff;color:white}
 .candidate-grid button small{display:block;font-size:13px;color:#a7dbff}
 @media(max-width:560px){
- .candidate-grid{font-size:13px;gap:3px;grid-template-columns:1.2fr repeat(3,minmax(0,1fr))}
+ .candidate-grid{font-size:13px;gap:3px;grid-template-columns:1.2fr repeat(4,minmax(0,1fr))}
  .candidate-grid button small{font-size:12px}
  .candidate-controls span{font-size:14px}
 }
@@ -144,3 +144,10 @@ main>.candidate-controls{grid-column:1/-1}
 main .candidate-grid>strong{display:block;color:#dbe8fa;font-size:inherit;line-height:1.35;letter-spacing:0;margin:0}
 main .candidate-grid>button{font-size:inherit;letter-spacing:-.02em}
 @media(max-width:360px){main .candidate-grid{font-size:12px}}
+
+@media(max-width:600px){
+ main .candidate-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ main .candidate-grid>strong{grid-column:1/-1;margin-top:6px}
+ main .candidate-grid>strong:first-child{display:none}
+ main .candidate-grid>button{padding:4px 0;font-size:clamp(11px,3.3vw,14px);font-variant-numeric:tabular-nums}
+}

@@ -1,3 +1,5 @@
+import {priorities} from './priorities.mjs';
+import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
 import {stabilityText} from './year-stability.mjs';
 import {sharedOutcomes} from './shared-outcomes.mjs';
 import {declineContrast,declineText} from './rolling.mjs';
@@ -19,13 +21,14 @@ export function render(root,market){
  const matrix=el(root,'div');matrix.className='candidate-grid';
  el(root,'small','실제 발행분 · 만기 방향 적중 건수 / 검증 건수와 평균 절대 오차율 · 사후 모의 제외');
  const area=el(root,'section');
+ const ranking=el(root,'div');
  let archive=[],model;
  function draw(){
   matrix.replaceChildren();
   model={value:models[market.model]};
   archive=all.filter(r=>issueHorizon(r)===market.horizon);
   el(matrix,'strong','후보 · 검증 중');
-  for(const h of horizons)el(matrix,'span','+'+h+'거래일');
+  for(const h of horizons)el(matrix,'span',periods[h]).title=periodLabel(h);
   for(const id of candidates){
    el(matrix,'strong',models[id]);
    for(const horizon of horizons){
@@ -39,6 +42,7 @@ export function render(root,market){
    }
   }
   refresh();
+  priorities(ranking,market,ticker.value);
  }
  function refresh(selectedPeer='',selectedTrend='all',selectedScope='all'){
   area.replaceChildren();
@@ -120,12 +124,13 @@ export function render(root,market){
     pick.onchange=compare;compare();
    }
    if(!results.length){
-    const waiting=base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
+    const next=history[history.indexOf(base)+1];
+    const waiting=base&&next&&r.created>=next.date+'T17:00:00.000Z'?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
     el(box,'p',waiting).className='validation-pending';
     return;
    }
    const maturity=results.find(v=>v.i===market.horizon);
-   el(box,'p','+'+market.horizon+'거래일 만기 · '+(maturity?maturity.date+' 방향 '+(maturity.correct?'적중':'불일치')+' · 오차 '+fmt(maturity.error)+'%':'검증 가능한 종가 대기'));
+   el(box,'p',periodLabel(market.horizon)+' 만기 · '+(maturity?maturity.date+' 방향 '+(maturity.correct?'적중':'불일치')+' · 오차 '+fmt(maturity.error)+'%':'검증 가능한 종가 대기'));
    el(box,'h2','경로 방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
    const table=fold(box,'거래일별 방향과 오차');
    for(const v of results)el(table,'p',v.date+' · '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%\n전망 '+fmt(v.predicted)+' '+sign(v.direction)+' / 실제 '+fmt(v.close)+' '+sign(v.actual));

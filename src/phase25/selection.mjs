@@ -1,3 +1,4 @@
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {candidates,horizons,basis,models,minimumCases} from '../analysis/phase25-market-forecast.mjs';
 
 export function selection(target,host,model=document.createElement('select'),after=false){
@@ -15,12 +16,12 @@ export function selection(target,host,model=document.createElement('select'),aft
  panel.append(label,note);
  host.before(panel);
  for(const id of candidates)model.add(new Option(models[id],id));
- for(const n of horizons)h.add(new Option('+'+n+'거래일',n));
+ for(const n of horizons)h.add(new Option(periodLabel(n),n));
  h.id='forecastHorizon';
  const saved=sessionStorage.getItem('phase25.candidate');
  model.value=candidates.includes(saved)?saved:candidates[0];
  const days=Number(sessionStorage.getItem('phase25.horizon'));
- h.value=horizons.includes(days)?days:10;
+ h.value=horizons.includes(days)?days:horizons[0];
  function choose(){
   target.model=model.value;target.horizon=Number(h.value);
   sessionStorage.setItem('phase25.candidate',model.value);

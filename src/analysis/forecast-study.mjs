@@ -1,0 +1,827 @@
+// Frozen offline study. Regenerate with scripts/phase25-ranking.mjs after review.
+export const study={
+ "from": "2024-02-14",
+ "asOf": "2026-12-29",
+ "ranking": [
+  {
+   "id": "risk",
+   "score": 63.93,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 25,
+      "hits": 14,
+      "error": 3.753,
+      "hold": 3.077,
+      "ready": true,
+      "points": 63.92
+     },
+     {
+      "h": 60,
+      "n": 9,
+      "hits": 5,
+      "error": 6.817,
+      "hold": 6.478,
+      "ready": true,
+      "points": 67.131
+     },
+     {
+      "h": 120,
+      "n": 4,
+      "hits": 3,
+      "error": 7.481,
+      "hold": 9.407,
+      "ready": true,
+      "points": 67.457
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 7.665,
+      "hold": 11.896,
+      "ready": true,
+      "points": 55.134
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 30,
+      "hits": 15,
+      "error": 2.624,
+      "hold": 2.442,
+      "ready": true,
+      "points": 66.384
+     },
+     {
+      "h": 60,
+      "n": 9,
+      "hits": 5,
+      "error": 5.336,
+      "hold": 5.453,
+      "ready": true,
+      "points": 68.24
+     },
+     {
+      "h": 120,
+      "n": 4,
+      "hits": 3,
+      "error": 5.772,
+      "hold": 8.175,
+      "ready": true,
+      "points": 68.528
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 6.77,
+      "hold": 9.332,
+      "ready": true,
+      "points": 54.647
+     }
+    ]
+   }
+  },
+  {
+   "id": "path",
+   "score": 63.798,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 30,
+      "hits": 21,
+      "error": 3.548,
+      "hold": 3.454,
+      "ready": true,
+      "points": 73.092
+     },
+     {
+      "h": 60,
+      "n": 10,
+      "hits": 7,
+      "error": 7.308,
+      "hold": 8.316,
+      "ready": true,
+      "points": 75.317
+     },
+     {
+      "h": 120,
+      "n": 4,
+      "hits": 3,
+      "error": 8.431,
+      "hold": 9.407,
+      "ready": true,
+      "points": 66.246
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 10.865,
+      "hold": 11.896,
+      "ready": true,
+      "points": 53.52
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 30,
+      "hits": 15,
+      "error": 3.223,
+      "hold": 2.671,
+      "ready": true,
+      "points": 64.402
+     },
+     {
+      "h": 60,
+      "n": 9,
+      "hits": 5,
+      "error": 5.49,
+      "hold": 5.925,
+      "ready": true,
+      "points": 69.018
+     },
+     {
+      "h": 120,
+      "n": 3,
+      "hits": 2,
+      "error": 5.016,
+      "hold": 6.114,
+      "ready": true,
+      "points": 55.116
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 8.286,
+      "hold": 9.332,
+      "ready": true,
+      "points": 53.672
+     }
+    ]
+   }
+  },
+  {
+   "id": "trend",
+   "score": 61.671,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 27,
+      "hits": 16,
+      "error": 4.346,
+      "hold": 3.451,
+      "ready": true,
+      "points": 65.135
+     },
+     {
+      "h": 60,
+      "n": 8,
+      "hits": 3,
+      "error": 10.112,
+      "hold": 8.183,
+      "ready": true,
+      "points": 57.716
+     },
+     {
+      "h": 120,
+      "n": 4,
+      "hits": 3,
+      "error": 6.397,
+      "hold": 9.407,
+      "ready": true,
+      "points": 68.84
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 11.216,
+      "hold": 11.896,
+      "ready": true,
+      "points": 53.343
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 28,
+      "hits": 15,
+      "error": 3.137,
+      "hold": 2.56,
+      "ready": true,
+      "points": 64.359
+     },
+     {
+      "h": 60,
+      "n": 9,
+      "hits": 6,
+      "error": 5.534,
+      "hold": 5.925,
+      "ready": true,
+      "points": 72.241
+     },
+     {
+      "h": 120,
+      "n": 3,
+      "hits": 2,
+      "error": 4.973,
+      "hold": 6.114,
+      "ready": true,
+      "points": 55.179
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 3.799,
+      "hold": 9.332,
+      "ready": true,
+      "points": 56.557
+     }
+    ]
+   }
+  },
+  {
+   "id": "wave",
+   "score": 58.963,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 25,
+      "hits": 18,
+      "error": 3.952,
+      "hold": 3.256,
+      "ready": true,
+      "points": 68.811
+     },
+     {
+      "h": 60,
+      "n": 8,
+      "hits": 6,
+      "error": 6.349,
+      "hold": 7.082,
+      "ready": true,
+      "points": 74.053
+     },
+     {
+      "h": 120,
+      "n": 3,
+      "hits": 1,
+      "error": 10.033,
+      "hold": 10.086,
+      "ready": true,
+      "points": 47.547
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 12.313,
+      "hold": 11.896,
+      "ready": true,
+      "points": 52.79
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 28,
+      "hits": 16,
+      "error": 3.051,
+      "hold": 2.327,
+      "ready": true,
+      "points": 64.144
+     },
+     {
+      "h": 60,
+      "n": 8,
+      "hits": 3,
+      "error": 5.069,
+      "hold": 5.026,
+      "ready": true,
+      "points": 61.121
+     },
+     {
+      "h": 120,
+      "n": 3,
+      "hits": 1,
+      "error": 6.725,
+      "hold": 6.114,
+      "ready": true,
+      "points": 46.601
+     },
+     {
+      "h": 240,
+      "n": 2,
+      "hits": 2,
+      "error": 3.68,
+      "hold": 9.332,
+      "ready": true,
+      "points": 56.634
+     }
+    ]
+   }
+  },
+  {
+   "id": "consensus",
+   "score": 39.074,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 30,
+      "hits": 21,
+      "error": 3.393,
+      "hold": 3.454,
+      "ready": true,
+      "points": 73.767
+     },
+     {
+      "h": 60,
+      "n": 3,
+      "hits": 2,
+      "error": 8.63,
+      "hold": 8.644,
+      "ready": true,
+      "points": 49.764
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 30,
+      "hits": 17,
+      "error": 2.694,
+      "hold": 2.671,
+      "ready": true,
+      "points": 69.375
+     },
+     {
+      "h": 60,
+      "n": 4,
+      "hits": 3,
+      "error": 4.946,
+      "hold": 4.82,
+      "ready": true,
+      "points": 59.684
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "combined",
+   "score": 34.88,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 4,
+      "hits": 3,
+      "error": 3.551,
+      "hold": 3.924,
+      "ready": true,
+      "points": 57.808
+     },
+     {
+      "h": 60,
+      "n": 2,
+      "hits": 1,
+      "error": 7.879,
+      "hold": 7.252,
+      "ready": true,
+      "points": 38.981
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 6,
+      "hits": 3,
+      "error": 2.505,
+      "hold": 1.439,
+      "ready": true,
+      "points": 46.395
+     },
+     {
+      "h": 60,
+      "n": 2,
+      "hits": 1,
+      "error": 5.441,
+      "hold": 3.387,
+      "ready": true,
+      "points": 35.86
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ]
+   }
+  },
+  {
+   "id": "macro",
+   "score": 28.65,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 3,
+      "hits": 2,
+      "error": 4.01,
+      "hold": 3.689,
+      "ready": true,
+      "points": 46.468
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 0,
+      "error": 13.243,
+      "hold": 10.996,
+      "ready": true,
+      "points": 28.637
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 4,
+      "hits": 3,
+      "error": 1.726,
+      "hold": 1.914,
+      "ready": true,
+      "points": 57.846
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 0,
+      "error": 9.751,
+      "hold": 4.454,
+      "ready": true,
+      "points": 26.25
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "indicator",
+   "score": 24.88,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 1,
+      "hits": 1,
+      "error": 2.882,
+      "hold": 0.37,
+      "ready": true,
+      "points": 31.417
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 0,
+      "error": 11.053,
+      "hold": 10.996,
+      "ready": true,
+      "points": 29.235
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 1,
+      "hits": 1,
+      "error": 0.955,
+      "hold": 0.487,
+      "ready": true,
+      "points": 31.534
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 0,
+      "error": 8.011,
+      "hold": 4.454,
+      "ready": true,
+      "points": 26.855
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 15
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ]
+   }
+  },
+  {
+   "id": "brother",
+   "score": 24.535,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 1,
+      "hits": 0,
+      "error": 9.288,
+      "hold": 8.537,
+      "ready": true,
+      "points": 28.153
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 1,
+      "error": 10.544,
+      "hold": 10.996,
+      "ready": false,
+      "points": 25.373
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 1,
+      "hits": 0,
+      "error": 3.485,
+      "hold": 1.882,
+      "ready": true,
+      "points": 25.861
+     },
+     {
+      "h": 60,
+      "n": 1,
+      "hits": 0,
+      "error": 7.955,
+      "hold": 4.454,
+      "ready": false,
+      "points": 16.892
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": true,
+      "points": 25
+     }
+    ]
+   }
+  },
+  {
+   "id": "institution",
+   "score": 0,
+   "stats": {
+    "NDX": [
+     {
+      "h": 20,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 60,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     }
+    ],
+    "SPX": [
+     {
+      "h": 20,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 60,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 120,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     },
+     {
+      "h": 240,
+      "n": 0,
+      "hits": 0,
+      "error": null,
+      "hold": null,
+      "ready": false,
+      "points": 0
+     }
+    ]
+   }
+  }
+ ]
+};

@@ -14,7 +14,7 @@ test('each horizon selects complete disjoint cases independently of the query an
   const runs=horizons.map(h=>forecast(rows,id,new Map(),true,h));
   for(const [j,f] of runs.entries()){
    const h=horizons[j];
-   assert.ok(f.cases.length>=10);
+   assert.ok(f.cases.length>=2);
    if(id!=='consensus')assert.equal(f.estimates.length,h);
    const cases=[...f.cases].sort((a,b)=>a.start.localeCompare(b.start));
    for(const [i,c] of cases.entries()){
@@ -33,7 +33,7 @@ test('different horizons can coexist and only dated, mature forecasts enter thei
  const store=new Map();
  t.after(()=>{delete globalThis.localStorage;});
  globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
- const history=rows.slice(-61),base=history[0],now=new Date(base.date+'T23:00:00Z');
+ const history=rows.slice(-241),base=history[0],now=new Date(base.date+'T23:00:00Z');
  for(const model of candidates)for(const horizon of horizons){
   const data={actual:[base],model,estimates:history.slice(1,horizon+1).map(({close})=>({close}))};
   record('NDX',[base],now,data);
@@ -41,7 +41,7 @@ test('different horizons can coexist and only dated, mature forecasts enter thei
   assert.equal(record('NDX',[base],now,data),'recalculated');
  }
  const {records}=readIssues(store.get(archiveKey));
- assert.equal(records.length,9);
+ assert.equal(records.length,12);
  for(const model of candidates)for(const horizon of horizons){
   const bins=issuedBins(records,history,{symbol:'NDX',model:models[model],horizon});
   assert.equal(bins.length,horizon);
@@ -49,6 +49,46 @@ test('different horizons can coexist and only dated, mature forecasts enter thei
   assert.equal(bins.at(-1)[1].error,0);
  }
  const late={...records[0],created:history[10].date+'T20:00:00.000Z'};
- assert.equal(issuedBins([late],history,{symbol:'NDX',model:late.model}).length,0);
- assert.equal(readIssues(JSON.stringify([{...records[0],horizon:60}])).rejected,1);
+ assert.equal(issuedBins([late],history,{symbol:'NDX',model:late.model,horizon:late.horizon}).length,0);
+ assert.equal(readIssues(JSON.stringify([{...records[0],horizon:240}])).rejected,1);
+});
+
+import {study} from '../src/analysis/forecast-study.mjs';
+import {factorVector,distanceLimit} from '../src/analysis/forecast-periods.mjs';
+import {research} from '../src/phase25/09.mjs';
+test('rank snapshot keeps every proposal, period and symbol separate from issue records',()=>{
+ assert.deepEqual(horizons,[20,60,120,240]);
+ assert.deepEqual(candidates,study.ranking.slice(0,3).map(r=>r.id));
+ assert.equal(new Set(study.ranking.map(r=>r.id)).size,10);
+ for(const [i,r] of study.ranking.entries()){
+  assert.ok(models[r.id]&&(!i||r.score<=study.ranking[i-1].score));
+  for(const sym of ['NDX','SPX']){
+   assert.deepEqual(r.stats[sym].map(x=>x.h),horizons);
+   for(const x of r.stats[sym]){
+    assert.ok(x.hits<=x.n&&x.n<=720/x.h);
+    if(!x.n)assert.equal(x.error,null);
+   }
+  }
+ }
+});
+test('all comparison lengths exclude outcomes overlapping each other and the query',()=>{
+ for(const months of [1,3,6])for(const h of horizons){
+  const cases=research(rows,months,h).sort((a,b)=>a.start.localeCompare(b.start));
+  assert.ok(cases.length);
+  for(const [i,c] of cases.entries()){
+   assert.ok(c.distancePct<=distanceLimit[months*20]);
+   assert.ok(c.outcomeEnd<rows.at(-months*20).date);
+   assert.equal(c.futurePathPct.length,h);
+   if(i)assert.ok(cases[i-1].outcomeEnd<c.start);
+  }
+ }
+ assert.throws(()=>research(rows,12,20));
+});
+test('market features exclude same-day and later releases',()=>{
+ const sample=[{date:'2026-01-02',value:1},{date:'2026-01-05',value:2},{date:'2026-01-06',value:999}];
+ const f=factorVector(new Map(['us10y','gold','wti'].map(id=>[id,{rows:sample}])),'indicator');
+ const read=()=>f('2026-01-03','2026-01-06',0)[0];
+ assert.equal(read(),Math.log(2)/Math.sqrt(3));
+ sample[1].publishedAt='2026-01-07T12:00:00Z';
+ assert.ok(Number.isNaN(read()));
 });

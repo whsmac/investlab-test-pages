@@ -1,0 +1,30 @@
+// Convert a frozen offline replay to a traceable research priority, never an issue.
+import {readFileSync} from 'node:fs';
+import {researchIds,horizons} from '../src/analysis/phase25-market-forecast.mjs';
+import {publishedOutlooks} from '../src/phase25/outlooks.mjs';
+const {results,from,asOf}=JSON.parse(readFileSync(process.argv[2]));
+if(publishedOutlooks.some(r=>r.modelEligible||r.precision!=='year-end'))throw Error('기관 전망 만기 재검토 필요');
+const round=x=>Math.round(x*1000)/1000;
+const ranking=researchIds.map(id=>{
+ const stats={};
+ let score=0;
+ for(const symbol of ['NDX','SPX']){
+  stats[symbol]=horizons.map(h=>{
+   const r=results[symbol].find(v=>v.id===id&&v.horizon===h);
+   if(!r&&id!=='institution')throw Error(id);
+   const n=r?.samples.length??0,slots=720/h;
+   if(r&&n+r.held.length!==slots)throw Error('표본 누락');
+   const hit=n?r.hits/n:0;
+   const accuracy=n&&r.holdMape>0?Math.max(0,1-r.mape/(2*r.holdMape)):0;
+   // Reduce the influence of a perfect hit on a single observation.
+   const reliability=Math.min(1,n/5);
+   const points=(30*hit+30*accuracy)*reliability+15*n/slots+(r?.ready?10:0)
+     +(r?10:0)+(r?5:0);
+   score+=points/8;
+   return {h,n,hits:r?.hits??0,error:n?round(r.mape):null,hold:n?round(r.holdMape):null,ready:!!r?.ready,points:round(points)};
+  });
+ }
+ return {id,score:round(score),stats};
+}).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+console.log('// Frozen offline study. Regenerate with scripts/phase25-ranking.mjs after review.');
+console.log('export const study='+JSON.stringify({from,asOf,ranking},null,1)+';');

@@ -18,7 +18,7 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={trend:'지수 추세',risk:'변동성·낙폭',median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24',sectorBreadth:'11개 업종 동행 확인 v25',flashSpot:'NAND 칩 현물 대조 v26',weeklyClose:'연준 주평균·수요일 잔액 대조 v27',stockBreadth:'업종 ETF·대표 종목 교차 확인 v29',releaseExcess:'발표 대응일 초과 변동 비교 v31',rollingRelease:'게시일별 발표·업종 대조 v32',bufferedRelease:'제안 · 발표 다음 날을 비교군에서 제외 v43',marginHistory:'제안 · 발표 비교군과 신용잔고 13개월 대조 v47',segmentAgreement:'제안 · 금리·환율·유가 구간별 일치도 v52',creditPrecision:'제안 · CDX 표시 정밀도와 신호 강도 v54',creditHistory:'제안 · CDX와 신용잔고 13개월 대조 v59',releasePersistence:'제안 · 발표 다음 거래일 방향 확인 v63',relativeLeadership:'제안 · 두 지수 상대 강세 대조 v67',h6Release:'제안 · M2 발표일 포함 25거래일 대조 v73',pairedMoves:'제안 · 두 지수 변동폭 대조 v79',confirmedMoves:'제안 · 발표 지속성과 변동폭 통합 v86',datedValuation:'제안 · NDX 선행 배수 부담 가정 v90',rollingFollow:'제안 · 후속 게시판 발표 지속성 v93',memoryConfirmation:'제안 · 동일 규격 DRAM 대조 v99',jointDecline:'제안 · 동반 하락 시점 대조 v118',rollingDecline:'제안 · 후속 게시판 동반 하락 대조 v119',yearReview:'제안 · 연도별 방향 안정성 v132',yearFollow:'제안 · 후속 게시판 연도별 방향 안정성 v133'};
+export const models={path:'지수 경로 유사사례',wave:'파동 분석',indicator:'지표 움직임 유사사례',macro:'거시경제 결합',combined:'종합 분석',brother:'형님 지표 기반',institution:'기관 시장전망',trend:'지수 추세',risk:'변동성·낙폭',median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24',sectorBreadth:'11개 업종 동행 확인 v25',flashSpot:'NAND 칩 현물 대조 v26',weeklyClose:'연준 주평균·수요일 잔액 대조 v27',stockBreadth:'업종 ETF·대표 종목 교차 확인 v29',releaseExcess:'발표 대응일 초과 변동 비교 v31',rollingRelease:'게시일별 발표·업종 대조 v32',bufferedRelease:'제안 · 발표 다음 날을 비교군에서 제외 v43',marginHistory:'제안 · 발표 비교군과 신용잔고 13개월 대조 v47',segmentAgreement:'제안 · 금리·환율·유가 구간별 일치도 v52',creditPrecision:'제안 · CDX 표시 정밀도와 신호 강도 v54',creditHistory:'제안 · CDX와 신용잔고 13개월 대조 v59',releasePersistence:'제안 · 발표 다음 거래일 방향 확인 v63',relativeLeadership:'제안 · 두 지수 상대 강세 대조 v67',h6Release:'제안 · M2 발표일 포함 25거래일 대조 v73',pairedMoves:'제안 · 두 지수 변동폭 대조 v79',confirmedMoves:'제안 · 발표 지속성과 변동폭 통합 v86',datedValuation:'제안 · NDX 선행 배수 부담 가정 v90',rollingFollow:'제안 · 후속 게시판 발표 지속성 v93',memoryConfirmation:'제안 · 동일 규격 DRAM 대조 v99',jointDecline:'제안 · 동반 하락 시점 대조 v118',rollingDecline:'제안 · 후속 게시판 동반 하락 대조 v119',yearReview:'제안 · 연도별 방향 안정성 v132',yearFollow:'제안 · 후속 게시판 연도별 방향 안정성 v133'};
 // Current-only models share the same historical engine. A new edition must
 // be explicitly registered before the audit or UI can select it.
 export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17,breadthEvents:18,policyEvents:19,rollingBreadth:20,crossPath:21,releaseMix:22,jointStrength:24,sectorBreadth:25,flashSpot:26,weeklyClose:27,stockBreadth:29,releaseExcess:31,rollingRelease:32,bufferedRelease:43,marginHistory:47,segmentAgreement:52,creditPrecision:54,creditHistory:59,releasePersistence:63,relativeLeadership:67,h6Release:73,pairedMoves:79,confirmedMoves:86,datedValuation:90,rollingFollow:93,memoryConfirmation:99,jointDecline:118,rollingDecline:119,yearReview:132,yearFollow:133});
@@ -70,12 +70,21 @@ const needs={
 // Single working candidate for the UI. Explicit choices and previously
 // issued series retain their original identifiers and calculations.
 export const focusModel='consensus';
-export const candidates=['consensus','trend','risk'];
-export const horizons=[10,30,60];
-export const minimumCases={10:20,30:12,60:10};
+import {study} from './forecast-study.mjs';
+export const candidates=study.ranking.slice(0,3).map(row=>row.id);
+import {horizons,minimumCases,factorVector,distanceLimit} from './forecast-periods.mjs';
+export {horizons,minimumCases};
+export const researchIds=['wave','path','indicator','institution','trend','macro','combined','brother','consensus','risk'];
 export const basis={
+ wave:'20거래일을 네 구간으로 나눠 상승·하락 폭이 유사한 과거 파동을 찾습니다.',
+ path:'20거래일의 지수 경로와 일별 수익률 차이를 7대 3으로 비교해 이후 누적 수익률 중앙값을 씁니다.',
+ indicator:'미국 10년물 금리·금·원유의 변화율이 비슷한 구간을 찾습니다.',
+ macro:'미국 10년물 금리와 원유 변화율을 지수 수익률과 함께 비교합니다.',
+ combined:'지수·미국 10년물 금리·금의 변화율을 함께 비교합니다.',
+ brother:'트래커 금리·금·원유·원달러의 등락 방향 조합을 비교하는 제안입니다.',
+ institution:'기준일 이전 공개된 기관별 동일 지수·만기의 목표치 중앙값을 사용합니다.',
  consensus:'20거래일 지수 경로가 비슷한 사례에 트래커 지표 방향으로 가중치를 주고, 상승·하락이 엇갈리면 전망 폭을 줄입니다.',
- trend:'20거래일 구간의 등락과 마지막 5거래일 수익률이 가까운 사례의 이후 일별 누적 수익률 중앙값을 사용합니다.',
+ trend:'기술적 분석 · 20거래일 구간의 등락과 마지막 5거래일 수익률이 가까운 사례의 이후 일별 누적 수익률 중앙값을 사용합니다.',
  risk:'20거래일 종가의 일별 로그 수익률 변동성과 최대 하락폭이 가까운 사례의 이후 일별 누적 수익률 중앙값을 사용합니다.'
 };
 export function chosenModel(value){
@@ -89,13 +98,18 @@ export function agreement(returns,weights){
   const signed=returns.reduce((sum,v,i)=>sum+Math.sign(v)*weights[i],0);
   return Math.abs(signed)/weights.reduce((a,b)=>a+b,0);
 }
+export function matchOptions(model,items,window,horizon){
+  const features=factorVector(items,model);
+  const metric=features?'factors':['trend','risk','wave'].includes(model)?model:'path';
+  return {priceBasis:'index_close',window,horizon,features,metric,minMatches:minimumCases[horizon],maxDistancePct:distanceLimit[window]};
+}
 export function forecast(rows,model='median',items=new Map(),includeCases=false,horizon=proposal.horizon) {
   const latest = rows.at(-1);
   const {window} = proposal;
-  if(!horizons.includes(horizon)||horizon!==10&&!candidates.includes(model))throw Error('전망 기간 확인 필요');
-  const indexOnly=model==='trend'||model==='risk';
+  if(![10,30,...horizons].includes(horizon)||model==='institution'||horizon!==10&&!researchIds.includes(model))throw Error('전망 기간 확인 필요');
+  const indexOnly=researchIds.includes(model)&&model!=='consensus';
   const result = analyzeHistoricalPatterns(rows,{
-    asOf:latest.date, priceBasis:'index_close', window, horizon, metric:indexOnly?model:'path',minMatches:minimumCases[horizon]
+    ...matchOptions(model,items,window,horizon),asOf:latest.date
   });
   const actual = rows.slice(-window);
   if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');

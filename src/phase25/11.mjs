@@ -1,3 +1,4 @@
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from './public-news.mjs';
 import {publicValue} from './public-inputs.mjs';
 import {SUPPLIER_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
@@ -94,7 +95,7 @@ export async function render(root,market){
 
   const chart=el(area,'div');chart.className='risk-chart';
   plot(chart,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'거래일')],[],{reference:0,legendLabels:[last.date+' 실제 '+fmt(last.close)]});
-  el(fold(chart,last.date+' · 보고값 출처와 전망 기준'),'small',last.date+' · Yahoo Finance 보고 · '+market.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  el(fold(chart,last.date+' · 보고값 출처와 전망 기준'),'small',last.date+' · Yahoo Finance 보고 · '+periodLabel(market.horizon)+' 전망 '+fmt(path.at(-1).close)+' 추정');
   }
   if(coverage?.publicationDay)el(area,'small','제안 v'+currentVersions[market.model]+' · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){

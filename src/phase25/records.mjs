@@ -17,7 +17,7 @@ function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
- if(r.horizon!=null&&(!horizons.includes(r.horizon)||r.values.length!==r.horizon+1))return false;
+ if(r.horizon!=null&&(![10,30,...horizons].includes(r.horizon)||r.values.length!==r.horizon+1))return false;
  if([models.yearReview,models.yearFollow].includes(r.model)&&
     (!validStability(r.stability,r.cross?.cases)||r.values.length!==11||!r.publicationDay))return false;
  if(r.model===models.yearReview&&(r.rolling!=='reviewed'||r.date!=='2026-12-28'||r.reviewed!=='2026-12-29'))return false;
@@ -76,6 +76,8 @@ export function evaluate(record,rows){
  if(!validIssue(record))return [];
  const start=rows.findIndex(r=>r.date===record.date);
  if(start<0||rows[start].close!==record.values[0])return [];
+ // A delayed reconstruction is not a full-horizon forecast.
+ if(horizons.includes(record.horizon)&&rows[start+1]&&record.created>=rows[start+1].date+'T17:00:00.000Z')return [];
  const results=[];
  for(let i=1;i<record.values.length&&rows[start+i];i++){
   const {date,close}=rows[start+i];

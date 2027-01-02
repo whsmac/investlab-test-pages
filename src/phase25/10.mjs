@@ -1,3 +1,4 @@
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {inputSummary} from './public-inputs.mjs';
 import {releaseRisk,fundReplay,replayText,holdingStress} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
@@ -169,7 +170,7 @@ export async function render(root,market){
   el(estimate,'p','일별 복리, 연 비용 252거래일 배분');
   if(mode.value==='model'){
    const compare=el(info,'div');compare.className='plan-comparison';
-   el(compare,'h2','+'+market.horizon+'거래일 · '+ticker+' 대응 가정');
+   el(compare,'h2',periodLabel(market.horizon)+' · '+ticker+' 대응 가정');
    for(const id of candidates){
     const f=projectionFor(id);
     const button=el(compare,'button',models[id]);
@@ -179,7 +180,7 @@ export async function render(root,market){
     const values=leveraged([last.close,...f.estimates.map(p=>p.close)],quote.close,ticker==='TQQQ'?3:2,annual/100);
     const {buy,day}=planPoint(values,fee);
     const action=shares||cash?((buy?cash:shares)?(buy?'매수':'매도'):'유지'):(buy?'매수 가정':'매도 가정');
-    el(button,'span',action==='유지'?action:('+'+day+'일 '+action));
+    el(button,'span',action==='유지'?action:('+'+day+'거래일 '+action));
     el(button,'span','$'+fmt(values.at(-1)));
    }
    el(compare,'small','거래일 기준 · 오른쪽은 만기 추정가 · 보유분과 현금 입력 전에는 조건만 비교합니다.');
@@ -210,7 +211,7 @@ export async function render(root,market){
   }
   const {buy,day}=planPoint(path,fee);
   const plan=simulate(path,cash,shares,fee/100,fx.close,endFx,[{day,buy,pct:weight}]);
-  el(info,'h2',models[model]+' · +'+market.horizon+'거래일 대응 계획 · 제안');
+  el(info,'h2',models[model]+' · '+periodLabel(market.horizon)+' 대응 계획 · 제안');
   for(const t of plan.trades){
    marks.push([actual.length-1+t.day,buy?'매수':'매도']);
    el(info,'p','+'+t.day+'거래일 · '+(buy?'현금':'보유분')+' '+weight+'% '+(buy?'매수':'매도')+' · '+fmt(t.qty)+'주 · 이후 현금 '+fmt(t.cashRatio)+'%');

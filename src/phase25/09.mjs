@@ -8,19 +8,12 @@ import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {linkIndex,el,fold,select,indices,plot,fmt} from './ui.mjs';
 
-function monthBoundary(day,months){
- const end=new Date(day),month=end.getUTCMonth()-months,year=end.getUTCFullYear();
- const last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
- return new Date(Date.UTC(year,month,Math.min(last,end.getUTCDate()))).toISOString().slice(0,10);
-}
-export function research(rows,months,horizon=proposal.horizon){
- if(![1,2,3].includes(months))throw Error('최대 3개월');
- const asOf=rows.at(-1).date;
- const start=monthBoundary(asOf,months);
- const window=rows.filter(r=>r.date>start).length;
- if(window<5)return [];
- return analyzeHistoricalPatterns(rows,{asOf,window,horizon,priceBasis:'index_close'})
-  .matches.filter(m=>m.start>monthBoundary(m.end,months));
+import {periodLabel,distanceLimit,similarity,horizons} from '../analysis/forecast-periods.mjs';
+export function research(rows,months,horizon=20){
+ if(![1,3,6].includes(months)||!horizons.includes(horizon))throw Error('비교 1·3·6개월 및 이후 기간 확인');
+ const window=months*20;
+ return analyzeHistoricalPatterns(rows,{asOf:rows.at(-1).date,window,horizon,priceBasis:'index_close',
+  maxDistancePct:distanceLimit[window]}).matches;
 }
 export function movingAverage(rows,end,count){
  if(end+1<count)return null;
@@ -36,19 +29,20 @@ export function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
- const period=select(root,'패턴 비교기간',{1:'1개월',2:'2개월',3:'3개월',model:'모델 기준 · 20거래일'});
+ const period=select(root,'패턴 비교기간',{1:periodLabel(20),3:periodLabel(60),6:periodLabel(120)});
  const area=el(root,'section');area.className='pattern-grid';
  function refresh(){
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1);
-  const exact=period.value==='model';
+  const exact=period.value==='1';
   const result=forecast(rows,market.model,market.items,exact,market.horizon);
   const {estimates:future,coverage,cases}=result;
   const summary=inputSummary(market,result);
   const matches=exact?cases:research(rows,+period.value,market.horizon);
-  if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
+  const cutoff=similarity(distanceLimit[20*Number(period.value)]);
+  if(!matches.length)return el(area,'p','사례 0건 · 유사도 '+fmt(cutoff)+'% 이상이며 이후 관측이 비교 시작 전에 끝나는 구간이 없습니다.');
   const graph=el(area,'div');graph.className='pattern-chart';
-  const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
+  const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end+' · '+fmt(similarity(m.distancePct))+'%'])));
   const shares=exact&&future.length?caseShares(matches,coverage?.weights??(result.model==='median'?matches.map(()=>1):null)):null;
   const caseKey=['phase25.case',ticker.value,period.value,market.model,market.horizon].join('.');
   const savedCase=sessionStorage.getItem(caseKey);
@@ -67,9 +61,12 @@ export function render(root,market){
    let selectCase;
    const selectPattern=plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']],{reference:n-1,onRead:i=>selectCase?.(i),
     readingNote:i=>i===n-1?last.date+' / '+m.end:undefined});
-   el(graph,'p','패턴 '+n+'거래일 · 이후 '+market.horizon+'거래일  |  사례 '+matches.length+'건 · 선택 사례 '+fmt(m.forwardReturnPct)+'%');
+   el(graph,'p','비교 '+periodLabel(n)+' · 이후 '+periodLabel(market.horizon)+'  |  사례 '+matches.length+'건 · 유사도 '+fmt(similarity(m.distancePct))+'% (최소 '+fmt(cutoff)+'%) · 수익률 '+fmt(m.forwardReturnPct)+'%');
    const basis=fold(graph,last.date+' · 사례 출처와 모델 기준');
    el(basis,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
+   el(basis,'p','유사도 = 100 ÷ (1 + 거리 ÷ 10). 적중 확률이 아닙니다. 비교와 이후 경로를 합친 전체 구간이 겹치면 더 가까운 사례만 남깁니다.');
+   el(basis,'small','장기 비교는 지수 경로 차이 70%와 일별 수익률 차이 30%를 사용합니다. 1개월은 선택 모델의 거리 기준입니다.');
+   if(!exact)el(graph,'small','장기 비교는 전체 지수 경로를 대조합니다. 겹쳐 보는 모델 전망은 1개월 패턴 기준으로 유지합니다.');
    if(summary)el(basis,'small','모델 전망 · '+proposal.window+'거래일 기준 · '+summary);
    if(exact&&future.length){
     if(shares?.has(m.end))
@@ -83,7 +80,7 @@ export function render(root,market){
    const selectSample=plot(detail,{'실제 종가':sample.map(r=>r.close),'5일 이동평균':avg(5),'20일 이동평균':avg(20)},sample.map(r=>r.date),[[n-1,'사례 기준']],
     aligned?{reference:n-1,onRead:selectPattern}:{});
    if(aligned)selectCase=selectSample;
-   el(fold(detail,'사례 상세'),'p','이후 '+market.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
+   el(fold(detail,'사례 상세'),'p','이후 '+periodLabel(market.horizon)+' 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
   choice.onchange=()=>{sessionStorage.setItem(caseKey,choice.value);draw();};
   draw();
@@ -114,7 +111,7 @@ export function render(root,market){
  }
  const periodKey='phase25.patternPeriod';
  const saved=sessionStorage.getItem(periodKey);
- period.value='model';
+ period.value='1';
  if([...period.options].some(option=>option.value===saved))period.value=saved;
  market.onSelection=ticker.onchange=refresh;
  period.onchange=()=>{sessionStorage.setItem(periodKey,period.value);refresh();};

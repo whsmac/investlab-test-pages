@@ -1,3 +1,4 @@
+import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from '../phase25/public-news.mjs';
 import {axisFont,axisTicks,levelScale} from '../phase25/chart-axis.mjs';
 import {linkIndex,pointControls,chartPointer} from '../phase25/ui.mjs';
@@ -129,7 +130,7 @@ function show(rows,items,inputIssues,expired=false) {
    const visible=available.slice(-period);
    boundary=visible.length-1;
    const end=estimates.at(-1);
-   $('#forecastEnd').textContent=end?label(end)+' · '+format(end.close):'';
+   $('#forecastEnd').textContent=end?periodLabel(choice.horizon)+' · '+format(end.close):'';
    points=[...visible,...estimates].map(p=>({...p}));
    for(const button of buttons){
     button.disabled=Number(button.value)>available.length;
@@ -153,7 +154,7 @@ function show(rows,items,inputIssues,expired=false) {
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
   const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release','pairedMoves','confirmedMoves','memoryConfirmation','jointDecline','datedValuation','rollingFollow','rollingDecline'].includes(result.model)?'rollingRelease':result.model;
-  $('#method').textContent=models[result.model]+' · 검증 중인 후보 · '+basis[result.model]+' Yahoo Finance 보고 종가 · 중복 없는 사례 '+matches+'건 · 이후 '+choice.horizon+'거래일 추정. 각 기간별로 사례를 다시 선정합니다.';
+  $('#method').textContent=models[result.model]+' · 검증 중인 후보 · '+basis[result.model]+' Yahoo Finance 보고 종가 · 중복 없는 사례 '+matches+'건 · 이후 '+periodLabel(choice.horizon)+' 추정. 각 기간별로 사례를 다시 선정합니다.';
   if(coverage)for(const warning of new Set(Object.values(inputIssues)))$('#method').textContent+=' '+warning+'.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   if(['rollingDecline','rollingFollow'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v93 · 후속 게시 자료만 사용하며 이전 검토판의 현재 신호는 이월하지 않습니다. '+(coverage.events.sparseFollow?'발표 직후 대조가 3일 미만이어서 발표 대응일과 직후 거래일을 제외한 비교군만 반영했습니다.':'발표 직후에도 두 지수와 금리의 방향 신호가 유지될 때만 발표 신호를 반영합니다.');
@@ -229,7 +230,7 @@ const choice={};
 selection(choice,$('#historyPeriod'),$('#algorithm'));
 const explanation=document.createElement('details');
 const heading=document.createElement('summary');
-heading.textContent='후보 3개 · 데이터와 산출 방식';
+heading.textContent='검토 순위 상위 3개 · 데이터와 산출 방식';
 explanation.append(heading);
 for(const id of candidates){
  const line=document.createElement('p');
@@ -237,7 +238,7 @@ for(const id of candidates){
  name.textContent=models[id];
  line.append(name,document.createElement('br'),basis[id]);explanation.append(line);
 }
-explanation.append('Yahoo Finance 보고 종가 · 목표 기간까지 관측된 사례만 기간별로 다시 선정합니다. 표시한 후보와 기간의 전망은 이 기기에 저장되며 실제 성과는 12에서 확인합니다.');
+explanation.append('Yahoo Finance 보고 종가 · 목표 기간까지 관측된 사례만 기간별로 다시 선정합니다. 표시한 후보와 기간의 전망은 이 기기에 저장되며 전체 순위와 실제 성과는 12에서 확인합니다.');
 $('#news').after(explanation);
 const matrix=document.createElement('div');
 matrix.className='candidate-grid';
@@ -254,15 +255,15 @@ function compare(rows,items){
   const node=document.createElement(tag);node.textContent=text;matrix.append(node);return node;
  }
  cell('strong','후보 · 추정');
- for(const n of horizons)cell('span','+'+n+'거래일');
+ for(const n of horizons)cell('span',periods[n]).title=periodLabel(n);
  for(const f of projections){
   const n=f.days;
-  if(n===10)cell('strong',models[f.model]);
+  if(n===horizons[0])cell('strong',models[f.model]);
   const end=f.estimates.at(-1);
   const b=cell('button',end?format(end.close):'보류');
   b.type='button';
   b.setAttribute('aria-pressed',String(choice.model===f.model&&choice.horizon===n));
-  b.setAttribute('aria-label',models[f.model]+' +'+n+'거래일 '+b.textContent);
+  b.setAttribute('aria-label',models[f.model]+' '+periodLabel(n)+' '+b.textContent);
   if(end){
    const change=document.createElement('small');
    change.textContent=(end.close>=base?'+':'')+(100*(end.close/base-1)).toFixed(2)+'%';
