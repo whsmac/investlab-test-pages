@@ -123,6 +123,57 @@ export function checkCutoffs(symbol,rows,items,files,fx,cache=new Map()){
  });
 }
 
+// Count the observation key once even when it supports many forecast days.
+// Do not merge reference quotes with direct inputs or count a later citation
+// and an alternative instrument as observations of the requested series.
+export function cutoffCoverage(sessions){
+ const indicators=new Map(trackerDefinitions.map(({id,label})=>[id,{
+  id,label,directDays:0,referenceDays:0,heldDays:0,separateDays:0,
+  dates:new Map(),differences:[]
+ }]));
+ let last='';
+ for(const {asOf,evidence,holds} of sessions){
+  if(!validDay(asOf)||asOf<=last)throw Error('전망 기준일 순서·중복 확인 필요');
+  last=asOf;
+  const seen=new Set();
+  function add(id,role,record){
+   const row=indicators.get(id);
+   if(!row||seen.has(id))throw Error(asOf+' 지표 중복·미등록 '+id);
+   seen.add(id);
+   if(role==='held'){
+    row.heldDays++;
+    if(record.separate)row.separateDays++;
+    return;
+   }
+   const {date,source,kind,published}=record;
+   const day=date?.length===7?date+'-01':date?.slice(0,10);
+   if(!validDay(day)||day>asOf||!source||!kind||published!=null&&(!validDay(published)||published>asOf))
+    throw Error(asOf+' 관측일·출처·발표일 확인 필요 '+id);
+   const direct=role==='direct';
+   if(direct)row.directDays++;else row.referenceDays++;
+   const current=direct?{value:record.pair.current,unit:record.pair.unit,source,kind,file:record.file,ticker:record.ticker}:
+    {display:record.display,source,kind,url:record.url,published};
+   const key=role+'@'+date;
+   const prior=row.dates.get(key);
+   if(prior){
+    const fields=Object.keys(current).filter(k=>prior.record[k]!==current[k]);
+    if(fields.length)row.differences.push({date,role,fields,
+     citationOnly:fields.every(k=>k==='url'||k==='published'),
+     before:prior,after:{asOf,record:current}});
+   }
+   row.dates.set(key,{asOf,record:current});
+  }
+  for(const input of evidence)add(input.id,'direct',input);
+  for(const {id,reference} of holds)add(id,reference.display?'reference':'held',reference);
+  if(seen.size!==indicators.size)throw Error(asOf+' 지표 누락');
+ }
+ if(!last)throw Error('대조할 기준일 없음');
+ return [...indicators.values()].map(({dates,...row})=>{
+  const directDates=[...dates.keys()].filter(k=>k.startsWith('direct@')).length;
+  return {...row,directDates,referenceDates:dates.size-directDates};
+ });
+}
+
 // Compare normalized observations as well as forecast outputs. A revision
 // that preserves direction can otherwise pass a path-only comparison.
 export function commonHistory(current,saved){
@@ -701,8 +752,9 @@ async function main(){
   const historyStarts=Object.fromEntries(directSeries.map(id=>[id,items.get(id)?.rows?.[0]?.date]));
   const cache=new Map();
   const sessions=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,checkCutoffs(symbol,rows,items,files,fx,cache)]));
+  const coverage=Object.fromEntries(Object.entries(sessions).map(([symbol,days])=>[symbol,cutoffCoverage(days)]));
   console.log(JSON.stringify({scope:'저장본 기준일 이후 종가 제외 대조 · 실제 발행 실적 제외',
-   model:focusModel,reads:Object.fromEntries(reads),historyStarts,sessions},null,2));
+   model:focusModel,reads:Object.fromEntries(reads),historyStarts,coverage,sessions},null,2));
   return;
  }
  const period=['--previous','--both','--bundle'].includes(args[0])?args.shift():'--recent';

@@ -2,7 +2,7 @@ import {hostedIndexReference,publicIndexReference} from '../src/market/phase15-i
 import {reportFacts} from '../src/phase25/report-samples.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {trackerReference} from '../src/phase25/tracker-references.mjs';
-import {referencePlot} from '../src/phase25/reference-history.mjs';
+import {referencePlot,priceIds} from '../src/phase25/reference-history.mjs';
 import {h6Calendar,samplePublication} from '../src/phase25/receipt-calendar.mjs';
 import {observationSplit,observationHeld} from '../src/phase25/input-routes.mjs';
 
@@ -98,6 +98,32 @@ function separateEvidence(id,asOf){
  return indexBoundary(id,asOf);
 }
 
+// A month printed in a later report is not a release date. Keep only
+// citations for those months, and show verified first releases separately.
+function monthlyArchive(id,asOf){
+ if(!priceIds.includes(id)&&id!=='m2')return;
+ const plot=referencePlot(id,asOf);
+ if(!plot?.samples.length)return;
+ const point=plot.samples.at(-1);
+ const month=point.date.slice(0,7);
+ if(month>=asOf.slice(0,7)||!point.source||!point.url?.startsWith('https://'))return;
+ const edition=validDay(point.editionDate)?point.editionDate:null;
+ const reason=!edition?'발표판 날짜 미확인':edition>=asOf?'기준 종가 전 판본 미확인':'최초 발표판 미확인';
+ const archive={month,source:point.source,url:point.url,kind:plot.kind,basis:plot.basis,edition,reason};
+ if(id!=='ppi_core')return archive;
+ // FD49104 excludes food and energy but includes trade services.
+ // Do not splice in July onward, calculated from a revised index series.
+ const reports=plot.samples.filter((p,i)=>validDay(p.firstRelease)&&p.firstRelease===p.editionDate&&
+  p.firstRelease<asOf&&p.date.slice(0,7)<p.firstRelease.slice(0,7)&&
+  p.source===point.source&&p.url?.startsWith('https://www.bls.gov/news.release/archives/ppi_')&&
+  Number.isFinite(p.value)&&plot.lines['%']?.[i]===p.value)
+  .map(p=>({month:p.date.slice(0,7),published:p.firstRelease,source:p.source,url:p.url,
+   kind:'보고 · 최초 발표판',value:p.value,unit:'%'}));
+ if(reports.length)archive.firstReleases={basis:'식품·에너지 제외 · 무역서비스 포함 · 전년 동월 대비',
+  status:'과거 발표값 · 기준월 대체 및 모델 입력 제외',reports};
+ return archive;
+}
+
 // This is an offline explanation of an exclusion, never a forecast input.
 // A later headline can identify the source but cannot supply the earlier value.
 export function cutoffReference(id,asOf,fx){
@@ -113,7 +139,7 @@ export function cutoffReference(id,asOf,fx){
    ids.includes('m2')&&month===null&&validDay(day)&&day<=asOf);
   const releaseOnly=receipt?{published:receipt[2],source:receipt[3],url:receipt[4],kind:'보고 일정',
    note:'관측월·발표 당시 값 미확인'}:undefined;
-  return {status:'기준일 이전 수치 보류',reason:reading.note,releaseOnly,separate:separateEvidence(id,asOf),
+  return {status:'기준일 이전 수치 보류',reason:reading.note,releaseOnly,archive:monthlyArchive(id,asOf),separate:separateEvidence(id,asOf),
    later:{date:ref.date,kind:ref.kind,source:ref.source,url:ref.url,published:reading.laterEvent?.published??null}};
  }
  const {date,kind,source,url,note,event}=reading;

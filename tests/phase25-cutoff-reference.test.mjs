@@ -61,3 +61,21 @@ test('기관·GPU 대안은 모델과 분리하고 출처 충돌은 차이만 �
   assert.equal(r.separate.facts[0][1],expected);
  }
 });
+
+test('월간 판본의 관측월과 최초 발표일을 구분하고 이후 판본 값은 보류한다',()=>{
+ const day='2026-11-16';
+ const ppi=cutoffReference('ppi_core',day);
+ assert.equal(ppi.display,undefined);
+ assert.equal(ppi.archive.month,'2026-10');
+ assert.equal(ppi.archive.edition,'2026-12-15');
+ assert.deepEqual(ppi.archive.firstReleases.reports.map(p=>[p.month,p.published,p.value]),[
+  ['2026-04','2026-05-13',5.2],['2026-05','2026-06-11',4.9],['2026-06','2026-07-15',4.7]
+ ]);
+ for(const id of ['cpi_core','cpi_headline','ppi_headline','pce_core','pce_headline','m2']){
+  const r=cutoffReference(id,day);
+  assert.ok(r.archive.url.startsWith('https://'));
+  assert.equal(r.archive.firstReleases,undefined);
+  assert.equal(r.display,undefined);
+ }
+ assert.equal(cutoffReference('m2',day).archive.edition,null);
+});

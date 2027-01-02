@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {verifiedInputs,commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
+import {cutoffCoverage,verifiedInputs,commonHistory,linkSupplement,trackerComparison,chartComparison,replay,visibleOn,followUp,datedReports,savedRateReceipts,checkReferencePoint,supplementalCheck} from '../scripts/phase25-replay.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 test('replay uses disjoint mature windows, same samples and excludes future observations',()=>{
@@ -1407,4 +1407,25 @@ test('기준일별 v3 공개 입력은 표시 경로와 원본 두 행이 모두
  data.observations[0].close=101;
  data.generated_on=input.previousDate;
  assert.throws(()=>run(),/생성일/);
+});
+
+test('공통 관측일 재인용과 값 변경을 분리하고 보류·대안은 관측 수에서 제외한다',()=>{
+ const day=(asOf,display,published)=>({asOf,evidence:[],holds:trackerDefinitions.map(({id})=>({
+  id,reference:id==='gpu_price'?{date:'2026-12-25',source:'Aliteq',kind:'호가 추정',display,published,
+   url:'https://example.org/'+published}:{separate:{facts:[]}}
+ }))});
+ const sessions=[day('2026-12-27','10','2026-12-27'),day('2026-12-28','10','2026-12-28'),
+  day('2026-12-29','11','2026-12-28')];
+ const rows=cutoffCoverage(sessions);
+ const gpu=rows.find(r=>r.id==='gpu_price');
+ assert.equal(gpu.referenceDays,3);
+ assert.equal(gpu.referenceDates,1);
+ assert.deepEqual(gpu.differences.map(d=>d.citationOnly),[true,false]);
+ assert.deepEqual(gpu.differences[1].fields,['display']);
+ const other=rows.find(r=>r.id==='btc_etf');
+ assert.equal(other.referenceDates,0);
+ assert.equal(other.separateDays,3);
+ assert.equal(other.heldDays,3);
+ assert.throws(()=>cutoffCoverage([sessions[0],sessions[0]]),/중복/);
+ assert.throws(()=>cutoffCoverage([day('2026-12-27','10','2026-12-28')]),/발표일/);
 });
