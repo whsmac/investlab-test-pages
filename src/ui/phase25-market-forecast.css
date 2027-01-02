@@ -151,3 +151,7 @@ main .candidate-grid>button{font-size:inherit;letter-spacing:-.02em}
  main .candidate-grid>strong:first-child{display:none}
  main .candidate-grid>button{padding:4px 0;font-size:clamp(11px,3.3vw,14px);font-variant-numeric:tabular-nums}
 }
+
+main .candidate-grid .term-heading{font-weight:650;line-height:1.35}
+main .candidate-grid .term-heading small{display:block;font-size:13px;color:#b4d7f1;white-space:nowrap;font-weight:500}
+@media(max-width:360px){main .candidate-grid .term-heading small{font-size:12px}}

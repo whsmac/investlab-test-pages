@@ -72,12 +72,16 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows),inputIss
  records.push({symbol,model,...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
+export function lateIssue(record,next){
+ return horizons.includes(record.horizon)&&!!next&&record.created>=next.date+'T17:00:00.000Z';
+}
+
 export function evaluate(record,rows){
  if(!validIssue(record))return [];
  const start=rows.findIndex(r=>r.date===record.date);
  if(start<0||rows[start].close!==record.values[0])return [];
  // A delayed reconstruction is not a full-horizon forecast.
- if(horizons.includes(record.horizon)&&rows[start+1]&&record.created>=rows[start+1].date+'T17:00:00.000Z')return [];
+ if(lateIssue(record,rows[start+1]))return [];
  const results=[];
  for(let i=1;i<record.values.length&&rows[start+i];i++){
   const {date,close}=rows[start+i];

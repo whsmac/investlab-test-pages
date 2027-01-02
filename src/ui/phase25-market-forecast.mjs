@@ -1,4 +1,4 @@
-import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {briefingLink} from '../phase25/public-news.mjs';
 import {axisFont,axisTicks,levelScale} from '../phase25/chart-axis.mjs';
 import {linkIndex,pointControls,chartPointer} from '../phase25/ui.mjs';
@@ -8,7 +8,7 @@ import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
-import {selection} from '../phase25/selection.mjs';
+import {selection,periodHeaders,priorityLabel} from '../phase25/selection.mjs';
 import {forecast,focusModel,candidates,horizons,basis,models,currentVersions,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -255,10 +255,10 @@ function compare(rows,items){
   const node=document.createElement(tag);node.textContent=text;matrix.append(node);return node;
  }
  cell('strong','후보 · 추정');
- for(const n of horizons)cell('span',periods[n]).title=periodLabel(n);
+ periodHeaders(matrix);
  for(const f of projections){
   const n=f.days;
-  if(n===horizons[0])cell('strong',models[f.model]);
+  if(n===horizons[0])cell('strong',priorityLabel(f.model));
   const end=f.estimates.at(-1);
   const b=cell('button',end?format(end.close):'보류');
   b.type='button';

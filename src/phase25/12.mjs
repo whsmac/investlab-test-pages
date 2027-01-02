@@ -1,5 +1,6 @@
 import {priorities} from './priorities.mjs';
-import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
+import {periodHeaders,priorityLabel} from './selection.mjs';
+import {periodLabel} from '../analysis/forecast-periods.mjs';
 import {stabilityText} from './year-stability.mjs';
 import {sharedOutcomes} from './shared-outcomes.mjs';
 import {declineContrast,declineText} from './rolling.mjs';
@@ -8,7 +9,7 @@ import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models,candidates,horizons} from '../analysis/phase25-market-forecast.mjs';
-import {archiveKey,issueHorizon,evaluate,readIssues,issuedBins} from './records.mjs';
+import {archiveKey,issueHorizon,lateIssue,evaluate,readIssues,issuedBins} from './records.mjs';
 import {linkIndex,el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
@@ -28,15 +29,29 @@ export function render(root,market){
   model={value:models[market.model]};
   archive=all.filter(r=>issueHorizon(r)===market.horizon);
   el(matrix,'strong','후보 · 검증 중');
-  for(const h of horizons)el(matrix,'span',periods[h]).title=periodLabel(h);
+  periodHeaders(matrix);
+  const history=market.indices.get(ticker.value);
+  const positions=new Map(history.map((row,i)=>[row.date,i]));
+  function pendingLabel(records,h){
+   if(!records.length)return '미발행';
+   let excluded=0;
+   for(const r of records){
+    const i=positions.get(r.date);
+    if(i===undefined||history[i].close!==r.values[0])continue;
+    if(lateIssue(r,history[i+1]))excluded++;
+    else if(!history[i+h])return '종가 대기';
+   }
+   return excluded===records.length?'평가 제외':'종가 확인';
+  }
   for(const id of candidates){
-   el(matrix,'strong',models[id]);
+   el(matrix,'strong',priorityLabel(id));
    for(const horizon of horizons){
     const symbol=ticker.value;
     const matching=all.filter(r=>r.model===models[id]&&r.symbol===symbol&&issueHorizon(r)===horizon);
     const score=issuedBins(matching,market.indices.get(symbol),{symbol,model:models[id],horizon}).find(([i])=>i===horizon)?.[1];
-    const cell=el(matrix,'button',score?score.hits+' / '+score.count:matching.length?'종가 대기':'미발행');
+    const cell=el(matrix,'button',score?score.hits+' / '+score.count:pendingLabel(matching,horizon));
     if(score)el(cell,'small',fmt(score.error/score.count)+'%');
+    cell.setAttribute('aria-label',models[id]+' '+periodLabel(horizon)+' '+cell.textContent);
     cell.setAttribute('aria-pressed',String(market.model===id&&horizon===market.horizon));
     cell.onclick=()=>market.choose(id,horizon);
    }
@@ -125,7 +140,7 @@ export function render(root,market){
    }
    if(!results.length){
     const next=history[history.indexOf(base)+1];
-    const waiting=base&&next&&r.created>=next.date+'T17:00:00.000Z'?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
+    const waiting=base&&lateIssue(r,next)?'첫 거래일 평가 시각 이후 저장 · 성과에서 제외':base?.close===r.values[0]?'발행 이후 비교 가능한 실제 종가 대기':'발행 기준 종가 확인 필요';
     el(box,'p',waiting).className='validation-pending';
     return;
    }

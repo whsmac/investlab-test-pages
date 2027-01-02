@@ -1,4 +1,4 @@
-import {periodLabel} from '../analysis/forecast-periods.mjs';
+import {periodLabel,periods} from '../analysis/forecast-periods.mjs';
 import {candidates,horizons,basis,models,minimumCases} from '../analysis/phase25-market-forecast.mjs';
 
 export function selection(target,host,model=document.createElement('select'),after=false){
@@ -33,3 +33,17 @@ export function selection(target,host,model=document.createElement('select'),aft
  target.choose=(id,days)=>{model.value=id;h.value=days;choose();};
  choose();
 }
+
+// Use visible labels on touch screens as well as in the period picker.
+export function periodHeaders(matrix){
+ for(const days of horizons){
+  const heading=document.createElement('span');
+  const count=document.createElement('small');
+  heading.className='term-heading';
+  heading.textContent=periods[days];
+  count.textContent=days+'거래일';
+  heading.append(count);
+  matrix.append(heading);
+ }
+}
+export const priorityLabel=id=>(candidates.indexOf(id)+1)+'위 · '+models[id];
