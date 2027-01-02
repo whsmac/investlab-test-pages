@@ -51,11 +51,12 @@ export function decide(condition,market,items,now=new Date(),issues=[],settlemen
    const prior=days===2?interimFloor(spread,points.at(-2)):gap;
    const hit=gap.shortfall>=threshold&&prior?.shortfall>=threshold;
    if(!worst||(hit&&!worst.hit)||(hit===worst.hit&&gap.shortfall>worst.shortfall))
-    worst={...gap,hit,record,trace:floorTrace(spread,points,threshold,days)};
+    worst={...gap,hit,record,previous:days===2&&hit?{
+      day:points.at(-2).date,close:points.at(-2).close,floor:prior.floor}:null,trace:floorTrace(spread,points,threshold,days)};
   }
   if(!worst)return {hit:false,reason:'연속 종가가 확인된 만기 전 세 모델 동시 발행 대기'};
   const observation=worst.hit?{symbol,horizon:condition.horizon,days,threshold,date:worst.record.date,
-   created:worst.record.created,day:end.date,close:end.close,floor:worst.floor}:undefined;
+   created:worst.record.created,...(worst.previous?{previous:worst.previous}:{}),day:end.date,close:end.close,floor:worst.floor}:undefined;
   return {hit:worst.hit,observation,issueDate:worst.record.date,focusModel:worst.record.model,
    reason:worst.record.date+' 발행 · '+end.date+' 경로 하단 추정 '+worst.floor.toFixed(2)+
     ' · Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 하단 이탈률 '+Math.max(0,worst.shortfall).toFixed(3)+'%'+

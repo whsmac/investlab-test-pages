@@ -24,7 +24,7 @@ export function factorVector(items,id){
   }
   const r=rows[lo-1];
   if(!r||r.modelEligible===false||r.alternativeDefinition||r.breakBefore)return null;
-  if([r.published,r.publishedAt,r.verifiedAvailableAt,r.availableAt,r.known].some(d=>d&&String(d).slice(0,10)>=date))return null;
+  if([r.published,r.publishedAt,r.verifiedAvailableAt,r.availableAt,r.availableOn,r.known].some(d=>d&&String(d).slice(0,10)>=date))return null;
   return Date.parse(date)-Date.parse(r.date)<=7*86400000&&Number.isFinite(r.value)&&r.value>0&&!r.estimated?r:null;
  }
  return (start,end,change,observe)=>{

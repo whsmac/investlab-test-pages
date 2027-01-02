@@ -702,3 +702,19 @@ test('paired confirmation delay uses the same issues and excludes single-setting
   assert.equal(b.cost.prevented,a.floor.falseAlarms-b.floor.falseAlarms);
  }
 });
+
+import {observedOutcomes} from '../src/phase25/alert-observations.mjs';
+test('observed warnings require frozen settings, first hit, pre-close check and unchanged path',()=>{
+ const lineup=candidates.map(id=>models[id]);
+ const peers=lineup.map(model=>({...record,model,lineup,confirmedThresholds:[3]}));
+ const date=rows.at(-1).date;
+ const ranges=settledRanges(peers.map(r=>({record:r,status:'일치',date,close:100})));
+ const hit={...record,days:2,previous:{day:rows[2].date,close:100,floor:110},threshold:3,day:rows[3].date,checked:rows[3].date+'T22:00:00Z',floor:110,close:100};
+ const check=(seen,history=rows)=>observedOutcomes(ranges,new Map([['NDX',history]]),seen);
+ assert.deepEqual(check([{...hit,days:1},{...hit,checked:date+'T17:00:00Z'}]),[]);
+ assert.equal(check([hit])[0].match,true);
+ assert.equal(check([{...hit,previous:undefined}])[0].match,false);
+ const changed=check([{...hit,day:rows[4].date,checked:rows[4].date+'T22:00:00Z'},hit],rows.map((v,i)=>i===2?{...v,close:99}:v));
+ assert.equal(changed.length,1);
+ assert.equal(changed[0].match,false);
+});

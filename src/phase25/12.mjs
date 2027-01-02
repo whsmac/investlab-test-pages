@@ -1,4 +1,4 @@
-import {observations} from './alert-observations.mjs';
+import {observations,observedOutcomes} from './alert-observations.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {issuedSpread,spreadLabel,spreadOutcome,settledRanges,rangeSummary,interimFloor,floorTrace,savedThresholds,issuedWarnings} from './issued-spread.mjs';
 import {inputChanges,changeLabel} from './input-changes.mjs';
@@ -78,6 +78,17 @@ export function render(root,market){
    for(const g of rangeSummary(ranges)){
     el(panel,'p',g.symbol+' · '+periodLabel(g.horizon)+' · 범위 내 '+g.inside+'/'+g.total+'건 · 하단 미만 '+g.below+'건 · 상단 초과 '+g.above+'건');
    }
+   try{
+    const seen=observedOutcomes(ranges,market.indices,observations(localStorage));
+    const actual=fold(panel,'기기에서 확인한 경로 알림과 만기 결과 · '+seen.filter(v=>v.match).length+'건 일치');
+    el(actual,'small','발행 당시 설정별 첫 관측만 표시합니다. 만기일 17시 UTC 이전 확인분만 포함하며 미관측일은 판정하지 않습니다. 발행 간 기간 중복 가능 · 아래 경로 재계산과 별도');
+    for(const {first:v,date,base,close,match} of seen.reverse()){
+     const item=el(actual,'article');
+     el(item,'strong',v.symbol+' · '+periodLabel(v.horizon)+' · '+v.days+'거래일 '+v.threshold+'% 이탈');
+     el(item,'p',v.date+' 발행 기준 '+fmt(base)+' → '+date+' 만기 '+fmt(close)+' · '+(match?sign[Math.sign(close-base)+1]:v.days===2&&!v.previous?'전일 관측 근거 없음 · 보류':'경로 재대조 불일치 · 보류'));
+     el(item,'small',v.day+' 보고 종가 '+fmt(v.close)+' · 추정 하단 '+fmt(v.floor)+' · 최초 확인 '+new Date(v.checked).toLocaleString('ko-KR'));
+    }
+   }catch{el(panel,'small','기기 알림 기록 확인 필요');}
    const warnings=issuedWarnings(ranges,market.indices);
    if(warnings.length){
     const check=fold(panel,'발행 당시 조건별 하락 포착 · 보고 종가 재현');
@@ -266,6 +277,11 @@ export function render(root,market){
       const log=fold(comparison,'이 기기에서 확인한 경로 알림 '+seen.length+'건');
       el(log,'small','08·14에서 조건 판정 시 저장 · 과거 종가 재현과 별도 · 같은 종가일·조건은 최초 확인만 표시');
       for(const v of seen){
+       if(v.previous){
+        const prior=results.find(p=>p.date===v.previous.day);
+        el(log,'small','연속 이탈 첫날 '+v.previous.day+' · 하단 추정 '+fmt(v.previous.floor)+' · Yahoo Finance 보고 '+fmt(v.previous.close)+
+         (!prior?' · 재대조 대기':prior.close!==v.previous.close?' · 현재 보고 '+fmt(prior.close):''));
+       }
        const point=results.find(p=>p.date===v.day);
        el(log,'p',v.day+' · '+v.threshold+'% · '+v.days+'거래일 기준 · 하단 추정 '+fmt(v.floor)+
         ' · Yahoo Finance 보고 '+fmt(v.close)+' · 확인 '+new Date(v.checked).toLocaleString('ko-KR')+

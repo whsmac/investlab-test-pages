@@ -1,4 +1,4 @@
-import {observeFloor} from './alert-observations.mjs';
+import {observeFloor,observations} from './alert-observations.mjs';
 import {reviewCandidates,readIssues,archiveKey,settleIssues} from './records.mjs';
 import {models,horizons} from '../analysis/phase25-market-forecast.mjs';
 import {periodLabel} from '../analysis/forecast-periods.mjs';
@@ -191,6 +191,13 @@ export function render(root,market){
      const first=observeFloor(localStorage,result);
      el(row,'small','이 기기에서 해당 종가 기준 최초 확인 '+new Date(first.checked).toLocaleString('ko-KR')+
       (first.close!==result.observation.close?' · 보고 종가 변경 · 최초 '+first.close.toFixed(2):''));
+    }catch{el(row,'small','경로 알림 기록 저장소 확인 필요');}
+   }
+   if(!hit&&floorKind(condition.kind)){
+    try{
+     const last=observations(localStorage).filter(v=>v.symbol===condition.symbol&&v.horizon===condition.horizon&&
+      v.days===(condition.kind==='pathFloor2'?2:1)&&v.threshold===condition.threshold).at(-1);
+     if(last)el(row,'small','같은 조건의 과거 기기 관측 · '+last.day+' 보고 종가 '+last.close.toFixed(2)+' · 추정 하단 '+last.floor.toFixed(2));
     }catch{el(row,'small','경로 알림 기록 저장소 확인 필요');}
    }
    if(sourceUrl){

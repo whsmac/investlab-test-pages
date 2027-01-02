@@ -1,3 +1,4 @@
+import {priorityHistory as history} from '../analysis/priority-history.mjs';
 import {warningText,costText} from './floor-study.mjs';
 import {depthStudy} from './history-depth.mjs';
 import {riskContext} from './risk-context.mjs';
@@ -28,6 +29,30 @@ export function priorities(host,market,symbol){
  const box=panel(host,'all','전체 모델안 순위 · '+symbol+' 기간별 사후 모의와 실제 기록');
  el(box,'p',study.from+' ~ '+study.asOf+' · 1.5 저장본 · Yahoo Finance 보고 종가 · 추정 오차');
  el(box,'small','두 지수와 네 기간을 같은 비중으로 평가한 검토 순위입니다. 상위 세 후보를 표시하며 실제 발행 성과에 모의 결과를 합산하지 않습니다.');
+ if(history.asOf===study.asOf){
+  const h=market.horizon;
+  const changes=panel(box,'changes','20거래일 전과 순위 비교 · '+symbol+' '+periodLabel(h));
+  el(changes,'p',history.previous+' → '+history.asOf+' · 종합 순위와 점수는 두 지수·네 기간 기준');
+  el(changes,'small','1.5 저장 자료를 각 기준일까지 잘라 같은 산식으로 사후 추정했습니다. 두 평가 구간은 720거래일 중 700거래일이 겹칩니다. 당시 발행 기록과 별도로 봅니다.');
+  const names=ids=>ids.map(key=>trackerDefinitions.find(v=>v.id===key).label).join(', ');
+  study.ranking.forEach(({id,score,stats},i)=>{
+   const previous=history.ranking.findIndex(v=>v.id===id);
+   const item=el(changes,'article');
+   el(item,'strong',models[id]+' · '+(previous+1)+'위 → '+(i+1)+'위');
+   if(id==='institution')return el(item,'p','고정 만기 목표 부족 · 평가 보류');
+   const old=history.periods[symbol][id][h],now=stats[symbol].find(v=>v.h===h);
+   el(item,'p','종합 '+history.ranking[previous].score.toFixed(3)+' → '+score.toFixed(3)+'점');
+   el(item,'small',periodLabel(h)+' · 표본 '+old.n+' → '+now.n+'건 · 직접 입력 '+old.before+' → '+old.after+'개'+(!now.ready?' · 전망 보류':''));
+   el(item,'small','기간 점수 '+old.points.toFixed(3)+' → '+now.points.toFixed(3)+'점 · 직접 입력은 트래커 47개 기준');
+   if(now.n){
+    const usage=panel(item,'usage-'+id,'모의 '+now.n+'건에 쓰인 지표 '+Object.keys(old.frequency).length+'개');
+    el(usage,'small',study.from+' ~ '+study.asOf+' · 1.5 저장 보고값으로 재현한 직접 입력 횟수 · 실제 발행과 별도');
+    for(const [key,count] of Object.entries(old.frequency))el(usage,'p',names([key])+' · '+count+'/'+now.n+'건');
+   }
+   if(old.added.length)el(item,'p','입력 추가 · '+names(old.added));
+   if(old.removed.length)el(item,'p','입력 제외 · '+names(old.removed));
+  });
+ }
  const common=study.common[symbol].find(row=>row.h===market.horizon);
  const matched=panel(box,'common','상위 3개 공통 표본 · '+periodLabel(common.h)+' · '+common.n+'건');
  el(matched,'small','사후 모의 · 세 후보의 시작일·만기일·보고 종가가 모두 같은 구간만 비교합니다. 전체 평가 표본으로 매긴 순위와 결과가 다를 수 있습니다.');

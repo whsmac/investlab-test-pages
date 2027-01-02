@@ -4,6 +4,11 @@ import {horizons} from '../analysis/forecast-periods.mjs';
 const key='investlab.25.floorObservations.v1';
 const positive=v=>Number.isFinite(v)&&v>0;
 function valid(v){
+ if(v?.previous!=null){
+  const p=v.previous;
+  if(v.days!==2||!validDay(p.day)||p.day<=v.date||p.day>=v.day||!positive(p.close)||!positive(p.floor)||
+     100*(p.floor-p.close)/p.floor<v.threshold)return false;
+ }
  return v&&['NDX','SPX'].includes(v.symbol)&&horizons.includes(v.horizon)&&[1,2].includes(v.days)&&
   validDay(v.date)&&validDay(v.day)&&v.date<v.day&&positive(v.close)&&positive(v.floor)&&positive(v.threshold)&&
   typeof v.created==='string'&&typeof v.checked==='string'&&Number.isFinite(Date.parse(v.created))&&
@@ -24,4 +29,37 @@ export function observeFloor(store,result,now=new Date()){
  if(first)return first;
  store.setItem(key,JSON.stringify([...rows,v]));
  return v;
+}
+
+import {evaluate} from './records.mjs';
+import {interimFloor,savedThresholds} from './issued-spread.mjs';
+
+// Only count a rule once per issue. Never replace a revised first hit with a later hit.
+export function observedOutcomes(ranges,indices,seen){
+ const batches=new Map(),results=[];
+ const key=r=>JSON.stringify([r.symbol,r.date,r.created,r.horizon]);
+ for(const v of seen){
+  if(!batches.has(key(v)))batches.set(key(v),[]);
+  batches.get(key(v)).push(v);
+ }
+ for(const {record:r,peers,date,close} of ranges){
+  const batch=batches.get(key(r));
+  if(!batch)continue;
+  batches.delete(key(r));
+  const points=evaluate(r,indices.get(r.symbol)??[]);
+  const rules=new Set();
+  for(const v of batch.sort((a,b)=>Date.parse(a.checked)-Date.parse(b.checked))){
+   const rule=v.days+'-'+v.threshold;
+   if(rules.has(rule)||Date.parse(v.checked)>=Date.parse(date+'T17:00:00Z')||
+      !savedThresholds(peers,v.days).includes(v.threshold))continue;
+   rules.add(rule);
+   const i=points.findIndex(p=>p.date===v.day);
+   const match=points.length===r.horizon&&points.at(-1).date===date&&points.at(-1).close===close&&
+    i>=v.days-1&&points[i].close===v.close&&interimFloor({peers},points[i])?.floor===v.floor&&
+    (v.days===1||(v.previous?.day===points[i-1].date&&v.previous.close===points[i-1].close&&
+     v.previous.floor===interimFloor({peers},points[i-1])?.floor));
+   results.push({first:v,date,close,base:r.values[0],match});
+  }
+ }
+ return results;
 }

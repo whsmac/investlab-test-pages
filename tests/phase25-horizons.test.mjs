@@ -89,6 +89,9 @@ test('market features exclude same-day and later releases',()=>{
  const f=factorVector(new Map(['us10y','gold','wti'].map(id=>[id,{rows:sample}])),'indicator');
  const read=()=>f('2026-01-03','2026-01-06',0)[0];
  assert.equal(read(),Math.log(2)/Math.sqrt(3));
+ sample[1].availableOn='2026-01-06';
+ assert.ok(Number.isNaN(read()));
+ delete sample[1].availableOn;
  sample[1].publishedAt='2026-01-07T12:00:00Z';
  assert.ok(Number.isNaN(read()));
 });
