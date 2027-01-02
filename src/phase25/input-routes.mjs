@@ -22,7 +22,7 @@ import {disposition,sourceGap} from './source-gaps.mjs';
 import {intakeStatus,receiptStatus} from './intake-status.mjs';
 import {comparisonEvidence,separateReference} from './comparison-evidence.mjs';
 import {hostedCloseFacts,reportFacts} from './report-samples.mjs';
-import {contextAnchor,comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,hostedPlot,chartTiming} from './reference-history.mjs';
+import {contextAnchor,comparisonIndex,monthlyCaseEvidence,priceIds,referenceHistory,referencePlot,directPlot,withStoredComparison,hostedPlot,chartTiming} from './reference-history.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -62,7 +62,7 @@ function reviewLinks(receipt,checked,checkedOn){
  return links;
 }
 
-export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},asOf,now=new Date()){
+export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous,items}={},asOf,now=new Date()){
  const ready=issued&&cases?.length&&previous&&validDay(asOf)&&cases.every(({start,end})=>{
   const prior=previous.get(end);
   return validDay(start)&&validDay(end)&&validDay(prior)&&start<=prior&&prior<end&&end<=asOf;
@@ -106,7 +106,8 @@ export function inputRoutes(coverage,issued,{inputIssues,fx,cases,previous}={},a
    issue+' · '+excluded.get(id):issue??excluded.get(id);
   const hold=!issued?coverage.hold??'전망 보류':null;
   const btc=id==='btc_etf'&&holdSourceReview(id);
-  const reference=trackerReference(id,input,fx,asOf);
+  const original=trackerReference(id,input,fx,asOf);
+  const reference=input||issue?original:withStoredComparison(id,original,items?.get(id),fx,asOf);
   const missing=reference?route.modeLabel+' · 참고 자료만 연결 · 공개 모델 입력 시계열 없음':'공개 모델 비교용 수치 이력 없음';
   const reviewCases=ready&&!input&&!window;
   const sessionEvidence=reviewCases?
@@ -948,7 +949,8 @@ function routeOverview(box,rows,asOf,symbol,state,chartFor,selectRow,cases,marke
   showComparison(card,row,asOf,{change,hold});
   const date=input?input.date:reference?.date;
   const kind=input?(input.estimated?'추정':'보고'):reference?.kind;
-  const status=[role==='미사용'?'모델 미사용':role];
+  const baseIndex=route.id===({NDX:'nasdaq100',SPX:'sp500'})[symbol];
+  const status=[role==='미사용'?(baseIndex?'예측 대상 지수':'가중치 제외'):role];
   if(!input&&reference)status.push('참고');
   const caveats=valueCaveats(row,asOf);
   if(caveats){
@@ -1152,7 +1154,7 @@ function renderRoutes(box,rows,symbol,asOf,model,market,state,cases){
  function chartFor(row){
   const id=row.route.id;
   if(!plots.has(id))plots.set(id,row.input?
-   directPlot(row.input,market?.items?.get(id),asOf,market?.fx):referencePlot(id,asOf));
+   directPlot(row.input,market?.items?.get(id),asOf,market?.fx):row.reference?.chart??referencePlot(id,asOf));
   return plots.get(id);
  }
  const byId=new Map(rows.map(row=>[row.route.id,row]));
@@ -1746,7 +1748,7 @@ export function routeCsv(rows,symbol,asOf,model,market,chartFor){
   const pair=inputPairSource(v,asOf);
   const basis=reason??v?.description??'과거 지표 변화 비교';
   const chart=v&&r.id!=='usdkrw'?null:chartFor?chartFor(row):
-   v?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):referencePlot(r.id,asOf);
+   v?directPlot(v,market?.items?.get(r.id),asOf,market?.fx):ref?.chart??referencePlot(r.id,asOf);
   const context=observationContext(row,asOf,chart);
   const {comparisons,hosted,evidence,useNote}=routeEvidence(r.id,ref,asOf,!!v,chart);
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];

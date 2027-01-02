@@ -108,6 +108,53 @@ function dailyBreak(p,i,rows){
  return !!p.breakBefore||days>1&&!(days===3&&new Date(p.date).getUTCDay()===1);
 }
 
+export function withStoredComparison(id,reference,item,fx,asOf){
+ if(reference?.changeLabel||reference?.comparisonHold||reference?.conflict)return reference;
+ if(id==='usdkrw'&&reference&&reference.date===asOf&&reference.source==='Yahoo Finance KRW=X'){
+  const days=yahooFxEvidence(fx,asOf);
+  const [prior,last]=[...days.keys()].sort().slice(-2).map(date=>days.get(date));
+  if(!prior||!last||last.date!==asOf||dailyBreak(last,1,[prior,last])||
+     reference.display!==last.value.toFixed(2)+' KRW/USD')return reference;
+  const delta=directChange(id,'KRW/USD',prior.value,last.value);
+  return {...reference,changeLabel:prior.date+' 대비 '+delta.display,
+   priorLabel:prior.date+' KRW=X 보고 '+prior.value.toFixed(2)+' KRW/USD · H.10과 별도'};
+ }
+ if(reference&&id!=='nasdaq100')return reference;
+ const saved=storedCloseReference(id,item,asOf);
+ if(!reference)return saved??null;
+ // Preserve the exchange quote. Calculate both sides of the change from
+ // the same Yahoo series only when the published level agrees to cents.
+ if(reference.date!==asOf||!saved?.chart||
+    reference.display!==saved.chart.samples.at(-1).value.toFixed(2)+' pt')return reference;
+ return {...reference,changeLabel:'Yahoo Finance '+saved.changeLabel,priorLabel:saved.priorLabel,
+  comparisonUrl:saved.url,comparisons:[...reference.comparisons,...saved.comparisons]};
+}
+
+// A market close remains available for context when the selected model has
+// no tracker weights. Never synthesize a direct model input or issue record.
+export function storedCloseReference(id,item,asOf){
+ if(!['nasdaq100','sp500','wti','us10y'].includes(id)||!validDay(asOf)||!Array.isArray(item?.rows)||
+    item.id!==id||item.private||item.estimated!==false)return;
+ const {unit,binding}=byId.get(id);
+ if(item.unit!==unit||['route','symbol','source','sourceUrl'].some(k=>item.binding?.[k]!==binding[k]))return;
+ const history=item.rows.filter(r=>r?.date<=asOf);
+ const prior=history.at(-2),last=history.at(-1);
+ if(!last||item.rows.filter(r=>r?.date===asOf).length!==1||last.date!==asOf||!reportedChartPoint(id,last))return;
+ const point={id,unit,fields:[last.value],date:last.date,source:binding.source,
+  publicSourceUrl:binding.sourceUrl,estimated:false,previousDate:prior?.date,previousValue:prior?.value};
+ const chart=directPlot(point,item,asOf);
+ const ref={date:last.date,kind:'보고',source:binding.source+' · '+binding.symbol,
+  url:binding.sourceUrl,display:publicValue(point),note:'1.5 저장 종가 · 참고용',comparisons:[]};
+ if(!chart||chart.breaks.at(-1))return {...ref,comparisonHold:'직전 보고 종가 또는 연속성 확인 필요'};
+ for(const sample of chart.samples){
+  sample.role=sample.role.replace('직접 입력','참고 종가');
+  delete sample.endpoint;
+ }
+ const daily=chart.samples.at(-1).daily;
+ return {...ref,chart,priorLabel:daily.detail,changeLabel:prior.date+' 대비 '+daily.display,
+  comparisons:[{source:ref.source,url:ref.url,detail:daily.detail}]};
+}
+
 // The model uses the direct pair, not every point visible on the chart.
 // Pin both endpoints and keep H.10 separate from the later Yahoo fallback.
 export function directPlot(input,item,asOf,fx){

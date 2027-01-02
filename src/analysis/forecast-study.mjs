@@ -823,5 +823,187 @@ export const study={
     ]
    }
   }
- ]
+ ],
+ "common": {
+  "NDX": [
+   {
+    "h": 20,
+    "n": 24,
+    "hold": 3.1846,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 14,
+      "error": 3.8315
+     },
+     {
+      "id": "path",
+      "hits": 16,
+      "error": 3.6675
+     },
+     {
+      "id": "trend",
+      "hits": 13,
+      "error": 4.4676
+     }
+    ]
+   },
+   {
+    "h": 60,
+    "n": 7,
+    "hold": 7.0192,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 5,
+      "error": 6.7573
+     },
+     {
+      "id": "path",
+      "hits": 4,
+      "error": 8.4635
+     },
+     {
+      "id": "trend",
+      "hits": 3,
+      "error": 9.2072
+     }
+    ]
+   },
+   {
+    "h": 120,
+    "n": 4,
+    "hold": 9.4071,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 3,
+      "error": 7.4807
+     },
+     {
+      "id": "path",
+      "hits": 3,
+      "error": 8.4306
+     },
+     {
+      "id": "trend",
+      "hits": 3,
+      "error": 6.397
+     }
+    ]
+   },
+   {
+    "h": 240,
+    "n": 2,
+    "hold": 11.8958,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 2,
+      "error": 7.6652
+     },
+     {
+      "id": "path",
+      "hits": 2,
+      "error": 10.8653
+     },
+     {
+      "id": "trend",
+      "hits": 2,
+      "error": 11.2159
+     }
+    ]
+   }
+  ],
+  "SPX": [
+   {
+    "h": 20,
+    "n": 27,
+    "hold": 2.4096,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 14,
+      "error": 2.6139
+     },
+     {
+      "id": "path",
+      "hits": 14,
+      "error": 2.9851
+     },
+     {
+      "id": "trend",
+      "hits": 14,
+      "error": 3.101
+     }
+    ]
+   },
+   {
+    "h": 60,
+    "n": 8,
+    "hold": 5.0264,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 4,
+      "error": 5.3632
+     },
+     {
+      "id": "path",
+      "hits": 4,
+      "error": 5.0946
+     },
+     {
+      "id": "trend",
+      "hits": 5,
+      "error": 5.1522
+     }
+    ]
+   },
+   {
+    "h": 120,
+    "n": 3,
+    "hold": 6.1145,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 2,
+      "error": 4.4435
+     },
+     {
+      "id": "path",
+      "hits": 2,
+      "error": 5.0164
+     },
+     {
+      "id": "trend",
+      "hits": 2,
+      "error": 4.9735
+     }
+    ]
+   },
+   {
+    "h": 240,
+    "n": 2,
+    "hold": 9.3318,
+    "scores": [
+     {
+      "id": "risk",
+      "hits": 2,
+      "error": 6.7696
+     },
+     {
+      "id": "path",
+      "hits": 2,
+      "error": 8.2865
+     },
+     {
+      "id": "trend",
+      "hits": 2,
+      "error": 3.799
+     }
+    ]
+   }
+  ]
+ }
 };

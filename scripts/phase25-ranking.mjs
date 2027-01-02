@@ -1,4 +1,5 @@
 // Convert a frozen offline replay to a traceable research priority, never an issue.
+import {commonSample} from './phase25-common-sample.mjs';
 import {readFileSync} from 'node:fs';
 import {researchIds,horizons} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedOutlooks} from '../src/phase25/outlooks.mjs';
@@ -26,5 +27,7 @@ const ranking=researchIds.map(id=>{
  }
  return {id,score:round(score),stats};
 }).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+const shown=ranking.slice(0,3).map(r=>r.id);
+const common=Object.fromEntries(['NDX','SPX'].map(symbol=>[symbol,horizons.map(h=>commonSample(results[symbol],shown,h))]));
 console.log('// Frozen offline study. Regenerate with scripts/phase25-ranking.mjs after review.');
-console.log('export const study='+JSON.stringify({from,asOf,ranking},null,1)+';');
+console.log('export const study='+JSON.stringify({from,asOf,ranking,common},null,1)+';');
