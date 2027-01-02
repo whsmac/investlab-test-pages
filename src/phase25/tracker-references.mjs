@@ -4,7 +4,7 @@ import {flowContext} from './flow-context.mjs';
 import {riskContext} from './risk-context.mjs';
 import {indexSourceReviews} from './index-source-reviews.mjs';
 import {rateContext} from './rate-context.mjs';
-import {gpuMonthCitations} from './gpu-months.mjs';
+import {gpuMonthCitations,sxmCitations} from './gpu-months.mjs';
 import {yahooFxEvidence} from './public-inputs.mjs';
 import {ndxAnnualReport,spAnnualReport,ndxYearGap,consensusGap} from './annual-reports.mjs';
 import {ctaMonthlyPairs,modelDateReceipt,pensionEditions,pensionBreakdown} from './flow-editions.mjs';
@@ -342,6 +342,7 @@ function referenceComparisons(id,asOf){
    {source:chipSourceLabels.gpuRental,url:gpuRentalUrl,
     detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'+checkedAfter('2026-12-30')},
    ...gpuMonthCitations(asOf),
+   ...sxmCitations(asOf),
    {source:chipSourceLabels.gpuMonth,url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
     usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'+checkedAfter(m.checked)}];
  }

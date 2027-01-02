@@ -155,7 +155,8 @@ for(const [symbol,{recent,rows,prefix}] of histories){
   continue;
  }
  if(dailyOnly){
-  const audit=(rows,h,observe)=>dailyInputs(rows,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)),observe);
+  const run=(history,h)=>replayWithMonthly(history,h,atOrigin(scoped,history.at(-1).date),monthly,replay);
+  const audit=(rows,h,observe)=>dailyInputs(rows,symbol,h,run,observe);
   report[symbol]=horizons.map(h=>{
    const missing=new Set();
    const primary=audit(recent,h,(date,r)=>{if(r.predicted==null)missing.add(date)});
@@ -176,11 +177,11 @@ for(const [symbol,{recent,rows,prefix}] of histories){
    let held=0;
    for(let i=recent.length-721;i+h<recent.length;i+=h){
     const date=recent[i].date;
-    if(replay(recent.slice(0,i+1),h,atOrigin(scoped,date)).predicted!=null)continue;
+    if(run(recent.slice(0,i+1),h).predicted!=null)continue;
     held++;
     const history=full.slice(0,full.length-recent.length+i+1);
     if(history.at(-1).date!==date)throw Error('장기 지수 연결일 확인');
-    const r=replay(history,h,atOrigin(scoped,date));
+    const r=run(history,h);
     if(r.predicted==null)continue;
     matched.set(date,r.predicted);
     const direct=new Set([symbol==='NDX'?'nasdaq100':'sp500',...r.inputs.map(v=>v.id)]);
@@ -188,7 +189,7 @@ for(const [symbol,{recent,rows,prefix}] of histories){
     for(const v of r.held)if(v.date&&!direct.has(v.id))reference[v.id]=(reference[v.id]??0)+1;
    }
    primary.heldStudy={held,usage,reference,...restoredMaturities(recent,h,matched)};
-   primary.mature=matureInputs(full,symbol,h,(history,term)=>replay(history,term,atOrigin(scoped,history.at(-1).date)));
+   primary.mature=matureInputs(full,symbol,h,run);
    return primary;
   });
   continue;

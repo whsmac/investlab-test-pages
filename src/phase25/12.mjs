@@ -138,7 +138,7 @@ export function render(root,market){
   let missing;
   if(conflicts.length){
    missing=fold(calendar,'만기 평가 보류 · 발행 기록 불일치 '+conflicts.length+'건');
-   el(missing,'small','최초 만기 대조 기록과 복원된 발행 시각·가격 또는 지표 역할이 일치하지 않습니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
+   el(missing,'small','발행 시점 또는 최초 만기 대조 때와 시각·전망 경로·가격·지표 역할 중 일부가 다릅니다. 원본을 유지하고 성과 집계에서 제외했습니다.');
    for(const r of conflicts){
     el(missing,'p',r.symbol+' · '+r.model+' · '+periodLabel(r.horizon)+' · '+r.date+' 기준 · '+r.created+' 발행');
     for(const d of r.differences)el(missing,'small',d.label+(d.saved===undefined?'':' · 만기 기록 '+d.saved+' → 복원본 '+d.current));

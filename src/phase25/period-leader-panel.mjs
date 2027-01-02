@@ -300,6 +300,8 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
   if(primary.mature?.lastMaturity===primary.through)showMatureInputs(inputs,primary.mature,primary.h);
   const extra=primary.extended;
   if(extra&&extra.from===primary.from&&extra.through===primary.through){
+   const pe=extra.usage.sp500_forward_pe;
+   if(pe?.editions?.length)el(inputs,'small','장기 이력으로 매일 산출한 S&P 500 선행 P/E 직접 입력 '+pe.n+'일 · 발행 기준일 수이며 만기 평가 건수와 별도 · 월별 자료는 다음 한 달 제외');
    const runs=startStudy[symbol]?.[primary.h];
    if(runs&&startStudy.asOf===primary.through){
     const starts=fold(inputs,'v3 장기 검증 · 시작점 '+runs.length+'개 · 하락 시 오차 비교');
@@ -372,6 +374,10 @@ export function leaderPanel(host,symbol,rows,market,archiveGaps={}){
      const row=el(detail,'article');
      el(row,'strong',d.label+' · 직접 입력 '+v.n+'일');
      if(v.n)el(row,'small','첫 입력 '+v.first+' · 마지막 입력 '+v.last);
+     for(const e of v.editions??[]){
+      el(row,'small',e.source+' · '+(e.estimated?'추정':'보고')+' · 직접 '+e.n+'일');
+      el(row,'small','최근 입력 '+e.asOf+' · 관측 '+e.date+' · 공개 또는 사용 기준 '+e.published+' · 비교 '+e.comparable+'건 / 필요 '+e.minimum+'건');
+     }
      if(v.nearest){
       const t=v.nearest;
       el(row,'small','참고일 중 최소 기준에 가장 가까운 날 '+t.date+' · 비교 '+t.comparable+'/'+t.minimum+'건 · '+(t.minimum-t.comparable)+'건 부족');

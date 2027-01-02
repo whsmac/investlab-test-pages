@@ -195,6 +195,14 @@ test('first issue retains the tracker roles, legacy records are not reconstructe
  const result={actual:[rows[1]],model:'risk',estimates:rows.slice(2)};
  saveIssue('NDX',rows.slice(0,2),new Date(record.created),result,{},new Map());
  const [saved]=JSON.parse(data.get('investlab.25.issued.v1'));
+ const changed=structuredClone(saved);
+ changed.values[10]+=1;
+ data.set(receiptArchive,JSON.stringify([changed]));
+ assert.equal(readStoredIssues(localStorage).records.length,0);
+ assert.equal(readStoredIssues(localStorage).conflicts[0].differences[0].label,'발행 당시 전망 경로 불일치');
+ assert.equal(settleIssues(localStorage,[changed],new Map([['NDX',rows]]),new Date('2026-06-01')).length,0);
+ data.set(receiptArchive,JSON.stringify([saved]));
+ assert.equal(readStoredIssues(localStorage).records.length,1);
  const roles=issuedRoles(saved);
  assert.equal(roles.length,47);
  assert.match(roles.find(r=>r.id==='nasdaq100').source,/Yahoo Finance/);
@@ -2610,4 +2618,34 @@ test('a restored role change cannot borrow the original settlement even with unc
  assert.equal(v.conflicts[0].differences[0].saved,'참고');
  assert.equal(v.conflicts[0].differences[0].current,'보류');
  assert.equal(m.get(key),saved);
+});
+
+test('first maturity protects the middle of legacy issue paths without rewriting the receipt',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const run=r=>settleIssues(store,[r],new Map([['NDX',rows]]),new Date('2026-06-01'));
+ assert.equal(run(record).length,1);
+ const key=receiptArchive+'.maturity',saved=m.get(key);
+ const r=structuredClone(record);
+ r.values[7]++;
+ m.set(receiptArchive,JSON.stringify([r]));
+ assert.equal(run(r).length,0);
+ assert.match(readStoredIssues(store).conflicts[0].differences[0].label,/중간 전망 경로/);
+ assert.equal(m.get(key),saved);
+});
+
+import {sxmCitations} from '../src/phase25/gpu-months.mjs';
+test('SXM5 reference respects the dated archive and excludes PCIe comparisons',()=>{
+ assert.deepEqual(sxmCitations('2026-12-01'),[]);
+ assert.deepEqual(sxmCitations(null),[]);
+ assert.match(sxmCitations('2026-12-02')[0].detail,/11,700 USD 보고.*PCIe 비교와 모델 입력 제외/);
+});
+test('daily forward multiple evidence is dated and sums to actual uses',()=>{
+ for(const terms of Object.values(dailyInputs))for(const t of terms)for(const run of [t,t.extended]){
+  const p=run.usage.sp500_forward_pe;
+  assert.equal((p.editions??[]).reduce((s,e)=>s+e.n,0),p.n);
+  for(const e of p.editions??[]){
+   assert.ok(e.date<=e.published&&e.published<=e.asOf&&e.asOf<=run.through);
+   assert.ok(e.comparable>=e.minimum&&e.source&&e.estimated===true);
+  }
+ }
 });

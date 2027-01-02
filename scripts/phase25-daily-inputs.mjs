@@ -20,6 +20,17 @@ export function dailyInputs(full,symbol,h,replay,observed){
   const ids=new Set([index]);
   for(const v of result.inputs){
    if(!usage[v.id]||v.date>date||v.published>date||v.previousDate>=v.date||v.comparable<result.minimum)throw Error('시점·비교 수 확인 '+v.id);
+   if(v.id==='sp500_forward_pe'){
+    const u=usage[v.id];
+    const editions=u.editions??=[];
+    let e=editions.find(x=>x.source===v.source);
+    if(!e){
+     e={source:v.source,estimated:v.estimated,n:0};
+     editions.push(e);
+    }
+    e.n++;
+    Object.assign(e,{asOf:date,date:v.date,published:v.published,comparable:v.comparable,minimum:result.minimum});
+   }
    ids.add(v.id);
   }
   for(const id of ids){

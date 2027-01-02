@@ -78,8 +78,26 @@ function issuedRoleCode(r){
  const byId=new Map(rows.map(v=>[v.id,roleCode[v.role]]));
  return roleIds.map(id=>byId.get(id)).join('');
 }
+// CRC-32 detects accidental changes in restored paths without duplicating up
+// to 241 prices in localStorage. It is not an authenticity check.
+function pathCheck(values){
+ let crc=0xffffffff;
+ for(const byte of new TextEncoder().encode(JSON.stringify(values))){
+  crc^=byte;
+  for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+ }
+ return (crc^0xffffffff)>>>0;
+}
 function receiptDifferences(r,receipt,times){
  const differences=[];
+ if(r.pathCheck!==undefined||receipt?.pathCheck!==undefined){
+  const current=pathCheck(r.values);
+  if(r.pathCheck!==undefined&&r.pathCheck!==current)
+   differences.push({label:'발행 당시 전망 경로 불일치'});
+  else if(receipt?.pathCheck!==undefined&&receipt.pathCheck!==current&&
+          receipt.issuePrices?.[0]===r.values[0]&&receipt.issuePrices?.[1]===r.values.at(-1))
+   differences.push({label:'최초 만기 대조 이후 중간 전망 경로 변경'});
+ }
  for(const time of times.get(issueGroup(r))??[]){
   if(time!==r.created)differences.push({label:'발행 시각',saved:time,current:r.created});
  }
@@ -278,7 +296,7 @@ function appendIssue(records,symbol,rows,now,result,inputIssues,items){
  const roleSnapshot=roles&&items?freezeRoles(roles,inputEvidence(symbol,result,items)):undefined;
  const periodRank=freezeRank(symbol,horizon,result.model,base.date);
  const comparisons=result.model==='consensus'?result.coverage?.used.map(v=>v.comparable):undefined;
- records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
+ records.push({symbol,model,periodRank,comparisons,caseMasks:comparisons?result.coverage.caseMasks:undefined,blockRank:freezeBlockRank(symbol,horizon,result.model,base.date),startRisk:freezeStartRisk(symbol,horizon,model,base.date),rankWindow:rankWindow(symbol,horizon,result.model,base.date),caseBalance:result.caseBalance,downsideWeight:result.downsideWeight,directIds,roleSnapshot,trend20:trendAnchor(rows),...(horizons.includes(horizon)?{horizon,pathCheck:pathCheck(values)}:{}),inputSchema:1,evidence,...(warnings.length?{warnings}:{}),stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values});
 }
 // Pin the comparison to the preceding issue known at save time. Restoring
 // an older archive must not silently move the baseline of an existing alert.
@@ -303,7 +321,7 @@ export function lateIssue(record,next){
 }
 
 export function evaluate(record,rows){
- if(!validIssue(record))return [];
+ if(!validIssue(record)||record.pathCheck!==undefined&&record.pathCheck!==pathCheck(record.values))return [];
  const start=rows.findIndex(r=>r.date===record.date);
  if(start<0||rows[start].close!==record.values[0])return [];
  // A delayed reconstruction is not a full-horizon forecast.
@@ -508,6 +526,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    }else if(last?.i===r.horizon&&last.date===old.date){
     results[id]={date:last.date,close:last.close,checked:now.toISOString(),beforeClose:old};
    }else continue;
+   if(old.pathCheck!==undefined)results[id].pathCheck=old.pathCheck;
    if(old.issueRoles!==undefined)results[id].issueRoles=old.issueRoles;
    if(old.issuePrices)results[id].issuePrices=old.issuePrices;
    changed=true;
@@ -516,7 +535,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
    const low=interimLow(r.values[0],points.slice(0,-1));
    times.set(issueGroup(r),new Set([r.created]));
    const issueRoles=issuedRoleCode(r);
-   results[id]={...(issueRoles?{issueRoles}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
+   results[id]={pathCheck:pathCheck(r.values),...(issueRoles?{issueRoles}:{}),interim:interimErrors(r,points),issuePrices:[r.values[0],r.values.at(-1)],date:last.date,close:last.close,checked:now.toISOString(),low:{date:low.date,close:low.close}};
    changed=true;
   }
   const frozen=results[id];
@@ -557,7 +576,7 @@ export function settleIssues(store,records,indices,now=new Date(),{readOnly=fals
 }
 
 export function validReceipt({record:r,date,close,checked}){
- return validIssue(r)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
+ return validIssue(r)&&(r.pathCheck===undefined||pathCheck(r.values)===r.pathCheck)&&price(close)&&!lateIssue(r)&&validDay(date)&&date===maturityDay(r)&&
   closedBy(date,checked);
 }
 

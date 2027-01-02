@@ -212,8 +212,30 @@ export const dailyInputs={
      "last": "2026-12-29"
     },
     "sp500_forward_pe": {
-     "n": 90,
-     "short": 78,
+     "n": 128,
+     "short": 40,
+     "editions": [
+      {
+       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+       "estimated": true,
+       "n": 106,
+       "asOf": "2026-06-30",
+       "date": "2026-04-30",
+       "published": "2026-06-01",
+       "comparable": 21,
+       "minimum": 11
+      },
+      {
+       "source": "FactSet Earnings Insight · InversionRacional · S&P 500 선행 배수 추정",
+       "estimated": true,
+       "n": 22,
+       "asOf": "2026-11-25",
+       "date": "2026-11-19",
+       "published": "2026-11-20",
+       "comparable": 14,
+       "minimum": 11
+      }
+     ],
      "first": "2026-01-15",
      "last": "2026-11-25",
      "nearest": {
@@ -582,10 +604,22 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 38,
-      "short": 130,
+      "n": 62,
+      "short": 106,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 62,
+        "asOf": "2026-06-09",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 17,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
-      "last": "2026-06-05",
+      "last": "2026-06-09",
       "nearest": {
        "date": "2026-06-23",
        "comparable": 14,
@@ -727,7 +761,7 @@ export const dailyInputs={
      "hy_spread": 6,
      "vix": 6,
      "margin_debt": 6,
-     "sp500_forward_pe": 5,
+     "sp500_forward_pe": 6,
      "nasdaq100_forward_pe": 6,
      "cpi_headline": 3,
      "cpi_core": 3,
@@ -743,8 +777,7 @@ export const dailyInputs={
      "cnn_fear_greed": 5,
      "institutional_buying": 6,
      "nand_price": 3,
-     "dram_price": 2,
-     "sp500_forward_pe": 1
+     "dram_price": 2
     },
     "matured": 6,
     "pending": 0,
@@ -780,7 +813,7 @@ export const dailyInputs={
      {
       "date": "2024-06-10",
       "through": "2024-07-10",
-      "error": 7.6325,
+      "error": 7.6265,
       "hold": 7.7421
      },
      {
@@ -790,7 +823,7 @@ export const dailyInputs={
       "hold": 15.7159
      }
     ],
-    "error": 4.9127,
+    "error": 4.9117,
     "hold": 5.0547
    },
    "mature": {
@@ -955,9 +988,9 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 53,
+      "n": 77,
       "date": "2026-04-30",
-      "asOf": "2026-06-05"
+      "asOf": "2026-06-09"
      },
      {
       "id": "nasdaq100_forward_pe",
@@ -1019,7 +1052,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 219,
      "btc_etf": 240,
-     "sp500_forward_pe": 127,
+     "sp500_forward_pe": 103,
      "nasdaq100_forward_pe": 16,
      "cpi_headline": 29,
      "cpi_core": 29,
@@ -1071,7 +1104,7 @@ export const dailyInputs={
       {
        "date": "2026-05-12",
        "through": "2026-06-10",
-       "error": 2.3067,
+       "error": 2.3092,
        "hold": 1.953
       },
       {
@@ -1111,7 +1144,7 @@ export const dailyInputs={
        "hold": 1.6933
       }
      ],
-     "error": 4.0827,
+     "error": 4.0829,
      "hold": 3.8231
     }
    }
@@ -1342,15 +1375,27 @@ export const dailyInputs={
      }
     },
     "sp500_forward_pe": {
-     "n": 47,
-     "short": 78,
+     "n": 71,
+     "short": 54,
+     "editions": [
+      {
+       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+       "estimated": true,
+       "n": 71,
+       "asOf": "2026-06-30",
+       "date": "2026-04-30",
+       "published": "2026-06-01",
+       "comparable": 11,
+       "minimum": 10
+      }
+     ],
+     "first": "2026-02-04",
+     "last": "2026-06-30",
      "nearest": {
       "date": "2026-11-25",
       "comparable": 8,
       "minimum": 10
-     },
-     "first": "2026-02-06",
-     "last": "2026-06-30"
+     }
     },
     "nasdaq100_forward_pe": {
      "n": 71,
@@ -1720,10 +1765,22 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 39,
-      "short": 129,
+      "n": 66,
+      "short": 102,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 66,
+        "asOf": "2026-06-10",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 15,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
-      "last": "2026-06-05",
+      "last": "2026-06-10",
       "nearest": {
        "date": "2026-06-26",
        "comparable": 14,
@@ -1865,7 +1922,7 @@ export const dailyInputs={
      "hy_spread": 45,
      "vix": 45,
      "margin_debt": 45,
-     "sp500_forward_pe": 14,
+     "sp500_forward_pe": 29,
      "nasdaq100_forward_pe": 40,
      "cpi_headline": 27,
      "cpi_core": 27,
@@ -1919,7 +1976,7 @@ export const dailyInputs={
      "hy_spread": 9,
      "vix": 9,
      "margin_debt": 9,
-     "sp500_forward_pe": 2,
+     "sp500_forward_pe": 5,
      "nasdaq100_forward_pe": 7,
      "cpi_headline": 3,
      "cpi_core": 3,
@@ -1944,7 +2001,7 @@ export const dailyInputs={
      "fed_treasuries": 1,
      "nasdaq100_forward_pe": 1,
      "dram_price": 7,
-     "sp500_forward_pe": 6,
+     "sp500_forward_pe": 3,
      "cpi_headline": 2,
      "cpi_core": 2,
      "fed_target_range": 1,
@@ -1978,13 +2035,13 @@ export const dailyInputs={
      {
       "date": "2024-10-31",
       "through": "2025-01-30",
-      "error": 6.6177,
+      "error": 6.6098,
       "hold": 7.5213
      },
      {
       "date": "2025-01-30",
       "through": "2025-04-28",
-      "error": 12.3465,
+      "error": 12.312,
       "hold": 10.7109
      },
      {
@@ -1996,7 +2053,7 @@ export const dailyInputs={
      {
       "date": "2025-07-24",
       "through": "2025-10-17",
-      "error": 4.7459,
+      "error": 4.7477,
       "hold": 6.4392
      },
      {
@@ -2012,7 +2069,7 @@ export const dailyInputs={
       "hold": 3.5083
      }
     ],
-    "error": 5.6817,
+    "error": 5.6771,
     "hold": 6.7577
    },
    "mature": {
@@ -2177,9 +2234,9 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 78,
+      "n": 117,
       "date": "2026-04-30",
-      "asOf": "2026-06-05"
+      "asOf": "2026-06-10"
      },
      {
       "id": "nasdaq100_forward_pe",
@@ -2239,7 +2296,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 181,
      "btc_etf": 240,
-     "sp500_forward_pe": 119,
+     "sp500_forward_pe": 80,
      "nasdaq100_forward_pe": 8,
      "cpi_headline": 26,
      "cpi_core": 26,
@@ -2730,8 +2787,20 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 43,
-      "short": 125,
+      "n": 75,
+      "short": 93,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 75,
+        "asOf": "2026-06-25",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 15,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
       "last": "2026-06-25",
       "nearest": {
@@ -2860,7 +2929,7 @@ export const dailyInputs={
      "hy_spread": 240,
      "vix": 240,
      "margin_debt": 240,
-     "sp500_forward_pe": 43,
+     "sp500_forward_pe": 75,
      "nasdaq100_forward_pe": 114,
      "cpi_headline": 110,
      "cpi_core": 110,
@@ -2908,7 +2977,7 @@ export const dailyInputs={
      "hy_spread": 6,
      "vix": 6,
      "margin_debt": 6,
-     "sp500_forward_pe": 2,
+     "sp500_forward_pe": 4,
      "nasdaq100_forward_pe": 4,
      "cpi_headline": 4,
      "cpi_core": 4,
@@ -2932,7 +3001,7 @@ export const dailyInputs={
      "fed_treasuries": 1,
      "nasdaq100_forward_pe": 1,
      "dram_price": 5,
-     "sp500_forward_pe": 3,
+     "sp500_forward_pe": 1,
      "fed_target_range": 2,
      "nand_price": 3,
      "srf": 3
@@ -2959,13 +3028,13 @@ export const dailyInputs={
      {
       "date": "2025-01-30",
       "through": "2025-07-24",
-      "error": 3.4991,
+      "error": 3.5406,
       "hold": 7.3719
      },
      {
       "date": "2025-07-24",
       "through": "2026-01-14",
-      "error": 6.6883,
+      "error": 6.6445,
       "hold": 8.8199
      },
      {
@@ -2981,7 +3050,7 @@ export const dailyInputs={
       "hold": 7.1024
      }
     ],
-    "error": 7.697,
+    "error": 7.6966,
     "hold": 9.1484
    },
    "mature": {
@@ -3146,7 +3215,7 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 108,
+      "n": 188,
       "date": "2026-04-30",
       "asOf": "2026-06-25"
      },
@@ -3206,7 +3275,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 171,
      "btc_etf": 240,
-     "sp500_forward_pe": 126,
+     "sp500_forward_pe": 46,
      "cpi_headline": 25,
      "cpi_core": 25,
      "ppi_headline": 182,
@@ -3680,13 +3749,25 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 3,
-      "short": 165,
+      "n": 4,
+      "short": 164,
       "nearest": {
        "date": "2026-06-24",
        "comparable": 12,
        "minimum": 13
       },
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 4,
+        "asOf": "2026-06-25",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 13,
+        "minimum": 13
+       }
+      ],
       "first": "2026-04-24",
       "last": "2026-06-25"
      },
@@ -3814,7 +3895,7 @@ export const dailyInputs={
      "cpi_core": 98,
      "pce_headline": 209,
      "pce_core": 209,
-     "sp500_forward_pe": 3
+     "sp500_forward_pe": 4
     },
     "settlement": {
      "matured": 0,
@@ -4354,8 +4435,30 @@ export const dailyInputs={
      "last": "2026-12-29"
     },
     "sp500_forward_pe": {
-     "n": 88,
-     "short": 80,
+     "n": 121,
+     "short": 47,
+     "editions": [
+      {
+       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+       "estimated": true,
+       "n": 101,
+       "asOf": "2026-06-30",
+       "date": "2026-04-30",
+       "published": "2026-06-01",
+       "comparable": 20,
+       "minimum": 10
+      },
+      {
+       "source": "FactSet Earnings Insight · InversionRacional · S&P 500 선행 배수 추정",
+       "estimated": true,
+       "n": 20,
+       "asOf": "2026-12-16",
+       "date": "2026-12-10",
+       "published": "2026-12-11",
+       "comparable": 11,
+       "minimum": 11
+      }
+     ],
      "first": "2026-01-15",
      "last": "2026-12-16",
      "nearest": {
@@ -4724,10 +4827,22 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 25,
-      "short": 143,
+      "n": 52,
+      "short": 116,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 52,
+        "asOf": "2026-06-09",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 16,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
-      "last": "2026-06-05",
+      "last": "2026-06-09",
       "nearest": {
        "date": "2026-03-20",
        "comparable": 14,
@@ -5105,9 +5220,9 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 35,
+      "n": 62,
       "date": "2026-04-30",
-      "asOf": "2026-06-05"
+      "asOf": "2026-06-09"
      },
      {
       "id": "nasdaq100_forward_pe",
@@ -5169,7 +5284,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 219,
      "btc_etf": 240,
-     "sp500_forward_pe": 145,
+     "sp500_forward_pe": 118,
      "nasdaq100_forward_pe": 34,
      "cpi_headline": 26,
      "cpi_core": 26,
@@ -5221,7 +5336,7 @@ export const dailyInputs={
       {
        "date": "2026-05-12",
        "through": "2026-06-10",
-       "error": 2.0573,
+       "error": 2.0543,
        "hold": 1.8435
       },
       {
@@ -5261,7 +5376,7 @@ export const dailyInputs={
        "hold": 1.853
       }
      ],
-     "error": 2.4737,
+     "error": 2.4734,
      "hold": 2.4855
     }
    }
@@ -5487,8 +5602,20 @@ export const dailyInputs={
      }
     },
     "sp500_forward_pe": {
-     "n": 54,
-     "short": 86,
+     "n": 86,
+     "short": 54,
+     "editions": [
+      {
+       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+       "estimated": true,
+       "n": 86,
+       "asOf": "2026-06-30",
+       "date": "2026-04-30",
+       "published": "2026-06-01",
+       "comparable": 10,
+       "minimum": 10
+      }
+     ],
      "first": "2026-01-16",
      "last": "2026-06-30",
      "nearest": {
@@ -5855,10 +5982,22 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 25,
-      "short": 143,
+      "n": 57,
+      "short": 111,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 57,
+        "asOf": "2026-06-10",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 15,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
-      "last": "2026-06-05",
+      "last": "2026-06-10",
       "nearest": {
        "date": "2026-06-16",
        "comparable": 14,
@@ -6000,7 +6139,7 @@ export const dailyInputs={
      "hy_spread": 30,
      "vix": 30,
      "margin_debt": 30,
-     "sp500_forward_pe": 5,
+     "sp500_forward_pe": 16,
      "nasdaq100_forward_pe": 27,
      "cpi_headline": 19,
      "cpi_core": 19,
@@ -6060,7 +6199,7 @@ export const dailyInputs={
      "hy_spread": 8,
      "vix": 8,
      "margin_debt": 8,
-     "sp500_forward_pe": 3,
+     "sp500_forward_pe": 5,
      "nasdaq100_forward_pe": 7,
      "cpi_headline": 4,
      "cpi_core": 4,
@@ -6085,7 +6224,7 @@ export const dailyInputs={
      "fed_treasuries": 2,
      "nasdaq100_forward_pe": 1,
      "dram_price": 6,
-     "sp500_forward_pe": 5,
+     "sp500_forward_pe": 3,
      "cpi_headline": 2,
      "cpi_core": 2,
      "fed_target_range": 2,
@@ -6125,7 +6264,7 @@ export const dailyInputs={
      {
       "date": "2025-01-30",
       "through": "2025-04-28",
-      "error": 10.4678,
+      "error": 10.483,
       "hold": 9.8109
      },
      {
@@ -6137,7 +6276,7 @@ export const dailyInputs={
      {
       "date": "2025-07-24",
       "through": "2025-10-17",
-      "error": 3.6865,
+      "error": 3.6817,
       "hold": 4.5117
      },
      {
@@ -6147,7 +6286,7 @@ export const dailyInputs={
       "hold": 0.5861
      }
     ],
-    "error": 5.8001,
+    "error": 5.8014,
     "hold": 5.9517
    },
    "mature": {
@@ -6336,9 +6475,9 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 52,
+      "n": 93,
       "date": "2026-04-30",
-      "asOf": "2026-06-05"
+      "asOf": "2026-06-10"
      },
      {
       "id": "cpi_headline",
@@ -6372,7 +6511,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 181,
      "btc_etf": 240,
-     "sp500_forward_pe": 145,
+     "sp500_forward_pe": 104,
      "nasdaq100_forward_pe": 16,
      "cpi_headline": 26,
      "cpi_core": 26,
@@ -6863,8 +7002,20 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 27,
-      "short": 141,
+      "n": 55,
+      "short": 113,
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 55,
+        "asOf": "2026-06-17",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 15,
+        "minimum": 15
+       }
+      ],
       "first": "2026-01-15",
       "last": "2026-06-17",
       "nearest": {
@@ -6997,7 +7148,7 @@ export const dailyInputs={
      "hy_spread": 240,
      "vix": 240,
      "margin_debt": 240,
-     "sp500_forward_pe": 27,
+     "sp500_forward_pe": 55,
      "nasdaq100_forward_pe": 109,
      "btc": 76,
      "cpi_headline": 103,
@@ -7045,7 +7196,7 @@ export const dailyInputs={
      "hy_spread": 6,
      "vix": 6,
      "margin_debt": 6,
-     "sp500_forward_pe": 2,
+     "sp500_forward_pe": 4,
      "nasdaq100_forward_pe": 5,
      "cpi_headline": 4,
      "cpi_core": 4,
@@ -7063,7 +7214,7 @@ export const dailyInputs={
      "cnn_fear_greed": 5,
      "institutional_buying": 6,
      "dram_price": 5,
-     "sp500_forward_pe": 3,
+     "sp500_forward_pe": 1,
      "fed_target_range": 2,
      "nand_price": 3,
      "srf": 3
@@ -7090,13 +7241,13 @@ export const dailyInputs={
      {
       "date": "2025-01-30",
       "through": "2025-07-24",
-      "error": 2.1285,
+      "error": 2.1241,
       "hold": 4.5916
      },
      {
       "date": "2025-07-24",
       "through": "2026-01-14",
-      "error": 6.4046,
+      "error": 6.3786,
       "hold": 8.1317
      },
      {
@@ -7112,7 +7263,7 @@ export const dailyInputs={
       "hold": 2.0321
      }
     ],
-    "error": 5.7817,
+    "error": 5.7766,
     "hold": 6.8529
    },
    "mature": {
@@ -7261,7 +7412,7 @@ export const dailyInputs={
       "id": "sp500_forward_pe",
       "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
       "estimated": true,
-      "n": 78,
+      "n": 143,
       "date": "2026-04-30",
       "asOf": "2026-06-17"
      },
@@ -7337,7 +7488,7 @@ export const dailyInputs={
      "fear_greed": 240,
      "institutional_buying": 171,
      "btc_etf": 240,
-     "sp500_forward_pe": 156,
+     "sp500_forward_pe": 91,
      "nasdaq100_forward_pe": 8,
      "cpi_headline": 22,
      "cpi_core": 22,
@@ -7812,14 +7963,26 @@ export const dailyInputs={
       }
      },
      "sp500_forward_pe": {
-      "n": 5,
-      "short": 163,
+      "n": 7,
+      "short": 161,
       "nearest": {
        "date": "2026-06-30",
        "comparable": 13,
        "minimum": 14
       },
-      "first": "2026-04-01",
+      "editions": [
+       {
+        "source": "Trendonify · SPX 월별 선행 P/E · 다음 한 달 제외 후 방향 추정",
+        "estimated": true,
+        "n": 7,
+        "asOf": "2026-06-24",
+        "date": "2026-04-30",
+        "published": "2026-06-01",
+        "comparable": 13,
+        "minimum": 13
+       }
+      ],
+      "first": "2026-02-05",
       "last": "2026-06-24"
      },
      "nasdaq100_forward_pe": {
@@ -7946,7 +8109,7 @@ export const dailyInputs={
      "fed_assets": 184,
      "pce_headline": 209,
      "pce_core": 209,
-     "sp500_forward_pe": 5
+     "sp500_forward_pe": 7
     },
     "settlement": {
      "matured": 0,

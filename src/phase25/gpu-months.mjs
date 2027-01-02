@@ -34,3 +34,14 @@ export function gpuMonthCitations(asOf,points=GPU_PUBLIC_MONTHS){
  }
  return rows;
 }
+
+// The archived note was committed after the publisher's sales cutoff.
+// Seven sold listings are not seven individual cards or a PCIe price.
+export const sxmArchive=Object.freeze({
+ source:'CCIR · Atlas Research Library 재인용 · H100 SXM5',
+ url:'https://github.com/atlas-ignota/Atlas-Research-Library/blob/bb6556d03673d7f96c8037e34ce337591ccf9c1b/sources/AI%20infrastructure%20security/2026-10-17/CCIR%20The%20Secondary%20Market%20-%20Executed%20used%20GPU%20prices.md',
+ detail:'2026-10-12 기준 · H100 80GB SXM5 중고 판매 목록 7건 · 90일 체결 중앙값 11,700 USD 보고 · 10월 17일 원표 열람 기록, 12월 2일 보관판 · 원거래·묶음 수량 미확인 · PCIe 비교와 모델 입력 제외'
+});
+export function sxmCitations(asOf){
+ return validDay(asOf)&&asOf>='2026-12-02'?[sxmArchive]:[];
+}
