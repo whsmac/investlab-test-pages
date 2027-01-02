@@ -160,7 +160,7 @@ export function render(root,market){
   list.replaceChildren();
   const issues=readIssues(localStorage.getItem(archiveKey)).records;
   conditions.forEach((condition,i)=>{
-   const row=el(list,'article'),{hit,reason}=decide(condition,market,items,new Date(),issues);
+   const row=el(list,'article'),{hit,reason,issueDate}=decide(condition,market,items,new Date(),issues);
    const name=condition.kind==='release'?'주요 발표':condition.kind==='event'?'이벤트':(usesModel(condition.kind)?condition.model+' '+periodLabel(condition.horizon)+(condition.kind==='maturity'?' 만기 오차 ':' 예상 변동 '):condition.kind==='regime'?'국면 전환 ':condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
    const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
     (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
@@ -173,7 +173,10 @@ export function render(root,market){
      sessionStorage.setItem('phase25.index',condition.symbol);
      if(usesModel(condition.kind)){
       const id=candidates.find(id=>models[id]===condition.model);
-      if(id)sessionStorage.setItem('phase25.candidate',id);
+      if(id){
+       sessionStorage.setItem('phase25.candidate',id);
+       if(issueDate)sessionStorage.setItem('phase25.issueDate',issueDate);
+      }
       sessionStorage.setItem('phase25.horizon',condition.horizon);
      }
     };

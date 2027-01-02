@@ -101,3 +101,30 @@ test('do not create retrospective issues when reopening an expired forecast',t=>
  t.after(()=>original?Object.defineProperty(globalThis,'localStorage',original):delete globalThis.localStorage);
  assert.equal(saveIssue('NDX',rows.slice(0,2),new Date(rows[2].date+'T17:00:00Z'),{actual:[rows[1]],model:'risk',estimates:rows.slice(2)}),'expired');
 });
+
+import {prepend,pairReader,replayConsensus} from '../scripts/phase25-extended-consensus.mjs';
+test('offline extension checks overlap and leaves input histories intact',()=>{
+ const earlier=[{date:'2026-03-02',value:1},{date:'2026-03-03',value:2}];
+ const recent=[{date:'2026-03-03',value:2.000001},{date:'2026-03-04',value:3}];
+ const joined=prepend(earlier,recent,'test');
+ assert.equal(joined.length,3);assert.equal(joined[1],recent[0]);assert.equal(recent.length,2);
+ assert.throws(()=>prepend(earlier,recent.slice(1),'test'));
+ assert.throws(()=>prepend(earlier,[{...recent[0],value:3}],'test'));
+ const read=pairReader(joined,'source');
+ assert.deepEqual(read('2026-03-04').signs,[1]);
+ assert.equal(read('2026-03-05'),undefined);
+ assert.equal(replayConsensus(rows,120,new Map()).predicted,null);
+});
+test('non-overlap results sort issues and allow a fresh base on maturity day',()=>{
+ const receipt=i=>{
+  const r={...record,date:rows[i].date,created:rows[i].date+'T22:00:00.000Z'};
+  return {record:r,date:maturityDay(r),close:120,status:'일치',checked:'2026-07-01T00:00:00.000Z'};
+ };
+ const receipts=[receipt(20),receipt(1),receipt(0)];
+ assert.equal(maturitySummary(receipts)[0].n,3);
+ const [group]=maturitySummary(receipts,{nonOverlapping:true});
+ assert.equal(group.n,2);assert.equal(group.up,2);
+ const alert=decide({symbol:'NDX',kind:'maturity',threshold:5,model:'A',horizon:20},
+  {indices:new Map([['NDX',rows]])},[],new Date('2026-06-01'),[record]);
+ assert.equal(alert.issueDate,record.date);
+});

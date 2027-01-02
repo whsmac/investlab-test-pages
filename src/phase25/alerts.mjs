@@ -34,7 +34,7 @@ export function decide(condition,market,items,now=new Date(),issues=[]){
   const r=issues.find(v=>v.symbol===symbol&&v.model===model&&v.horizon===horizon&&v.date===base.date);
   const last=r&&evaluate(r,rows).at(-1);
   if(last?.i!==horizon||last.date!==end.date)return {hit:false,reason:end.date+' 만기의 사전 발행과 연속 종가 확인 대기'};
-  return {hit:Math.abs(last.error)>=threshold,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'};
+  return {hit:Math.abs(last.error)>=threshold,issueDate:r.date,reason:r.date+' 기준 추정 '+last.predicted.toFixed(2)+' · '+end.date+' Yahoo Finance 보고 종가 '+end.close.toFixed(2)+' · 절대 오차율 '+Math.abs(last.error).toFixed(3)+'%'};
  }
  if(kind==='release'){
   const day=releaseSessions(rows??[],1,reportingCalendar)[0];
@@ -82,5 +82,5 @@ function prediction(condition,rows,issues,now){
  const issue=issues.find(r=>r.symbol===symbol&&r.model===model&&r.horizon===horizon&&r.date===base?.date&&r.values[0]===base.close&&r.values.length===horizon+1&&r.created<=now.toISOString());
  if(!issue||!horizons.includes(horizon))return {hit:false,reason:'같은 기준일의 사전 저장 전망 대기'};
  const change=100*(issue.values.at(-1)-base.close)/base.close;
- return {hit:Math.abs(change)>=threshold,reason:base.date+' · 최초 저장 전망 추정 '+change.toFixed(2)+'% · 발행 '+issue.created};
+ return {hit:Math.abs(change)>=threshold,issueDate:issue.date,reason:base.date+' · 최초 저장 전망 추정 '+change.toFixed(2)+'% · 발행 '+issue.created};
 }

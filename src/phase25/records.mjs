@@ -203,18 +203,22 @@ export function settleIssues(store,records,indices,now=new Date()){
 }
 
 // One observation per dated issue, using the first recorded maturity only.
-export function maturitySummary(list){
+export function maturitySummary(list,{nonOverlapping=false}={}){
  const groups=new Map(),seen=new Set();
- for(const {record:r,date,close,status,checked} of list){
+ const through=new Map();
+ const ordered=list.slice().sort((a,b)=>a.record.created.localeCompare(b.record.created));
+ for(const {record:r,date,close,status,checked} of ordered){
   if(!validIssue(r)||!price(close)||lateIssue(r)||date!==maturityDay(r)||
      !Number.isFinite(Date.parse(checked))||checked.slice(0,10)<date)continue;
   const key=JSON.stringify([r.symbol,r.model,r.horizon]);
   const issue=key+r.date;
-  if(seen.has(issue))continue;
+  if(seen.has(issue)||nonOverlapping&&r.date<through.get(key))continue;
+  through.set(key,date);
   seen.add(issue);
-  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,error:0,hold:0,changes:0};
+  const g=groups.get(key)??{symbol:r.symbol,model:r.model,horizon:r.horizon,n:0,hits:0,up:0,error:0,hold:0,changes:0};
   const base=r.values[0],predicted=r.values.at(-1);
   g.n++;
+  g.up+=Number(close>base);
   g.hits+=Number(Math.sign(predicted-base)===Math.sign(close-base));
   g.error+=100*Math.abs(predicted/close-1);
   g.hold+=100*Math.abs(base/close-1);

@@ -1,0 +1,62 @@
+// Private, retrospective only. No quote arrays or simulated issues in app storage.
+import {readFileSync} from 'node:fs';
+import {validDay} from '../src/market/phase15-model.mjs';
+import {minimumComparisons,scoreDirections,weightedMedian} from '../src/phase25/tracker-model.mjs';
+import {forecast,agreement} from '../src/analysis/phase25-market-forecast.mjs';
+
+export function prepend(past,recent,key){
+ const boundary=recent[0].date;
+ const old=new Map(past.map(v=>[v.date,v.value]));
+ const shared=recent.filter(v=>old.has(v.date));
+ if(!shared.length||shared[0].date!==boundary||shared.some(v=>Math.abs(old.get(v.date)-v.value)>.00001))
+  throw Error(key+' 연결일 보고값 확인');
+ const joined=past.filter(r=>r.date<boundary).concat(recent);
+ if(joined.some((r,i)=>!validDay(r.date)||!Number.isFinite(r.value)||i&&r.date<=joined[i-1].date))throw Error(key+' 날짜·단위 확인');
+ return joined;
+}
+
+export function pairReader(rows,source){
+ const pairs=new Map();
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  if(b.breakBefore||a.estimated||b.estimated||a.value<=0||b.value<=0||
+     Date.parse(b.date)-Date.parse(a.date)>5*86400000)continue;
+  pairs.set(b.date,{previousDate:a.date,date:b.date,source,estimated:false,fields:[b.value],signs:[Math.sign(b.value-a.value)]});
+ }
+ return d=>pairs.get(d);
+}
+
+export function historicalReaders(dir,items,earlier){
+ function read(file){
+  return readFileSync(dir+'/'+file+'.csv','utf8').trim().split(/\r?\n/).map(line=>{
+   const [date,v,...rest]=line.split(',');
+   if(rest.length||!validDay(date)||!v?.trim()||!Number.isFinite(+v))throw Error(file+' 관측값 확인');
+   return {date,value:+v};
+  });
+ }
+ const readers=new Map();
+ for(const [key,source] of Object.entries({us10y:'TNX',wti:'CL=F',usdkrw:'Federal Reserve H.10 DEXKOUS',hy_spread:'ICE BofA OAS via FRED'})){
+  const recent=key==='hy_spread'?read('hy-joined-reported'):items.get(key).rows.filter(v=>key!=='usdkrw'||v.source===source);
+  const old=read(key+'-before');
+  const joined=prepend(key==='us10y'?prepend(read('us10y-early'),old,key):old,recent,key);
+  readers.set(key,pairReader(joined,source));
+ }
+ for(const [symbol,key] of [['NDX','nasdaq100'],['SPX','sp500']]){
+  const past=[...earlier[symbol]].map(([date,value])=>({date,value}));
+  readers.set(key,pairReader(prepend(past,items.get(key).rows,key),symbol));
+ }
+ readers.set('vix',pairReader(read('vix-daily-reported').filter(r=>earlier.NDX.has(r.date)||r.date>'2021-12-31'),'Cboe VIX'));
+ return readers;
+}
+
+export function replayConsensus(history,h,readers){
+ const {actual,cases}=forecast(history,'consensus',new Map(),true,h);
+ const base=history.at(-1);
+ if(cases.some(c=>c.outcomeEnd>=actual[0].date||c.futurePathPct.length!==h))throw Error('비교기간 중복');
+ const {groups,used,weights}=scoreDirections(new Map(),cases,base.date,true,readers);
+ const ready=groups>=2&&used.length>=2;
+ const outcomes=cases.map(c=>c.futurePathPct.at(-1));
+ const predicted=ready?base.close*(1+weightedMedian(outcomes,weights)*agreement(outcomes,weights)/100):null;
+ return {predicted,cases:cases.length,minimum:minimumComparisons(cases.length),groups,
+  inputs:used.map(({id,comparable,date,previousDate})=>({id,comparable,date,previousDate}))};
+}

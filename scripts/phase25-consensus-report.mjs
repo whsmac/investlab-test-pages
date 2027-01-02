@@ -1,0 +1,31 @@
+// No personal quotes, simulated paths or issue records.
+import {longHistory} from '../src/analysis/long-history.mjs';
+import {models} from '../src/analysis/phase25-market-forecast.mjs';
+import {periodLabel} from '../src/analysis/forecast-periods.mjs';
+import {gaps} from '../src/phase25/model-roles.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+const sources={us10y:'Yahoo Finance ^TNX / market-hub',wti:'Yahoo Finance CL=F / SkariZ',usdkrw:'Federal Reserve H.10 DEXKOUS',
+ nasdaq100:'NDX / jump-models / Yahoo Finance',sp500:'GSPC / Entregas-UDIT-LPIA / Yahoo Finance',
+ vix:'Cboe / datasets/finance-vix',hy_spread:'ICE BofA OAS / FRED 재게시'};
+const csv=row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');
+const inputs=process.argv.includes('--inputs');
+console.log('\ufeff'+csv(['기준일','지수','기간',...(inputs?
+ ['v3 지표','기준일 역할','사유','과거 모의 직접 입력 횟수','공통 표본','직전 관측','이번 관측','비교 가능 사례','전체 사례','최소 사례','출처','구분']:
+ ['평가 시작','모델','공통 표본','적중','항상 상승 적중','평균 절대 오차율(%)','종가 유지(%)','구분'])]));
+for(const [symbol,study] of Object.entries(longHistory))for(const {consensus:{current,validation,up,counts}} of Object.values(study.periods)){
+ const common=[study.asOf,symbol,periodLabel(validation.h)];
+ if(inputs){
+  if(trackerDefinitions.length!==47)throw Error('47개 지표 확인');
+  for(const {id,label} of trackerDefinitions){
+   const row=current.inputs.find(v=>v.id===id);
+   if(row&&(!sources[id]||row.comparable<current.minimum))throw Error('입력 대조 필요');
+   const direct=current.ready&&row;
+   const reason=direct?'유사사례 방향 가중':id==='usdkrw'?'기준일 H.10 관측 없음':
+    sources[id]?'동일 날짜·비교 표본 또는 독립 축 부족':gaps[id]??'장기 모의 연속 관측쌍 미연결';
+   const role=direct?'직접 입력':sources[id]||gaps[id]?'보류':'참고';
+   console.log(csv([...common,label,role,reason,counts[id]??0,validation.n,row?.previousDate??'',row?.date??'',row?.comparable??'',current.cases,current.minimum,sources[id]??'','관측일 기준 사후 모의 전용 · 입력은 보고값']));
+  }
+ }else for(const score of validation.scores??[]){
+  console.log(csv([...common,study.from,models[score.id],validation.n,score.hits,up,score.error,validation.hold,'2000년 이후 보고 종가 · 비중복 사후 모의 추정 · 실제 발행 제외']));
+ }
+}

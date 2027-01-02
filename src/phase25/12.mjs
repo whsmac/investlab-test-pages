@@ -17,6 +17,8 @@ export function render(root,market){
  if(!market)return;
  const {records,rejected}=readIssues(localStorage.getItem(archiveKey));
  const all=records.reverse();
+ let requested=sessionStorage.getItem('phase25.issueDate');
+ sessionStorage.removeItem('phase25.issueDate');
  if(rejected)el(root,'p','발행 기록 일부를 확인할 수 없어 성과 집계에서 제외했습니다.');
  const ticker=select(root,'지수',indices);
  linkIndex(ticker);
@@ -31,10 +33,14 @@ export function render(root,market){
   const summaries=maturitySummary(list);
   if(summaries.length){
    const summary=fold(receipts,'최초 만기 종가 기준 · 모델별 성과');
+   const independent=maturitySummary(list,{nonOverlapping:true});
+   el(summary,'small','비중복 평가는 모델·지수·기간별로 첫 발행부터 직전 만기일 이후(당일 포함)에 발행한 전망만 사용합니다.');
    for(const g of summaries){
     const line=el(summary,'article');
     el(line,'strong',g.symbol+' · '+g.model+' · '+periodLabel(g.horizon));
     el(line,'p','방향 '+g.hits+'/'+g.n+' · 평균 절대 오차율 '+fmt(g.error)+'% · 종가 유지 '+fmt(g.hold)+'%');
+    const subset=independent.find(v=>v.model===g.model&&v.symbol===g.symbol&&v.horizon===g.horizon);
+    if(subset)el(line,'small','비중복 '+subset.n+'건 · 방향 '+subset.hits+'건 / 항상 상승 '+subset.up+'건 적중 · 평균 절대 오차율 '+fmt(subset.error)+'% / 종가 유지 '+fmt(subset.hold)+'%');
     if(g.changes)el(line,'small','게시값 변경 또는 재대조 보류 '+g.changes+'건 · 최초 종가 유지');
    }
   }
@@ -90,6 +96,8 @@ export function render(root,market){
    el(area,'a','08 시장 예측 →').href='market-forecast.html';return;
   }
   const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
+  if(requested&&records.some(r=>r.date===requested))date.value=requested;
+  requested=null;
   const grid=el(area,'div');grid.className='validation-grid';
   function show(){
    grid.replaceChildren();

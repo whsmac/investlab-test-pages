@@ -4,7 +4,8 @@ import {publishedSnapshot} from './phase25-tracker-audit.mjs';
 import {forecast,candidates} from '../src/analysis/phase25-market-forecast.mjs';
 import {commonSample} from './phase25-common-sample.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
-const {indices}=await publishedSnapshot(process.argv[2],new Date(),new Map());
+import {historicalReaders,replayConsensus} from './phase25-extended-consensus.mjs';
+const {indices,items}=await publishedSnapshot(process.argv[2],new Date(),new Map());
 function read(name){
  const rows=new Map();
  let last='';
@@ -26,20 +27,36 @@ for(const [day,close] of earlier.NDX){
  if(!other||Math.abs(close-other)>.006)throw Error('NDX 대조 필요 '+day);
 }
 const study={};
+const extended={};
+for(const symbol of ['NDX','SPX']){
+ const before=read(symbol.toLowerCase()+'-early');
+ if(before.size!==2516||before.get('2010-01-04')!==earlier[symbol].get('2010-01-04'))throw Error('장기 시계열 연결 확인');
+ extended[symbol]=new Map([...before,...earlier[symbol]]);
+}
+if([...extended.NDX].some(([day])=>!extended.SPX.has(day)))throw Error('과거 지수 거래일 확인');
+const readers=historicalReaders(process.argv[3],items,extended);
 if(!candidates.every(id=>['risk','path','trend','wave'].includes(id)))throw Error('지수 외 입력은 별도 시점 검증 필요');
 for(const [symbol,recent] of indices){
  const past=earlier[symbol];
  if(recent[0].date!=='2021-12-30'||recent.slice(0,2).some(r=>Math.abs(past.get(r.date)-r.close)>.006)||
     recent.some(r=>r.breakBefore))throw Error('1.5 연결 확인 필요');
  const rows=[...past].filter(([date])=>date<recent[0].date).map(([date,close])=>({date,close})).concat(recent);
+ const prefix=[...extended[symbol]].filter(([date])=>date<rows[0].date).map(([date,close])=>({date,close}));
  const start=rows.length-1-2880;
  study[symbol]={from:rows[start].date,asOf:rows.at(-1).date,periods:{}};
  for(const h of [120,240]){
+  const participation=new Map();
+  const v3={id:'consensus',horizon:h,samples:[]};
+  const comparison=candidates.map(id=>({id,horizon:h,samples:[]}));
   const series=candidates.map(id=>({id,horizon:h,samples:[]}));
   for(let i=start;i+h<rows.length;i+=h){
    const history=rows.slice(0,i+1);
-   for(const {id,samples} of series){
-    const f=forecast(history,id,new Map(),true,h);
+   const longRows=prefix.concat(history);
+   const {predicted,inputs}=replayConsensus(longRows,h,readers);
+   if(predicted!==null)participation.set(rows[i].date,new Set(inputs.map(r=>r.id)));
+   if(predicted!==null)v3.samples.push({asOf:rows[i].date,date:rows[i+h].date,base:rows[i].close,actual:rows[i+h].close,predicted});
+   for(const [set,dates] of [[series,history],[comparison,longRows]])for(const {id,samples} of set){
+    const f=forecast(dates,id,new Map(),true,h);
     if(f.estimates.length!==h)continue;
     if(f.cases.some(c=>c.outcomeEnd>=f.actual[0].date))throw Error('비교기간 중복');
     samples.push({asOf:rows[i].date,date:rows[i+h].date,base:rows[i].close,actual:rows[i+h].close,predicted:f.estimates.at(-1).close});
@@ -47,7 +64,14 @@ for(const [symbol,recent] of indices){
   }
   const common=commonSample(series,candidates,h);
   const up=series[0].samples.filter(s=>s.actual>s.base&&series.every(r=>r.samples.some(p=>p.asOf===s.asOf))).length;
-  study[symbol].periods[h]={...common,up,slots:2880/h};
+  const {predicted,...current}=replayConsensus(prefix.concat(rows),h,readers);
+  const validation=commonSample([...comparison,v3],[...candidates,'consensus'],h);
+  const matched=v3.samples.filter(s=>comparison.every(r=>r.samples.some(p=>p.asOf===s.asOf)));
+  if(matched.length!==validation.n)throw Error('장기 공통 표본 불일치');
+  const counts=Object.fromEntries([...readers.keys()].map(id=>[id,matched.filter(s=>participation.get(s.asOf).has(id)).length]));
+  const consensus={counts,current:{...current,ready:predicted!==null},validation,
+   up:matched.filter(s=>s.actual>s.base).length};
+  study[symbol].periods[h]={...common,up,slots:2880/h,consensus};
  }
 }
 console.log('// Independent long-window diagnostic, excluded from ranking.\nexport const longHistory='+JSON.stringify(study,null,1)+';');

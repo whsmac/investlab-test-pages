@@ -1,5 +1,5 @@
 import {longHistory} from '../analysis/long-history.mjs';
-import {minimumComparisons} from './tracker-model.mjs';
+import {minimumComparisons,trackerDefinitions} from './tracker-model.mjs';
 import {library} from './library.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
 import {fixedTargets} from './fixed-targets.mjs';
@@ -46,6 +46,29 @@ export function priorities(host,market,symbol){
   const link=el(section,'a',symbol+' 과거 종가 재게시 자료 ↗');
   link.href=symbol==='NDX'?'https://github.com/Yizhan-Oliver-Shu/jump-models/blob/d0fa00ce10126791695a259a45c5ddd41fbced80/examples/nasdaq/data/NDX.csv':'https://github.com/akacmazz/sp500-forecasting-audit/blob/004cc567d2668d3d01c6fd1a866c3339c4c57a96/data/gspc.csv';
   link.target='_blank';link.rel='noopener noreferrer';
+ }
+ if(day>=extended.asOf&&extra?.consensus){
+  const {current,validation:v,up,counts}=extra.consensus;
+  const section=panel(box,'v3-extended','v3 포함 장기 대조 · '+periodLabel(extra.h)+' · 공통 '+v.n+'건');
+  el(section,'small',extended.from+' ~ '+extended.asOf+' · 2000년부터의 지수 종가와 1.5 저장본 · 기간별 비중복 사후 모의 · 실제 발행과 순위에서 제외');
+  if(v.n){
+   el(section,'p','항상 상승 '+up+'/'+v.n+' 적중 · 종가 유지 오차율 '+fmt(v.hold)+'%');
+   for(const r of v.scores)el(section,'p',models[r.id]+' · 방향 '+r.hits+'/'+v.n+' · 평균 절대 오차율 '+fmt(r.error)+'%');
+   if(v.scores.every(r=>r.hits===up))el(section,'small','항상 상승 예상과 적중 건수가 같아 방향 우위는 확인되지 않았습니다.');
+  }
+  const use=fold(section,'과거 모의에서 지표별 직접 입력 횟수');
+  for(const [id,n] of Object.entries(counts)){
+   const label=trackerDefinitions.find(d=>d.id===id).label;
+   el(use,'p',label+' · '+n+'/'+v.n+'건');
+  }
+  el(use,'small','각 평가 시작일에 같은 날의 관측값과 비교 최소 건수를 모두 충족한 경우입니다.');
+  const info=fold(section,extended.asOf+' v3 사후 재현 · '+(current.ready?'직접 입력 '+current.inputs.length+'개':'보류'));
+  el(info,'p','유사사례 '+current.cases+'건 · 지표별 최소 '+current.minimum+'건 · 독립 지표군 '+current.groups+'개');
+  for(const r of current.inputs){
+   const label=trackerDefinitions.find(d=>d.id===r.id).label;
+   el(info,'p',label+' · '+r.previousDate+' → '+r.date+' · 비교 '+r.comparable+'/'+current.cases+'건');
+  }
+  el(info,'small','보고값의 관측일 기준 추정 · 두 지수와 VIX, 미국 10년물, WTI, 하이일드 OAS의 재게시 자료를 사용했습니다. 원달러는 같은 날의 연준 H.10 관측이 없어 제외했습니다. 최초 공개 시각과 정정 전 판본은 확인되지 않아 발행용 입력과 구분합니다.');
  }
  const method=panel(box,'method','제안 배점과 사후 정보 차단 기준');
  el(method,'p','방향 적중률 30점, 종가 유지 대비 오차 30점, 평가 가능 비율 15점, 기준일 산출 가능 10점, 관측일 제한 10점, 산식 재현 5점입니다. 오차 점수는 30 × max(0, 1 − 모델 오차 ÷ 종가 유지 오차 ÷ 2)입니다. 적중과 오차 점수는 5건 미만이면 표본 수 ÷ 5를 곱합니다.');
